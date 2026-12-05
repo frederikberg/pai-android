@@ -62,12 +62,6 @@ fun ShellScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 ListItem(
-                    headlineContent = {
-                        Text(
-                            state.displayName ?: stringResource(R.string.shell_signed_in),
-                            modifier = Modifier.testTag(ShellTags.ME_NAME),
-                        )
-                    },
                     supportingContent = {
                         Text(
                             stringResource(if (state.isOwner) R.string.shell_role_owner else R.string.shell_role_guest),
@@ -76,12 +70,16 @@ fun ShellScreen(
                     },
                     overlineContent = state.identity?.let { { Text(it) } },
                     modifier = Modifier.testTag(ShellTags.ME),
-                )
+                ) {
+                    Text(
+                        state.displayName ?: stringResource(R.string.shell_signed_in),
+                        modifier = Modifier.testTag(ShellTags.ME_NAME),
+                    )
+                }
                 HorizontalDivider()
                 ShellDestination.entries.forEach { destination ->
                     val label = stringResource(destination.label)
                     ListItem(
-                        headlineContent = { Text(label) },
                         supportingContent =
                             if (destination.available) null else ({ Text(stringResource(R.string.shell_not_yet)) }),
                         colors =
@@ -99,7 +97,9 @@ fun ShellScreen(
                                 .then(
                                     if (destination.available) Modifier.clickable { onOpen(destination) } else Modifier,
                                 ),
-                    )
+                    ) {
+                        Text(label)
+                    }
                 }
             }
             state.notice?.let {
