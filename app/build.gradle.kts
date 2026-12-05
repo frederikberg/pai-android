@@ -23,7 +23,12 @@ val releaseKeystorePassword: Provider<String> = providers.environmentVariable("R
 
 android {
     namespace = "com.frederikberg.pai"
-    compileSdk = 37
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
 
     defaultConfig {
         applicationId = "com.frederikberg.pai"
