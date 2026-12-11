@@ -856,8 +856,12 @@ class TranscriptStore(
     }
 
     private fun pendingRows(status: SseStatusEvent?): List<TranscriptRow> {
+        // A send the transcript already holds, or the server lists once more beside the phone's own
+        // bubble of it, is drawn once: by its server id.
+        val confirmed = window.messages.mapNotNullTo(HashSet()) { it.outboxId }
+        val shown = own.filter { it.outboxId == null || it.outboxId !in confirmed }
         val mine =
-            own.map {
+            shown.map {
                 TranscriptRow.Pending(
                     "o${it.id}",
                     Bounded.of(it.text, RowBounds.USER_LINES),
@@ -868,11 +872,14 @@ class TranscriptStore(
                     attachmentCount = it.attachmentCount,
                 )
             }
-        // While this phone shows sends of its own, the server's list is held back: it cannot be told
-        // apart from them and would draw the same message twice.
-        if (mine.isNotEmpty() || status == null) return mine
-        val confirmed = window.messages.mapNotNullTo(HashSet()) { it.outboxId }
-        return status.pendingSends.filter { it.id !in confirmed }.map(::serverPending)
+        val known = own.mapNotNullTo(HashSet()) { it.outboxId }
+        val theirs =
+            status
+                ?.pendingSends
+                .orEmpty()
+                .filter { it.id !in confirmed && it.id !in known }
+                .map(::serverPending)
+        return mine + theirs
     }
 
     private fun serverPending(send: PendingSend): TranscriptRow =

@@ -68,7 +68,8 @@ class RowContext(
     /** Opens "From this message" for a message; null when this session offers no such thing. */
     val onFork: ((Long) -> Unit)?,
     val onPullBack: (String) -> Unit,
-    val item: @Composable (ItemMarker) -> Unit,
+    /** Draws an open item a reply embeds; the second argument is the reply's message id. */
+    val item: @Composable (ItemMarker, Long?) -> Unit,
     val listen: @Composable (Long) -> Unit,
 )
 
@@ -224,7 +225,7 @@ private fun Prose(
                                 { context.onOpenFile(segment.path) },
                             )
                         is ReplySegment.FileChip -> FileChip(segment.path, { context.onOpenFile(segment.path) })
-                        is ReplySegment.Item -> context.item(segment.marker)
+                        is ReplySegment.Item -> context.item(segment.marker, messageId)
                     }
                 }
             }

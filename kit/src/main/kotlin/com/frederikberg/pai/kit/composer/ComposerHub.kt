@@ -332,11 +332,18 @@ class ComposerHub(
                                 },
                             canPullBack = true,
                             attachmentCount = it.draftAttachmentIds.size + it.inline.size,
+                            outboxId = it.result?.messageId,
                         )
                     }
             val atServer =
                 delivery.pendingSends.map {
-                    PendingBubble("$sessionId$SERVER_BUBBLE${it.id}", it.text, PendingState.Queued, canPullBack = true)
+                    PendingBubble(
+                        "$sessionId$SERVER_BUBBLE${it.id}",
+                        it.text,
+                        PendingState.Queued,
+                        canPullBack = true,
+                        outboxId = it.id,
+                    )
                 }
             // Claude's own queue: it already holds these, so only "send now" moves them.
             val inClaude =
