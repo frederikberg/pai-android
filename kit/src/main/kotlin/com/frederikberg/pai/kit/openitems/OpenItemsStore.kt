@@ -124,7 +124,7 @@ class OpenItemsStore(
     private val awaitKnown: suspend () -> Unit = {},
     refreshOn: Flow<Unit> = emptyFlow(),
     retryOn: Flow<Unit> = emptyFlow(),
-    pause: suspend (Long) -> Unit = { delay(it) },
+    private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     private val mutableState = MutableStateFlow(OpenItemsState())
     val state: StateFlow<OpenItemsState> = mutableState.asStateFlow()
@@ -178,21 +178,29 @@ class OpenItemsStore(
 
     /**
      * Keeps [sessionId]'s items in every state read while the caller lives: the first watcher reads them
-     * now, and every [refresh] reads them again. Suspends until cancelled, so a screen runs it from its own effect.
+     * now, again after a growing pause while the read fails, and every [refresh] reads them again.
+     * Suspends until cancelled, so a screen runs it from its own effect.
      */
     suspend fun watch(sessionId: String): Nothing {
         val first = watchers.merge(sessionId, 1, Int::plus) == 1
         try {
-            if (first) loadSession(sessionId)
+            if (first) {
+                var wait = SESSION_RETRY_FIRST_MS
+                while (!loadSession(sessionId)) {
+                    pause(wait)
+                    wait = minOf(wait * 2, SESSION_RETRY_MAX_MS)
+                }
+            }
             awaitCancellation()
         } finally {
             watchers.compute(sessionId) { _, count -> count?.minus(1)?.takeIf { it > 0 } }
         }
     }
 
-    private suspend fun loadSession(sessionId: String) {
+    /** Reads one session's items; false when the read failed and is worth trying again. */
+    private suspend fun loadSession(sessionId: String): Boolean {
         awaitKnown()
-        if (!canDecide()) return
+        if (!canDecide()) return true
         val sequence = sessionSequences.merge(sessionId, 1, Int::plus)!!
         val response =
             try {
@@ -200,13 +208,14 @@ class OpenItemsStore(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: ApiError) {
-                return
+                return false
             }
         synchronized(applyLock) {
-            if (sequence <= (appliedSessions[sessionId] ?: 0)) return
+            if (sequence <= (appliedSessions[sessionId] ?: 0)) return true
             appliedSessions[sessionId] = sequence
             mutableState.update { it.copy(listed = it.listed + (sessionId to response.items)) }
         }
+        return true
     }
 
     // endregion
@@ -357,6 +366,9 @@ class OpenItemsStore(
     private fun setError(text: String?) = mutableState.update { it.copy(error = text) }
 
     companion object {
+        private const val SESSION_RETRY_FIRST_MS = 2_000L
+        private const val SESSION_RETRY_MAX_MS = 30_000L
+
         /** The server's own words for a refusal, else [fallback]. */
         fun message(
             error: ApiError,
