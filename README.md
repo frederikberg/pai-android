@@ -60,7 +60,10 @@ server's list of signed-in devices no longer shows the phone.
 - **Replies cannot be read aloud.**
 - **Open items.** An open item cannot be transferred to another session. Add to message does not see
   changes made to the draft afterwards, and there is no Update message for a decision line already
-  added.
+  added. A decision picked while the phone is offline is lost if the app is closed before the pick is
+  saved, and after a restart Add to message does not know which items it already added.
+- **Signing out by the server.** When the server ends the phone's sign-in, the messages and drafts
+  not yet sent are dropped with it.
 - **Pulling back a pending message** withdraws every message of that session the server has not
   delivered yet, not only the one pulled.
 - **Sessions.** The list has no machine filter. A new session starts on the server's own machine only.
