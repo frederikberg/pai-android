@@ -137,7 +137,11 @@ fun NewSessionScreen(
                     )
                 }
                 state.workingDir?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             Section(stringResource(R.string.compose_model)) {
@@ -212,7 +216,8 @@ private fun ModelPicker(
     val current =
         pickers.models.firstOrNull { it.id == pickers.selectedModel && it.id != null }?.label
             ?: pickers.resolvedModel?.let { resolved ->
-                stringResource(R.string.compose_default_named, pickers.models.firstOrNull { it.id == resolved }?.label ?: resolved)
+                val label = pickers.models.firstOrNull { it.id == resolved }?.label ?: resolved
+                stringResource(R.string.compose_default_named, label)
             }
             ?: default
     OutlinedButton(onClick = { open = true }, modifier = Modifier.testTag(NewSessionTags.MODEL)) {

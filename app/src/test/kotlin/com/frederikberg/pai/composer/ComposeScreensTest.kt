@@ -131,7 +131,11 @@ class ComposeScreensTest {
                         ShareState(
                             text = "https://example.com/seed-catalogue",
                             fileCount = 2,
-                            sessions = listOf(ShareTarget("s1", "Plan the garden"), ShareTarget("s2", "Compare train tickets")),
+                            sessions =
+                                listOf(
+                                    ShareTarget("s1", "Plan the garden"),
+                                    ShareTarget("s2", "Compare train tickets"),
+                                ),
                         ),
                     onPick = { calls += "pick:${it?.id}" },
                     onClose = {},

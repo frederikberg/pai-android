@@ -97,7 +97,8 @@ data class PromptMarksView(
     val keywords: List<String> = emptyList(),
     val completions: List<String> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = builtinCommand == null && mentions.isEmpty() && keywords.isEmpty() && completions.isEmpty()
+    val isEmpty: Boolean get() =
+        builtinCommand == null && mentions.isEmpty() && keywords.isEmpty() && completions.isEmpty()
 }
 
 /**
@@ -208,7 +209,11 @@ private fun MarksRow(
             when (mention.kind) {
                 SkillMentions.Kind.Runs -> Mark("▶ /${mention.name}", MaterialTheme.colorScheme.primary, runs)
                 SkillMentions.Kind.Mention ->
-                    Mark("/${mention.name}", MaterialTheme.colorScheme.onSurfaceVariant, stringResource(R.string.compose_mark_mention))
+                    Mark(
+                        "/${mention.name}",
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(R.string.compose_mark_mention),
+                    )
                 SkillMentions.Kind.NearMiss ->
                     Mark(
                         stringResource(R.string.compose_mark_did_you_mean, mention.name),
@@ -280,7 +285,10 @@ private fun ChipsRow(
                     },
                 trailingIcon = {
                     IconButton(onClick = { onRemove(chip.id) }) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.compose_remove_attachment, chip.name))
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.compose_remove_attachment, chip.name),
+                        )
                     }
                 },
             )

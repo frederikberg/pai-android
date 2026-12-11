@@ -109,10 +109,16 @@ fun ShareScreen(
                             )
                             HorizontalDivider()
                         }
-                        state.error?.let { item(key = "error") { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) } }
-                        if (state.sessions == null) item(key = "loading") { CircularProgressIndicator(Modifier.padding(16.dp)) }
+                        state.error?.let { error ->
+                            item(key = "error") {
+                                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+                            }
+                        }
+                        if (state.sessions == null) {
+                            item(key = "loading") { CircularProgressIndicator(Modifier.padding(16.dp)) }
+                        }
                         items(
-                            state.sessions.orEmpty().filter { filter.isBlank() || it.title.contains(filter.trim(), ignoreCase = true) },
+                            state.sessions.orEmpty().filter { matches(it, filter) },
                             key = { it.id },
                         ) { target ->
                             ListItem(
@@ -129,8 +135,14 @@ fun ShareScreen(
 
 @Composable
 private fun summary(state: ShareState): String {
-    val files = if (state.fileCount > 0) pluralStringResource(R.plurals.compose_share_files, state.fileCount, state.fileCount) else null
+    val count = state.fileCount
+    val files = if (count > 0) pluralStringResource(R.plurals.compose_share_files, count, count) else null
     return listOfNotNull(state.text?.takeIf { it.isNotBlank() }?.let { "“${it.trim()}”" }, files)
         .joinToString(" · ")
         .ifEmpty { stringResource(R.string.compose_share_nothing) }
 }
+
+private fun matches(
+    target: ShareTarget,
+    filter: String,
+) = filter.isBlank() || target.title.contains(filter.trim(), ignoreCase = true)

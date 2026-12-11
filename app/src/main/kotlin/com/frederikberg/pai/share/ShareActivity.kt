@@ -38,14 +38,18 @@ class ShareActivity : ComponentActivity() {
             PaiTheme {
                 val session by graph.session.state.collectAsState()
                 val connection = (session as? SessionState.SignedIn)?.connection
-                var state by remember { mutableStateOf(ShareState(text, uris.size, sessions = null, signedIn = connection != null)) }
+                var state by remember {
+                    mutableStateOf(ShareState(text, uris.size, sessions = null, signedIn = connection != null))
+                }
                 val scope = rememberCoroutineScope()
                 LaunchedEffect(connection) {
                     if (connection == null) return@LaunchedEffect
                     state =
                         try {
                             val page = connection.api.listSessions(limit = SESSION_LIMIT)
-                            state.copy(sessions = page.sessions.map { ShareTarget(it.id, it.title ?: it.initialMessage ?: it.id) })
+                            val targets =
+                                page.sessions.map { ShareTarget(it.id, it.title ?: it.initialMessage ?: it.id) }
+                            state.copy(sessions = targets)
                         } catch (e: ApiError) {
                             state.copy(sessions = emptyList(), error = e.userMessage)
                         }
@@ -78,7 +82,9 @@ class ShareActivity : ComponentActivity() {
     private fun open(link: String) {
         startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(link), this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                ),
         )
         finish()
     }
