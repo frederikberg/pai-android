@@ -3,6 +3,7 @@ package com.frederikberg.pai.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,9 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,23 +33,33 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.MeResponse
+import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.platform.ThemeChoice
 
 object SettingsTags {
     const val SIGN_OUT = "settings-sign-out"
     const val CONFIRM_SIGN_OUT = "settings-sign-out-confirm"
+    const val SIGN_INS = "settings-sign-ins"
+
+    fun page(page: SettingsPage) = "settings-page-${page.id}"
 }
 
-/** Theme, who is signed in to which server, sign-out, and the app's version. Each choice applies at once; nothing here has a Save button. */
+/**
+ * The pages of a person's settings, who is signed in to which server, sign-out, and the app's version.
+ * A page's own choices apply at once; nothing here has a Save button.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    pages: List<SettingsPage>,
     theme: ThemeChoice,
     serverUrl: String,
     me: MeResponse?,
     isOwner: Boolean,
+    signInsAvailable: Boolean,
     versionName: String,
-    onTheme: (ThemeChoice) -> Unit,
+    onPage: (SettingsPage) -> Unit,
+    onSignIns: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -77,22 +85,23 @@ fun SettingsScreen(
                     .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Section(R.string.settings_appearance) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    val choices =
-                        listOf(
-                            ThemeChoice.System to R.string.settings_theme_system,
-                            ThemeChoice.Light to R.string.settings_theme_light,
-                            ThemeChoice.Dark to R.string.settings_theme_dark,
-                        )
-                    choices.forEachIndexed { index, (choice, label) ->
-                        SegmentedButton(
-                            selected = theme == choice,
-                            onClick = { onTheme(choice) },
-                            shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                        ) { Text(stringResource(label)) }
-                    }
-                }
+            pages.forEach { page ->
+                PageRow(
+                    title = stringResource(page.title),
+                    summary = stringResource(page.summary),
+                    value = if (page == SettingsPage.Appearance) stringResource(theme.label) else null,
+                    tag = SettingsTags.page(page),
+                    onClick = { onPage(page) },
+                )
+            }
+            if (signInsAvailable) {
+                PageRow(
+                    title = stringResource(R.string.settings_sign_ins_title),
+                    summary = stringResource(R.string.settings_sign_ins_summary),
+                    value = null,
+                    tag = SettingsTags.SIGN_INS,
+                    onClick = onSignIns,
+                )
             }
             Section(R.string.settings_connection) {
                 Line(R.string.settings_server, serverUrl)
@@ -160,5 +169,26 @@ private fun Line(
     ) {
         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
         Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun PageRow(
+    title: String,
+    summary: String,
+    value: String?,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp).testTag(tag),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        value?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

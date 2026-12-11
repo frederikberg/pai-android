@@ -1,6 +1,7 @@
 package com.frederikberg.pai.kit.net
 
 import com.frederikberg.pai.contract.ContractJson
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -17,10 +18,15 @@ sealed class ApiError(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause) {
-    /** The server answered with a JSON body carrying `detail`. */
+    /**
+     * The server answered with a JSON body carrying `detail`. A refusal that names what it refused
+     * (`{"detail": {"key": …, "message": …}}`, a setting or a device field) has the rule as [detail] and
+     * the name as [subject].
+     */
     class Detail(
         val detail: String,
         override val statusCode: Int,
+        val subject: String? = null,
     ) : ApiError(detail)
 
     /** The server answered with a body that is not JSON, or has no `detail`; the status line is all there is. */
@@ -99,19 +105,25 @@ sealed class ApiError(
             statusCode: Int,
             body: ByteArray,
         ): ApiError {
-            val detail = detailOf(body)
-            return if (detail != null) Detail(detail, statusCode) else Http(statusCode, reasonPhrase(statusCode))
+            val detail = detailOf(body) ?: return Http(statusCode, reasonPhrase(statusCode))
+            return Detail(detail.first, statusCode, detail.second)
         }
 
-        private fun detailOf(body: ByteArray): String? =
-            runCatching { ContractJson.parseToJsonElement(body.decodeToString()) }
-                .getOrNull()
-                .let { it as? JsonObject }
-                ?.get("detail")
-                .let { it as? JsonPrimitive }
-                ?.takeIf { it.isString }
-                ?.contentOrNull
-                ?.takeIf { it.isNotEmpty() }
+        /** The `detail` text, and the name a refusal object carries beside its `message`. */
+        private fun detailOf(body: ByteArray): Pair<String, String?>? {
+            val detail =
+                runCatching { ContractJson.parseToJsonElement(body.decodeToString()) }
+                    .getOrNull()
+                    .let { it as? JsonObject }
+                    ?.get("detail")
+            fun text(element: JsonElement?): String? =
+                (element as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotEmpty() }
+            if (detail is JsonObject) {
+                val message = text(detail["message"]) ?: return null
+                return message to (text(detail["key"]) ?: text(detail["field"]))
+            }
+            return text(detail)?.let { it to null }
+        }
 
         private fun reasonPhrase(statusCode: Int): String =
             when (statusCode) {
