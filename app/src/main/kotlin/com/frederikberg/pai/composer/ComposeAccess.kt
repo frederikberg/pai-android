@@ -71,12 +71,18 @@ private fun AppGraph.tell(
                 }
             text?.let { notices.show(it) }
         }
-        is ComposerReport.SendFailed ->
-            notices.show(
+        is ComposerReport.SendFailed -> {
+            val text =
                 report.reason?.let { context.getString(R.string.compose_send_failed_reason, it) }
-                    ?: context.getString(R.string.compose_send_failed),
-                context.getString(R.string.compose_send_failed_edit),
-            ) { composerHub(connection).pullBack(report.entryId) }
+                    ?: context.getString(R.string.compose_send_failed)
+            if (report.backInComposer) {
+                notices.show(text)
+            } else {
+                notices.show(text, context.getString(R.string.compose_send_failed_edit)) {
+                    composerHub(connection).pullBack(report.entryId)
+                }
+            }
+        }
     }
 }
 

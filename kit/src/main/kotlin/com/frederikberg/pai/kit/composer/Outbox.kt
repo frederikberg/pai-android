@@ -132,6 +132,10 @@ class Outbox(
         val revived = stored.map { if (it.state == OutboxState.Sending) it.copy(state = OutboxState.Queued) else it }
         _entries.update { (it + revived.filter { e -> it.none { x -> x.id == e.id } }).sortedBy { e -> e.createdAtMs } }
         revived.forEach { attachments.withhold(it.draftKey, it.namedRows) }
+        revived
+            .filter {
+                it.state == OutboxState.Failed && it.returnsToComposerWhenRefused
+            }.forEach { putBackInComposer(it.id) }
         pump()
     }
 
@@ -430,7 +434,10 @@ class Outbox(
         } catch (e: ApiError) {
             if (!isRetryable(e)) {
                 patch(entry.id) { it.copy(state = OutboxState.Failed, lastError = e.userMessage) }
-                find(entry.id)?.let(onFailed)
+                find(entry.id)?.let { failed ->
+                    if (failed.returnsToComposerWhenRefused) putBackInComposer(failed.id)
+                    onFailed(failed)
+                }
                 return
             }
             val attempts = entry.attempts + 1

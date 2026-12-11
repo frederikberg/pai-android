@@ -7,6 +7,7 @@ import com.frederikberg.pai.kit.drafts.AttachmentGateway
 import com.frederikberg.pai.kit.drafts.AttachmentStore
 import com.frederikberg.pai.kit.drafts.DraftGateway
 import com.frederikberg.pai.kit.drafts.DraftStore
+import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CoroutineScope
@@ -84,8 +85,8 @@ class OutboxTest {
         storage: OutboxStorage,
         onFailed: (OutboxEntry) -> Unit = {},
         scope: CoroutineScope = backgroundScope,
+        drafts: DraftStore = DraftStore(scope, NoDrafts, "phone"),
     ): Outbox {
-        val drafts = DraftStore(scope, NoDrafts, "phone")
         val attachments = AttachmentStore(scope, NoUploads, clock = { currentTime })
         var next = 0
         return Outbox(
@@ -244,5 +245,76 @@ class OutboxTest {
             settle()
             assertEquals(12L, gateway.posted.single().draftVersion)
             assertEquals(345L, gateway.posted.single().seenMessageId)
+        }
+
+    private fun Outbox.startSession(text: String) =
+        enqueue(
+            OutboxTarget.NewSession(
+                sessionType = null,
+                workingDir = "/work",
+                model = null,
+                thinking = null,
+                noMemory = false,
+            ),
+            text,
+            emptyList(),
+            emptyList(),
+            emptyList(),
+        )
+
+    @Test
+    fun aFirstMessageTheServerRefusesGoesBackIntoTheNewSessionDraftAndBlocksNothing() =
+        runTest {
+            val failed = mutableListOf<OutboxEntry>()
+            val drafts = DraftStore(backgroundScope, NoDrafts, "phone")
+            val gateway = FakeMessages().apply { failWith = ApiError.Detail("Folder not allowed", 400) }
+            val outbox = outbox(gateway, InMemoryOutboxStorage(), onFailed = { failed += it }, drafts = drafts)
+            outbox.startSession("first")
+            settle()
+            assertTrue(outbox.entries.value.isEmpty())
+            assertEquals("first", drafts.get(NEW_DRAFT_KEY).text)
+            assertEquals(1, failed.size)
+
+            gateway.failWith = null
+            outbox.startSession("second")
+            settle()
+            assertEquals(listOf("first", "second"), gateway.posted.map { it.text })
+            assertEquals(
+                "created",
+                outbox.entries.value
+                    .single()
+                    .result!!
+                    .sessionId,
+            )
+        }
+
+    @Test
+    fun aRefusedFirstMessageLeftOnDiskByAnEarlierProcessGoesBackIntoTheDraft() =
+        runTest {
+            val storage = InMemoryOutboxStorage()
+            val gateway = FakeMessages()
+            val stranded =
+                OutboxEntry(
+                    id = "old",
+                    target = OutboxTarget.NewSession(null, "/work", null, null, false),
+                    text = "stuck",
+                    draftAttachmentIds = emptyList(),
+                    inline = emptyList(),
+                    supersededUploadIds = emptyList(),
+                    state = OutboxState.Failed,
+                    attempts = 1,
+                    nextAttemptAtMs = 0,
+                    lastError = "refused",
+                    createdAtMs = 1,
+                    result = null,
+                )
+            storage.put(stranded)
+            val drafts = DraftStore(backgroundScope, NoDrafts, "phone")
+            val outbox = outbox(gateway, storage, drafts = drafts)
+            outbox.hydrate()
+            settle()
+            assertTrue(outbox.entries.value.isEmpty())
+            assertEquals("stuck", drafts.get(NEW_DRAFT_KEY).text)
+            assertTrue(gateway.posted.isEmpty())
         }
 }
