@@ -146,19 +146,18 @@ private fun StatusBar(
         }
     }
     val activity = state.activity.state(now)
-    val stalled = activity is TerminalActivityState.Stalled
     val label =
         when {
             !state.visiblyConnected -> stringResource(R.string.sessiontools_terminal_connecting)
             !state.pane.live -> stringResource(R.string.sessiontools_terminal_scrolled_back)
             activity is TerminalActivityState.Idle -> liveAgo(activity.quietMs)
-            stalled -> liveAgo((activity as TerminalActivityState.Stalled).quietMs)
+            activity is TerminalActivityState.Stalled -> liveAgo(activity.quietMs)
             else -> stringResource(R.string.sessiontools_terminal_live)
         }
     val dot =
         when {
             !state.visiblyConnected -> PaiPalette.surface400
-            !state.pane.live || stalled -> PaiPalette.amber500
+            !state.pane.live || activity is TerminalActivityState.Stalled -> PaiPalette.amber500
             else -> PaiPalette.green500
         }
     Row(
