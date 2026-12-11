@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.live
 
 import com.frederikberg.pai.kit.auth.CredentialRefreshing
 import com.frederikberg.pai.kit.net.RequestFactory
+import com.frederikberg.pai.kit.terminal.TerminalStream
 import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
 import java.util.Collections
@@ -43,6 +44,20 @@ class StreamConnections(
         open += stream
         if (inBackground) stream.pause()
         return stream
+    }
+
+    /** A session's terminal stream, registered so the background, the foreground and the network reach it like the others. */
+    fun openTerminal(sessionId: String): TerminalStream {
+        val stream = TerminalStream(scope) { callbacks -> client(callbacks, TerminalStream.pathOf(sessionId), null) }
+        open += stream
+        if (inBackground) stream.pause()
+        return stream
+    }
+
+    /** Closes a terminal stream and forgets it. */
+    fun closeTerminal(stream: TerminalStream) {
+        open -= stream
+        stream.close()
     }
 
     /** Closes a session stream and forgets it. */
