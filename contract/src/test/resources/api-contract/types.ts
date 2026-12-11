@@ -602,3 +602,153 @@ export interface DraftSseEvent {
   key: string;
 }
 
+export type AlarmSource = 'web' | 'ios' | 'watch';
+
+export interface Alarm {
+  id: string;
+  name: string;
+  fire_at: string;
+  created_at: string;
+  source: AlarmSource;
+}
+
+export interface RingingAlarm {
+  id: string;
+  name: string;
+  fire_at: string;
+  started_at: string;
+  ends_at: string;
+}
+
+export interface AlarmState {
+  alarms: Alarm[];
+  ringing: RingingAlarm[];
+  server_time: string;
+}
+
+export interface AlarmCreate {
+  fire_at: string;
+  name?: string;
+  source: 'web' | 'ios';
+}
+
+export type LocationSource = 'ios' | 'web';
+
+export interface StoredLocation {
+  lat: number;
+  lon: number;
+  place: string | null;
+  recorded_at: string;
+  accuracy_m: number | null;
+  source: LocationSource;
+}
+
+export type LocationPointKind =
+  | 'fix' | 'visit_arrive' | 'visit_depart' | 'region_enter' | 'region_exit';
+
+export interface LocationPointReport {
+  lat: number;
+  lon: number;
+  accuracy_m?: number;
+  recorded_at: string;
+  kind?: LocationPointKind;
+  place_id?: string;
+  locality?: string;
+}
+
+export interface LocationPointsRequest {
+  source: LocationSource;
+  points: LocationPointReport[];
+}
+
+export interface LocationPointsAnswer {
+  stored: number;
+  merged: number;
+  rejected: number;
+  history: boolean;
+  places_version: string | null;
+}
+
+export type WeatherVerdict = 'rain' | 'maybe' | 'unlikely' | 'dry' | 'unknown';
+
+export type WeatherReason = 'no_location' | 'source_unavailable';
+
+export interface WeatherNow {
+  chance: number | null;
+  verdict: WeatherVerdict;
+  raining_now: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  nearest_km: number | null;
+  direction: 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW' | null;
+  trend: 'approaching' | 'passing' | 'leaving' | null;
+  method: 'radar' | 'forecast';
+  reason: WeatherReason | null;
+}
+
+export type WeatherIntensity = 'none' | 'light' | 'moderate' | 'heavy';
+
+export interface WeatherHour {
+  start: string;
+  chance: number;
+  precipitation_mm: number | null;
+  intensity: WeatherIntensity;
+}
+
+export interface WeatherLater {
+  chance: number | null;
+  verdict: WeatherVerdict;
+  at: string | null;
+  method: 'radar+forecast' | 'forecast';
+  reason: WeatherReason | null;
+  hours: WeatherHour[];
+  heaviest_at: string | null;
+  total_mm: number | null;
+}
+
+export type WeatherSymbol = 'clear' | 'partly' | 'cloudy' | 'fog' | 'rain' | 'sleet' | 'snow' | 'thunder';
+
+export interface WeatherConditionsHour {
+  start: string;
+  temp: number;
+  symbol: WeatherSymbol;
+  night: boolean;
+  uv: number | null;
+}
+
+export interface WeatherUv {
+  now: number;
+  peak: number;
+  peak_at: string | null;
+}
+
+export interface WeatherDay {
+  date: string;
+  symbol: WeatherSymbol;
+  temp_max: number;
+  temp_min: number;
+  chance: number | null;
+}
+
+export interface WeatherConditions {
+  reason: WeatherReason | null;
+  symbol: WeatherSymbol | null;
+  night: boolean;
+  temp_now: number | null;
+  temp_min: number | null;
+  temp_max: number | null;
+  hours: WeatherConditionsHour[];
+  uv: WeatherUv | null;
+  days: WeatherDay[];
+}
+
+export interface WeatherAnswer {
+  location: StoredLocation | null;
+  computed_at: string;
+  now: WeatherNow;
+  later: WeatherLater;
+  radar_picture_at: string | null;
+  attribution: string;
+  conditions: WeatherConditions;
+}
+

@@ -1,3 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="places_alarm_new">New alarm</string>
+    <string name="places_alarm_empty">No alarms. Tap + to set one.</string>
+    <string name="places_alarm_ringing">Ringing</string>
+    <string name="places_alarm_stop">Stop</string>
+    <string name="places_alarm_delete">Delete alarm %1$s</string>
+    <string name="places_alarm_deleted">Alarm deleted</string>
+    <string name="places_alarm_undo">Undo</string>
+    <string name="places_alarm_at_time">At time</string>
+    <string name="places_alarm_in">In</string>
+    <string name="places_alarm_hours">Hours</string>
+    <string name="places_alarm_minutes">Minutes</string>
+    <string name="places_alarm_seconds">Seconds</string>
+    <string name="places_alarm_name">Name (optional)</string>
+    <string name="places_alarm_save">Save</string>
+    <string name="places_alarm_cancel">Cancel</string>
+    <string name="places_loading">Loading…</string>
+
+    <string name="places_weather_now">Now</string>
+    <string name="places_weather_later">Later</string>
+    <string name="places_weather_temperature">Temperature</string>
+    <string name="places_weather_uv">UV index</string>
+    <string name="places_weather_days">Next days</string>
+    <string name="places_weather_radar">Radar in about 30 minutes</string>
+    <string name="places_weather_failed">The weather could not be loaded.</string>
+    <string name="places_weather_retry">Try again</string>
+    <string name="places_weather_position_title">Weather for where you are</string>
+    <string name="places_weather_position_text">The weather is read for the latest position this phone shared. Only a rough position is sent, and only the latest one is kept.</string>
+    <string name="places_weather_position_share">Share my position</string>
+    <string name="places_weather_position_denied">Without access to your approximate location the weather cannot be shown for where you are.</string>
 </resources>
