@@ -204,6 +204,8 @@ class TranscriptStore(
     /** The visit ends: the stream closes and the position recorded since the last save is saved. */
     fun stop() {
         positions.endVisit(sessionId)
+        // The next screen lands anew; it must not apply this visit's landing before its own is worked out.
+        publish(rebuild = false) { it.copy(landing = null) }
         openJob?.cancel()
         streamJob?.cancel()
         pendingJob?.cancel()
