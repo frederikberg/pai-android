@@ -10,7 +10,13 @@ class PromptMarksTest {
     @Test
     fun theLeadingChainRunsAndLaterNamesAreMentions() {
         val found = SkillMentions.find("/plan the trip, then /summarize it /tmp/x", skills)
-        assertEquals(listOf(SkillMentions.Kind.Runs to "plan", SkillMentions.Kind.Mention to "summarize"), found.map { it.kind to it.name })
+        assertEquals(
+            listOf(SkillMentions.Kind.Runs to "plan", SkillMentions.Kind.Mention to "summarize"),
+            found.map {
+                it.kind to
+                    it.name
+            },
+        )
     }
 
     @Test
@@ -29,7 +35,10 @@ class PromptMarksTest {
 
     @Test
     fun aQuotedOrGluedKeywordIsNotAskedFor() {
-        assertEquals(listOf("ultrathink"), PromptKeywords.words("Please ULTRATHINK about `ultracode` and ultrathink-mode"))
+        assertEquals(
+            listOf("ultrathink"),
+            PromptKeywords.words("Please ULTRATHINK about `ultracode` and ultrathink-mode"),
+        )
         assertEquals("compact", BuiltinCommands.find("/compact keep the plan"))
         assertNull(BuiltinCommands.find("/compacted"))
     }

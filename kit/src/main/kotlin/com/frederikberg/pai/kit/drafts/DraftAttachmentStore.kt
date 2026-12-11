@@ -151,7 +151,10 @@ class AttachmentStore(
         key: String,
         id: String,
     ) {
-        val item = _state.value.staged[key].orEmpty().firstOrNull { it.id == id && it.state == StagedState.Failed } ?: return
+        val item =
+            _state.value.staged[key]
+                .orEmpty()
+                .firstOrNull { it.id == id && it.state == StagedState.Failed } ?: return
         replace(key, id) { StagedAttachment(it.id, it.file, StagedState.Uploading, null, null) }
         scope.launch { upload(key, item) }
     }
@@ -247,7 +250,12 @@ class AttachmentStore(
         for (draft in drafts) {
             val list = staged[draft.key] ?: continue
             val live = draft.attachments.map { it.id }.toSet()
-            val kept = list.filter { it.remoteId == null || it.remoteId in live || (it.uploadedAtMs ?: 0) >= requestedAtMs }
+            val kept =
+                list.filter {
+                    it.remoteId == null ||
+                        it.remoteId in live ||
+                        (it.uploadedAtMs ?: 0) >= requestedAtMs
+                }
             if (kept.size == list.size) continue
             if (kept.isEmpty()) staged.remove(draft.key) else staged[draft.key] = kept
         }
@@ -277,7 +285,10 @@ class AttachmentStore(
 
     /** The bytes that still have to travel with the message: everything not already on the server. */
     fun inlineFiles(key: String): List<PickedFile> =
-        _state.value.staged[key].orEmpty().filter { it.state != StagedState.Uploaded }.map { it.file }
+        _state.value.staged[key]
+            .orEmpty()
+            .filter { it.state != StagedState.Uploaded }
+            .map { it.file }
 
     /**
      * The server-side ids a send claims: this draft's own uploaded files and the rows other devices
@@ -292,8 +303,10 @@ class AttachmentStore(
         val others =
             state.remote[key]
                 .orEmpty()
-                .filter { (it.state == DraftAttachmentState.Stored || it.state == DraftAttachmentState.Unclaimed) && it.id !in own }
-                .map { it.id }
+                .filter {
+                    (it.state == DraftAttachmentState.Stored || it.state == DraftAttachmentState.Unclaimed) &&
+                        it.id !in own
+                }.map { it.id }
         return mine + others
     }
 
@@ -303,10 +316,18 @@ class AttachmentStore(
      * such a row would outlive the send as a chip for a file already delivered.
      */
     fun supersededIds(key: String): List<String> =
-        _state.value.staged[key].orEmpty().filter { it.state != StagedState.Uploaded }.map { it.id }
+        _state.value.staged[key]
+            .orEmpty()
+            .filter { it.state != StagedState.Uploaded }
+            .map { it.id }
 
     fun hasAny(key: String): Boolean =
-        _state.value.staged[key].orEmpty().isNotEmpty() || _state.value.remote[key].orEmpty().isNotEmpty()
+        _state.value.staged[key]
+            .orEmpty()
+            .isNotEmpty() ||
+            _state.value.remote[key]
+                .orEmpty()
+                .isNotEmpty()
 
     private suspend fun ignoringRefusal(block: suspend () -> Unit) {
         try {

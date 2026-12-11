@@ -13,7 +13,8 @@ class NewSessionStoreTest {
     @Test
     fun theStoreOffersWhatTheServerListsAndAFolderStartsACustomSession() =
         runTest {
-            val store = NewSessionStore(fixtureApi(FixtureInterceptor(ComposeFixtures.routes, ComposeFixtures.patterns)))
+            val store =
+                NewSessionStore(fixtureApi(FixtureInterceptor(ComposeFixtures.routes, ComposeFixtures.patterns)))
             store.load()
             val loaded = store.state.value as CatalogState.Loaded
             val pickers =
@@ -30,7 +31,11 @@ class NewSessionStoreTest {
             assertFalse(NewSessionStore.claudeUnavailable(store.claude.value))
 
             store.browse()
-            assertEquals(listOf("garden", "taxes", "trips"), store.folders.value.listing?.directories)
+            assertEquals(
+                listOf("garden", "taxes", "trips"),
+                store.folders.value.listing
+                    ?.directories,
+            )
             assertEquals(listOf("/home/guest/garden"), store.folders.value.favorites)
         }
 

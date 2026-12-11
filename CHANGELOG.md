@@ -22,3 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   notifications.
 - The app's contract follows the server's settings registry and push devices; the settings and push
   channel routes the server no longer has are gone from the client.
+- The composer: text kept as a server draft on every device, sending through an outbox that survives
+  the app being closed or killed, undo send, send now, move to background and interrupt, and a resume
+  bar on a session that is not running.
+- Photos, files, camera pictures and pasted images go onto the draft as soon as they are picked; a
+  failed upload travels with the message instead and can be retried.
+- The composer marks the skills a prompt runs or mentions, offers a fix for a near miss and completes
+  a skill name, and marks Claude Code keywords and `/compact`.
+- A new session screen with the kind, model and effort, a folder browser with favourites, the
+  no-memory switch and a warning when the machine's Claude sign-in is not usable.
+- Sharing text and files from another app puts them on a session's draft, or a new session's.

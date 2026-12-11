@@ -85,8 +85,10 @@ object SkillMentions {
         if (!(first in 'a'..'z' || first in 'A'..'Z')) return null
         val candidates =
             names
-                .filter { name -> name != prefix && (name.startsWith(prefix) || name.substringAfterLast(':').startsWith(prefix)) }
-                .sortedWith(compareBy({ it.length }, { it }))
+                .filter { name ->
+                    name != prefix &&
+                        (name.startsWith(prefix) || name.substringAfterLast(':').startsWith(prefix))
+                }.sortedWith(compareBy({ it.length }, { it }))
                 .take(MAX_CANDIDATES)
         if (candidates.isEmpty()) return null
         return Completion(slash, caret, candidates)
@@ -111,12 +113,14 @@ object SkillMentions {
     }
 
     private fun tokens(text: String): List<IntRange> =
-        tokenPattern.findAll(text).mapNotNull { match ->
-            val group = match.groups[2] ?: return@mapNotNull null
-            var last = group.range.last
-            while (last > group.range.first && text[last] == '.') last--
-            group.range.first..last
-        }.toList()
+        tokenPattern
+            .findAll(text)
+            .mapNotNull { match ->
+                val group = match.groups[2] ?: return@mapNotNull null
+                var last = group.range.last
+                while (last > group.range.first && text[last] == '.') last--
+                group.range.first..last
+            }.toList()
 
     private fun isBounded(
         text: String,
@@ -126,7 +130,7 @@ object SkillMentions {
             (range.last + 1 == text.length || isWhitespace(text[range.last + 1]))
 
     /** JavaScript's `\s` over one UTF-16 unit: the class Claude Code tests against. */
-    fun isWhitespace(c: Char): Boolean = c.isWhitespace() || c == '﻿'
+    fun isWhitespace(c: Char): Boolean = c.isWhitespace() || c == ''
 
     private fun isTokenCharacter(c: Char) = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in ".:-_"
 

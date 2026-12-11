@@ -209,9 +209,6 @@ class ComposerHub(
         return OutboxTarget.NewSession(draft.sessionType, draft.workingDir, draft.model, draft.thinking, noMemory)
     }
 
-    /** Pulls the session's undelivered messages back into its composer. */
-    suspend fun pullBack(sessionId: String): PullBackSummary = outbox.pullBackAll(sessionId)
-
     override fun pending(sessionId: String): Flow<List<PendingBubble>> =
         combine(outbox.entries, _deliveries.map { it[sessionId] ?: SessionDelivery() }) { entries, delivery ->
             pendingBubbles(sessionId, Outbox.entriesFor(entries, sessionId), delivery)

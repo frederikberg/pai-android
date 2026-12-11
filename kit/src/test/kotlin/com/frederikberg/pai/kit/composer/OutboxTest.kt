@@ -53,7 +53,8 @@ class OutboxTest {
             key: String,
             entry: com.frederikberg.pai.kit.drafts.DraftEntry,
             deviceId: String,
-        ) = com.frederikberg.pai.contract.DraftWriteResult(key, 1)
+        ) = com.frederikberg.pai.contract
+            .DraftWriteResult(key, 1)
     }
 
     private object NoUploads : AttachmentGateway {
@@ -94,7 +95,14 @@ class OutboxTest {
         )
     }
 
-    private fun Outbox.send(text: String) = enqueue(OutboxTarget.Session("s1"), text, emptyList(), emptyList(), emptyList())
+    private fun Outbox.send(text: String) =
+        enqueue(
+            OutboxTarget.Session("s1"),
+            text,
+            emptyList(),
+            emptyList(),
+            emptyList(),
+        )
 
     @Test
     fun aMessageQueuedOfflineGoesOutOnceAndOnlyOnceAfterARestart() =
@@ -104,8 +112,16 @@ class OutboxTest {
             val first = outbox(offline, storage)
             first.send("water the beans")
             runCurrent()
-            assertEquals(OutboxState.Queued, first.entries.value.single().state)
-            val clientId = first.entries.value.single().id
+            assertEquals(
+                OutboxState.Queued,
+                first.entries.value
+                    .single()
+                    .state,
+            )
+            val clientId =
+                first.entries.value
+                    .single()
+                    .id
 
             // The process dies here; a new one reads the same files.
             val online = FakeMessages()
@@ -113,7 +129,12 @@ class OutboxTest {
             second.hydrate()
             advanceUntilIdle()
             assertEquals(listOf(clientId), online.posted.map { it.id })
-            assertEquals(OutboxState.Sent, second.entries.value.single().state)
+            assertEquals(
+                OutboxState.Sent,
+                second.entries.value
+                    .single()
+                    .state,
+            )
 
             // A third start finds the message already accepted and sends nothing again.
             val third = FakeMessages()
@@ -133,7 +154,13 @@ class OutboxTest {
             advanceTimeBy(2_000)
             runCurrent()
             assertEquals(2, gateway.posted.size)
-            assertEquals(1, gateway.posted.map { it.id }.distinct().size)
+            assertEquals(
+                1,
+                gateway.posted
+                    .map { it.id }
+                    .distinct()
+                    .size,
+            )
         }
 
     @Test
@@ -144,7 +171,12 @@ class OutboxTest {
             val outbox = outbox(gateway, InMemoryOutboxStorage(), onFailed = { failed += it })
             outbox.send("x".repeat(10))
             advanceUntilIdle()
-            assertEquals(OutboxState.Failed, outbox.entries.value.single().state)
+            assertEquals(
+                OutboxState.Failed,
+                outbox.entries.value
+                    .single()
+                    .state,
+            )
             assertEquals(1, gateway.posted.size)
             assertEquals(1, failed.size)
         }
@@ -153,7 +185,14 @@ class OutboxTest {
     fun anAcceptedMessageLeavesWhenTheTranscriptCountReachesIt() =
         runTest {
             val outbox = outbox(FakeMessages(), InMemoryOutboxStorage())
-            outbox.enqueue(OutboxTarget.Session("s1"), "one", emptyList(), emptyList(), emptyList(), landsAtUserCount = 4)
+            outbox.enqueue(
+                OutboxTarget.Session("s1"),
+                "one",
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                landsAtUserCount = 4,
+            )
             advanceUntilIdle()
             outbox.observeUserCount("s1", 3)
             assertEquals(1, outbox.entries.value.size)
@@ -167,7 +206,11 @@ class OutboxTest {
             val outbox = outbox(FakeMessages(), InMemoryOutboxStorage())
             outbox.send("one")
             advanceUntilIdle()
-            val messageId = outbox.entries.value.single().result!!.messageId
+            val messageId =
+                outbox.entries.value
+                    .single()
+                    .result!!
+                    .messageId
             advanceTimeBy(10_000)
             outbox.observePending("s1", setOf(messageId))
             assertEquals(1, outbox.entries.value.size)
@@ -180,7 +223,15 @@ class OutboxTest {
         runTest {
             val gateway = FakeMessages()
             val outbox = outbox(gateway, InMemoryOutboxStorage())
-            outbox.enqueue(OutboxTarget.Session("s1"), "hi", emptyList(), emptyList(), emptyList(), draftVersion = 12, seenMessageId = 345)
+            outbox.enqueue(
+                OutboxTarget.Session("s1"),
+                "hi",
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                draftVersion = 12,
+                seenMessageId = 345,
+            )
             advanceUntilIdle()
             assertEquals(12L, gateway.posted.single().draftVersion)
             assertEquals(345L, gateway.posted.single().seenMessageId)
