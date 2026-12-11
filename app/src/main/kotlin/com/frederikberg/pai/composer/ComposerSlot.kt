@@ -42,6 +42,7 @@ import com.frederikberg.pai.kit.drafts.StagedState
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.sessions.sessionDirectory
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -110,7 +111,8 @@ internal fun ComposerPanel(
         val stored = hub.drafts.get(key).text
         if (field.text.toString() != stored) field.setTextAndPlaceCursorAtEnd(stored)
     }
-    LaunchedEffect(key) { snapshotFlow { field.text.toString() }.collect { hub.drafts.setText(key, it) } }
+    // The first value is the draft the field was created from: writing it back could blank a draft restored meanwhile.
+    LaunchedEffect(key) { snapshotFlow { field.text.toString() }.drop(1).collect { hub.drafts.setText(key, it) } }
     LaunchedEffect(key) { hub.pollWhileShown() }
     DisposableEffect(key) { onDispose { hub.drafts.flush(key) } }
 

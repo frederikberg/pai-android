@@ -310,7 +310,8 @@ class OpenItemsStore(
      * first line for a label.
      */
     fun addToMessage(items: List<OpenItem>) {
-        val additions = AddToMessage.linesToAdd(items, state.value::lineOf)
+        // An item without a draft to write into has nothing to record: it must not read as added.
+        val additions = AddToMessage.linesToAdd(items, state.value::lineOf).filter { it.first.owner.draftKey != null }
         additions
             .groupBy({ it.first.owner.draftKey }, { it.second })
             .forEach { (key, lines) -> key?.let { drafts.addLines(it, lines) } }

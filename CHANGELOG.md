@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A first message the server refuses goes back into the new-session draft with the reason, instead of
+  holding every later new session behind it.
+- A reply's decision place reads the session's open items again after a failed read, instead of
+  staying an empty gap until the next reconnect.
+- The transcript lets go of the end on any scroll the reader makes, a screen reader's scroll action,
+  the keyboard and the mouse wheel included, so arriving rows no longer carry them back down.
+- Pulling a message back after the server accepted it no longer leaves a pending bubble beside its
+  text in the composer.
+- "Add to message" no longer reads as done for an item that has no draft to write into.
+- Disk stores for what must survive and for what may be emptied no longer share one instance when
+  an area asks for both.
+- Feedback text typed in a session is removed at sign-out.
+- A draft restored at start is no longer blanked by a composer that opened empty a moment earlier.
+
 ## [0.1.0] - 2026-12-11
 
 First release.
