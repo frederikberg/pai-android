@@ -1,3 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="sessions_search">Search sessions</string>
+    <string name="sessions_search_close">Close search</string>
+    <string name="sessions_new">New session</string>
+    <string name="sessions_filters">More filters</string>
+    <string name="sessions_filters_active">More filters, active</string>
+    <string name="sessions_hide_closed">Hide closed sessions</string>
+    <string name="sessions_closed_hidden">Closed hidden</string>
+    <string name="sessions_clear_closed_hidden">Clear Closed hidden</string>
+
+    <string name="sessions_scope_manual">Manual</string>
+    <string name="sessions_scope_scheduled">Scheduled</string>
+    <string name="sessions_scope_both">Both</string>
+
+    <string name="sessions_hint_meaning">Search by meaning…</string>
+    <string name="sessions_hint_text">Filter sessions or paste an id…</string>
+    <string name="sessions_mode_text">Text</string>
+    <string name="sessions_mode_meaning">Meaning</string>
+    <string name="sessions_searching_meaning">Searching by meaning…</string>
+    <string name="sessions_semantic_unavailable">Semantic search is unavailable right now</string>
+    <string name="sessions_truncated">More matches than shown — narrow the search</string>
+    <string name="sessions_less_likely">Less likely</string>
+
+    <string name="sessions_window">Time window</string>
+    <string name="sessions_window_any">Any time</string>
+    <string name="sessions_window_today">Today</string>
+    <string name="sessions_window_since_yesterday">Since yesterday</string>
+    <string name="sessions_window_last_7_days">Last 7 days</string>
+    <string name="sessions_window_last_30_days">Last 30 days</string>
+    <string name="sessions_window_pick_days">Pick days…</string>
+    <string name="sessions_window_clear">Clear time window %1$s</string>
+    <string name="sessions_window_apply">Apply</string>
+
+    <string name="sessions_empty_none">No sessions yet</string>
+    <string name="sessions_empty_no_match">No matching sessions</string>
+    <string name="sessions_load_failed">Could not load sessions</string>
+    <string name="sessions_retry">Try again</string>
+    <string name="sessions_refresh_failed">Could not refresh: %1$s</string>
+
+    <string name="sessions_untitled">New session</string>
+    <string name="sessions_pinned">Pinned</string>
+    <string name="sessions_state_starting">Starting…</string>
+    <string name="sessions_state_working">Working…</string>
+    <string name="sessions_state_done">Done</string>
+    <string name="sessions_state_blocked">Waiting on you</string>
+    <string name="sessions_state_error">Needs attention</string>
+    <string name="sessions_state_closed">Closed</string>
+    <plurals name="sessions_agents">
+        <item quantity="one">%d subagent</item>
+        <item quantity="other">%d subagents</item>
+    </plurals>
+    <plurals name="sessions_tasks">
+        <item quantity="one">%d background task</item>
+        <item quantity="other">%d background tasks</item>
+    </plurals>
+    <string name="sessions_tokens">%1$s tokens</string>
+
+    <string name="sessions_swipe_pin">Pin</string>
+    <string name="sessions_swipe_unpin">Unpin</string>
+    <string name="sessions_swipe_close">Close</string>
+    <string name="sessions_actions_open">Actions</string>
+
+    <string name="sessions_action_pin">Pin to top</string>
+    <string name="sessions_action_unpin">Unpin</string>
+    <string name="sessions_action_rename">Rename</string>
+    <string name="sessions_action_close">Close session</string>
+    <string name="sessions_action_compact">Compact &amp; close</string>
+    <string name="sessions_action_close_delete">Close &amp; delete</string>
+    <string name="sessions_action_delete">Delete session</string>
+    <string name="sessions_action_resume">Resume session</string>
+
+    <string name="sessions_close_title">Close this session?</string>
+    <string name="sessions_close_text">Its process stops. You can resume it later.</string>
+    <string name="sessions_close_delete_title">Close &amp; delete?</string>
+    <string name="sessions_close_delete_text">This is a no-memory session: closing it deletes the whole conversation, and it cannot be resumed.</string>
+    <string name="sessions_delete_title">Delete session?</string>
+    <string name="sessions_delete_text">\"%1$s\" and everything derived from it — turns, summaries — will be deleted immediately and cannot be undone. Extracted memories are kept.</string>
+    <string name="sessions_confirm_close">Close</string>
+    <string name="sessions_confirm_delete">Delete</string>
+    <string name="sessions_cancel">Cancel</string>
+
+    <string name="sessions_rename_title">Rename session</string>
+    <string name="sessions_rename_hint">Name</string>
+    <string name="sessions_rename_follow">Let the server keep naming this session</string>
+    <string name="sessions_rename_save">Save</string>
+
+    <string name="sessions_notice_pinned">Pinned</string>
+    <string name="sessions_notice_unpinned">Unpinned</string>
+    <string name="sessions_notice_undo">Undo</string>
+    <string name="sessions_notice_compacting">Compacting, then closing…</string>
+    <string name="sessions_notice_compacting_already">Already compacting this session</string>
+    <string name="sessions_notice_retry">Retry</string>
 </resources>

@@ -1,0 +1,102 @@
+package com.frederikberg.pai.kit.sessions
+
+import com.frederikberg.pai.contract.DisplayState
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SessionListContentsTest {
+    private val manual = session("manual", activity = "2026-11-03T00:00:00+00:00")
+    private val scheduled = session("scheduled", activity = "2026-11-02T00:00:00+00:00", taskId = "digest")
+    private val closed = session("closed", activity = "2026-11-01T00:00:00+00:00", display = null)
+
+    private fun list(
+        scope: SessionListScope = SessionListScope.Manual,
+        hideClosed: Boolean = false,
+        rows: List<com.frederikberg.pai.contract.Session> = listOf(manual, scheduled, closed),
+        hasMore: Boolean = false,
+    ) = SessionListState(SessionListPhase.Ready, rows, scope, hideClosed, hasMore)
+
+    private fun ids(content: SessionListContent) = content.items.map { it.id }
+
+    @Test
+    fun theThreeScopesAreExclusiveViewsOfTheSameSessions() {
+        fun of(scope: SessionListScope) = ids(SessionListContents.of(list(scope), SessionSearchState()))
+
+        assertEquals(listOf("manual", "closed"), of(SessionListScope.Manual))
+        assertEquals(listOf("scheduled"), of(SessionListScope.Scheduled))
+        assertEquals(listOf("manual", "scheduled", "closed"), of(SessionListScope.Both))
+    }
+
+    @Test
+    fun hideClosedNarrowsTheListAndTheSearchResultsAlike() {
+        val hits = listOf(SearchResult(closed, null), SearchResult(manual, null))
+        val search = SessionSearchState(committed = "x", text = "x", results = hits)
+
+        assertEquals(listOf("manual"), ids(SessionListContents.of(list(hideClosed = true), SessionSearchState())))
+        assertEquals(listOf("manual"), ids(SessionListContents.of(list(hideClosed = true), search)))
+        assertEquals(listOf("closed", "manual"), ids(SessionListContents.of(list(), search)))
+    }
+
+    @Test
+    fun aSubagentThatSlippedIntoTheSourceIsNeverARow() {
+        val sub = session("sub", kind = com.frederikberg.pai.contract.SessionKind.Subagent)
+
+        val content = SessionListContents.of(list(rows = listOf(manual, sub)), SessionSearchState())
+
+        assertEquals(listOf("manual"), ids(content))
+    }
+
+    @Test
+    fun aTieredResultKeepsTheServersOrderAndMarksTheFirstLessLikelyRow() {
+        val pinned = session("pinned", pinnedAt = "2026-11-01T00:00:00+00:00")
+        val search =
+            SessionSearchState(
+                text = "x",
+                committed = "x",
+                semanticPhase = SemanticPhase.Ready,
+                results = listOf(SearchResult(manual, 1), SearchResult(pinned, 2), SearchResult(closed, 2)),
+            )
+
+        val content = SessionListContents.of(list(), search)
+
+        assertEquals(listOf("manual", "pinned", "closed"), ids(content))
+        assertEquals(listOf(false, true, false), content.items.map { it.startsLessLikely })
+    }
+
+    @Test
+    fun anIdQueryNarrowsWhatIsLoadedAndNeverAsksForMore() {
+        val search = SessionSearchState(text = "scheduled")
+        val withId = session("1f3a9c20-7b11")
+        val content =
+            SessionListContents.of(
+                list(rows = listOf(manual, withId), hasMore = true),
+                SessionSearchState(text = "1f3a9c20-7b"),
+            )
+
+        assertEquals(listOf("1f3a9c20-7b11"), ids(content))
+        assertEquals(false, content.hasMore)
+        val plain = SessionListContents.of(list(rows = listOf(manual)), search)
+        assertEquals("plain words are not an id", listOf("manual"), ids(plain))
+    }
+
+    @Test
+    fun emptinessTellsNoSessionsYetFromNothingMatching() {
+        val none = SessionSearchState()
+        assertEquals(ListEmpty.NoSessionsYet, SessionListContents.of(list(rows = emptyList()), none).empty)
+        val hidden = list(SessionListScope.Scheduled, rows = listOf(manual))
+        val hiddenEmpty = SessionListContents.of(hidden, none).empty
+        assertEquals("rows exist but the view hides them", ListEmpty.NoMatchingSessions, hiddenEmpty)
+        assertEquals(ListEmpty.Loading, SessionListContents.of(SessionListState(), none).empty)
+        val searching = SessionSearchState(text = "x", committed = "x", semanticPhase = SemanticPhase.Searching)
+        assertEquals(ListEmpty.SearchingByMeaning, SessionListContents.of(list(), searching).empty)
+    }
+
+    @Test
+    fun aLiveRowsDotIsTheServersEvenWhenItIsPinned() {
+        val pinned = manual.copy(pinnedAt = "2026-11-01T00:00:00+00:00", displayState = DisplayState.Blocked)
+
+        val item = SessionListContents.of(list(rows = listOf(pinned)), SessionSearchState()).items.single()
+
+        assertEquals(DisplayState.Blocked, item.session.displayState)
+    }
+}

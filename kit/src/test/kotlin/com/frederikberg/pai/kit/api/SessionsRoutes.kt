@@ -11,6 +11,8 @@ object SessionsRoutes : RouteArea {
             "searchSessions" to { searchSessions("train") },
             "renameSession" to { renameSession(SAMPLE_SESSION_ID, "x") },
             "setSessionPinned" to { setSessionPinned(SAMPLE_SESSION_ID, true) },
+            "setSessionTitleLocked" to { setSessionTitleLocked(SAMPLE_SESSION_ID, true) },
+            "compactAndCloseSession" to { compactAndCloseSession(SAMPLE_SESSION_ID) },
             "cancelSession" to { cancelSession(SAMPLE_SESSION_ID) },
             "withdrawPending" to { withdrawPending(SAMPLE_SESSION_ID, listOf("c1")) },
             "sendQueuedNow" to { sendQueuedNow(SAMPLE_SESSION_ID) },
