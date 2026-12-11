@@ -36,6 +36,9 @@ data class PaiNotification(
     @SerialName("task_id") val taskId: String? = null,
     @SerialName("task_name") val taskName: String? = null,
     @SerialName("run_slug") val runSlug: String? = null,
+    /** The reminder that raised a `reminder` row; [reminderId] is null once it is deleted while [reminderName] stays. */
+    @SerialName("reminder_id") val reminderId: String? = null,
+    @SerialName("reminder_name") val reminderName: String? = null,
 )
 
 @Serializable

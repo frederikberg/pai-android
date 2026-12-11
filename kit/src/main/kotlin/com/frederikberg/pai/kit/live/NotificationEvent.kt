@@ -27,13 +27,15 @@ sealed interface NotificationEvent {
         val unread: Int,
     ) : NotificationEvent
 
-    /** `desktop_open`, `secret_pregrant` and `decisions` are signals for the owner's own tools; this app has no use for them. */
-    data class OwnerSignal(
+    /**
+     * Every other event, by its name, with its body as sent: today `alarm`, `decisions` and `reports`
+     * (something of that app changed; read it again) and the owner's own `desktop_open` and
+     * `secret_pregrant`, all with an empty body. A store filters by [name]; an event a newer server
+     * adds arrives here too, so nobody has to edit this type to listen for one.
+     */
+    data class Signal(
         val name: String,
-    ) : NotificationEvent
-
-    data class Unrecognised(
-        val name: String,
+        val data: String = "",
     ) : NotificationEvent
 
     data class Undecodable(
@@ -42,8 +44,6 @@ sealed interface NotificationEvent {
     ) : NotificationEvent
 
     companion object {
-        private val OWNER_SIGNALS = setOf("desktop_open", "secret_pregrant", "decisions")
-
         fun from(
             record: SseRecord,
             json: Json = ContractJson,
@@ -58,8 +58,7 @@ sealed interface NotificationEvent {
                     "read" ->
                         readOf(json.parseToJsonElement(record.data).jsonObject)
                             ?: Undecodable(record.name, "no unread count")
-                    in OWNER_SIGNALS -> OwnerSignal(record.name)
-                    else -> Unrecognised(record.name)
+                    else -> Signal(record.name, record.data)
                 }
             } catch (e: SerializationException) {
                 Undecodable(record.name, e.message.orEmpty())

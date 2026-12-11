@@ -184,7 +184,10 @@ value class NotificationKind(
     companion object {
         val Agent = NotificationKind("agent")
         val Alert = NotificationKind("alert")
-        val known: Set<String> = setOf(Agent, Alert).map { it.raw }.toSet()
+
+        /** Served only to a client that asks for it with `accept_kinds`; every other client reads such a row as [Agent]. */
+        val Reminder = NotificationKind("reminder")
+        val known: Set<String> = setOf(Agent, Alert, Reminder).map { it.raw }.toSet()
     }
 }
 

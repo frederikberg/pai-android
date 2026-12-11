@@ -1,6 +1,7 @@
 package com.frederikberg.pai
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +11,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.session.SessionState
 import com.frederikberg.pai.nav.AppNavigation
 import com.frederikberg.pai.platform.ThemeChoice
@@ -24,6 +26,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         graph = (application as PaiApp).graphFor(FixtureMode.requested(intent))
+        // A recreated activity must not open its launch link a second time.
+        if (savedInstanceState == null) postLink(intent)
         setContent {
             val theme by graph.preferences.theme.collectAsState()
             val sessionState by graph.session.state.collectAsState()
@@ -45,12 +49,7 @@ class MainActivity : ComponentActivity() {
                             launch = { block -> graph.appScope.launch { block() } },
                         )
                     is SessionState.SignedIn ->
-                        AppNavigation(
-                            graph = graph,
-                            connection = state.connection,
-                            versionName = BuildConfig.VERSION_NAME,
-                            onSignOut = graph.session::signOut,
-                        )
+                        AppNavigation(graph = graph, connection = state.connection)
                 }
             }
         }
@@ -60,11 +59,26 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         graph.session.onForeground()
+        graph.lifecycle.enteredForeground()
     }
 
     override fun onStop() {
+        graph.lifecycle.enteredBackground()
         graph.session.onBackground()
         super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        postLink(intent)
+    }
+
+    /**
+     * A `pai://` link, a web app address, or the path a tapped notification carries: the signed-in
+     * navigation opens it, after the sign-in if there is none yet.
+     */
+    private fun postLink(intent: Intent) {
+        intent.dataString?.let(DeepLink::parse)?.let(graph.deepLinks::post)
     }
 
     /** Called from the sign-in coroutine, which runs off the main thread. */

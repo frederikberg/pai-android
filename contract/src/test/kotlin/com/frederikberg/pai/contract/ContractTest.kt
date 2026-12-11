@@ -10,106 +10,30 @@ import org.junit.Test
 /**
  * Holds every model to the vendored copy of the server's TypeScript API types: the serial names of a
  * model equal the fields of its interface, and the known values of every wire enum equal the
- * literals of its union. A model missing from [models] is unchecked, so a new one is registered here.
+ * literals of its union. Models are registered per area ([ContractArea]); a model no area registers
+ * is unchecked.
  */
 class ContractTest {
     private val declarations = TypeScriptDeclarations(resource("types.ts"))
 
-    /** Kotlin model by the interface it mirrors; `Interface.field` names an inline object type. */
-    private val models: Map<String, KSerializer<*>> =
-        mapOf(
-            "ActivityCounts" to ActivityCounts.serializer(),
-            "ApiSessionCatalog" to ApiSessionCatalog.serializer(),
-            "ApiSessionModelInfo" to ApiSessionModelInfo.serializer(),
-            "AnswerBlockerResponse" to AnswerBlockerResponse.serializer(),
-            "ArcSseEvent" to ArcSseEvent.serializer(),
-            "BashEditDiff" to BashEditDiff.serializer(),
-            "BashEditDiffFile" to BashEditDiffFile.serializer(),
-            "BashEditDiffHunk" to BashEditDiffHunk.serializer(),
-            "Blocker" to Blocker.serializer(),
-            "BlockerOption" to BlockerOption.serializer(),
-            "CancelResponse" to CancelResponse.serializer(),
-            "CloseResponse" to CloseResponse.serializer(),
-            "DeleteResponse" to DeleteResponse.serializer(),
-            "Draft" to Draft.serializer(),
-            "DraftAttachment" to DraftAttachment.serializer(),
-            "DraftDiscardResult" to DraftDiscardResult.serializer(),
-            "DraftSseEvent" to DraftSseEvent.serializer(),
-            "DraftWriteResult" to DraftWriteResult.serializer(),
-            "HookSummary" to HookSummary.serializer(),
-            "MeResponse" to MeResponse.serializer(),
-            "Message" to Message.serializer(),
-            "MessageFindResult" to MessageFindResult.serializer(),
-            "MoveToBackgroundResponse" to MoveToBackgroundResponse.serializer(),
-            "NamespaceSummary" to NamespaceSummary.serializer(),
-            "NotificationSummary" to NotificationSummary.serializer(),
-            "NotificationsResponse" to NotificationsResponse.serializer(),
-            "PaiNotification" to PaiNotification.serializer(),
-            "PaiNotification.alert" to NotificationAlert.serializer(),
-            "PaiNotification.anchor" to NotificationAnchor.serializer(),
-            "PendingSend" to PendingSend.serializer(),
-            "PostMessageResponse" to PostMessageResponse.serializer(),
-            "PushChannelInfo" to PushChannelInfo.serializer(),
-            "PushChannelsResponse" to PushChannelsResponse.serializer(),
-            "ResumeResponse" to ResumeResponse.serializer(),
-            "ScopedUsageWindow" to ScopedUsageWindow.serializer(),
-            "SecretPrompt" to SecretPrompt.serializer(),
-            "Session" to Session.serializer(),
-            "SessionModelInfo" to SessionModelInfo.serializer(),
-            "SessionModelsResponse" to SessionModelsResponse.serializer(),
-            // The interface extends Session; only what it adds is the ranking's.
-            "SessionSearchResult" to SessionSearchRanking.serializer(),
-            "SessionType" to SessionType.serializer(),
-            "SignIn" to SignIn.serializer(),
-            "SkillEntry" to SkillEntry.serializer(),
-            "SkillListing" to SkillListing.serializer(),
-            "SseBatchEvent" to SseBatchEvent.serializer(),
-            "SseInitEvent" to SseInitEvent.serializer(),
-            "SseNotificationEvent" to SseNotificationEvent.serializer(),
-            "SseProcessingEvent" to SseProcessingEvent.serializer(),
-            "SseStatusEvent" to SseStatusEvent.serializer(),
-            "TokenUsage" to TokenUsage.serializer(),
-            "ToolCall" to ToolCall.serializer(),
-            "ToolResult" to ToolResult.serializer(),
-            "Usage" to Usage.serializer(),
-            "UsagePace" to UsagePace.serializer(),
-            "UsageWindow" to UsageWindow.serializer(),
-            "UserSettings" to UserSettings.serializer(),
-            "WebPushSubscriptionCreated" to WebPushSubscriptionCreated.serializer(),
-            "WebPushSubscriptionSummary" to WebPushSubscriptionSummary.serializer(),
-            "WebPushTestResult" to WebPushTestResult.serializer(),
-            "WithdrawPendingResponse" to WithdrawPendingResponse.serializer(),
-            "WithdrawnSend" to WithdrawnSend.serializer(),
+    /** Every area of the app; a new area is one line here and its own file. */
+    private val areas: List<ContractArea> =
+        listOf(
+            CoreContract,
+            SessionsContract,
+            TranscriptContract,
+            ComposeContract,
+            NotificationsContract,
+            SettingsContract,
+            OpenItemsContract,
+            SessionToolsContract,
+            PlacesContract,
+            ReportsContract,
         )
 
-    /** Interfaces whose model carries only what they add to the interface they extend. */
-    private val addsToBase = setOf("SessionSearchResult")
-
-    /** The known values of each wire enum by the union that holds them: an alias name, or `Interface.field`. */
-    private val enums: Map<String, Set<String>> =
-        mapOf(
-            "SessionStatus" to SessionStatus.known,
-            "SessionState" to SessionState.known,
-            "TurnState" to TurnState.known,
-            "DisplayState" to DisplayState.known,
-            "BlockerKind" to BlockerKind.known,
-            "SessionKind" to SessionKind.known,
-            "SessionEngine" to SessionEngine.known,
-            "UserRole" to UserRole.known,
-            "NotificationKind" to NotificationKind.known,
-            "UsagePaceLevel" to UsagePaceLevel.known,
-            "VoiceSttMode" to VoiceSttMode.known,
-            "VoiceTakeState" to VoiceTakeState.known,
-            "Message.type" to MessageType.known,
-            "PaiNotification.alert.transition" to AlertTransition.known,
-            "DraftAttachment.state" to DraftAttachmentState.known,
-            "SignIn.kind" to SignInKind.known,
-            "CloseResponse.status" to CloseStatus.known,
-            "ResumeResponse.status" to ResumeStatus.known,
-            "DeleteResponse.status" to DeleteStatus.known,
-            "AnswerBlockerResponse.status" to AnswerBlockerStatus.known,
-            "MoveToBackgroundResponse.status" to BackgroundStatus.known,
-        )
+    private val models: Map<String, KSerializer<*>> = areas.flatMap { it.models.entries }.associate { it.toPair() }
+    private val enums: Map<String, Set<String>> = areas.flatMap { it.enums.entries }.associate { it.toPair() }
+    private val addsToBase: Set<String> = areas.flatMap { it.addsToBase }.toSet()
 
     @Test
     fun everyModelHasExactlyTheFieldsOfItsInterface() {
@@ -135,11 +59,34 @@ class ContractTest {
     }
 
     @Test
-    fun theVendoredFileHoldsExactlyTheDeclarationsTheContractNames() {
-        val listed = resource("interfaces.txt").lines().filter { it.isNotBlank() }.toSet()
-        val checked = models.keys.filter { '.' !in it }.toSet() + enums.keys.filter { '.' !in it }
-        assertEquals("interfaces.txt against the registered models and enums", listed, checked)
-        assertEquals("declarations in types.ts against interfaces.txt", listed, declarations.declarationNames)
+    fun everyAreaListsExactlyTheDeclarationsItRegisters() {
+        areas.forEach { area ->
+            val listed = namesIn(area.file)
+            val registered =
+                area.models.keys
+                    .filter { '.' !in it }
+                    .toSet() + area.enums.keys.filter { '.' !in it }
+            assertEquals("interfaces/${area.file}.txt against ${area::class.simpleName}", listed, registered)
+        }
+    }
+
+    @Test
+    fun noDeclarationIsRegisteredByTwoAreas() {
+        val names = areas.flatMap { it.models.keys + it.enums.keys }
+        val twice =
+            names
+                .groupBy { it }
+                .filterValues { it.size > 1 }
+                .keys
+                .toList()
+        assertEquals("registered twice", emptyList<String>(), twice)
+        assertEquals("one area per file", areas.size, areas.map { it.file }.toSet().size)
+    }
+
+    @Test
+    fun theVendoredFileHoldsExactlyTheDeclarationsTheAreasName() {
+        val listed = areas.flatMap { namesIn(it.file) }.toSet()
+        assertEquals("declarations in types.ts against interfaces/", listed, declarations.declarationNames)
     }
 
     @Test
@@ -196,6 +143,9 @@ class ContractTest {
         parts.drop(1).forEach { current = current.nested.getValue(it) }
         return current
     }
+
+    private fun namesIn(file: String): Set<String> =
+        resource("interfaces/$file.txt").lines().filter { it.isNotBlank() }.toSet()
 
     private fun resource(name: String): String =
         checkNotNull(javaClass.getResourceAsStream("/api-contract/$name")) { "missing test resource $name" }

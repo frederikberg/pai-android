@@ -2,9 +2,13 @@ package com.frederikberg.pai.kit.live
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -43,6 +47,15 @@ class StreamLink(
      */
     private val _visibleConnectionState = MutableStateFlow(ConnectionState.Connected)
     val visibleConnectionState: StateFlow<ConnectionState> = _visibleConnectionState.asStateFlow()
+
+    private val _connects =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * Emits when the stream (re)connects. A collector still busy with the last one gets at least one
+     * more, where a quick drop and reconnect could pass a slow reader of [connectionState] unseen.
+     */
+    val connects: SharedFlow<Unit> = _connects.asSharedFlow()
 
     private val lock = Any()
     private var visibleStateJob: Job? = null
@@ -124,7 +137,12 @@ class StreamLink(
         if (_connectionState.value == ConnectionState.Reconnecting) client.retryNow()
     }
 
-    private fun setConnectionState(state: ConnectionState) = synchronized(lock) { if (!closed) updateState(state) }
+    private fun setConnectionState(state: ConnectionState) =
+        synchronized(lock) {
+            if (closed) return@synchronized
+            updateState(state)
+            if (state == ConnectionState.Connected) _connects.tryEmit(Unit)
+        }
 
     private fun streamDisconnected() = synchronized(lock) { if (!closed) updateState(ConnectionState.Reconnecting) }
 

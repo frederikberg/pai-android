@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.session
 
 import com.frederikberg.pai.kit.live.NetworkStatus
 import com.frederikberg.pai.kit.live.Reachability
+import com.frederikberg.pai.kit.live.SessionEventBus
 import com.frederikberg.pai.kit.live.StreamConnections
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
@@ -66,6 +67,8 @@ class Connection(
     val me: MeStore,
     networkStatus: NetworkStatus,
     scope: CoroutineScope,
+    /** What the open session's stream says, for the parts of the app that do not show the transcript. */
+    val sessionEvents: SessionEventBus = SessionEventBus(),
 ) {
     /** Whether the server can be reached, as every screen shows it. */
     val reachability: StateFlow<Reachability> =

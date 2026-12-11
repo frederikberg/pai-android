@@ -109,11 +109,16 @@ to `docs/images/`.
 ## Fixture mode
 
 A debug build started with the launch flag serves canned data from `:kit`'s `Fixtures` instead of
-reaching a server:
+reaching a server. Each area keeps its answers in its own `<Area>Fixtures` object: exact routes, and
+path templates (`GET /api/session/{id}/messages`) for routes that name an id. Fixture mode opens no
+event stream, so every screen draws completely from what REST answers.
 
 ```bash
 adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
 ```
+
+A `pai://` link opens its place in the app, in fixture mode too (`-d pai://reports`); the forms read
+are listed on `DeepLink.parse` in `:kit`.
 
 Release builds ignore the flag.
 
@@ -134,21 +139,27 @@ reached through `adb reverse` works without TLS.
 
 The models in `:contract` mirror the TypeScript types the server's web client is written against. A
 snapshot of the declarations they cover is vendored under
-`contract/src/test/resources/api-contract/`: `types.ts` (comments dropped), `interfaces.txt` (which
-declarations it keeps), `guest-routes.txt` (the routes a guest may call) and `SYNCED_AT` (the commit
-all of it was taken from).
+`contract/src/test/resources/api-contract/`: `types.ts` (comments dropped), `interfaces/<area>.txt`
+(which declarations each area of the app keeps), `guest-routes.txt` (the routes a signed-in guest may
+call, then one `PREFIX` line per path prefix the server opens to a guest whole) and `SYNCED_AT` (the
+commit all of it was taken from).
+
+Both checks are split by area of the app, so an area adds a model or a call in its own files only:
 
 - `ContractTest` holds the serial names of every registered model equal to the fields of its
-  interface, the known values of every wire enum equal to the literals of its union, and
-  `interfaces.txt` equal to the set of models registered. A model not registered there is unchecked.
-- `RoutesTest` holds every route the client names to the guest route table, method included.
+  interface, the known values of every wire enum equal to the literals of its union, and each area's
+  `interfaces/<area>.txt` equal to what that area registers. An area registers its models in its own
+  `<Area>Contract` object in `contract/src/test/`; a model no area registers is unchecked.
+- `RoutesTest` holds every route the client names to the guest route table, method included, or to one
+  of its prefixes. An area lists its calls in its own `<Area>Routes` object in `kit/src/test/`;
+  `RecordingApi` there records what a call sends.
 
 ```bash
 tooling/sync-contract.sh <backend-sha>
 ```
 
 is the only writer of the snapshot and needs read access to the backend repository (a logged-in
-`gh`, or `GH_TOKEN`).
+`gh`, or `GH_TOKEN`). A new area is one line in each of `ContractTest`'s and `RoutesTest`'s lists.
 
 ## Releasing
 
