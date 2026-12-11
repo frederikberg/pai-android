@@ -50,7 +50,13 @@ fun FolderPicker(
                 browser.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(browser.favorites, key = { "fav:$it" }) { path ->
-                        FolderRow(path, path, favorite = true, onOpen = { onOpen(path) }, onFavorite = { onFavorite(path, false) })
+                        FolderRow(
+                            path,
+                            path,
+                            favorite = true,
+                            onOpen = { onOpen(path) },
+                            onFavorite = { onFavorite(path, false) },
+                        )
                     }
                     if (browser.favorites.isNotEmpty()) item(key = "divider") { HorizontalDivider() }
                     browser.parent?.let { parent ->
@@ -100,9 +106,12 @@ private fun FolderRow(
             IconButton(onClick = onFavorite) {
                 Icon(
                     Icons.Filled.Star,
-                    tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    tint = MaterialTheme.colorScheme.run { if (favorite) primary else outlineVariant },
                     contentDescription =
-                        stringResource(if (favorite) R.string.compose_folder_unfavorite else R.string.compose_folder_favorite, path),
+                        stringResource(
+                            if (favorite) R.string.compose_folder_unfavorite else R.string.compose_folder_favorite,
+                            path,
+                        ),
                 )
             }
         },

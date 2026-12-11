@@ -65,8 +65,8 @@ fun ComposerSlot(
     target: ComposerTarget,
     modifier: Modifier = Modifier,
 ) {
-    val session =
-        (target as? ComposerTarget.Session)?.let { graph.sessionDirectory(connection).session(it.id).collectAsState().value }
+    val directory = graph.sessionDirectory(connection)
+    val session = (target as? ComposerTarget.Session)?.let { directory.session(it.id).collectAsState().value }
     val hub = graph.composerHub(connection)
     if (session != null && target is ComposerTarget.Session) {
         val stop = NotDrivable.of(session)
@@ -162,12 +162,18 @@ internal fun ComposerPanel(
                 when {
                     sessionId == null -> emptyList()
                     processActions ->
-                        listOf(ComposerAction.Interrupt, ComposerAction.UndoSend, ComposerAction.SendNow, ComposerAction.MoveToBackground)
+                        listOf(
+                            ComposerAction.Interrupt,
+                            ComposerAction.UndoSend,
+                            ComposerAction.SendNow,
+                            ComposerAction.MoveToBackground,
+                        )
                     else -> listOf(ComposerAction.Interrupt, ComposerAction.UndoSend)
                 },
         canSend = text.isNotBlank() || chips.isNotEmpty(),
         onSend = {
-            val outbox = if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
+            val outbox =
+                if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
             hub.send(outbox)?.let(onQueued)
         },
         onAction = { action ->
@@ -180,10 +186,15 @@ internal fun ComposerPanel(
                         cameraUri = it
                         camera.launch(it)
                     }
-                ComposerAction.Interrupt -> sessionId?.let { act(graph, scope, R.string.compose_interrupted) { hub.interrupt(it) } }
+                ComposerAction.Interrupt ->
+                    sessionId?.let { act(graph, scope, R.string.compose_interrupted) { hub.interrupt(it) } }
                 ComposerAction.UndoSend -> sessionId?.let(hub::undoSend)
-                ComposerAction.SendNow -> sessionId?.let { act(graph, scope, R.string.compose_sent_now) { hub.sendQueuedNow(it) } }
-                ComposerAction.MoveToBackground -> sessionId?.let { act(graph, scope, R.string.compose_moved_to_background) { hub.moveToBackground(it) } }
+                ComposerAction.SendNow ->
+                    sessionId?.let { act(graph, scope, R.string.compose_sent_now) { hub.sendQueuedNow(it) } }
+                ComposerAction.MoveToBackground ->
+                    sessionId?.let { id ->
+                        act(graph, scope, R.string.compose_moved_to_background) { hub.moveToBackground(id) }
+                    }
             }
         },
         onRemoveChip = { hub.attachments.remove(key, it) },
@@ -211,7 +222,8 @@ internal fun ComposerPanel(
                 val current = field.text.toString()
                 val attached = hub.attachments.state.value.chips(key).map(::nameOf)
                 val (names, markers) = PasteMarkers.name(picked.map { it.filename }, current, attached)
-                val (withMarkers, at) = PasteMarkers.insert(markers, current, field.selection.start, field.selection.end)
+                val selection = field.selection
+                val (withMarkers, at) = PasteMarkers.insert(markers, current, selection.start, selection.end)
                 field.edit {
                     replace(0, length, withMarkers)
                     selection = TextRange(at)
@@ -273,7 +285,9 @@ private fun tellResult(
             SessionActionResult.Done -> context.getString(done)
             SessionActionResult.NothingToDo -> context.getString(R.string.compose_action_nothing)
             is SessionActionResult.Refused ->
-                REFUSALS[result.reason]?.let(context::getString) ?: result.reason ?: context.getString(R.string.compose_action_refused)
+                REFUSALS[result.reason]?.let(context::getString)
+                    ?: result.reason
+                    ?: context.getString(R.string.compose_action_refused)
             SessionActionResult.Unavailable -> context.getString(R.string.compose_action_unavailable)
             is SessionActionResult.Failed -> result.message
         }

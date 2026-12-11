@@ -7,7 +7,8 @@ object ComposeFixtures {
     val routes: Map<String, String> =
         mapOf(
             "GET /api/drafts" to
-                """[{"key":"${Fixtures.SESSION_HOME}","text":"Also check which beds get the morning sun","version":3,""" +
+                """[{"key":"${Fixtures.SESSION_HOME}","text":"Also check which beds get the morning sun",""" +
+                """"version":3,""" +
                 """"updated_at":"2026-11-20T09:31:00+00:00","attachments":[]}]""",
             "GET /api/session-types" to
                 """[{"id":"home","name":"Home","icon":"home"},{"id":"fast","name":"Fast","icon":"bolt"},""" +

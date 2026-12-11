@@ -41,11 +41,12 @@ enum class NotDrivable {
     ;
 
     companion object {
+        private val READ_ONLY_KINDS = setOf(SessionKind.Subagent, SessionKind.Supervisor, SessionKind.Computer)
+
         fun of(session: Session): NotDrivable? =
             when {
                 session.transferredToSessionId != null -> Moved
-                session.kind == SessionKind.Subagent || session.kind == SessionKind.Supervisor || session.kind == SessionKind.Computer ->
-                    ReadOnly
+                session.kind in READ_ONLY_KINDS -> ReadOnly
                 session.state != SessionState.Closed -> null
                 // A crash keeps a grace period in which the ordinary resume still works.
                 session.noMemory && !session.closedUnexpectedly -> NoMemoryEnded

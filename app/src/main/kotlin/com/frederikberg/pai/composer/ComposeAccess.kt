@@ -36,7 +36,9 @@ fun AppGraph.composerHub(connection: Connection): ComposerHub =
             ).also { hub ->
                 hub.start(connection.sessionEvents.events, connection.healSignals())
                 scope.launch {
-                    lifecycle.inFront.drop(1).collect { inFront -> if (inFront) hub.onForeground() else hub.onBackground() }
+                    lifecycle.inFront.drop(1).collect { inFront ->
+                        if (inFront) hub.onForeground() else hub.onBackground()
+                    }
                 }
             }
     }
@@ -58,7 +60,12 @@ private fun AppGraph.tell(
                     summary.unreachable -> context.getString(R.string.compose_pull_back_unreachable)
                     summary.restored > 0 && summary.delivered > 0 ->
                         context.getString(R.string.compose_pull_back_partly, summary.restored, summary.delivered)
-                    summary.restored > 0 -> context.resources.getQuantityString(R.plurals.compose_pulled_back, summary.restored, summary.restored)
+                    summary.restored > 0 ->
+                        context.resources.getQuantityString(
+                            R.plurals.compose_pulled_back,
+                            summary.restored,
+                            summary.restored,
+                        )
                     summary.delivered > 0 -> context.getString(R.string.compose_pull_back_too_late)
                     else -> null
                 }
@@ -76,7 +83,8 @@ private fun AppGraph.tell(
 /** One id per install, sent with every draft write so the server knows which device wrote last. */
 private fun AppGraph.composeDeviceId(): String {
     val prefs = prefs("compose")
-    return prefs.getString(DEVICE_ID, null) ?: UUID.randomUUID().toString().also { prefs.edit().putString(DEVICE_ID, it).apply() }
+    prefs.getString(DEVICE_ID, null)?.let { return it }
+    return UUID.randomUUID().toString().also { prefs.edit().putString(DEVICE_ID, it).apply() }
 }
 
 private const val DEVICE_ID = "device_id"
