@@ -18,6 +18,7 @@ import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.kit.openitems.OpenItemDraftState
 import com.frederikberg.pai.kit.openitems.OpenItemsStore
+import com.frederikberg.pai.kit.openitems.ownWords
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
