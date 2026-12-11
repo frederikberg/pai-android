@@ -225,8 +225,8 @@ internal fun ComposerPanel(
                         .chips(key)
                         .map(::nameOf)
                 val (names, markers) = PasteMarkers.name(picked.map { it.filename }, current, attached)
-                val selection = field.selection
-                val (withMarkers, at) = PasteMarkers.insert(markers, current, selection.start, selection.end)
+                val caretRange = field.selection
+                val (withMarkers, at) = PasteMarkers.insert(markers, current, caretRange.start, caretRange.end)
                 field.edit {
                     replace(0, length, withMarkers)
                     selection = TextRange(at)
