@@ -14,7 +14,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -70,16 +73,20 @@ fun TranscriptList(
     val leadPx = with(LocalDensity.current) { 48.dp.roundToPx() }
 
     // Each landing is applied once: where an open, a jump or a search hit puts the list.
+    // The landing applied last. Following waits for it: a second scroll started meanwhile would cut the
+    // landing's own scroll off half way.
+    var applied by remember { mutableIntStateOf(-1) }
     LaunchedEffect(state.landing?.serial) {
         val landing = current.landing ?: return@LaunchedEffect
         callbacks.appWillScroll()
         land(listState, current, landing, leadPx)
+        applied = landing.serial
         callbacks.landed()
     }
 
     // Following: new rows, or a request for the end, keep the end in view.
-    LaunchedEffect(rows.size, rows.lastOrNull()?.key, state.following, state.endRequest) {
-        if (!current.following || current.rows.isEmpty() || current.landing == null) return@LaunchedEffect
+    LaunchedEffect(rows.size, rows.lastOrNull()?.key, state.following, state.endRequest, applied) {
+        if (!current.following || current.rows.isEmpty() || current.landing?.serial != applied) return@LaunchedEffect
         callbacks.appWillScroll()
         toEnd(listState, listIndex(current, current.rows.lastIndex))
     }
@@ -201,8 +208,13 @@ private suspend fun toEnd(
 ) {
     if (lastIndex < 0) return
     listState.scrollToItem(lastIndex)
-    // Whatever of the last row is below the viewport; a scroll is consumed only up to the end.
-    listState.scrollBy(Float.MAX_VALUE / 4)
+
+    // The last row is now at the top; what of it lies below the viewport is scrolled into view.
+    fun last() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == lastIndex }
+    // Before the list's first layout there is nothing to read yet.
+    val info = last() ?: withFrameNanos { }.let { last() } ?: return
+    val below = info.offset + info.size - listState.layoutInfo.viewportEndOffset
+    if (below > 0) listState.scrollBy(below.toFloat())
 }
 
 /** The message at the top of the viewport, and the newest message on screen. */
