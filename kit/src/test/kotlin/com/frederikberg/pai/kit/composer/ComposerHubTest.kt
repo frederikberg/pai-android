@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.PendingSend
 import com.frederikberg.pai.contract.SessionStatus
 import com.frederikberg.pai.contract.SseStatusEvent
 import com.frederikberg.pai.kit.cache.InMemoryDiskStore
+import com.frederikberg.pai.kit.fixtures.ComposeFixtures
 import com.frederikberg.pai.kit.fixtures.FixtureInterceptor
 import com.frederikberg.pai.kit.live.SessionBusEvent
 import com.frederikberg.pai.kit.live.SessionEvent

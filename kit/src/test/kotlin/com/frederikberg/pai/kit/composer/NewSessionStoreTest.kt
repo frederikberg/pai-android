@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.composer
 
 import com.frederikberg.pai.contract.ClaudeAuth
 import com.frederikberg.pai.contract.CredentialHealth
+import com.frederikberg.pai.kit.fixtures.ComposeFixtures
 import com.frederikberg.pai.kit.fixtures.FixtureInterceptor
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
