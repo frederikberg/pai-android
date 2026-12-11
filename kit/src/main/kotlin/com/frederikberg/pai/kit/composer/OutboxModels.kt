@@ -101,21 +101,17 @@ interface OutboxStorage {
 class InMemoryOutboxStorage : OutboxStorage {
     private val entries = LinkedHashMap<String, OutboxEntry>()
 
-    @Synchronized
-    override suspend fun loadAll() = entries.values.toList()
+    override suspend fun loadAll() = synchronized(entries) { entries.values.toList() }
 
-    @Synchronized
     override suspend fun put(entry: OutboxEntry) {
-        entries[entry.id] = entry
+        synchronized(entries) { entries[entry.id] = entry }
     }
 
-    @Synchronized
     override suspend fun remove(id: String) {
-        entries.remove(id)
+        synchronized(entries) { entries.remove(id) }
     }
 
-    @Synchronized
-    override suspend fun clear() = entries.clear()
+    override suspend fun clear() = synchronized(entries) { entries.clear() }
 }
 
 /** Which sends of a session the server lists as accepted and not yet delivered, from its `status` event. */
