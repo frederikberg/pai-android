@@ -46,7 +46,7 @@ enum class NotDrivable {
         fun of(session: Session): NotDrivable? =
             when {
                 session.transferredToSessionId != null -> Moved
-                session.kind in READ_ONLY_KINDS -> ReadOnly
+                session.kind?.let { it in READ_ONLY_KINDS } == true -> ReadOnly
                 session.state != SessionState.Closed -> null
                 // A crash keeps a grace period in which the ordinary resume still works.
                 session.noMemory && !session.closedUnexpectedly -> NoMemoryEnded

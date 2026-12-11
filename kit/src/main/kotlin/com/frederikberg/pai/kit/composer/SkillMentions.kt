@@ -130,7 +130,7 @@ object SkillMentions {
             (range.last + 1 == text.length || isWhitespace(text[range.last + 1]))
 
     /** JavaScript's `\s` over one UTF-16 unit: the class Claude Code tests against. */
-    fun isWhitespace(c: Char): Boolean = c.isWhitespace() || c == ''
+    fun isWhitespace(c: Char): Boolean = c.isWhitespace() || c == '\uFEFF'
 
     private fun isTokenCharacter(c: Char) = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in ".:-_"
 
