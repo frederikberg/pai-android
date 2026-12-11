@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A session's terminal: the live pane in colour with scrollback paging, a key bar (arrows, Esc, Ctrl,
+  new line) and a field whose text is sent only when asked and kept if the server refuses it.
 - Signing in through the identity provider in a Chrome Custom Tab, with a token set sealed under a key
   in the Keystore, renewal on refusal, a per-device name on every request, and sign-out that ends the
   phone's sign-in on the server and at the provider.
