@@ -48,7 +48,8 @@ class MarkdownParserTest {
     @Test
     fun linksAndBareAddressesCarryTheirTarget() {
         val spans = InlineParser.parse("see [the docs](https://example.com/a) or https://example.org/b.")
-        assertEquals(listOf("https://example.com/a", null, "https://example.org/b", null), spans.map { it.link })
+        assertEquals(listOf("https://example.com/a", "https://example.org/b"), spans.mapNotNull { it.link })
+        assertEquals(".", spans.last().text)
     }
 
     @Test

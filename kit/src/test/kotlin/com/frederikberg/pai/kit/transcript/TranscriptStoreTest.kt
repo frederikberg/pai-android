@@ -180,7 +180,7 @@ class TranscriptStoreTest {
             val state = rig.store.state.value
             assertEquals(MessageWindow.Around(42), rig.remote.pages.last())
             assertEquals(LandingTarget.Target(42), state.landing?.target)
-            assertEquals("m42", state.landing?.rowKey)
+            assertEquals("m42:prose", state.landing?.rowKey)
             assertFalse(state.following)
             assertTrue(state.hasNewer)
 

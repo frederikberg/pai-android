@@ -16,6 +16,7 @@ fun AppGraph.transcripts(connection: Connection): Transcripts {
             scope,
             connection.sessionEvents,
             pending::pending,
+            live = !fixtureMode,
         )
     }
 }
