@@ -111,7 +111,11 @@ to `docs/images/`.
 A debug build started with the launch flag serves canned data from `:kit`'s `Fixtures` instead of
 reaching a server. Each area keeps its answers in its own `<Area>Fixtures` object: exact routes, and
 path templates (`GET /api/session/{id}/messages`) for routes that name an id. Fixture mode opens no
-event stream, so every screen draws completely from what REST answers.
+event stream, so every screen draws completely from what REST answers: a session's transcript, the
+session list and the open items all come from their canned answers, and the terminal repaints from a
+canned pane on every reconnect. The canned interceptor cannot echo a request body, so a write that
+answers with the changed record (pin or rename a session) gets a 404 and the screen shows the
+server's error.
 
 ```bash
 adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
