@@ -1,11 +1,17 @@
 package com.frederikberg.pai.kit.api
 
+import com.frederikberg.pai.contract.BrowseResult
+import com.frederikberg.pai.contract.ClaudeAuth
+import com.frederikberg.pai.contract.FolderFavorite
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
 import com.frederikberg.pai.contract.SkillListing
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.kit.net.ApiClient
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** The session types a new-session picker offers this caller. */
 suspend fun ApiClient.getSessionTypes(): List<SessionType> =
@@ -33,6 +39,34 @@ suspend fun ApiClient.getSkillsForNewSession(
         "/skills",
         query = query("session_type" to sessionType, "working_dir" to workingDir, "agent" to agent),
     )
+
+/** The subfolders of [path] on the machine a new session would run on; empty starts where the server says. */
+suspend fun ApiClient.browseFolders(path: String = ""): BrowseResult =
+    send(BrowseResult.serializer(), "/browse", query = query("path" to path.ifEmpty { null }))
+
+/** The caller's favourite folders, alphabetical by folder name. */
+suspend fun ApiClient.getFavoriteFolders(): List<FolderFavorite> =
+    send(ListSerializer(FolderFavorite.serializer()), "/favorites")
+
+suspend fun ApiClient.addFavoriteFolder(path: String): FolderFavorite =
+    send(
+        FolderFavorite.serializer(),
+        "/favorites",
+        method = "POST",
+        body = encode(JsonObject.serializer(), buildJsonObject { put("path", path) }),
+    )
+
+suspend fun ApiClient.removeFavoriteFolder(path: String) {
+    send(
+        JsonObject.serializer(),
+        "/favorites",
+        method = "DELETE",
+        body = encode(JsonObject.serializer(), buildJsonObject { put("path", path) }),
+    )
+}
+
+/** Whether the machine can start a Claude session at all, as its agent last reported. */
+suspend fun ApiClient.getClaudeAuth(): ClaudeAuth = send(ClaudeAuth.serializer(), "/auth/claude")
 
 /** Plan usage as the server last had it reported; every field is absent while unknown. */
 suspend fun ApiClient.getUsage(): Usage = send(Usage.serializer(), "/usage")

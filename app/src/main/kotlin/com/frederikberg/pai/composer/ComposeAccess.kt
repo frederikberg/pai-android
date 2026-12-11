@@ -1,16 +1,82 @@
 package com.frederikberg.pai.composer
 
 import com.frederikberg.pai.AppGraph
-import com.frederikberg.pai.kit.composer.InMemoryPendingSends
+import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.composer.ComposerHub
+import com.frederikberg.pai.kit.composer.ComposerReport
+import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.composer.PendingSends
 import com.frederikberg.pai.kit.drafts.DraftLines
-import com.frederikberg.pai.kit.drafts.InMemoryDraftLines
+import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.transcript.transcriptFacts
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 /** What [connection]'s sessions have been sent that their transcripts do not show yet. */
-fun AppGraph.pendingSends(connection: Connection): PendingSends =
-    connectionStores.get(connection, PendingSends::class) { InMemoryPendingSends() }
+fun AppGraph.pendingSends(connection: Connection): PendingSends = composerHub(connection)
 
 /** Adds lines to a draft of [connection] from outside the composer. */
-fun AppGraph.draftLines(connection: Connection): DraftLines =
-    connectionStores.get(connection, DraftLines::class) { InMemoryDraftLines() }
+fun AppGraph.draftLines(connection: Connection): DraftLines = composerHub(connection)
+
+/** The drafts, attachments and outbox of [connection], started once: what an earlier process left is sent now. */
+fun AppGraph.composerHub(connection: Connection): ComposerHub =
+    connectionStores.get(connection, ComposerHub::class) { scope ->
+        ComposerHub
+            .create(
+                scope = scope,
+                api = connection.api,
+                deviceId = composeDeviceId(),
+                files = filesStore(connection, "compose"),
+                facts = transcriptFacts(connection),
+                directory = sessionDirectory(connection),
+                report = { tell(connection, it) },
+            ).also { hub ->
+                hub.start(connection.sessionEvents.events, connection.healSignals())
+                scope.launch {
+                    lifecycle.inFront.drop(1).collect { inFront -> if (inFront) hub.onForeground() else hub.onBackground() }
+                }
+            }
+    }
+
+/** The session types, models, folders and Claude sign-in the new-session screen offers. */
+fun AppGraph.newSessionStore(connection: Connection): NewSessionStore =
+    connectionStores.get(connection, NewSessionStore::class) { NewSessionStore(connection.api) }
+
+private fun AppGraph.tell(
+    connection: Connection,
+    report: ComposerReport,
+) {
+    val context = appContext
+    when (report) {
+        is ComposerReport.PulledBack -> {
+            val summary = report.summary
+            val text =
+                when {
+                    summary.unreachable -> context.getString(R.string.compose_pull_back_unreachable)
+                    summary.restored > 0 && summary.delivered > 0 ->
+                        context.getString(R.string.compose_pull_back_partly, summary.restored, summary.delivered)
+                    summary.restored > 0 -> context.resources.getQuantityString(R.plurals.compose_pulled_back, summary.restored, summary.restored)
+                    summary.delivered > 0 -> context.getString(R.string.compose_pull_back_too_late)
+                    else -> null
+                }
+            text?.let { notices.show(it) }
+        }
+        is ComposerReport.SendFailed ->
+            notices.show(
+                report.reason?.let { context.getString(R.string.compose_send_failed_reason, it) }
+                    ?: context.getString(R.string.compose_send_failed),
+                context.getString(R.string.compose_send_failed_edit),
+            ) { composerHub(connection).pullBack(report.entryId) }
+    }
+}
+
+/** One id per install, sent with every draft write so the server knows which device wrote last. */
+private fun AppGraph.composeDeviceId(): String {
+    val prefs = prefs("compose")
+    return prefs.getString(DEVICE_ID, null) ?: UUID.randomUUID().toString().also { prefs.edit().putString(DEVICE_ID, it).apply() }
+}
+
+private const val DEVICE_ID = "device_id"
