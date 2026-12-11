@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,6 +34,7 @@ private class FakeRemote : OpenItemsRemote {
     val sessionCalls = mutableListOf<String>()
     val picks = mutableListOf<Pair<String, String?>>()
     var failList: ApiError? = null
+    var failSession: ApiError? = null
     var failPick: ApiError? = null
     var failClose: ApiError? = null
     var listGate: CompletableDeferred<Unit>? = null
@@ -49,6 +51,7 @@ private class FakeRemote : OpenItemsRemote {
 
     override suspend fun listOfSession(sessionId: String): OpenItemsResponse {
         sessionCalls += sessionId
+        failSession?.let { throw it }
         return OpenItemsResponse(bySession[sessionId].orEmpty())
     }
 
@@ -483,6 +486,33 @@ class OpenItemsStoreTest {
             runCurrent()
             store.refresh()
             assertEquals(2, remote.sessionCalls.size)
+        }
+
+    @Test
+    fun aWatchedSessionWhoseFirstReadFailedIsReadAgainWithoutAReconnect() =
+        runTest {
+            remote.bySession[SESSION_A] = listOf(decision(1))
+            remote.failSession = ApiError.Transport("offline", java.io.IOException())
+            val store = store()
+            val watching = backgroundScope.launch { store.watch(SESSION_A) }
+            runCurrent()
+            assertNull(store.state.value.listedOfSession(SESSION_A))
+
+            remote.failSession = null
+            advanceTimeBy(60_000)
+            runCurrent()
+
+            assertEquals(
+                1,
+                store.state.value
+                    .listedOfSession(SESSION_A)
+                    ?.size,
+            )
+            val reads = remote.sessionCalls.size
+            advanceTimeBy(120_000)
+            runCurrent()
+            assertEquals(reads, remote.sessionCalls.size)
+            watching.cancel()
         }
 
     @Test
