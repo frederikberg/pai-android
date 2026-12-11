@@ -1,5 +1,9 @@
 package com.frederikberg.pai.openitems
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -150,42 +154,72 @@ class OpenItemCardTest {
     }
 
     @Test
-    fun otherAsksForOwnWordsAndSavesThemAsThePick() {
+    fun otherOpensTheFormForOwnWords() {
         val open = item()
         show(open)
 
         compose.onNodeWithTag(OpenItemTags.ownWords(open)).performClick()
+
+        compose.onNodeWithTag(OpenItemTags.OWN_WORDS_FIELD).assertExists()
+    }
+
+    private fun showForm(
+        item: OpenItem,
+        initial: String = item.ownWords.orEmpty(),
+    ) {
+        compose.setContent {
+            PaiTheme(dynamicColor = false) {
+                var text by remember { mutableStateOf(initial) }
+                OwnWordsForm(
+                    item,
+                    text,
+                    { text = it },
+                    onSave = { calls += "words:$it" },
+                    onRemove = { calls += "words:null" },
+                    onCancel = { calls += "cancel" },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun ownWordsAreSavedOnlyOnceSomethingIsWritten() {
+        showForm(item())
+
         compose.onNodeWithTag(OpenItemTags.OWN_WORDS_SAVE).assertIsNotEnabled()
         compose.onNodeWithTag(OpenItemTags.OWN_WORDS_FIELD).performTextInput("Only the cherry ones")
         compose.onNodeWithTag(OpenItemTags.OWN_WORDS_SAVE).performClick()
 
         assertEquals(listOf("words:Only the cherry ones"), calls)
-        compose.onNodeWithTag(OpenItemTags.OWN_WORDS_FIELD).assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/own-words-form.png")
     }
 
     @Test
-    fun ownWordsAlreadyPickedStartTheFieldAndCanBeRemoved() {
+    fun anOwnWordsPickMarksOtherAsSelected() {
         val picked = item(pick = "Only the cherry ones")
         show(picked)
         compose.onNodeWithTag(OpenItemTags.ownWords(picked)).assertIsSelected()
-
-        compose.onNodeWithTag(OpenItemTags.ownWords(picked)).performClick()
-        compose.onNodeWithText("Only the cherry ones", substring = true).assertExists()
-        compose.onNodeWithTag(OpenItemTags.OWN_WORDS_REMOVE).performClick()
-
-        assertEquals(listOf("words:null"), calls)
     }
 
     @Test
-    fun editedOwnWordsAreSavedReplacingTheOldOnes() {
-        val picked = item(pick = "Only the cherry ones")
-        show(picked)
-        compose.onNodeWithTag(OpenItemTags.ownWords(picked)).performClick()
+    fun editedOwnWordsReplaceTheOldOnes() {
+        showForm(item(pick = "Only the cherry ones"))
 
+        compose.onNodeWithText("Only the cherry ones").assertExists()
         compose.onNodeWithTag(OpenItemTags.OWN_WORDS_FIELD).performTextReplacement("All of them")
         compose.onNodeWithTag(OpenItemTags.OWN_WORDS_SAVE).performClick()
 
         assertEquals(listOf("words:All of them"), calls)
+    }
+
+    @Test
+    fun removeTakesAnOwnWordsPickAwayAndCancelLeavesIt() {
+        showForm(item(pick = "Only the cherry ones"))
+
+        compose.onNodeWithTag(OpenItemTags.OWN_WORDS_REMOVE).performClick()
+        compose.onNodeWithText("Cancel").performClick()
+
+        assertEquals(listOf("words:null", "cancel"), calls)
     }
 
     @Test
