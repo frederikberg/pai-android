@@ -10,6 +10,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private fun blocksOf(text: String) =
+    DecisionMarkers
+        .split(
+            text,
+        ).filterIsInstance<ReplyPart.Item>()
+        .map { it.marker }
+        .filterIsInstance<ItemMarker.Block>()
+
 /**
  * `decision-blocks.json` is a copy of the case table the server's and the web's own
  * tests read too: a block the server counts at a position, and an answer line it accepts, must be
@@ -22,14 +30,6 @@ class DecisionFixtureTest {
             .parseToJsonElement(
                 requireNotNull(javaClass.getResource("/openitems/decision-blocks.json")).readText(),
             ).jsonObject
-
-    private fun blocksOf(text: String) =
-        DecisionMarkers
-            .split(
-                text,
-            ).filterIsInstance<ReplyPart.Item>()
-            .map { it.marker }
-            .filterIsInstance<ItemMarker.Block>()
 
     @Test
     fun everyDecisionBlockCaseReadsTheBlocksAndPositionsOfTheFixture() {
