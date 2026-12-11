@@ -220,7 +220,10 @@ internal fun ComposerPanel(
                 val picked = PickedFiles.read(context, uris)
                 if (picked.isEmpty()) return@launch
                 val current = field.text.toString()
-                val attached = hub.attachments.state.value.chips(key).map(::nameOf)
+                val attached =
+                    hub.attachments.state.value
+                        .chips(key)
+                        .map(::nameOf)
                 val (names, markers) = PasteMarkers.name(picked.map { it.filename }, current, attached)
                 val selection = field.selection
                 val (withMarkers, at) = PasteMarkers.insert(markers, current, selection.start, selection.end)

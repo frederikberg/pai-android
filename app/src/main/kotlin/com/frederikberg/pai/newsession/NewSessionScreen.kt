@@ -128,10 +128,7 @@ fun NewSessionScreen(
                         selected = state.workingDir != null,
                         onClick = onPickFolder,
                         label = {
-                            Text(
-                                state.workingDir?.trimEnd('/')?.substringAfterLast('/')?.ifEmpty { "/" }
-                                    ?: stringResource(R.string.compose_folder),
-                            )
+                            Text(state.workingDir?.let(::folderName) ?: stringResource(R.string.compose_folder))
                         },
                         modifier = Modifier.testTag(NewSessionTags.FOLDER),
                     )
@@ -236,3 +233,6 @@ private fun ModelPicker(
         }
     }
 }
+
+/** The last segment of a folder path, as a chip names it. */
+private fun folderName(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }
