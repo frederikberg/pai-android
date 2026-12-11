@@ -21,11 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
@@ -132,6 +134,9 @@ private fun ShowMore(
     ) { Text(stringResource(R.string.transcript_show_more)) }
 }
 
+/** The luminance at which black and white text read equally well; a bubble lighter than this carries black. */
+private const val EQUAL_CONTRAST_LUMINANCE = 0.179f
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Bubble(
@@ -142,6 +147,7 @@ private fun Bubble(
     val roles = PaiColors.roles
     val background = if (row.kind == BubbleKind.Relayed) roles.relayBubble else roles.ownBubble
     val fork = context.onFork?.takeIf { row.kind == BubbleKind.Own && messageId != null }
+    val onBubble = if (background.luminance() > EQUAL_CONTRAST_LUMINANCE) Color.Black else Color.White
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Column(
             Modifier
@@ -160,14 +166,19 @@ private fun Bubble(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             row.label?.let {
-                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = onBubble,
+                )
             }
             if (row.text.shown.isNotEmpty()) {
                 BoundedBox(
                     maxHeightPx = linesHeightPx(RowBounds.USER_LINES),
                     cut = row.text.cut,
                     trailer = { ShowMore(row.key, context.onShowMore, background) },
-                ) { Text(row.text.shown, style = MaterialTheme.typography.bodyMedium) }
+                ) { Text(row.text.shown, style = MaterialTheme.typography.bodyMedium, color = onBubble) }
             }
             row.attachments.forEach { attachment ->
                 if (attachment.isImage) {

@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -306,14 +307,16 @@ class SessionListStoreTest {
             val events = mutableListOf<SessionListEvent>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.events.toList(events) }
 
-            store.togglePinned("b")
+            val pinned = store.togglePinned("b")
             assertEquals("before the server answers", listOf("b", "a"), store.ids())
             runCurrent()
             assertEquals(listOf("b", "a"), store.ids())
+            assertTrue("the server took the pin", pinned.await())
 
             remote.onPin = { _, _ -> throw refused(500, "no") }
-            store.togglePinned("b")
+            val unpinned = store.togglePinned("b")
             runCurrent()
+            assertFalse("the server refused the unpin", unpinned.await())
 
             assertEquals("the failed unpin was put back", listOf("b", "a"), store.ids())
             assertEquals(SessionListEvent.Failed(SessionAction.Pin, "b", "no"), events.single())

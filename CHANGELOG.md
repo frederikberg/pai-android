@@ -19,10 +19,10 @@ First release.
 - The models of the guest-reachable API, checked against a vendored copy of the server's TypeScript
   types, a client for every route the app uses, and the account-wide and per-session event streams
   over server-sent events.
-- A start screen of the apps the signed-in person may open, in their order, with the notification
-  centre and settings in its top bar; apps whose screens are not built yet say so. Settings has the
+- A start screen of the apps the signed-in person may open, in their order, with settings in its top
+  bar; apps whose screens are not built yet say so. Settings has the
   theme, the account and sign-out. `pai://` links open their place in the app, and the launcher offers
-  shortcuts for a new session and the notifications.
+  a shortcut for a new session.
 - The session list: live rows with a state dot, the order held while the list is touched or scrolled
   away from its top, paging, a cached first page for a cold start, Manual / Scheduled / Both views and
   "hide closed". Pin and unpin by swipe (with Undo), close by swipe after a confirmation, and a

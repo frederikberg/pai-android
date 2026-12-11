@@ -16,7 +16,7 @@ read: the parts underneath are worth reusing (below).
 ## What it does
 
 - **A start screen of apps.** The apps the signed-in person may open, in the order they arranged on
-  the server, with the notification centre and settings in the top bar.
+  the server, with settings in the top bar.
 - **Sessions.** A live list: rows follow the server, and the order holds still while the list is
   touched or scrolled away from its top. Search by meaning or by text, Manual / Scheduled / Both views,
   hiding closed sessions, and pin, close, rename, compact and close, delete and resume by swipe or
@@ -37,8 +37,8 @@ read: the parts underneath are worth reusing (below).
 - **Subagents and the terminal.** A session's subagents as a list, with a bar to message or stop one.
   The terminal shows the live pane in colour with scrollback, arrow, Esc, Ctrl and new-line keys, and a
   field whose text is sent only when asked.
-- **Links and shortcuts.** `pai://` links open their place in the app; the launcher offers shortcuts
-  for a new session and the notification centre.
+- **Links and shortcuts.** `pai://` links open their place in the app; the launcher offers a shortcut
+  for a new session.
 
 ## Install
 
@@ -53,8 +53,8 @@ server's list of signed-in devices no longer shows the phone.
 
 ## Known limitations
 
-- **No notifications yet.** There is no push delivery and the notification centre, behind the bell on
-  the start screen, is a placeholder. The app learns of news only while it is open.
+- **No notifications yet.** There is no push delivery and no notification centre. The app learns of
+  news only while it is open.
 - **Placeholders.** Todos, Alarm, Weather, Usage and Reports open a placeholder screen. Settings holds
   the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
 - **Replies cannot be read aloud.**

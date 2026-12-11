@@ -59,7 +59,7 @@
         <item quantity="other">%1$d suggestions</item>
     </plurals>
     <string name="openitems_pin_n_picked">%1$d picked</string>
-    <string name="openitems_pin_n_blocks">%1$d blocks</string>
+    <string name="openitems_pin_n_blocks">%1$d blocking</string>
     <string name="openitems_pin_show">Show</string>
     <string name="openitems_pin_hide">Hide</string>
     <string name="openitems_pin_all_recommended">All as recommended</string>

@@ -294,6 +294,21 @@ class TranscriptStoreTest {
         }
 
     @Test
+    fun leavingTheSessionClosesTheFindBar() =
+        runTest {
+            val rig = rig()
+            rig.store.start()
+            runCurrent()
+            rig.store.openSearch()
+            rig.store.searchText("garden")
+
+            rig.store.stop()
+            runCurrent()
+
+            assertEquals(TranscriptSearch(), rig.store.state.value.search)
+        }
+
+    @Test
     fun aFailedSearchSaysSoInsteadOfNoResults() =
         runTest {
             val remote =

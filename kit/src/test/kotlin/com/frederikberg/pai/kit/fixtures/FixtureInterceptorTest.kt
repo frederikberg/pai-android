@@ -2,6 +2,9 @@ package com.frederikberg.pai.kit.fixtures
 
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.MeResponse
+import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.contract.SessionKind
+import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
@@ -24,6 +27,18 @@ class FixtureInterceptorTest {
         val me = ContractJson.decodeFromString(MeResponse.serializer(), body)
 
         assertEquals("Alex Example", me.displayName)
+    }
+
+    @Test
+    fun aSessionsAgentCountIsTheNumberOfSubagentsTheListHolds() {
+        val body = get("/api/sessions").use { it.body.string() }
+
+        val sessions = ContractJson.decodeFromString(ListSerializer(Session.serializer()), body)
+
+        sessions.filter { it.kind == SessionKind.Conversation }.forEach { parent ->
+            val subagents = sessions.count { it.kind == SessionKind.Subagent && it.parentSessionId == parent.id }
+            assertEquals(parent.title, parent.activityCounts?.agents ?: 0, subagents)
+        }
     }
 
     @Test

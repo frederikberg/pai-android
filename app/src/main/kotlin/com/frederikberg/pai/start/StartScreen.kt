@@ -14,10 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,26 +35,23 @@ import com.frederikberg.pai.kit.live.OfflineNotice
 import com.frederikberg.pai.ui.OfflineCapsule
 
 object StartTags {
-    const val NOTIFICATIONS = "start-notifications"
     const val SETTINGS = "start-settings"
 
     fun tile(id: String) = "start-tile-$id"
 }
 
-/** The apps in the person's order, the unread count, and whether the server is reachable. */
+/** The apps in the person's order and whether the server is reachable. */
 data class StartUiState(
     val tiles: List<AppTile>,
-    val unread: Int = 0,
     val notice: OfflineNotice? = null,
 )
 
-/** The apps this person may open, three to a row, with the notification centre and settings in the top bar. */
+/** The apps this person may open, three to a row, with settings in the top bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StartScreen(
     state: StartUiState,
     onOpen: (AppTile) -> Unit,
-    onNotifications: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Scaffold(
@@ -65,14 +59,6 @@ fun StartScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = onNotifications, modifier = Modifier.testTag(StartTags.NOTIFICATIONS)) {
-                        BadgedBox(badge = { if (state.unread > 0) Badge { Text(state.unread.toString()) } }) {
-                            Icon(
-                                Icons.Default.Notifications,
-                                contentDescription = stringResource(R.string.start_notifications),
-                            )
-                        }
-                    }
                     IconButton(onClick = onSettings, modifier = Modifier.testTag(StartTags.SETTINGS)) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.start_settings))
                     }

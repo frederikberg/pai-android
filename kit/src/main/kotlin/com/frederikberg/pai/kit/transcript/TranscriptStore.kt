@@ -201,9 +201,14 @@ class TranscriptStore(
             }
     }
 
-    /** The visit ends: the stream closes and the position recorded since the last save is saved. */
+    /**
+     * The visit ends: the find bar closes, the stream closes and the position recorded since the last
+     * save is saved. The store outlives the screen, so a bar left open would replace the composer of
+     * the next visit.
+     */
     fun stop() {
         positions.endVisit(sessionId)
+        closeSearch()
         // The next screen lands anew; it must not apply this visit's landing before its own is worked out.
         publish(rebuild = false) { it.copy(landing = null) }
         openJob?.cancel()

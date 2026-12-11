@@ -117,13 +117,9 @@ fun SessionHeaderStrip(
             )
         }
         usage()
-        header.workingDir?.let {
-            Text(
-                ToolText.abbreviatingHome(it),
-                style = MaterialTheme.typography.labelMedium,
-                color = muted,
-                maxLines = 1,
-            )
+        // The home folder alone says nothing: a session there is the default.
+        header.workingDir?.let(ToolText::abbreviatingHome)?.takeIf { it != "~" }?.let {
+            Text(it, style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
         }
     }
 }

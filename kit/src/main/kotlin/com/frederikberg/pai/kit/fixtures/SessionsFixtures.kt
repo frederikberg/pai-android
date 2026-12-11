@@ -26,7 +26,7 @@ object SessionsFixtures {
             "Plan the garden",
             "working",
             "2026-11-20T09:30:00+00:00",
-            extra = ""","activity_counts":{"agents":2,"tasks":1}""",
+            extra = ""","activity_counts":{"agents":1,"tasks":1}""",
         )
     private val research =
         session(Fixtures.SESSION_RESEARCH, "Compare train tickets", "done", "2026-11-19T17:10:00+00:00")

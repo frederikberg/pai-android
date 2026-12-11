@@ -3,6 +3,7 @@ package com.frederikberg.pai.openitems
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -253,7 +255,6 @@ private fun OpenContent(
                                 Answer.Dismiss -> stringResource(R.string.openitems_dismiss)
                             },
                         selected = look.selected,
-                        muted = look.muted,
                         enabled = !busy,
                         tag = look.tag,
                         onClick = {
@@ -292,7 +293,6 @@ private const val ANSWER_COLUMNS = 2
 
 private class AnswerLook(
     val selected: Boolean,
-    val muted: Boolean,
     val tag: String,
 )
 
@@ -301,10 +301,10 @@ private fun answerLook(
     answer: Answer,
 ): AnswerLook =
     when (answer) {
-        is Answer.Option -> AnswerLook(item.isPicked(answer.text), false, OpenItemTags.option(item, answer.text))
-        Answer.OwnWords -> AnswerLook(item.ownWords != null, false, OpenItemTags.ownWords(item))
-        Answer.Todo -> AnswerLook(false, false, OpenItemTags.todo(item))
-        Answer.Dismiss -> AnswerLook(false, true, OpenItemTags.dismiss(item))
+        is Answer.Option -> AnswerLook(item.isPicked(answer.text), OpenItemTags.option(item, answer.text))
+        Answer.OwnWords -> AnswerLook(item.ownWords != null, OpenItemTags.ownWords(item))
+        Answer.Todo -> AnswerLook(false, OpenItemTags.todo(item))
+        Answer.Dismiss -> AnswerLook(false, OpenItemTags.dismiss(item))
     }
 
 @Composable
@@ -322,7 +322,6 @@ private fun statusText(
 private fun AnswerButton(
     label: String,
     selected: Boolean,
-    muted: Boolean,
     enabled: Boolean,
     tag: String,
     onClick: () -> Unit,
@@ -337,11 +336,7 @@ private fun AnswerButton(
         border =
             BorderStroke(
                 if (selected) 2.dp else 1.dp,
-                when {
-                    selected -> warn
-                    muted -> MaterialTheme.colorScheme.outlineVariant
-                    else -> MaterialTheme.colorScheme.outline
-                },
+                if (selected) warn else MaterialTheme.colorScheme.outline,
             ),
         modifier =
             modifier
@@ -351,12 +346,14 @@ private fun AnswerButton(
                     role = Role.Button
                 }.testTag(tag),
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-        )
+        Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

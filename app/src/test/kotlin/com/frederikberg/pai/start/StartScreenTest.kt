@@ -1,6 +1,7 @@
 package com.frederikberg.pai.start
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -36,7 +37,6 @@ class StartScreenTest {
                 StartScreen(
                     state,
                     onOpen = { opened += it.id },
-                    onNotifications = { bars += "notifications" },
                     onSettings = { bars += "settings" },
                 )
             }
@@ -46,7 +46,7 @@ class StartScreenTest {
     @Test
     fun everyAppOfTheRegistryHasATileAndATileOpensItsApp() {
         assertEquals(AppRegistry.all.size, guestTiles.size)
-        show(StartUiState(guestTiles, unread = 3))
+        show(StartUiState(guestTiles))
 
         compose.onNodeWithText("Open items").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/start.png")
@@ -55,12 +55,12 @@ class StartScreenTest {
     }
 
     @Test
-    fun theTopBarLeadsToNotificationsAndSettings() {
+    fun theTopBarLeadsToSettingsAndOffersNoNotificationCentre() {
         show(StartUiState(guestTiles))
 
-        compose.onNodeWithTag(StartTags.NOTIFICATIONS).performClick()
+        compose.onNodeWithContentDescription("Notifications").assertDoesNotExist()
         compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-        assertEquals(listOf("notifications", "settings"), bars)
+        assertEquals(listOf("settings"), bars)
     }
 
     @Test
