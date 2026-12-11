@@ -1,10 +1,24 @@
 package com.frederikberg.pai.transcript
 
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.composer.pendingSends
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.transcript.InMemoryTranscriptFacts
+import com.frederikberg.pai.kit.transcript.ApiTranscriptRemote
 import com.frederikberg.pai.kit.transcript.TranscriptFacts
+import com.frederikberg.pai.kit.transcript.Transcripts
+
+/** The transcripts of [connection]'s sessions, one store per session opened. */
+fun AppGraph.transcripts(connection: Connection): Transcripts {
+    val pending = pendingSends(connection)
+    return connectionStores.get(connection, Transcripts::class) { scope ->
+        Transcripts(
+            ApiTranscriptRemote(connection.api, connection.streams),
+            scope,
+            connection.sessionEvents,
+            pending::pending,
+        )
+    }
+}
 
 /** What the transcripts open on this phone know that sending needs. */
-fun AppGraph.transcriptFacts(connection: Connection): TranscriptFacts =
-    connectionStores.get(connection, TranscriptFacts::class) { InMemoryTranscriptFacts() }
+fun AppGraph.transcriptFacts(connection: Connection): TranscriptFacts = transcripts(connection)

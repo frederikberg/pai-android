@@ -45,3 +45,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A new session screen with the kind, model and effort, a folder browser with favourites, the
   no-memory switch and a warning when the machine's Claude sign-in is not usable.
 - Sharing text and files from another app puts them on a session's draft, or a new session's.
+- The open session: its transcript with the person's messages, replies in markdown, tool calls and
+  results, thinking, hooks, recorded edits and compaction; pictures and file chips from a reply's
+  `pai-file:` lines and a message's attachments, with a viewer that steps through the pictures and
+  hands other files to the app that opens them.
+- The transcript follows new messages only while the reader is at its end, counts what arrives
+  otherwise, keeps the reader's place across leaving and returning and across devices, and opens a
+  notification or link at the message it names.
+- Above the transcript: the session's state, model, tokens, what it has running, a no-memory pill and
+  the working folder; the prompt it waits on with its answers, a message that failed to arrive and a
+  conversation that moved to another machine.
+- Search inside a session by text or kind of message, clone or reset a session from one of its
+  messages, send feedback about a session, and export its transcript.
