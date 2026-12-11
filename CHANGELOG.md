@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A start screen of the apps the signed-in person may open, in their order, with the notification
   centre and settings in its top bar; apps whose screens are not built yet say so.
 - Settings with the theme and sign-out.
+- The session list: live rows with a state dot, the order held while the list is touched or scrolled
+  away from its top, paging, a cached first page for a cold start, Manual / Scheduled / Both views and
+  "hide closed". Pin and unpin by swipe (with Undo), close by swipe after a confirmation, and a long-press
+  menu to rename, pin, close, compact and close, delete and resume a session.
+- Searching sessions by meaning or by text, with a "less likely" tier, a time window (named or two days)
+  and ids matched against what is loaded.
 - `pai://` links open their place in the app; home-screen shortcuts for a new session and the
   notifications.
 - The app's contract follows the server's settings registry and push devices; the settings and push

@@ -141,6 +141,26 @@ suspend fun ApiClient.setSessionPinned(
     pinned: Boolean,
 ): Session = patchSession(sessionId, buildJsonObject { put("pinned", pinned) })
 
+/** Whether the server's own naming may change the title; a hand-made rename locks it on its own. */
+suspend fun ApiClient.setSessionTitleLocked(
+    sessionId: String,
+    locked: Boolean,
+): Session = patchSession(sessionId, buildJsonObject { put("title_locked", locked) })
+
+/** The answer to [compactAndCloseSession] when a run for the session is already in flight. */
+const val COMPACT_ALREADY_RUNNING = "already_running"
+
+/**
+ * Compacts the conversation, then closes it; the server answers at once and the work runs on. The
+ * answer's `status` is `started` or [COMPACT_ALREADY_RUNNING].
+ */
+suspend fun ApiClient.compactAndCloseSession(sessionId: String): String =
+    send(JsonObject.serializer(), "/session/$sessionId/compact-and-close", method = "POST")
+        .get("status")
+        ?.let { it as? JsonPrimitive }
+        ?.content
+        .orEmpty()
+
 /** Stops a running turn. */
 suspend fun ApiClient.cancelSession(sessionId: String): CancelResponse =
     send(CancelResponse.serializer(), "/session/$sessionId/cancel", method = "POST")

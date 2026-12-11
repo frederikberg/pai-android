@@ -1,12 +1,10 @@
 package com.frederikberg.pai.nav
 
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.frederikberg.pai.AppGraph
-import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.ui.PlaceholderScreen
+import com.frederikberg.pai.sessions.SessionsRoute
 
 /** The session list. */
 fun NavGraphBuilder.sessionsDestinations(
@@ -14,5 +12,5 @@ fun NavGraphBuilder.sessionsDestinations(
     connection: Connection,
     nav: AppNavigator,
 ) {
-    composable<Route.Sessions> { PlaceholderScreen(stringResource(R.string.app_sessions), nav::back) }
+    composable<Route.Sessions> { SessionsRoute(graph, connection, nav) }
 }

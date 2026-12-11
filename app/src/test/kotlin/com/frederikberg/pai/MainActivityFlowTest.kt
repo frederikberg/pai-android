@@ -14,7 +14,6 @@ import com.frederikberg.pai.settings.SettingsTags
 import com.frederikberg.pai.signin.SignInTags
 import com.frederikberg.pai.start.AppTile
 import com.frederikberg.pai.start.StartTags
-import com.frederikberg.pai.ui.PlaceholderTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +40,12 @@ class MainActivityFlowTest {
     private fun waitForTag(tag: String) =
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    /** The tile's app has taken the screen: the start screen is gone from under it. */
+    private fun waitForAppOpened(id: String) =
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasTestTag(StartTags.tile(id))).fetchSemanticsNodes().isEmpty()
         }
 
     /** The guest's tiles appear once `GET /api/me` has answered. */
@@ -89,7 +94,7 @@ class MainActivityFlowTest {
             AppRegistry.all.forEach { entry ->
                 compose.onNodeWithTag(StartTags.tile(entry.id)).performClick()
                 waitForText(ApplicationProvider.getApplicationContext<PaiApp>().getString(AppTile.of(entry.id)!!.label))
-                waitForTag(PlaceholderTags.SCREEN)
+                waitForAppOpened(entry.id)
 
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 waitForStart()
