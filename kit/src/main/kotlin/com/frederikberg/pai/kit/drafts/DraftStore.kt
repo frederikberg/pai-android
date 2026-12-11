@@ -156,11 +156,8 @@ class DraftStore(
     suspend fun restore() {
         val stored =
             disk
-                ?.let {
-                    withContext(
-                        Dispatchers.IO,
-                    ) { it.read(UNCONFIRMED, UNCONFIRMED_SERIALIZER) }
-                }.orEmpty()
+                ?.let { withContext(io) { it.read(UNCONFIRMED, UNCONFIRMED_SERIALIZER) } }
+                .orEmpty()
         if (stored.isEmpty()) return
         _drafts.update { current ->
             current + stored.filterKeys { it !in current }.mapValues { (_, saved) -> saved.toEntry() }

@@ -4,7 +4,11 @@ import com.frederikberg.pai.contract.Draft
 import com.frederikberg.pai.contract.DraftWriteResult
 import com.frederikberg.pai.kit.cache.FileDiskStore
 import com.frederikberg.pai.kit.composer.settle
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -58,10 +62,14 @@ class DraftStoreTest {
     @Test
     fun typingSurvivesAProcessDeathBeforeTheServerConfirmedIt() =
         runTest {
-            val first = DraftStore(backgroundScope, FakeDrafts(), "phone", disk(), io())
+            val firstProcess =
+                CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
+            val first = DraftStore(firstProcess, FakeDrafts(), "phone", disk(), io())
             first.setText("s1", "half a thought")
-            // Saved before the idle write fires: the process dies inside the debounce.
+            // Saved before the idle write fires: the process dies inside the debounce. Its coroutines
+            // end with it, so nothing of it can confirm the edit while the next process starts.
             advanceTimeByLessThanDebounce()
+            firstProcess.cancel()
 
             val gateway = FakeDrafts()
             val second = DraftStore(backgroundScope, gateway, "phone", disk(), io())
