@@ -6,11 +6,66 @@
 
 Native Android client for PAI Cloud, a personal system that runs Claude Code sessions on a cloud
 VM and drives them from a phone. This app is the Android front end for it, the sibling of
-[pai-ios](https://github.com/frederikberg/pai-ios).
+[pai-ios](https://github.com/frederikberg/pai-ios), and it shows what the server lets a guest of
+that system do: the sessions, their transcripts, a composer, and the decisions agents ask for.
 
-**This is not an app you can install and use.** It talks to one specific privately-hosted backend,
-and that backend is not public. It is here because the parts underneath it are worth reading and
-reusing, and because a public repository gets unmetered CI.
+It talks to one specific, privately hosted server whose address is compiled in. Signing in works for
+people that server's identity provider knows, so for anyone else the repository is mainly something to
+read: the parts underneath are worth reusing (below).
+
+## What it does
+
+- **A start screen of apps.** The apps the signed-in person may open, in the order they arranged on
+  the server, with the notification centre and settings in the top bar.
+- **Sessions.** A live list: rows follow the server, and the order holds still while the list is
+  touched or scrolled away from its top. Search by meaning or by text, Manual / Scheduled / Both views,
+  hiding closed sessions, and pin, close, rename, compact and close, delete and resume by swipe or
+  long press.
+- **The open session.** The transcript with replies in markdown, tool calls and results, thinking,
+  hooks, edits and compaction; pictures and files from the session open in a viewer. It follows new
+  messages only while you are at its end, keeps your place across leaving, devices and links, and
+  searches by text or kind of message. A message can be cloned or reset from, the transcript exported
+  and feedback sent.
+- **The composer.** Text is kept as a server draft shared with your other devices. Messages go through
+  an outbox on the phone that survives the app being closed or killed, with undo send, send now, move to
+  background and interrupt. Photos, camera pictures, files and pasted images attach as soon as they are
+  picked. Another app can share text and files into a session or a new one.
+- **New session.** Kind, model and effort, a folder browser with favourites, and the no-memory switch.
+- **Open items.** The decisions and suggestions agents ask for appear as cards inside replies, in a
+  pin above the transcript and in an Open items list. A pick is stored on the server and sent again
+  until it lands; Add to message writes the picks into the draft as answer lines.
+- **Subagents and the terminal.** A session's subagents as a list, with a bar to message or stop one.
+  The terminal shows the live pane in colour with scrollback, arrow, Esc, Ctrl and new-line keys, and a
+  field whose text is sent only when asked.
+- **Links and shortcuts.** `pai://` links open their place in the app; the launcher offers shortcuts
+  for a new session and the notification centre.
+
+## Install
+
+Android 8.0 or newer. Download the APK of the latest
+[release](https://github.com/frederikberg/pai-android/releases) and open it, or add the repository to
+[Obtainium](https://obtainium.imranr.dev/) to get updates. Updates install over an existing copy
+because every release is signed with the same key.
+
+Open the app and sign in; the sign-in runs in the browser against the server's identity provider.
+Signing out also ends the phone's sign-in on the server and revokes it at the provider, so the
+server's list of signed-in devices no longer shows the phone.
+
+## Known limitations
+
+- **No notifications yet.** There is no push delivery and the notification centre, behind the bell on
+  the start screen, is a placeholder. The app learns of news only while it is open.
+- **Placeholders.** Todos, Alarm, Weather, Usage and Reports open a placeholder screen. Settings holds
+  the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
+- **Replies cannot be read aloud.**
+- **Open items.** An open item cannot be transferred to another session. Add to message does not see
+  changes made to the draft afterwards, and there is no Update message for a decision line already
+  added.
+- **Pulling back a pending message** withdraws every message of that session the server has not
+  delivered yet, not only the one pulled.
+- **Sessions.** The list has no machine filter. A new session starts on the server's own machine only.
+- **Attachments.** The chips on a draft show file names, not thumbnails.
+- The app is not in Google Play.
 
 ## What is worth taking from here
 
@@ -33,20 +88,7 @@ in seconds; the Android module is views and wiring.
 | `:kit` | networking, sign-in, event streams, stores, the fixture interceptor |
 | `:app` | Compose screens, the constructor wiring, the activities, the debug source set |
 
-## Signing in
-
-The backend sits behind Zitadel. "Sign in" runs the authorization-code flow with PKCE in a Chrome
-Custom Tab against a native, public Zitadel application and comes back through `pai://oauth/callback`.
-The token set is sealed in a file under a key held in the AndroidKeyStore. When the backend refuses
-the access token, a 401 or the proxy's plain-text 403, the app renews it once and sends the request
-again, and signs out only when the renewal itself is refused.
-
-Signing in is the only way in; there is no field for a pasted token. Every request carries the
-phone's name in `X-Device-Name`, so the backend's list of signed-in devices can show it, and a device
-that list revokes is signed out the next time it asks. Signing out first ends the phone's sign-in on
-the backend, then revokes the refresh token at Zitadel.
-
-## Building and checks
+## Building
 
 JDK 21 and the Android SDK are all it takes.
 
@@ -54,7 +96,9 @@ JDK 21 and the Android SDK are all it takes.
 ./gradlew ktlintCheck :contract:test :kit:test :app:recordRoborazziDebug :app:lintDebug :app:assembleDebug
 ```
 
-`docs/development.md` has the setup, the fixture mode, the debug server and how a release is cut.
+A debug build started with `--ez fixture_mode true` shows canned data instead of reaching a server.
+`docs/development.md` has the setup, how sign-in and the event streams work, the debug server and how
+a release is cut.
 
 ## Docs
 
