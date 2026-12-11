@@ -47,7 +47,7 @@ data class BlockText(
  */
 object DecisionMarkers {
     private val callouts = listOf("decision", "act", "suggestion", "more")
-    private val titleMarks = Regex("""\s*\{(?:#[^}\s]+|blocks)}\s*""", RegexOption.IGNORE_CASE)
+    private val titleMarks = Regex("""\s*\{(?:#[^}\s]+|blocks)\}\s*""", RegexOption.IGNORE_CASE)
 
     /**
      * [text] cut at its open items: the markdown between them and the items, in order. A chunk that is
