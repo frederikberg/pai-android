@@ -19,7 +19,9 @@ class DiskOutboxStorage(
     private val lock = Any()
 
     override suspend fun loadAll(): List<OutboxEntry> =
-        withContext(Dispatchers.IO) { read().mapNotNull { runCatching { it.toEntry() }.getOrNull() }.sortedBy { it.createdAtMs } }
+        withContext(Dispatchers.IO) {
+            read().mapNotNull { runCatching { it.toEntry() }.getOrNull() }.sortedBy { it.createdAtMs }
+        }
 
     override suspend fun put(entry: OutboxEntry) =
         withContext(Dispatchers.IO) {

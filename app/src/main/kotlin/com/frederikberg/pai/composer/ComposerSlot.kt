@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -143,7 +144,8 @@ internal fun ComposerPanel(
 
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { stage(it) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { stage(it) }
-    var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    // Kept across the activity being recreated while the camera app is in front.
+    var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val camera =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
             cameraUri?.takeIf { taken }?.let { stage(listOf(it)) }

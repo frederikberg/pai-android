@@ -20,7 +20,10 @@ object PasteMarkers {
         filenames: List<String>,
     ): Int {
         val inText = markerNumber.findAll(text).mapNotNull { it.groupValues[1].toIntOrNull() }
-        val inFiles = filenames.flatMap { name -> fileNumber.findAll(name).mapNotNull { it.groupValues[1].toIntOrNull() } }
+        val inFiles =
+            filenames.flatMap { name ->
+                fileNumber.findAll(name).mapNotNull { it.groupValues[1].toIntOrNull() }
+            }
         return ((inText + inFiles).maxOrNull() ?: 0) + 1
     }
 
@@ -32,7 +35,8 @@ object PasteMarkers {
     ): Pair<List<String>, String> {
         val first = nextNumber(text, filenames)
         val numbers = originals.indices.map { first + it }
-        return numbers.zip(originals).map { (n, original) -> filename(n, original) } to numbers.joinToString(" ") { marker(it) }
+        return numbers.zip(originals).map { (n, original) -> filename(n, original) } to
+            numbers.joinToString(" ") { marker(it) }
     }
 
     fun marker(number: Int) = "[📎 paste-$number]"
@@ -61,6 +65,7 @@ object PasteMarkers {
         val to = end.coerceIn(from, text.length)
         val lead = if (from > 0 && !text[from - 1].isWhitespace()) " " else ""
         val trail = if (to < text.length && !text[to].isWhitespace()) " " else ""
-        return text.substring(0, from) + lead + insert + trail + text.substring(to) to from + lead.length + insert.length
+        return text.substring(0, from) + lead + insert + trail + text.substring(to) to
+            from + lead.length + insert.length
     }
 }

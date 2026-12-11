@@ -5,9 +5,9 @@ import com.frederikberg.pai.contract.DraftWriteResult
 import com.frederikberg.pai.kit.api.DraftChoices
 import com.frederikberg.pai.kit.api.listDrafts
 import com.frederikberg.pai.kit.api.putDraft
+import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
-import com.frederikberg.pai.kit.cache.DiskStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -152,7 +152,13 @@ class DraftStore(
      * before the app was killed is on screen and on its way to the server.
      */
     suspend fun restore() {
-        val stored = disk?.let { withContext(Dispatchers.IO) { it.read(UNCONFIRMED, UNCONFIRMED_SERIALIZER) } }.orEmpty()
+        val stored =
+            disk
+                ?.let {
+                    withContext(
+                        Dispatchers.IO,
+                    ) { it.read(UNCONFIRMED, UNCONFIRMED_SERIALIZER) }
+                }.orEmpty()
         if (stored.isEmpty()) return
         _drafts.update { current ->
             current + stored.filterKeys { it !in current }.mapValues { (_, saved) -> saved.toEntry() }
@@ -241,7 +247,10 @@ class DraftStore(
 
     /** Writes every key with an unconfirmed edit: the app is going to the background. */
     fun flushAll() {
-        _drafts.value.filterValues { it.dirty }.keys.forEach(::flush)
+        _drafts.value
+            .filterValues { it.dirty }
+            .keys
+            .forEach(::flush)
     }
 
     /** Notes the version the server row now stands at without touching the text. Monotonic. */
@@ -266,7 +275,11 @@ class DraftStore(
                 val local = next[row.key]
                 if (row.version <= (local?.knownVersion ?: -1)) continue
                 if (local != null && (local.dirty || busy(row.key))) {
-                    if (local.previousText != row.previousText) next[row.key] = local.copy(previousText = row.previousText)
+                    if (local.previousText !=
+                        row.previousText
+                    ) {
+                        next[row.key] = local.copy(previousText = row.previousText)
+                    }
                     continue
                 }
                 val adopted =
@@ -300,7 +313,13 @@ class DraftStore(
 
     private fun saveUnconfirmed(disk: DiskStore) {
         val unconfirmed = _drafts.value.filterValues { it.dirty }.mapValues { (_, entry) -> SavedDraft.of(entry) }
-        if (unconfirmed.isEmpty()) disk.delete(UNCONFIRMED) else disk.write(UNCONFIRMED, UNCONFIRMED_SERIALIZER, unconfirmed)
+        if (unconfirmed.isEmpty()) {
+            disk.delete(
+                UNCONFIRMED,
+            )
+        } else {
+            disk.write(UNCONFIRMED, UNCONFIRMED_SERIALIZER, unconfirmed)
+        }
     }
 
     /** An edit the server has not confirmed, as it is kept on the phone. */
@@ -317,7 +336,14 @@ class DraftStore(
 
         companion object {
             fun of(entry: DraftEntry) =
-                SavedDraft(entry.text, entry.sessionType, entry.workingDir, entry.model, entry.thinking, entry.knownVersion)
+                SavedDraft(
+                    entry.text,
+                    entry.sessionType,
+                    entry.workingDir,
+                    entry.model,
+                    entry.thinking,
+                    entry.knownVersion,
+                )
         }
     }
 

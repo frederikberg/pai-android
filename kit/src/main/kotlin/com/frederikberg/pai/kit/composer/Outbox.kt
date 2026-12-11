@@ -221,8 +221,8 @@ class Outbox(
                 // its undo, and the person can ask again.
                 null
             } finally {
-            synchronized(lock) { withdrawing -= mayBeOnServer.map { it.id }.toSet() }
-        }
+                synchronized(lock) { withdrawing -= mayBeOnServer.map { it.id }.toSet() }
+            }
 
         val serverRows = response?.withdrawn.orEmpty()
         val withdrawnIds = response?.withdrawnClientIds.orEmpty().toSet()
@@ -235,7 +235,11 @@ class Outbox(
         tombstoned.forEach(::restageFiles)
         mayBeOnServer.filter { it.id in withdrawnIds || it.id in deliveredIds }.forEach { drop(it.id) }
 
-        val pulledBack = (serverRows.map { it.text } + tombstoned.map { it.text } + neverLeftTexts).filter { it.isNotEmpty() }
+        val pulledBack =
+            (serverRows.map { it.text } + tombstoned.map { it.text } + neverLeftTexts).filter {
+                it
+                    .isNotEmpty()
+            }
         if (pulledBack.isNotEmpty()) drafts.prependText(sessionId, pulledBack.joinToString("\n"))
 
         val restored = serverRows.size + tombstoned.size + neverLeft.size
@@ -465,7 +469,10 @@ class Outbox(
             if (sessionId == null) {
                 entries.filter { it.target is OutboxTarget.NewSession && it.result == null }
             } else {
-                entries.filter { (it.target as? OutboxTarget.Session)?.sessionId == sessionId || it.result?.sessionId == sessionId }
+                entries.filter {
+                    (it.target as? OutboxTarget.Session)?.sessionId == sessionId ||
+                        it.result?.sessionId == sessionId
+                }
             }
     }
 }

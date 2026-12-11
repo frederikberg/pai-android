@@ -25,7 +25,15 @@ class AttachmentStoreTest {
         ): DraftAttachment {
             if (offline) throw ApiError.Transport("offline", IOException())
             uploaded += id
-            return DraftAttachment(id, file.filename, "/up/$id", file.bytes.size.toLong(), file.contentType, DraftAttachmentState.Stored, "t")
+            return DraftAttachment(
+                id,
+                file.filename,
+                "/up/$id",
+                file.bytes.size.toLong(),
+                file.contentType,
+                DraftAttachmentState.Stored,
+                "t",
+            )
         }
 
         override suspend fun remove(

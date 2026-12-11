@@ -21,7 +21,11 @@ class ComposeRequestsTest {
                 )
             }
         val form = Buffer().also { request.body!!.writeTo(it) }.readUtf8()
-        for ((name, value) in listOf("draft_version" to "12", "seen_message_id" to "345", "superseded_draft_attachment_ids" to "u1")) {
+        for ((name, value) in listOf(
+            "draft_version" to "12",
+            "seen_message_id" to "345",
+            "superseded_draft_attachment_ids" to "u1",
+        )) {
             assertTrue(name, Regex("name=\"$name\"\\r\\n(?:[^\\r\\n]+\\r\\n)*\\r\\n$value\\r\\n").containsMatchIn(form))
         }
     }

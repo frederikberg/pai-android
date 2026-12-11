@@ -72,7 +72,11 @@ class ComposerHubTest {
             hub.drafts.setText(SESSION, "one")
             hub.send(OutboxTarget.Session(SESSION))
             hub.awaitAccepted()
-            val accepted = hub.outbox.entries.value.single().result!!.messageId
+            val accepted =
+                hub.outbox.entries.value
+                    .single()
+                    .result!!
+                    .messageId
             events.emit(
                 SessionBusEvent(
                     SESSION,

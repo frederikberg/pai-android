@@ -137,6 +137,10 @@ class NewSessionStore(
         fun claudeUnavailable(auth: ClaudeAuth?): Boolean =
             auth != null &&
                 auth.known &&
-                (auth.loggedIn == false || auth.health == CredentialHealth.Rejected || auth.health == CredentialHealth.SignedOut)
+                (
+                    auth.loggedIn == false ||
+                        auth.health == CredentialHealth.Rejected ||
+                        auth.health == CredentialHealth.SignedOut
+                )
     }
 }
