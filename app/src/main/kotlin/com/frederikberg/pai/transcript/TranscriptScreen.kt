@@ -60,6 +60,8 @@ object TranscriptTags {
     const val MENU = "transcript-menu"
     const val EXPORT = "transcript-export"
     const val RETRY = "transcript-retry"
+    const val OPEN_TERMINAL = "transcript-open-terminal"
+    const val SUBAGENTS = "transcript-subagents"
 }
 
 /** The kinds a search can step through instead of text, as the server names them. */
@@ -88,6 +90,10 @@ class TranscriptActions(
     val onSearchNewer: () -> Unit,
     val onFeedback: () -> Unit,
     val onExport: () -> Unit,
+    /** Opens the session's terminal; null for a session with no process of its own. */
+    val onOpenTerminal: (() -> Unit)? = null,
+    /** Opens the list of the subagents the session started; null while it has none. */
+    val onOpenSubagents: (() -> Unit)? = null,
 )
 
 /** The pieces other areas draw on this screen. */
@@ -141,9 +147,16 @@ fun TranscriptScreen(
             SessionHeaderStrip(header, slots.dot, slots.usage)
             movedText?.let { MovedMarker(it, actions.onOpenMoved) }
             BlockerBanner.of(header.state, header.blocker)?.let {
-                BlockerBannerView(it, state.answeringKey, state.restarting, actions.onAnswer, actions.onRestart)
+                BlockerBannerView(
+                    it,
+                    state.answeringKey,
+                    state.restarting,
+                    actions.onAnswer,
+                    actions.onRestart,
+                    actions.onOpenTerminal,
+                )
             }
-            header.deliveryFailure?.let { DeliveryFailureBanner(it) }
+            header.deliveryFailure?.let { DeliveryFailureBanner(it, actions.onOpenTerminal) }
             slots.itemsPin()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val phase = state.phase) {
@@ -187,6 +200,26 @@ private fun Overflow(actions: TranscriptActions) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.transcript_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            actions.onOpenTerminal?.let { openTerminal ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.transcript_open_terminal)) },
+                    onClick = {
+                        open = false
+                        openTerminal()
+                    },
+                    modifier = Modifier.testTag(TranscriptTags.OPEN_TERMINAL),
+                )
+            }
+            actions.onOpenSubagents?.let { openSubagents ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.transcript_subagents)) },
+                    onClick = {
+                        open = false
+                        openSubagents()
+                    },
+                    modifier = Modifier.testTag(TranscriptTags.SUBAGENTS),
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.transcript_export)) },
                 onClick = {

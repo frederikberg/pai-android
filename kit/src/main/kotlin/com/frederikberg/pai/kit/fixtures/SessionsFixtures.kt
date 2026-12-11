@@ -12,11 +12,12 @@ object SessionsFixtures {
         activity: String,
         state: String = "ready",
         extra: String = "",
+        kind: String = "conversation",
     ) = """
         {"id":"$id","session_type":"home","status":"active","state":"$state","display_state":"$displayState",
          "title":"$title","initial_message":"$title","session_tokens":18400,"created_at":"2026-11-01T08:00:00+00:00",
          "updated_at":"$activity","last_activity_at":"$activity","working_dir":"/home/guest",
-         "kind":"conversation"$extra}
+         "kind":"$kind"$extra}
         """.trimIndent()
 
     private val home =
@@ -49,6 +50,17 @@ object SessionsFixtures {
             extra = ""","task_id":"digest"""",
         )
 
+    /** An agent the Plan the garden conversation started: never a row of the list, opened from its conversation. */
+    private val subagent =
+        session(
+            Fixtures.SESSION_SUBAGENT,
+            "Research companion planting",
+            "working",
+            "2026-11-20T09:20:00+00:00",
+            extra = ""","parent_session_id":"${Fixtures.SESSION_HOME}","subagent_name":"researcher"""",
+            kind = "subagent",
+        )
+
     private fun hit(
         session: String,
         tier: Int,
@@ -56,7 +68,7 @@ object SessionsFixtures {
 
     val routes: Map<String, String> =
         mapOf(
-            "GET /api/sessions" to "[$home,$blocked,$research,$closed,$scheduled]",
+            "GET /api/sessions" to "[$home,$blocked,$research,$closed,$scheduled,$subagent]",
             "GET /api/sessions/search" to "[${hit(research, 1)},${hit(home, 2)}]",
         )
 

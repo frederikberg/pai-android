@@ -321,8 +321,13 @@ class TranscriptStoreTest {
             )
         }
 
+    private fun pendingKeys(rig: Rig) =
+        rig.store.state.value.rows
+            .filterIsInstance<TranscriptRow.Pending>()
+            .map { it.key }
+
     @Test
-    fun theServersPendingSendsAreHeldBackWhileThisPhoneShowsItsOwn() =
+    fun theServersPendingSendsShowBesideThisPhonesOwnWithoutDoubling() =
         runTest {
             val rig = rig()
             rig.store.start()
@@ -330,25 +335,43 @@ class TranscriptStoreTest {
             rig.remote.signals.send(
                 TranscriptSignal.Event(
                     SessionEvent.Status(
-                        SseStatusEvent(SessionStatus.Active, pendingSends = listOf(PendingSend(77, "from the laptop"))),
+                        SseStatusEvent(
+                            SessionStatus.Active,
+                            pendingSends =
+                                listOf(PendingSend(77, "from the laptop"), PendingSend(78, "from this phone")),
+                        ),
                     ),
                 ),
             )
             runCurrent()
-            assertEquals(
-                listOf("p77"),
-                rig.store.state.value.rows
-                    .filterIsInstance<TranscriptRow.Pending>()
-                    .map { it.key },
-            )
+            assertEquals(listOf("p77", "p78"), pendingKeys(rig))
 
+            // The phone's own bubble has no server id yet: the server's row of the other device stays beside it.
             rig.own.value = listOf(PendingBubble("c1", "from this phone", PendingState.Sending, canPullBack = true))
             runCurrent()
-            assertEquals(
-                listOf("oc1"),
-                rig.store.state.value.rows
-                    .filterIsInstance<TranscriptRow.Pending>()
-                    .map { it.key },
+            assertEquals(listOf("oc1", "p77", "p78"), pendingKeys(rig))
+
+            // Once the phone's bubble carries the id the server lists, that row is the same send.
+            rig.own.value =
+                listOf(PendingBubble("c1", "from this phone", PendingState.Queued, canPullBack = true, outboxId = 78))
+            runCurrent()
+            assertEquals(listOf("oc1", "p77"), pendingKeys(rig))
+        }
+
+    @Test
+    fun aSendTheTranscriptAlreadyHoldsIsNotDrawnAsPendingAgain() =
+        runTest {
+            val rig = rig()
+            rig.own.value =
+                listOf(PendingBubble("c1", "hello", PendingState.Queued, canPullBack = true, outboxId = 5))
+            rig.store.start()
+            runCurrent()
+            assertEquals(listOf("oc1"), pendingKeys(rig))
+
+            rig.remote.signals.send(
+                TranscriptSignal.Event(SessionEvent.Batch(SseBatchEvent(listOf(user(11).copy(outboxId = 5))), 11)),
             )
+            runCurrent()
+            assertEquals(emptyList<String>(), pendingKeys(rig))
         }
 }

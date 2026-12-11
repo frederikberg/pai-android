@@ -38,6 +38,8 @@ object SessionBannerTags {
     const val BLOCKER = "session-blocker"
     const val DELIVERY = "session-delivery-failure"
     const val MOVED = "session-moved"
+    const val BLOCKER_TERMINAL = "session-blocker-open-terminal"
+    const val DELIVERY_TERMINAL = "session-delivery-open-terminal"
 
     fun option(key: String) = "session-blocker-option-$key"
 }
@@ -146,6 +148,7 @@ fun BlockerBannerView(
     restarting: Boolean,
     onAnswer: (String) -> Unit,
     onRestart: () -> Unit,
+    onOpenTerminal: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val busy = answeringKey != null || restarting
@@ -177,6 +180,7 @@ fun BlockerBannerView(
                         stringResource(R.string.transcript_blocker_terminal),
                         style = MaterialTheme.typography.labelSmall,
                     )
+                    OpenTerminalButton(onOpenTerminal, SessionBannerTags.BLOCKER_TERMINAL)
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         banner.options.forEach { option ->
@@ -219,8 +223,21 @@ fun BlockerBannerView(
                     )
                 }
             }
+            is BlockerBanner.TerminalOnly -> OpenTerminalButton(onOpenTerminal, SessionBannerTags.BLOCKER_TERMINAL)
             else -> Unit
         }
+    }
+}
+
+/** The way into the terminal from a banner that says only the terminal can help; absent when the session has none. */
+@Composable
+private fun OpenTerminalButton(
+    onOpenTerminal: (() -> Unit)?,
+    tag: String,
+) {
+    if (onOpenTerminal == null) return
+    OutlinedButton(onClick = onOpenTerminal, modifier = Modifier.testTag(tag)) {
+        Text(stringResource(R.string.transcript_open_terminal))
     }
 }
 
@@ -228,6 +245,7 @@ fun BlockerBannerView(
 @Composable
 fun DeliveryFailureBanner(
     reason: String,
+    onOpenTerminal: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -243,6 +261,7 @@ fun DeliveryFailureBanner(
             color = PaiColors.roles.error,
         )
         Text(reason, style = MaterialTheme.typography.bodySmall)
+        OpenTerminalButton(onOpenTerminal, SessionBannerTags.DELIVERY_TERMINAL)
     }
 }
 

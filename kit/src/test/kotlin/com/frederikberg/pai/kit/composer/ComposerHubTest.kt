@@ -94,6 +94,23 @@ class ComposerHubTest {
             val bubbles = hub.pending(SESSION).first()
             assertEquals(listOf("one", "held by Claude"), bubbles.map { it.text })
             assertEquals(listOf(true, false), bubbles.map { it.canPullBack })
+            assertEquals(listOf(accepted, null), bubbles.map { it.outboxId })
+        }
+
+    @Test
+    fun anAcceptedMessageCarriesTheServersIdBeforeTheServerListsIt() =
+        runTest {
+            val hub = hub()
+            runCurrent()
+            hub.drafts.setText(SESSION, "one")
+            hub.send(OutboxTarget.Session(SESSION))
+            hub.awaitAccepted()
+            val accepted =
+                hub.outbox.entries.value
+                    .single()
+                    .result!!
+                    .messageId
+            assertEquals(listOf(accepted), hub.pending(SESSION).first().map { it.outboxId })
         }
 
     @Test

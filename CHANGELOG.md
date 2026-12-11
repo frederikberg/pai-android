@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- An open session hosts what other screens draw: decision blocks in a reply show as their card, the
+  session's open items sit in a pin above the transcript, a subagent's session has its message bar in
+  place of the composer, and the new-session screen shows the open items its next session takes over.
+  The session menu opens the terminal and, while the session has started subagents, their list; the
+  delivery-failure and terminal-only banners carry an Open terminal button.
 - A session's terminal: the live pane in colour with scrollback paging, a key bar (arrows, Esc, Ctrl,
   new line) and a field whose text is sent only when asked and kept if the server refuses it.
 - Signing in through the identity provider in a Chrome Custom Tab, with a token set sealed under a key
@@ -57,3 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   conversation that moved to another machine.
 - Search inside a session by text or kind of message, clone or reset a session from one of its
   messages, send feedback about a session, and export its transcript.
+
+### Fixed
+
+- The transcript draws the server's pending sends beside the phone's own without doubling a send the
+  server lists or the transcript already holds.
+- The share screen uses the app theme instead of a translucent one.
+- Unconfirmed drafts are read back through the store's own IO dispatcher at start-up.

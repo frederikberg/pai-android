@@ -28,6 +28,8 @@
     <string name="transcript_feedback_keep">Close, keep the text</string>
     <string name="transcript_feedback_failed">Could not send: %s. The text is kept here.</string>
     <string name="transcript_more">More</string>
+    <string name="transcript_open_terminal">Open terminal</string>
+    <string name="transcript_subagents">Subagents</string>
     <string name="transcript_export">Export transcript</string>
     <string name="transcript_export_failed">The transcript could not be exported.</string>
     <string name="transcript_working">Working…</string>

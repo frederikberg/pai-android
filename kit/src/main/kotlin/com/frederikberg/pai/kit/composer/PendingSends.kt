@@ -25,6 +25,8 @@ data class PendingBubble(
     /** Whether pulling it back can still keep it from being delivered. */
     val canPullBack: Boolean,
     val attachmentCount: Int = 0,
+    /** The server's id for this send once it accepted it; the key the server's own pending list and the delivered message share. */
+    val outboxId: Long? = null,
 )
 
 /**

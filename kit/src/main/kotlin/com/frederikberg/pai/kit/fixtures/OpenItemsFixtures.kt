@@ -16,17 +16,30 @@ object OpenItemsFixtures {
         recommendation: String,
         blocks: Boolean,
         pick: String? = null,
+        messageId: Int? = null,
+        position: Int? = null,
     ) = """
         {"id":"$id","kind":"$kind","label":"$label","number":$number,"title":"$title",
          "context":"What each answer changes, in a line.","recommendation":"$recommendation","options":$options,
          "blocks":$blocks,"state":"open","answer":null,"pick":${pick?.let { "\"$it\"" } ?: "null"},"picked_at":null,
-         "todo_id":null,"owner":$OWNER_HOME,"report":null,"report_key":null,"moved_to":null,"message_id":null,
-         "message_position":null,"created_at":"2026-11-20T09:00:00+00:00","updated_at":"2026-11-20T09:00:00+00:00",
+         "todo_id":null,"owner":$OWNER_HOME,"report":null,"report_key":null,"moved_to":null,"message_id":$messageId,
+         "message_position":$position,"created_at":"2026-11-20T09:00:00+00:00","updated_at":"2026-11-20T09:00:00+00:00",
          "resolved_at":null}
         """.trimIndent()
 
     private val decision =
-        item(Fixtures.OPEN_ITEM, "decision", "D1", 1, "Plant the tomatoes this week?", """["yes","no"]""", "yes", true)
+        item(
+            Fixtures.OPEN_ITEM,
+            "decision",
+            "D1",
+            1,
+            "Plant the tomatoes this week?",
+            """["yes","no"]""",
+            "yes",
+            true,
+            messageId = TranscriptFixtures.DECISION_MESSAGE,
+            position = 0,
+        )
 
     private val suggestion =
         item("00000000-0000-4000-8000-0000000000c2", "act", "S1", 1, "Order compost", """["Do it"]""", "", false)
@@ -57,6 +70,8 @@ object OpenItemsFixtures {
                     "yes",
                     true,
                     pick = "yes",
+                    messageId = TranscriptFixtures.DECISION_MESSAGE,
+                    position = 0,
                 )}}""",
             "GET /api/session/{id}/subagent-controls" to controls,
         )

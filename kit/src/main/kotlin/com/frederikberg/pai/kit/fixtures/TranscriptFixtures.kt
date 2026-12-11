@@ -40,6 +40,9 @@ object TranscriptFixtures {
         More on [companion planting](https://example.com/companions).
         """.trimIndent()
 
+    /** A decision the reply asks for; the open-items fixtures hold the card the server made from it. */
+    private val decisionBlock = "> [!decision] Plant the tomatoes this week?\n> - yes\n> - no"
+
     private val messages =
         listOf(
             entry(101, "system", 0, "\"subtype\":\"compact\",\"content\":\"\""),
@@ -129,7 +132,9 @@ object TranscriptFixtures {
                 116,
                 "assistant",
                 7,
-                "\"content\":${quoted("Glad it helps. I will check the frost dates next week.")}",
+                "\"content\":${quoted(
+                    "Glad it helps. I will check the frost dates next week.\n\n$decisionBlock",
+                )}",
             ),
         )
 
@@ -144,6 +149,9 @@ object TranscriptFixtures {
                 """{"message_ids":[103,109,115],"total":3,"as_of_id":116,"capped":false}""",
             "PUT /api/session/{id}/read-position" to """{"saved_at":"2026-11-20T10:00:00+00:00"}""",
         )
+
+    /** The reply that carries the decision block. */
+    const val DECISION_MESSAGE = 116
 
     /** The message ids the transcript page holds, for tests that walk it. */
     val messageIds: List<Long> = (101L..116L).toList()

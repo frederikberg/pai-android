@@ -1,5 +1,6 @@
 package com.frederikberg.pai.newsession
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,6 +21,7 @@ import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
+import com.frederikberg.pai.openitems.SlotItemsPin
 import com.frederikberg.pai.usage.UsageBadge
 import kotlinx.coroutines.launch
 
@@ -83,16 +85,18 @@ fun NewSessionRoute(
         },
         usageBadge = { UsageBadge(graph, connection) },
         composer = { modifier ->
-            ComposerPanel(
-                graph,
-                connection,
-                ComposerTarget.NewSession,
-                session = null,
-                modifier = modifier,
-                sessionType = draft.sessionType,
-                newSessionTarget = { it.newSessionTarget(noMemory) },
-                onQueued = { waitingFor = it.id },
-            )
+            Column(modifier) {
+                SlotItemsPin(graph, connection)
+                ComposerPanel(
+                    graph,
+                    connection,
+                    ComposerTarget.NewSession,
+                    session = null,
+                    sessionType = draft.sessionType,
+                    newSessionTarget = { it.newSessionTarget(noMemory) },
+                    onQueued = { waitingFor = it.id },
+                )
+            }
         },
     )
     if (picking) {

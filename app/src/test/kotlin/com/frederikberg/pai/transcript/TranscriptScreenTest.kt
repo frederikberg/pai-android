@@ -1,6 +1,7 @@
 package com.frederikberg.pai.transcript
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -100,7 +101,7 @@ class TranscriptScreenTest {
                             onLink = { calls += "link:$it" },
                             onFork = { calls += "fork:$it" },
                             onPullBack = {},
-                            item = {},
+                            item = { _, _ -> },
                             listen = {},
                         ),
                     actions =
@@ -119,6 +120,7 @@ class TranscriptScreenTest {
                             onSearchNewer = {},
                             onFeedback = {},
                             onExport = {},
+                            onOpenTerminal = { calls += "terminal" },
                         ),
                     slots = TranscriptSlots(),
                 )
@@ -147,6 +149,23 @@ class TranscriptScreenTest {
 
         compose.onNodeWithTag(SessionBannerTags.option("1")).performClick()
         assertEquals("answer:1", calls.last())
+    }
+
+    @Test
+    fun aFailedSendAndATerminalOnlyBannerEachLeadToTheTerminal() {
+        show(ready())
+        compose.onNodeWithTag(SessionBannerTags.DELIVERY_TERMINAL).performClick()
+        assertEquals("terminal", calls.last())
+        // A question with answer buttons is answered there; only the ones the app cannot answer point on.
+        compose.onAllNodes(hasTestTag(SessionBannerTags.BLOCKER_TERMINAL)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aBannerThatSaysOnlyTheTerminalCanHelpHasAWayThere() {
+        show(ready(), header = header.copy(state = SessionState.Attention, blocker = null, lastError = null))
+
+        compose.onNodeWithTag(SessionBannerTags.BLOCKER_TERMINAL).performClick()
+        assertEquals("terminal", calls.last())
     }
 
     @Test

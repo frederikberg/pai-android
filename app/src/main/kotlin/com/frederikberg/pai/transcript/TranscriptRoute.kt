@@ -24,10 +24,12 @@ import com.frederikberg.pai.composer.ComposerSlot
 import com.frederikberg.pai.composer.ComposerTarget
 import com.frederikberg.pai.composer.pendingSends
 import com.frederikberg.pai.contract.DisplayState
+import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.api.ForkAction
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.transcript.FeedbackWords
 import com.frederikberg.pai.kit.transcript.FullText
 import com.frederikberg.pai.kit.transcript.Jump
@@ -42,6 +44,7 @@ import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
 import com.frederikberg.pai.sessions.SessionDot
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.subagents.SubagentBar
 import com.frederikberg.pai.usage.UsageBadge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -164,7 +167,7 @@ fun TranscriptRoute(
                         null
                     },
                 onPullBack = pending::pullBack,
-                item = { marker -> InlineItemSlot(graph, connection, id, marker) },
+                item = { marker, messageId -> InlineItemSlot(graph, connection, id, marker, messageId = messageId) },
                 listen = { messageId -> ListenChip(graph, connection, id, messageId) },
             ),
         actions =
@@ -182,6 +185,9 @@ fun TranscriptRoute(
                 onSearchOlder = store::searchOlder,
                 onSearchNewer = store::searchNewer,
                 onFeedback = { feedbackOpen = true },
+                onOpenTerminal =
+                    session?.takeIf { SessionRows.isDrivable(it) }?.let { { nav.open(Route.Terminal(id)) } },
+                onOpenSubagents = if (header.agents > 0) ({ nav.open(Route.Subagents(id)) }) else null,
                 onExport = {
                     scope.launch {
                         try {
@@ -204,7 +210,20 @@ fun TranscriptRoute(
                 dot = { SessionDot(header.displayState) },
                 usage = { UsageBadge(graph, connection) },
                 itemsPin = { SessionItemsPin(graph, connection, id) },
-                composer = { modifier -> ComposerSlot(graph, connection, ComposerTarget.Session(id), modifier) },
+                composer = { modifier ->
+                    val subagent = session?.takeIf { it.kind == SessionKind.Subagent }
+                    if (subagent != null) {
+                        SubagentBar(
+                            graph,
+                            connection,
+                            subagent,
+                            onOpenParent = { nav.openSession(it) },
+                            modifier = modifier,
+                        )
+                    } else {
+                        ComposerSlot(graph, connection, ComposerTarget.Session(id), modifier)
+                    }
+                },
             ),
     )
 
