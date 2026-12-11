@@ -1,4 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="compose_new_session_title">New session</string>
+
+    <string name="compose_placeholder">Message</string>
+    <string name="compose_more">Attach or act on the session</string>
+    <string name="compose_send">Send</string>
+    <string name="compose_retry">Retry</string>
+    <string name="compose_cancel">Cancel</string>
+    <string name="compose_remove_attachment">Remove %1$s</string>
+    <string name="compose_chip_uploading">%1$s, uploading</string>
+    <string name="compose_chip_failed">%1$s, not uploaded: goes with the message</string>
+
+    <string name="compose_action_photo">Photo or video</string>
+    <string name="compose_action_file">File</string>
+    <string name="compose_action_camera">Take a photo</string>
+    <string name="compose_action_interrupt">Interrupt</string>
+    <string name="compose_action_undo_send">Undo send</string>
+    <string name="compose_action_send_now">Send now</string>
+    <string name="compose_action_background">Move to background</string>
+
+    <string name="compose_mark_runs">Runs when the message is sent</string>
+    <string name="compose_mark_mention">Skill Claude Code may use</string>
+    <string name="compose_mark_did_you_mean">did you mean /%1$s?</string>
+    <string name="compose_mark_fix">Replace %1$s with %2$s</string>
+    <string name="compose_mark_keyword">Keyword Claude Code acts on in this prompt</string>
+
+    <string name="compose_interrupted">Interrupted</string>
+    <string name="compose_sent_now">Sent now</string>
+    <string name="compose_moved_to_background">Moved to background</string>
+    <string name="compose_resumed">Resumed here</string>
+    <string name="compose_action_nothing">Nothing to do: nothing is queued or running</string>
+    <string name="compose_action_refused">Claude would not do it right now</string>
+    <string name="compose_action_unavailable">Not available for this session</string>
+    <string name="compose_refused_blocked">Claude is waiting on a dialog: answer it first</string>
+    <string name="compose_refused_prompt_has_draft">Finish or clear the text in the terminal first</string>
+    <string name="compose_refused_not_running">The session is not running</string>
+    <string name="compose_refused_pane_unreadable">Could not read the terminal: try again</string>
+
+    <plurals name="compose_pulled_back">
+        <item quantity="one">The message is back in the composer</item>
+        <item quantity="other">%1$d messages are back in the composer</item>
+    </plurals>
+    <string name="compose_pull_back_partly">%1$d back in the composer, %2$d already with Claude</string>
+    <string name="compose_pull_back_too_late">Claude already has it</string>
+    <string name="compose_pull_back_unreachable">Could not reach the server: nothing was pulled back</string>
+    <string name="compose_send_failed">A message was not sent</string>
+    <string name="compose_send_failed_reason">Not sent: %1$s</string>
+    <string name="compose_send_failed_edit">Edit</string>
+
+    <string name="compose_not_driven">This session is not running right now.</string>
+    <string name="compose_resume">Resume here</string>
+    <string name="compose_resume_anyway">Resume anyway</string>
+    <string name="compose_resume_collide">This conversation is still connected elsewhere, most likely a terminal left open. Resuming starts a second process on it; close the other one first.</string>
+    <string name="compose_moved">This conversation continues in another session.</string>
+    <string name="compose_read_only">This conversation is read-only.</string>
+    <string name="compose_no_memory_ended">This no-memory session has ended and is being deleted.</string>
+
+    <string name="compose_claude_signed_out">Claude is signed out on the machine, so a new Claude session cannot start until it is signed in again.</string>
+    <string name="compose_kind">Kind</string>
+    <string name="compose_folder">Folder…</string>
+    <string name="compose_folder_up">Up one level</string>
+    <string name="compose_folder_use">Use this folder</string>
+    <string name="compose_folder_favorite">Mark %1$s as a favourite</string>
+    <string name="compose_folder_unfavorite">Remove %1$s from favourites</string>
+    <string name="compose_model">Model and thinking</string>
+    <string name="compose_default">Default</string>
+    <string name="compose_default_named">Default (%1$s)</string>
+    <string name="compose_no_memory">No memory</string>
+    <string name="compose_no_memory_explained">Reads no memory and belongs to no project. Nothing in it is summarised, and the whole conversation is deleted once it closes.</string>
+    <string name="compose_starting">Starting the session…</string>
+
+    <string name="compose_share_title">Share to PAI</string>
+    <string name="compose_share_filter">Find a session</string>
+    <string name="compose_share_signed_out">Sign in to PAI first, then share again.</string>
+    <string name="compose_share_nothing">Nothing to share</string>
+    <plurals name="compose_share_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
 </resources>

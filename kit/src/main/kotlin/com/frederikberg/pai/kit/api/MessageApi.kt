@@ -86,14 +86,21 @@ class NewSessionChoices(
  * (`POST /api/messages`, multipart). [clientMessageId] makes the send idempotent: the server answers
  * the send it already made for an id it has seen, so a retry reuses the id and never mints a new one.
  * [draftAttachmentIds] are the files already on the draft that this send claims, exactly those.
+ * [supersededDraftAttachmentIds] are uploads this send carries inline in [files] instead: the server
+ * withdraws them from the draft whether or not they have arrived. [draftVersion] is the draft version
+ * the composer had last reconciled with at Send, so the server empties the draft only of what this
+ * send consumed. [seenMessageId] is the newest transcript entry the person was shown at Send.
  */
 suspend fun ApiClient.postMessage(
     clientMessageId: String,
     text: String,
     sessionId: String? = null,
     draftAttachmentIds: List<String> = emptyList(),
+    supersededDraftAttachmentIds: List<String> = emptyList(),
     files: List<MessageFile> = emptyList(),
     newSession: NewSessionChoices = NewSessionChoices(),
+    draftVersion: Long? = null,
+    seenMessageId: Long? = null,
 ): PostMessageResponse {
     val form =
         MultipartForm
@@ -103,6 +110,9 @@ suspend fun ApiClient.postMessage(
             .apply {
                 sessionId?.let { field("session_id", it) }
                 draftAttachmentIds.forEach { field("draft_attachment_ids", it) }
+                supersededDraftAttachmentIds.forEach { field("superseded_draft_attachment_ids", it) }
+                draftVersion?.let { field("draft_version", it.toString()) }
+                seenMessageId?.takeIf { it > 0 }?.let { field("seen_message_id", it.toString()) }
                 files.forEach { file("files", it.filename, it.contentType, it.bytes) }
                 newSession.sessionType?.let { field("session_type", it) }
                 newSession.workingDir?.let { field("working_dir", it) }
