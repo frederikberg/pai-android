@@ -1,0 +1,540 @@
+{
+ "decision_blocks": [
+  {
+   "name": "one block",
+   "text": "Intro\n\n> [!decision] Merge it? {#merge}\n> Recommended: yes\n> - yes\n> - no\n\nOutro",
+   "blocks": [
+    "> [!decision] Merge it? {#merge}\n> Recommended: yes\n> - yes\n> - no"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "option_unmarked"
+    }
+   ]
+  },
+  {
+   "name": "two blocks, fold marks and case",
+   "text": "> [!decision]+ A\n> a\n\ntext\n\n> [!DECISION]- B\n> b",
+   "blocks": [
+    "> [!decision]+ A\n> a",
+    "> [!DECISION]- B\n> b"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    },
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "block in a backtick fence is code",
+   "text": "```md\n> [!decision] A\n> a\n```\n> [!decision] B\n> b",
+   "blocks": [
+    "> [!decision] B\n> b"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a fence with an info string closes the fence it follows",
+   "text": "```\n```js\n> [!decision] A\n> a",
+   "blocks": [
+    "> [!decision] A\n> a"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a tilde fence is not closed by backticks",
+   "text": "~~~\n```\n> [!decision] A\n~~~\n> [!decision] B",
+   "blocks": [
+    "> [!decision] B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a longer fence is not closed by a shorter run",
+   "text": "````\n```\n> [!decision] A\n````\n> [!decision] B",
+   "blocks": [
+    "> [!decision] B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "an indented fence is a fence",
+   "text": "    ```\n> [!decision] A\n```\n> [!decision] B",
+   "blocks": [
+    "> [!decision] B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "an unclosed fence runs to the end",
+   "text": "```\n> [!decision] A\n> a",
+   "blocks": [],
+   "cards": []
+  },
+  {
+   "name": "a figure block is code",
+   "text": "```figure\n> [!decision] A\n```\n> [!decision] B",
+   "blocks": [
+    "> [!decision] B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "an act callout takes a nested decision with it",
+   "text": "> [!act] Do it\n> [!decision] Nested\n> n\n\n> [!decision] After",
+   "blocks": [
+    "> [!decision] After"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a more callout takes a nested decision with it",
+   "text": "> [!more] Detail\n> [!decision] Nested\n\n> [!decision] After",
+   "blocks": [
+    "> [!decision] After"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a decision after an act callout and a blank line",
+   "text": "> [!act] Do it\n> detail\n\n> [!decision] A\n> a",
+   "blocks": [
+    "> [!decision] A\n> a"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a suggestion callout takes a nested decision with it, whether or not it makes a card",
+   "text": "> [!suggestion] {#empty}\n> [!decision] Nested\n> n\n\n> [!suggestion] Prune the worktrees\n> [!decision] Nested too\n\n> [!decision] After",
+   "blocks": [
+    "> [!decision] After"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "yes/no with a Recommended line makes a card",
+   "text": "> [!decision] Merge it?\n> Why.\n> Recommended: yes",
+   "blocks": [
+    "> [!decision] Merge it?\n> Why.\n> Recommended: yes"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "Recommended may be any case with a trailing dot",
+   "text": "> [!decision] Merge it?\n> Recommended: No.",
+   "blocks": [
+    "> [!decision] Merge it?\n> Recommended: No."
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "no recommendation at all",
+   "text": "> [!decision] Merge it?\n> Why.",
+   "blocks": [
+    "> [!decision] Merge it?\n> Why."
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "Recommended that is not yes or no",
+   "text": "> [!decision] Which one?\n> Recommended: maybe",
+   "blocks": [
+    "> [!decision] Which one?\n> Recommended: maybe"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "a bold Recommended line is not a Recommended line",
+   "text": "> [!decision] Merge it?\n> **Recommended:** yes",
+   "blocks": [
+    "> [!decision] Merge it?\n> **Recommended:** yes"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "yes_no_needs_recommendation"
+    }
+   ]
+  },
+  {
+   "name": "options with one marked make a card",
+   "text": "> [!decision] Which?\n> - A — fast\n> - B — slow (recommended)",
+   "blocks": [
+    "> [!decision] Which?\n> - A — fast\n> - B — slow (recommended)"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "trailing bullets with none marked",
+   "text": "> [!decision] Which?\n> - A\n> - B",
+   "blocks": [
+    "> [!decision] Which?\n> - A\n> - B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "option_unmarked"
+    }
+   ]
+  },
+  {
+   "name": "a Recommended line does not mark trailing bullets",
+   "text": "> [!decision] Which?\n> Recommended: yes\n> - A\n> - B",
+   "blocks": [
+    "> [!decision] Which?\n> Recommended: yes\n> - A\n> - B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "option_unmarked"
+    }
+   ]
+  },
+  {
+   "name": "a bullet list followed by prose is body, not options",
+   "text": "> [!decision] Merge it?\n> - a point\n> - another point\n> Recommended: yes\n> Closing line.",
+   "blocks": [
+    "> [!decision] Merge it?\n> - a point\n> - another point\n> Recommended: yes\n> Closing line."
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "an option label of 100 characters is accepted",
+   "text": "> [!decision] Which?\n> - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (recommended)\n> - B",
+   "blocks": [
+    "> [!decision] Which?\n> - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (recommended)\n> - B"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "an option label over 100 characters",
+   "text": "> [!decision] Which?\n> - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (recommended)\n> - B",
+   "blocks": [
+    "> [!decision] Which?\n> - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (recommended)\n> - B"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "option_label_too_long"
+    }
+   ]
+  },
+  {
+   "name": "only the label before the dash counts toward 100",
+   "text": "> [!decision] Which?\n> - A — yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy (recommended)\n> - B",
+   "blocks": [
+    "> [!decision] Which?\n> - A — yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy (recommended)\n> - B"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "six options make a card",
+   "text": "> [!decision] Which?\n> - option 1\n> - option 2 (recommended)\n> - option 3\n> - option 4\n> - option 5\n> - option 6",
+   "blocks": [
+    "> [!decision] Which?\n> - option 1\n> - option 2 (recommended)\n> - option 3\n> - option 4\n> - option 5\n> - option 6"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "seven options",
+   "text": "> [!decision] Which?\n> - option 1\n> - option 2 (recommended)\n> - option 3\n> - option 4\n> - option 5\n> - option 6\n> - option 7",
+   "blocks": [
+    "> [!decision] Which?\n> - option 1\n> - option 2 (recommended)\n> - option 3\n> - option 4\n> - option 5\n> - option 6\n> - option 7"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "too_many_options"
+    }
+   ]
+  },
+  {
+   "name": "options differing only in case count once",
+   "text": "> [!decision] Which?\n> - option 1\n> - option 2 (recommended)\n> - option 3\n> - option 4\n> - option 5\n> - option 6\n> - OPTION 1",
+   "blocks": [
+    "> [!decision] Which?\n> - option 1\n> - option 2 (recommended)\n> - option 3\n> - option 4\n> - option 5\n> - option 6\n> - OPTION 1"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "an option line with no label",
+   "text": "> [!decision] Which?\n> - \n> - B (recommended)",
+   "blocks": [
+    "> [!decision] Which?\n> - \n> - B (recommended)"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "option_empty"
+    }
+   ]
+  },
+  {
+   "name": "a title of 300 characters is accepted",
+   "text": "> [!decision] tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\n> Recommended: yes",
+   "blocks": [
+    "> [!decision] tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\n> Recommended: yes"
+   ],
+   "cards": [
+    {
+     "card": true
+    }
+   ]
+  },
+  {
+   "name": "a title over 300 characters",
+   "text": "> [!decision] ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\n> Recommended: yes",
+   "blocks": [
+    "> [!decision] ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\n> Recommended: yes"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "title_too_long"
+    }
+   ]
+  },
+  {
+   "name": "an empty title",
+   "text": "> [!decision]\n> Recommended: yes",
+   "blocks": [
+    "> [!decision]\n> Recommended: yes"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "title_empty"
+    }
+   ]
+  },
+  {
+   "name": "a title that is only a key mark",
+   "text": "> [!decision] {#k}\n> Recommended: yes",
+   "blocks": [
+    "> [!decision] {#k}\n> Recommended: yes"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "title_empty"
+    }
+   ]
+  },
+  {
+   "name": "a key over 120 characters",
+   "text": "> [!decision] Merge it? {#kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk}\n> Recommended: yes",
+   "blocks": [
+    "> [!decision] Merge it? {#kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk}\n> Recommended: yes"
+   ],
+   "cards": [
+    {
+     "card": false,
+     "rule": "key_too_long"
+    }
+   ]
+  }
+ ],
+ "answer_lines": {
+  "open_decision_numbers": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "open_decision_title": "Merge it",
+  "cases": [
+   {
+    "text": "D3: yes",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "D3 (Merge it): yes",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "D3 (whatever it says): yes",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "D3 : yes",
+    "answers": {}
+   },
+   {
+    "text": "  D3: yes  ",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "d3: yes",
+    "answers": {}
+   },
+   {
+    "text": "D3:",
+    "answers": {}
+   },
+   {
+    "text": "D3:   ",
+    "answers": {}
+   },
+   {
+    "text": "D3:yes",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "D3:\tyes",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "D3 (x) : yes",
+    "answers": {}
+   },
+   {
+    "text": "xD3: yes",
+    "answers": {}
+   },
+   {
+    "text": "D3: a\nD3: b",
+    "answers": {
+     "3": "a"
+    }
+   },
+   {
+    "text": "D3: yes\nD4 (t): no",
+    "answers": {
+     "3": "yes",
+     "4": "no"
+    }
+   },
+   {
+    "text": "D3 (a): b: c",
+    "answers": {
+     "3": "b: c"
+    }
+   },
+   {
+    "text": "text\nD3: yes",
+    "answers": {
+     "3": "yes"
+    }
+   },
+   {
+    "text": "D 3: yes",
+    "answers": {}
+   },
+   {
+    "text": "D3 yes",
+    "answers": {}
+   }
+  ]
+ }
+}

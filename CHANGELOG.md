@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and ids matched against what is loaded.
 - `pai://` links open their place in the app; home-screen shortcuts for a new session and the
   notifications.
+- Open items: decision and suggestion cards inside a reply, a pin of a session's open items above its
+  transcript, and an Open items list grouped by report, session and the next new session. A pick is
+  stored on the server, shown at once, and sent again until it lands; Add to message writes the picks as
+  answer lines into the session's draft.
+- A session's subagents as a list, and a bar under a subagent's transcript to message or stop it.
 - The app's contract follows the server's settings registry and push devices; the settings and push
   channel routes the server no longer has are gone from the client.
 - The composer: text kept as a server draft on every device, sending through an outbox that survives

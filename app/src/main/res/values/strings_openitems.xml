@@ -1,4 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="openitems_title">Open items</string>
+    <string name="openitems_nothing_waiting">Nothing is waiting on you.</string>
+    <string name="openitems_loading">Loading…</string>
+    <string name="openitems_needs_you">NEEDS YOU · %1$d</string>
+    <string name="openitems_you_could">YOU COULD · %1$d</string>
+    <string name="openitems_picked_footer">%1$d picked · sent from the report or the session</string>
+
+    <string name="openitems_group_report">Report: %1$s</string>
+    <string name="openitems_group_session">Session: %1$s</string>
+    <string name="openitems_group_session_untitled">Untitled session</string>
+    <string name="openitems_group_slot">New session</string>
+    <string name="openitems_group_slot_sub">the next session you start</string>
+    <string name="openitems_group_owner">owner %1$s</string>
+    <string name="openitems_owner_nobody">nobody</string>
+    <string name="openitems_owner_session">a session</string>
+    <string name="openitems_scheduled">scheduled</string>
+    <string name="openitems_last_active">last active %1$s</string>
+    <string name="openitems_open_report">Open report</string>
+    <string name="openitems_open_session">Open session</string>
+    <string name="openitems_new_session">New session</string>
+    <string name="openitems_dismiss_all">Dismiss all</string>
+    <string name="openitems_dismiss_all_title">Dismiss all?</string>
+    <string name="openitems_dismiss_all_confirm">Dismiss %1$d</string>
+
+    <string name="openitems_blocks">blocks</string>
+    <string name="openitems_picked">picked</string>
+    <string name="openitems_recommended">(recommended)</string>
+    <string name="openitems_other">Other…</string>
+    <string name="openitems_todo">Todo</string>
+    <string name="openitems_dismiss">Dismiss</string>
+    <string name="openitems_undo">Undo</string>
+    <string name="openitems_made_todo">Made a todo</string>
+    <string name="openitems_dismissed">Dismissed</string>
+    <string name="openitems_in_message">In your message</string>
+    <string name="openitems_changed_since_added">Changed since added: your message says “%1$s”</string>
+    <string name="openitems_picked_not_in_message">Picked: %1$s · not in your message yet</string>
+    <string name="openitems_show_context">Shows what it is about</string>
+
+    <string name="openitems_add_to_message">Add to message</string>
+    <string name="openitems_add_n_to_message">Add %1$d to message</string>
+    <string name="openitems_pick_changed">Pick changed since added</string>
+    <string name="openitems_in_your_message_done">In your message ✓</string>
+
+    <string name="openitems_own_words_title">Your answer to %1$s</string>
+    <string name="openitems_own_words_title_generic">Your answer</string>
+    <string name="openitems_own_words_save">Save</string>
+    <string name="openitems_own_words_cancel">Cancel</string>
+    <string name="openitems_own_words_remove">Remove</string>
+
+    <string name="openitems_pin_headline_open">%1$d open</string>
+    <plurals name="openitems_pin_decisions">
+        <item quantity="one">1 decision</item>
+        <item quantity="other">%1$d decisions</item>
+    </plurals>
+    <plurals name="openitems_pin_suggestions">
+        <item quantity="one">1 suggestion</item>
+        <item quantity="other">%1$d suggestions</item>
+    </plurals>
+    <string name="openitems_pin_n_picked">%1$d picked</string>
+    <string name="openitems_pin_n_blocks">%1$d blocks</string>
+    <string name="openitems_pin_show">Show</string>
+    <string name="openitems_pin_hide">Hide</string>
+    <string name="openitems_pin_all_recommended">All as recommended</string>
+    <string name="openitems_pin_filter_all">All</string>
+    <string name="openitems_pin_filter_decisions">Decisions</string>
+    <string name="openitems_pin_filter_suggestions">Suggestions</string>
+    <string name="openitems_pin_filter_picked">Picked</string>
+
+    <string name="openitems_inline_shows_whole">Shows the whole item</string>
+    <string name="openitems_inline_recommended">Recommended: %1$s</string>
+
     <string name="openitems_subagents_title">Subagents</string>
+    <string name="openitems_subagents_of">of %1$s</string>
+    <string name="openitems_subagents_empty">No subagents yet</string>
+    <string name="openitems_subagents_unnamed">an unnamed agent</string>
+
+    <string name="openitems_bar_read_only">This is a subagent\'s transcript — read-only.</string>
+    <string name="openitems_bar_message_field">Message %1$s</string>
+    <string name="openitems_bar_this_agent">this agent</string>
+    <string name="openitems_bar_send">Send to agent</string>
+    <string name="openitems_bar_stop">Stop</string>
+    <string name="openitems_bar_stop_and_send">Stop &amp; send</string>
+    <string name="openitems_bar_stopping">Stopping…</string>
+    <string name="openitems_bar_end_agent">End agent</string>
+    <string name="openitems_bar_end_for_good">End for good</string>
+    <string name="openitems_bar_ending">Ending…</string>
+    <string name="openitems_bar_cancel">Cancel</string>
+    <string name="openitems_bar_open_parent">Open parent conversation</string>
+    <string name="openitems_bar_message_kind">Message</string>
+    <string name="openitems_bar_stop_kind">Stop</string>
 </resources>
