@@ -24,18 +24,6 @@ data class MeResponse(
     val namespaces: List<NamespaceSummary> = emptyList(),
 )
 
-/** One person's own settings (`/api/settings/me`), the same on every device they sign in from. */
-@Serializable
-data class UserSettings(
-    @SerialName("recording_mode") val recordingMode: VoiceSttMode,
-    @SerialName("playback_voice_id") val playbackVoiceId: String? = null,
-    @SerialName("playback_speed") val playbackSpeed: Double,
-    @SerialName("email_notifications") val emailNotifications: Boolean,
-    @SerialName("alarm_ring_interval_s") val alarmRingIntervalS: Int,
-    @SerialName("alarm_ring_duration_s") val alarmRingDurationS: Int,
-    @SerialName("location_sign_in_id") val locationSignInId: String? = null,
-)
-
 /** One signed-in device or machine identity of the caller; [current] marks the one making the request. */
 @Serializable
 data class SignIn(

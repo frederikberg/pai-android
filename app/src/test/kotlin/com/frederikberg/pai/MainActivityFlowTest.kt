@@ -1,6 +1,7 @@
 package com.frederikberg.pai
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -8,10 +9,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.settings.SettingsTags
-import com.frederikberg.pai.shell.ShellDestination
-import com.frederikberg.pai.shell.ShellTags
 import com.frederikberg.pai.signin.SignInTags
+import com.frederikberg.pai.start.AppTile
+import com.frederikberg.pai.start.StartTags
+import com.frederikberg.pai.ui.PlaceholderTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The whole signed-in path on canned data: the shell, settings, sign-out back to the sign-in screen. */
+/** The whole signed-in path on canned data: the start screen, every app, settings, sign-out back to the sign-in screen. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -27,12 +30,21 @@ class MainActivityFlowTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    private fun launchFixture(): ActivityScenario<MainActivity> {
+    private fun launchFixture(link: String? = null): ActivityScenario<MainActivity> {
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
                 .putExtra(FixtureMode.EXTRA, true)
+                .apply { link?.let { data = Uri.parse(it) } }
         return ActivityScenario.launch(intent)
     }
+
+    private fun waitForTag(tag: String) =
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    /** The guest's tiles appear once `GET /api/me` has answered. */
+    private fun waitForStart() = waitForTag(StartTags.tile(AppRegistry.TODOS))
 
     private fun waitForText(text: String) =
         compose.waitUntil(timeoutMillis = 10_000) {
@@ -40,12 +52,12 @@ class MainActivityFlowTest {
         }
 
     @Test
-    fun fixtureModeOpensOnTheShellAndWalksToSettingsAndBackToSignIn() {
+    fun fixtureModeOpensOnTheStartScreenAndWalksToSettingsAndBackToSignIn() {
         launchFixture().use {
-            waitForText("Alex Example")
+            waitForStart()
             check(ApplicationProvider.getApplicationContext<PaiApp>().currentGraph().fixtureMode)
 
-            compose.onNodeWithTag(ShellTags.destination(ShellDestination.Settings)).performClick()
+            compose.onNodeWithTag(StartTags.SETTINGS).performClick()
             waitForText("Connection")
 
             compose.onNodeWithTag(SettingsTags.SIGN_OUT).performClick()
@@ -58,15 +70,42 @@ class MainActivityFlowTest {
     }
 
     @Test
-    fun backFromSettingsReturnsToTheShell() {
+    fun backFromSettingsReturnsToTheStartScreen() {
         launchFixture().use { scenario ->
-            waitForText("Alex Example")
-            compose.onNodeWithTag(ShellTags.destination(ShellDestination.Settings)).performClick()
+            waitForStart()
+            compose.onNodeWithTag(StartTags.SETTINGS).performClick()
             waitForText("Connection")
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-            waitForText("Alex Example")
+            waitForStart()
+        }
+    }
+
+    @Test
+    fun everyTileAGuestSeesOpensItsAppAndBackReturns() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            AppRegistry.all.forEach { entry ->
+                compose.onNodeWithTag(StartTags.tile(entry.id)).performClick()
+                waitForText(ApplicationProvider.getApplicationContext<PaiApp>().getString(AppTile.of(entry.id)!!.label))
+                waitForTag(PlaceholderTags.SCREEN)
+
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                waitForStart()
+            }
+        }
+    }
+
+    @Test
+    fun aLinkTheAppIsOpenedWithShowsItsPlaceWithItsAppUnderneath() {
+        launchFixture("pai://reports/r1").use { scenario ->
+            waitForText("Report")
+
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForText("Reports")
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForStart()
         }
     }
 }

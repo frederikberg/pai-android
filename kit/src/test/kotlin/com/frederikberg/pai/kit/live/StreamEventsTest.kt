@@ -111,11 +111,12 @@ class StreamEventsTest {
 
         assertEquals(NotificationEvent.SessionsChanged, NotificationEvent.from(SseRecord(null, "sessions", "{}")))
         assertEquals(NotificationEvent.Read(5), NotificationEvent.from(SseRecord(null, "read", """{"unread":5}""")))
+        assertEquals(NotificationEvent.Signal("decisions"), NotificationEvent.from(SseRecord(null, "decisions", "")))
+        assertEquals(NotificationEvent.Signal("alarm"), NotificationEvent.from(SseRecord(null, "alarm", "")))
         assertEquals(
-            NotificationEvent.OwnerSignal("decisions"),
-            NotificationEvent.from(SseRecord(null, "decisions", "")),
+            NotificationEvent.Signal("from_the_future", """{"x":1}"""),
+            NotificationEvent.from(SseRecord(null, "from_the_future", """{"x":1}""")),
         )
-        assertEquals(NotificationEvent.Unrecognised("x"), NotificationEvent.from(SseRecord(null, "x", "")))
         assertTrue(NotificationEvent.from(SseRecord(null, "read", "{}")) is NotificationEvent.Undecodable)
     }
 }

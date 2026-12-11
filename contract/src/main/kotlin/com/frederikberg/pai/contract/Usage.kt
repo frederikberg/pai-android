@@ -27,6 +27,30 @@ data class ScopedUsageWindow(
     val pace: UsagePace? = null,
 )
 
+/**
+ * The guests' common share of the plan's week, sent to a guest only. Every guest namespace together
+ * may use [limitPercent] of the plan's week; [percent] passes 100 once the share is used up.
+ */
+@Serializable
+data class GuestShare(
+    val percent: Double,
+    @SerialName("used_percent") val usedPercent: Double,
+    @SerialName("limit_percent") val limitPercent: Double,
+    /** Where [percent] lands at the reset at this pace; null early in the week. */
+    @SerialName("forecast_percent") val forecastPercent: Double? = null,
+    val level: UsagePaceLevel,
+    @SerialName("resets_at") val resetsAt: String,
+    val source: String? = null,
+)
+
+@Serializable
+data class GuestUsage(
+    /** Null while the week or its calibration is unknown. */
+    val share: GuestShare? = null,
+    /** The plan's windows (`five_hour`, `seven_day`) that are nearly full for everybody. */
+    @SerialName("plan_alert") val planAlert: List<String> = emptyList(),
+)
+
 /** `GET /api/usage`; every field is absent while the server has no recent report. */
 @Serializable
 data class Usage(
@@ -34,4 +58,6 @@ data class Usage(
     @SerialName("seven_day") val sevenDay: UsageWindow? = null,
     @SerialName("seven_day_models") val sevenDayModels: List<ScopedUsageWindow> = emptyList(),
     @SerialName("reported_at") val reportedAt: String? = null,
+    /** Present for a guest only. */
+    val guest: GuestUsage? = null,
 )

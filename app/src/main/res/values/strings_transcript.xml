@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transcript_title">Session</string>
+    <string name="transcript_file_title">File</string>
+</resources>

@@ -250,11 +250,27 @@ export interface ScopedUsageWindow {
   pace?: UsagePace | null;
 }
 
+export interface GuestShare {
+  percent: number;
+  used_percent: number;
+  limit_percent: number;
+  forecast_percent: number | null;
+  level: UsagePaceLevel;
+  resets_at: string;
+  source: string | null;
+}
+
+export interface GuestUsage {
+  share: GuestShare | null;
+  plan_alert: Array<'five_hour' | 'seven_day'>;
+}
+
 export interface Usage {
   five_hour?: UsageWindow | null;
   seven_day?: UsageWindow | null;
   seven_day_models?: ScopedUsageWindow[];
   reported_at?: string;
+  guest?: GuestUsage;
 }
 
 export type SessionEngine = 'claude' | 'hermes';
@@ -401,7 +417,7 @@ export interface AnswerBlockerResponse {
   detail?: string;
 }
 
-export type NotificationKind = 'agent' | 'alert';
+export type NotificationKind = 'agent' | 'alert' | 'reminder';
 
 export interface PaiNotification {
   id: string;
@@ -424,6 +440,8 @@ export interface PaiNotification {
   task_id: string | null;
   task_name: string | null;
   run_slug: string | null;
+  reminder_id?: string | null;
+  reminder_name?: string | null;
 }
 
 export interface NotificationsResponse {
@@ -442,17 +460,6 @@ export interface SseNotificationEvent {
   in_use: boolean;
 }
 
-export interface PushChannelInfo {
-  id: string;
-  label: string;
-  description: string;
-  kinds: NotificationKind[];
-}
-
-export interface PushChannelsResponse {
-  channels: PushChannelInfo[];
-}
-
 export interface SignIn {
   id: string;
   kind: 'app' | 'browser' | 'machine';
@@ -469,18 +476,37 @@ export interface SignIn {
   agent_slug: string | null;
 }
 
+export interface PushDeviceSleep {
+  start: string;
+  end: string;
+  tz: string;
+  active: boolean;
+  skip_until: string | null;
+}
+
+export interface PushDevice {
+  id: string;
+  kind: 'iphone' | 'browser';
+  name: string;
+  this_device: boolean;
+  push_enabled: boolean;
+  paused_until: string | null;
+  sleep: PushDeviceSleep | null;
+  sleep_skip_until: string | null;
+  muted_channels: string[];
+  last_success_at: string | null;
+}
+
 export interface WebPushSubscriptionSummary {
   id: string;
   user_agent: string;
   created_at: string;
   last_seen_at: string;
   last_success_at: string | null;
-  muted_channels: string[];
 }
 
 export interface WebPushSubscriptionCreated {
   id: string;
-  muted_channels: string[];
 }
 
 export interface WebPushTestResult {
@@ -505,14 +531,67 @@ export interface MeResponse {
   namespaces: NamespaceSummary[];
 }
 
-export interface UserSettings {
+export type SettingScope = 'person' | 'instance';
+
+export type SettingKind = 'bool' | 'int' | 'float' | 'enum' | 'string' | 'string_list' | 'json' | 'uuid';
+
+export interface SettingSchema {
+  scope: SettingScope;
+  kind: SettingKind;
+  default: SettingValue;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  choices: string[] | null;
+  max_len: number | null;
+  max_items: number | null;
+  item_max_len: number | null;
+  item_max_words: number | null;
+  nullable: boolean;
+  owner_only: boolean;
+  ui: boolean;
+  affects_guests: boolean;
+  label: string;
+  help: string;
+  warning: string | null;
+}
+
+export interface SettingsResponse {
+  schema: Record<string, SettingSchema>;
+  person: PersonSettingValues & Record<string, SettingValue>;
+  instance: (InstanceSettingValues & Record<string, SettingValue>) | null;
+}
+
+export interface PersonSettingValues {
   recording_mode: VoiceSttMode;
+  stt_language: string | null;
+  stt_no_verbatim: boolean;
+  stt_batch_pause_s: number | null;
+  stt_keyterms: string[];
+  call_stt_keyterms?: string[];
   playback_voice_id: string | null;
   playback_speed: number;
-  email_notifications: boolean;
+  call_voice_id?: string | null;
+  call_speed?: number;
+  computer_voice_id?: string | null;
+  computer_speed?: number;
+  computer_turn_preset?: string;
+  computer_turn_tunables?: ComputerTurnTunables | null;
+  push_agent_messages: boolean;
+  push_alerts?: boolean;
+  push_reminders?: boolean;
+  mail_alerts?: boolean;
+  mail_address?: string | null;
+  mail_from_agents: boolean;
   alarm_ring_interval_s: number;
   alarm_ring_duration_s: number;
   location_sign_in_id: string | null;
+  app_order: string[];
+}
+
+export interface SettingRefusal {
+  key: string | null;
+  message: string;
 }
 
 export interface ArcSseEvent {

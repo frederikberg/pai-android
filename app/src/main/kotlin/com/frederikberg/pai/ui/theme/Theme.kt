@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
@@ -23,7 +24,11 @@ private val DarkColors =
         secondary = Color(0xFFB4C8DE),
     )
 
-/** Material 3 with the wallpaper-derived palette where the system offers one (Android 12+). */
+/**
+ * Material 3 with the wallpaper-derived palette where the system offers one (Android 12+), and the
+ * app's own colour roles ([PaiColors.roles]) for what carries meaning: a session's dot, a relayed
+ * message, a usage level.
+ */
 @Composable
 fun PaiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -39,5 +44,7 @@ fun PaiTheme(
             darkTheme -> DarkColors
             else -> LightColors
         }
-    MaterialTheme(colorScheme = colors, content = content)
+    CompositionLocalProvider(LocalPaiRoles provides if (darkTheme) PaiRoles.Dark else PaiRoles.Light) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
 }

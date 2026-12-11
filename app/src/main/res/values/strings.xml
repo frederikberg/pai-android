@@ -14,29 +14,19 @@
     <string name="signin_device_revoked">This device was signed out. Sign in again to keep using PAI here.</string>
 
     <string name="back">Back</string>
+    <string name="not_available_yet">Not available yet</string>
 
-    <string name="shell_signed_in">Signed in</string>
-    <string name="shell_role_owner">Owner</string>
-    <string name="shell_role_guest">Guest</string>
-    <string name="shell_sessions">Sessions</string>
-    <string name="shell_notifications">Notifications</string>
-    <string name="shell_settings">Settings</string>
-    <string name="shell_not_yet">Not available yet</string>
+    <string name="start_notifications">Notifications</string>
+    <string name="start_settings">Settings</string>
 
-    <string name="settings_title">Settings</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme_system">System</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_dark">Dark</string>
-    <string name="settings_connection">Connection</string>
-    <string name="settings_server">Server</string>
-    <string name="settings_signed_in_as">Signed in as</string>
-    <string name="settings_role">Role</string>
-    <string name="settings_role_owner">Owner</string>
-    <string name="settings_role_guest">Guest</string>
-    <string name="settings_sign_out">Sign out</string>
-    <string name="settings_sign_out_title">Sign out?</string>
-    <string name="settings_sign_out_text">This removes your sign-in from this phone and ends it on the server.</string>
-    <string name="settings_about">About</string>
-    <string name="settings_version">Version</string>
+    <string name="app_sessions">Sessions</string>
+    <string name="app_todos">Todos</string>
+    <string name="app_alarm">Alarm</string>
+    <string name="app_weather">Weather</string>
+    <string name="app_usage">Usage</string>
+    <string name="app_reports">Reports</string>
+    <string name="app_open_items">Open items</string>
+
+    <string name="shortcut_new_session">New session</string>
+    <string name="shortcut_notifications">Notifications</string>
 </resources>

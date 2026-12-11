@@ -40,4 +40,26 @@ class FixtureInterceptorTest {
 
         assertEquals(listOf("GET /api/me"), interceptor.requests)
     }
+
+    @Test
+    fun aTemplateAnswersAnyIdAndAnExactRouteWinsOverIt() {
+        val templated =
+            FixtureInterceptor(
+                routes = mapOf("GET /api/session/s1/messages" to "exact"),
+                patterns =
+                    mapOf(
+                        "GET /api/session/{id}/{what}" to "loose",
+                        "GET /api/session/{id}/messages" to "templated",
+                    ),
+            )
+        val client = OkHttpClient.Builder().addInterceptor(templated).build()
+
+        assertEquals("exact", client.body("/api/session/s1/messages"))
+        assertEquals("templated", client.body("/api/session/s2/messages?tail=true"))
+        assertEquals("loose", client.body("/api/session/s2/stream"))
+        assertEquals("""{"detail":"Not Found"}""", client.body("/api/session/s2/messages/find"))
+    }
+
+    private fun OkHttpClient.body(path: String): String =
+        newCall(Request.Builder().url("http://fixture.invalid$path").build()).execute().use { it.body.string() }
 }

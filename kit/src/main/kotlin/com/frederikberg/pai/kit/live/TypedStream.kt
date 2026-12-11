@@ -53,6 +53,9 @@ abstract class TypedStream<E : Any>(
     /** [connectionState] after the grace period: what a screen should show. */
     val visibleConnectionState: StateFlow<ConnectionState> get() = link.visibleConnectionState
 
+    /** Emits when the stream (re)connects ([StreamLink.connects]). */
+    val connects: SharedFlow<Unit> get() = link.connects
+
     init {
         // One forwarder keeps deliveries in the order they were decided, whichever thread decided them.
         scope.launch { for (event in deliveries) _events.emit(event) }

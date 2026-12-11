@@ -1,0 +1,15 @@
+GuestShare
+GuestUsage
+PersonSettingValues
+ScopedUsageWindow
+SettingKind
+SettingRefusal
+SettingSchema
+SettingScope
+SettingsResponse
+SignIn
+Usage
+UsagePace
+UsagePaceLevel
+UsageWindow
+VoiceSttMode
