@@ -18,6 +18,8 @@ class Transcripts(
     private val bus: SessionEventBus?,
     private val ownPending: (String) -> Flow<List<PendingBubble>>,
     private val labels: TimeLabels = TimeLabels(),
+    /** Whether the sessions' live streams are opened; off for canned data, which serves none. */
+    private val live: Boolean = true,
 ) : TranscriptFacts {
     private val book = TranscriptFactsBook()
     private val positions = ReadPositions()
@@ -27,7 +29,17 @@ class Transcripts(
         synchronized(stores) {
             stores
                 .getOrPut(sessionId) {
-                    TranscriptStore(sessionId, remote, scope, positions, book, bus, ownPending(sessionId), labels)
+                    TranscriptStore(
+                        sessionId,
+                        remote,
+                        scope,
+                        positions,
+                        book,
+                        bus,
+                        ownPending(sessionId),
+                        labels,
+                        live = live,
+                    )
                 }.also { trim() }
         }
 

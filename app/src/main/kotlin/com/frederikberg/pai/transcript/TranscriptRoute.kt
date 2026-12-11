@@ -1,6 +1,5 @@
 package com.frederikberg.pai.transcript
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -290,11 +289,8 @@ private fun startHandoff(
     context: Context,
     intent: android.content.Intent,
 ) {
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Unit
-    }
+    // No app on the phone takes the file: the chooser says so itself, so there is nothing to add.
+    runCatching { context.startActivity(intent) }
 }
 
 /**

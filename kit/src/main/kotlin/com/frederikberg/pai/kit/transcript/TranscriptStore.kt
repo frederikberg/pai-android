@@ -84,7 +84,7 @@ data class TranscriptSearch(
     val summary: String?
         get() =
             when {
-                loading || (query.isBlank() && kind == null) -> null
+                loading || error != null || (query.isBlank() && kind == null) -> null
                 hits.isEmpty() -> "No results"
                 else -> "${current + 1} of ${total}${if (capped) "+" else ""}"
             }
@@ -144,6 +144,8 @@ class TranscriptStore(
     private val ownPending: Flow<List<PendingBubble>> = emptyFlow(),
     private val labels: TimeLabels = TimeLabels(),
     private val saveDelayMs: Long = SAVE_DELAY_MS,
+    /** Off where nothing serves a stream (canned data): the transcript then draws from REST alone. */
+    private val live: Boolean = true,
 ) {
     private val lock = Any()
     private var window = TranscriptWindow()
@@ -250,8 +252,9 @@ class TranscriptStore(
         jump: Jump?,
     ) {
         val target = jump?.let { resolve(it) }
+        val found = target != null && locate(target)
         val landing =
-            if (target != null && locate(target)) {
+            if (found && target != null) {
                 LandingTarget.Target(target)
             } else {
                 val anchor = positions.seed(sessionId, persisted)
@@ -266,7 +269,7 @@ class TranscriptStore(
                 latch.restoredAwayFromEnd()
             }
         }
-        if (jump != null && target == null) notice("That message could not be found in this session.")
+        if (jump != null && !found) notice("That message could not be found in this session.")
         setLanding(landing)
     }
 
@@ -345,6 +348,7 @@ class TranscriptStore(
     fun landed() = positions.finishLanding(sessionId)
 
     private fun openStream() {
+        if (!live) return
         val resume = synchronized(lock) { liveNewestId }
         streamJob?.cancel()
         streamJob =

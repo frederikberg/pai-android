@@ -2,6 +2,7 @@ package com.frederikberg.pai.transcript
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -165,10 +166,7 @@ class TranscriptScreenTest {
     fun aFileInAReplyOpensTheViewer() {
         show(ready(), header = header.copy(state = SessionState.Ready, blocker = null, lastError = null))
 
-        compose
-            .onNodeWithTag(
-                TranscriptListTags.LIST,
-            ).performScrollToNode(hasTestTag(com.frederikberg.pai.attachments.AttachmentTags.CHIP))
+        compose.onNodeWithTag(TranscriptListTags.LIST).performScrollToNode(hasText("budget.csv"))
         compose.onNodeWithText("budget.csv").performClick()
 
         assertEquals("file:/home/guest/garden/budget.csv", calls.last())
