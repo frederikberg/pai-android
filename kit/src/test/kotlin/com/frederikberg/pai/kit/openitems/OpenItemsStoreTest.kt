@@ -3,6 +3,7 @@
 package com.frederikberg.pai.kit.openitems
 
 import com.frederikberg.pai.contract.OpenItem
+import com.frederikberg.pai.contract.OpenItemOwner
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.contract.OpenItemsResponse
 import com.frederikberg.pai.kit.drafts.InMemoryDraftLines
@@ -409,6 +410,22 @@ class OpenItemsStoreTest {
             assertEquals(emptyList<String>(), drafts.linesOf(SESSION_B))
             val state = store.state.value
             assertEquals(AddToMessage.InMessage, AddToMessage.of(mine, state::lineOf, canWrite = true))
+        }
+
+    @Test
+    fun anItemWithNoDraftToWriteIntoIsNotRecordedAsAdded() =
+        runTest {
+            val orphan = decision(1, OpenItemOwner(), pick = "yes")
+            remote.open = listOf(orphan)
+            val store = store()
+            store.refresh()
+
+            store.addToMessage(store.state.value.items)
+
+            assertTrue(
+                store.state.value.written
+                    .isEmpty(),
+            )
         }
 
     @Test

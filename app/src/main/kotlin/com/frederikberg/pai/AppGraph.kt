@@ -100,7 +100,7 @@ class AppGraph private constructor(
         root: File,
     ): DiskStore {
         DiskStore.requireName(area)
-        return connectionStores.get(connection, "disk:${root.name}:$area") {
+        return connectionStores.get(connection, "disk:${root.path}:$area") {
             if (fixtureMode) {
                 InMemoryDiskStore()
             } else {
@@ -177,6 +177,13 @@ class AppGraph private constructor(
                     ConnectionStores(scope, session.state) {
                         roots.files.deleteRecursively()
                         roots.cache.deleteRecursively()
+                        // The only text kept in preferences is the feedback a person typed in a session.
+                        built
+                            .get()
+                            ?.prefs("transcript")
+                            ?.edit()
+                            ?.clear()
+                            ?.apply()
                     },
                     AppLifecycle(),
                     DeepLinkInbox(),
