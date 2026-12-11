@@ -80,7 +80,7 @@ sealed interface PinOwner {
 
 /**
  * A session's open items, pinned above its transcript. Folded to one row by default ("12 open · 3
- * decisions · 9 suggestions · 2 picked · 1 blocks", Add to message and Show); open, it lists at most
+ * decisions · 9 suggestions · 2 picked · 1 blocking", Add to message and Show); open, it lists at most
  * half the screen, scrolling: free items first, then one sub-head per report, one line per item,
  * and a tap unfolds its card in place, one at a time. Above ten items a filter row appears. Open or
  * folded is kept per owner on this device. Draws nothing while nothing is open.

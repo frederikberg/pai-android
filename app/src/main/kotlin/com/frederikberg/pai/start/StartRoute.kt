@@ -10,7 +10,6 @@ import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
-import com.frederikberg.pai.notifications.unreadNotifications
 import com.frederikberg.pai.settings.appOrder
 
 /** The start screen wired to the connection: the apps this person may open, in their order. */
@@ -22,7 +21,6 @@ fun StartRoute(
 ) {
     val capabilities by connection.me.capabilities.collectAsState()
     val order by graph.appOrder(connection).collectAsState()
-    val unread by graph.unreadNotifications(connection).collectAsState()
     val reachability by connection.reachability.collectAsState()
     val tiles =
         AppOrder
@@ -30,9 +28,8 @@ fun StartRoute(
             .all
             .mapNotNull { AppTile.of(it.id) }
     StartScreen(
-        state = StartUiState(tiles, unread, OfflineNotice.make(reachability)),
+        state = StartUiState(tiles, OfflineNotice.make(reachability)),
         onOpen = { nav.open(it.route) },
-        onNotifications = { nav.open(Route.Notifications()) },
         onSettings = { nav.open(Route.Settings) },
     )
 }

@@ -1,5 +1,6 @@
 package com.frederikberg.pai.transcript
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -118,6 +119,7 @@ fun TranscriptScreen(
     actions: TranscriptActions,
     slots: TranscriptSlots,
 ) {
+    BackHandler(enabled = state.search.open, onBack = actions.onCloseSearch)
     Scaffold(
         modifier = Modifier.testTag(TranscriptTags.SCREEN),
         topBar = {

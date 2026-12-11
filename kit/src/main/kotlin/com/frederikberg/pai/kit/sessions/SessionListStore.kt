@@ -7,8 +7,11 @@ import com.frederikberg.pai.contract.SseStatusEvent
 import com.frederikberg.pai.kit.api.COMPACT_ALREADY_RUNNING
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -396,22 +399,28 @@ class SessionListStore(
 
     private fun find(id: String): Session? = synchronized(lock) { sessions[id] ?: remembered[id] }
 
-    /** Flips the pin and reorders the list at once; the server's answer replaces the placeholder, a failure puts the row back. */
-    fun togglePinned(id: String) {
-        val held = find(id) ?: return
+    /**
+     * Flips the pin and reorders the list at once; the server's answer replaces the placeholder, a failure puts
+     * the row back. Answers whether the server took it, for a caller that says "Pinned" only once it is true.
+     */
+    fun togglePinned(id: String): Deferred<Boolean> {
+        val held = find(id) ?: return CompletableDeferred(false)
         val pinning = held.pinnedAt == null
         replace(held.copy(pinnedAt = if (pinning) Instant.ofEpochMilli(clock()).toString() else null))
         settleNow()
-        scope.launch {
+        return scope.async {
             try {
                 adopt(remote.setPinned(id, pinning))
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
                 replace(held)
                 _events.tryEmit(SessionListEvent.Failed(SessionAction.Pin, id, e.userMessage))
+                false
+            } finally {
+                settleNow()
             }
-            settleNow()
         }
     }
 

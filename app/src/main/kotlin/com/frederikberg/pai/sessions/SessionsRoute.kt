@@ -15,6 +15,7 @@ import com.frederikberg.pai.kit.sessions.SessionListEvent
 import com.frederikberg.pai.kit.sessions.SessionListStore
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
+import kotlinx.coroutines.launch
 import java.time.Instant
 
 /** The session list wired to the connection's stores. */
@@ -61,13 +62,21 @@ fun SessionsRoute(
                     SessionActionCallbacks(
                         onTogglePin = { session ->
                             val pinning = session.pinnedAt == null
-                            store.togglePinned(session.id)
-                            graph.notices.show(
-                                resources.getString(
-                                    if (pinning) R.string.sessions_notice_pinned else R.string.sessions_notice_unpinned,
-                                ),
-                                resources.getString(R.string.sessions_notice_undo),
-                            ) { store.togglePinned(session.id) }
+                            val taken = store.togglePinned(session.id)
+                            graph.appScope.launch {
+                                if (taken.await()) {
+                                    graph.notices.show(
+                                        resources.getString(
+                                            if (pinning) {
+                                                R.string.sessions_notice_pinned
+                                            } else {
+                                                R.string.sessions_notice_unpinned
+                                            },
+                                        ),
+                                        resources.getString(R.string.sessions_notice_undo),
+                                    ) { store.togglePinned(session.id) }
+                                }
+                            }
                         },
                         onClose = { store.close(it.id) },
                         onCompactAndClose = { store.compactAndClose(it.id) },
