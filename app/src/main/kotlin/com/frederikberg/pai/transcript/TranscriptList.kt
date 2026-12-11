@@ -33,6 +33,7 @@ import com.frederikberg.pai.kit.transcript.RowPosition
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptState
 import kotlinx.coroutines.flow.distinctUntilChanged
+import java.util.concurrent.atomic.AtomicBoolean
 
 object TranscriptListTags {
     const val LIST = "transcript-list"
@@ -58,7 +59,7 @@ private const val PREFETCH_ROWS = 12
  * The transcript list. Rows are keyed by their stable keys, so the list holds the reader's place by
  * identity when a page is joined above or a row changes height. Every write the app makes to the
  * position is one immediate scroll announced to the store first, so the follow latch never mistakes
- * it for the reader; only the reader's own drag or fling moves the latch.
+ * it for the reader; every other scroll, however it was started, is the reader's and moves the latch.
  */
 @Composable
 fun TranscriptList(
@@ -72,14 +73,27 @@ fun TranscriptList(
     val current by rememberUpdatedState(state)
     val leadPx = with(LocalDensity.current) { 48.dp.roundToPx() }
 
+    // True while one of the app's own position writes runs; any other scroll in progress is the reader's,
+    // whatever moved it: a drag, a fling, a screen reader's scroll action, a key or a mouse wheel.
+    val appScrolling = remember { AtomicBoolean(false) }
+
+    suspend fun appScroll(write: suspend () -> Unit) {
+        callbacks.appWillScroll()
+        appScrolling.set(true)
+        try {
+            write()
+        } finally {
+            appScrolling.set(false)
+        }
+    }
+
     // Each landing is applied once: where an open, a jump or a search hit puts the list.
     // The landing applied last. Following waits for it: a second scroll started meanwhile would cut the
     // landing's own scroll off half way.
     var applied by remember { mutableIntStateOf(-1) }
     LaunchedEffect(state.landing?.serial) {
         val landing = current.landing ?: return@LaunchedEffect
-        callbacks.appWillScroll()
-        land(listState, current, landing, leadPx)
+        appScroll { land(listState, current, landing, leadPx) }
         applied = landing.serial
         callbacks.landed()
     }
@@ -87,8 +101,7 @@ fun TranscriptList(
     // Following: new rows, or a request for the end, keep the end in view.
     LaunchedEffect(rows.size, rows.lastOrNull()?.key, state.following, state.endRequest, applied) {
         if (!current.following || current.rows.isEmpty() || current.landing?.serial != applied) return@LaunchedEffect
-        callbacks.appWillScroll()
-        toEnd(listState, listIndex(current, current.rows.lastIndex))
+        appScroll { toEnd(listState, listIndex(current, current.rows.lastIndex)) }
     }
 
     LaunchedEffect(listState) {
@@ -98,7 +111,11 @@ fun TranscriptList(
     }
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.distinctUntilChanged().collect { moving ->
-            if (!moving) callbacks.readerStoppedMoving()
+            if (!moving) {
+                callbacks.readerStoppedMoving()
+            } else if (!appScrolling.get()) {
+                callbacks.readerBeganMoving()
+            }
         }
     }
     LaunchedEffect(listState) {
