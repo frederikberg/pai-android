@@ -2,4 +2,67 @@
 <resources>
     <string name="transcript_title">Session</string>
     <string name="transcript_file_title">File</string>
+    <string name="transcript_retry">Try again</string>
+    <string name="transcript_gone">This session no longer exists.</string>
+    <string name="transcript_show_more">Show more</string>
+    <string name="transcript_older_loading">Loading earlier messages</string>
+    <string name="transcript_older_failed">Earlier messages could not be loaded. Try again</string>
+    <string name="transcript_to_end">To the latest message</string>
+    <string name="transcript_new_below">%d new</string>
+    <string name="transcript_search">Search this session</string>
+    <string name="transcript_search_hint">Find in transcript</string>
+    <string name="transcript_search_showing">Showing: %s</string>
+    <string name="transcript_search_kinds">Search a kind of message</string>
+    <string name="transcript_search_text">Search text</string>
+    <string name="transcript_search_close">Close search</string>
+    <string name="transcript_search_loading">Searching…</string>
+    <string name="transcript_search_older">Earlier match</string>
+    <string name="transcript_search_newer">Later match</string>
+    <string name="transcript_kind_user">Your messages</string>
+    <string name="transcript_kind_agent">Agent replies</string>
+    <string name="transcript_kind_notification">Push notifications</string>
+    <string name="transcript_kind_boundary">Session start &amp; compaction</string>
+    <string name="transcript_kind_agent_invocation">Agent invocations</string>
+    <string name="transcript_feedback">Feedback</string>
+    <string name="transcript_feedback_send">Send</string>
+    <string name="transcript_feedback_keep">Close, keep the text</string>
+    <string name="transcript_feedback_failed">Could not send: %s. The text is kept here.</string>
+    <string name="transcript_more">More</string>
+    <string name="transcript_export">Export transcript</string>
+    <string name="transcript_export_failed">The transcript could not be exported.</string>
+    <string name="transcript_working">Working…</string>
+    <string name="transcript_cancel">Cancel</string>
+    <string name="transcript_close">Close</string>
+    <string name="transcript_no_memory">No memory</string>
+    <string name="transcript_tokens">%s tokens</string>
+    <plurals name="transcript_agents">
+        <item quantity="one">%d agent</item>
+        <item quantity="other">%d agents</item>
+    </plurals>
+    <plurals name="transcript_tasks">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
+    <string name="transcript_blocker_sign_in">Waiting for the Claude sign-in. The session starts again by itself once it is done.</string>
+    <string name="transcript_blocker_unreachable">This session cannot be reached. Restarting it repairs that.</string>
+    <string name="transcript_blocker_terminal">Only the terminal can answer this one.</string>
+    <string name="transcript_blocker_sending">Sending…</string>
+    <string name="transcript_blocker_restart">Restart session</string>
+    <string name="transcript_blocker_restarting">Restarting…</string>
+    <string name="transcript_not_delivered">Message not delivered</string>
+    <string name="transcript_moved_open">Open there</string>
+    <string name="transcript_pending_sending">Sending…</string>
+    <string name="transcript_pending_queued">Waiting for the session to take it</string>
+    <string name="transcript_pending_failed">Not sent</string>
+    <string name="transcript_pending_held">Sends once the dictation is transcribed</string>
+    <string name="transcript_pending_pull_back">Undo send</string>
+    <plurals name="transcript_pending_files">
+        <item quantity="one">%d file attached</item>
+        <item quantity="other">%d files attached</item>
+    </plurals>
+    <string name="transcript_picture_failed">%s could not be loaded</string>
+    <string name="transcript_picture_step">%1$d of %2$d</string>
+    <string name="transcript_file_open">Open with…</string>
+    <string name="transcript_file_share">Share</string>
+    <string name="transcript_file_failed">The file could not be opened.</string>
 </resources>
