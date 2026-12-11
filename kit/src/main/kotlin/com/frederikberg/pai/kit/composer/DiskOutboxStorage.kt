@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.composer
 
 import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.drafts.PickedFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -15,25 +16,26 @@ import java.util.Base64
  */
 class DiskOutboxStorage(
     private val disk: DiskStore,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : OutboxStorage {
     private val lock = Any()
 
     override suspend fun loadAll(): List<OutboxEntry> =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             read().mapNotNull { runCatching { it.toEntry() }.getOrNull() }.sortedBy { it.createdAtMs }
         }
 
     override suspend fun put(entry: OutboxEntry) =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             synchronized(lock) { write(read().filter { it.id != entry.id } + Stored.of(entry)) }
         }
 
     override suspend fun remove(id: String) =
-        withContext(Dispatchers.IO) {
+        withContext(io) {
             synchronized(lock) { write(read().filter { it.id != id }) }
         }
 
-    override suspend fun clear() = withContext(Dispatchers.IO) { disk.delete(DOCUMENT) }
+    override suspend fun clear() = withContext(io) { disk.delete(DOCUMENT) }
 
     private fun read(): List<Stored> = disk.read(DOCUMENT, SERIALIZER).orEmpty()
 

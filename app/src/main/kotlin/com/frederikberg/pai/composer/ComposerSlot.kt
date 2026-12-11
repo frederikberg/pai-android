@@ -68,7 +68,7 @@ fun ComposerSlot(
     val directory = graph.sessionDirectory(connection)
     val session = (target as? ComposerTarget.Session)?.let { directory.session(it.id).collectAsState().value }
     val hub = graph.composerHub(connection)
-    if (session != null && target is ComposerTarget.Session) {
+    if (session != null) {
         val stop = NotDrivable.of(session)
         if (stop != null) {
             val scope = rememberCoroutineScope()

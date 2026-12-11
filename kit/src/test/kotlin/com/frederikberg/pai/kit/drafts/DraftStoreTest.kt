@@ -3,8 +3,9 @@ package com.frederikberg.pai.kit.drafts
 import com.frederikberg.pai.contract.Draft
 import com.frederikberg.pai.contract.DraftWriteResult
 import com.frederikberg.pai.kit.cache.FileDiskStore
+import com.frederikberg.pai.kit.composer.settle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,7 +39,7 @@ class DraftStoreTest {
             val gateway = FakeDrafts()
             val store = DraftStore(backgroundScope, gateway, "phone")
             store.setText("s1", "newest words")
-            advanceUntilIdle()
+            settle()
             store.adopt(listOf(Draft("s1", "older words", version = 5)))
             assertEquals("newest words", store.get("s1").text)
             store.adopt(listOf(Draft("s1", "from the laptop", version = 50)))
@@ -57,16 +58,16 @@ class DraftStoreTest {
     @Test
     fun typingSurvivesAProcessDeathBeforeTheServerConfirmedIt() =
         runTest {
-            val first = DraftStore(backgroundScope, FakeDrafts(), "phone", FileDiskStore(folder.root))
+            val first = DraftStore(backgroundScope, FakeDrafts(), "phone", disk(), io())
             first.setText("s1", "half a thought")
             // Saved before the idle write fires: the process dies inside the debounce.
             advanceTimeByLessThanDebounce()
 
             val gateway = FakeDrafts()
-            val second = DraftStore(backgroundScope, gateway, "phone", FileDiskStore(folder.root))
+            val second = DraftStore(backgroundScope, gateway, "phone", disk(), io())
             second.restore()
             assertEquals("half a thought", second.get("s1").text)
-            advanceUntilIdle()
+            settle()
             assertEquals(listOf("s1" to "half a thought"), gateway.written)
         }
 
@@ -81,6 +82,10 @@ class DraftStoreTest {
             // The field must re-read: the text changed from outside the keyboard.
             assertEquals(before + 1, store.revision.value)
         }
+
+    private fun disk() = FileDiskStore(folder.root)
+
+    private fun kotlinx.coroutines.test.TestScope.io() = StandardTestDispatcher(testScheduler)
 
     private fun kotlinx.coroutines.test.TestScope.advanceTimeByLessThanDebounce() {
         testScheduler.advanceTimeBy(100)

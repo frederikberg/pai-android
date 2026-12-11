@@ -9,6 +9,7 @@ import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -112,6 +113,7 @@ class DraftStore(
     private val deviceId: String,
     /** Where edits the server has not confirmed survive a process death; null keeps them in memory only. */
     private val disk: DiskStore? = null,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
     private val timing: DraftTiming = DraftTiming(),
 ) {
     private val lock = Any()
@@ -140,7 +142,7 @@ class DraftStore(
     init {
         if (disk != null) {
             scope.launch {
-                for (ignored in saves) withContext(Dispatchers.IO) { saveUnconfirmed(disk) }
+                for (ignored in saves) withContext(io) { saveUnconfirmed(disk) }
             }
         }
     }

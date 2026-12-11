@@ -9,10 +9,13 @@ import com.frederikberg.pai.kit.drafts.DraftGateway
 import com.frederikberg.pai.kit.drafts.DraftStore
 import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.net.ApiError
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -80,12 +83,13 @@ class OutboxTest {
         gateway: MessageGateway,
         storage: OutboxStorage,
         onFailed: (OutboxEntry) -> Unit = {},
+        scope: CoroutineScope = backgroundScope,
     ): Outbox {
-        val drafts = DraftStore(backgroundScope, NoDrafts, "phone")
-        val attachments = AttachmentStore(backgroundScope, NoUploads, clock = { currentTime })
+        val drafts = DraftStore(scope, NoDrafts, "phone")
+        val attachments = AttachmentStore(scope, NoUploads, clock = { currentTime })
         var next = 0
         return Outbox(
-            backgroundScope,
+            scope,
             gateway,
             storage,
             drafts,
@@ -95,6 +99,8 @@ class OutboxTest {
             onFailed = onFailed,
         )
     }
+
+    private fun TestScope.disk() = DiskOutboxStorage(FileDiskStore(folder.root), StandardTestDispatcher(testScheduler))
 
     private fun Outbox.send(text: String) =
         enqueue(
@@ -108,9 +114,10 @@ class OutboxTest {
     @Test
     fun aMessageQueuedOfflineGoesOutOnceAndOnlyOnceAfterARestart() =
         runTest {
-            val storage = DiskOutboxStorage(FileDiskStore(folder.root))
+            val storage = disk()
             val offline = FakeMessages().apply { failWith = ApiError.Transport("offline", IOException()) }
-            val first = outbox(offline, storage)
+            val process = CoroutineScope(backgroundScope.coroutineContext + Job())
+            val first = outbox(offline, storage, scope = process)
             first.send("water the beans")
             runCurrent()
             assertEquals(
@@ -123,12 +130,13 @@ class OutboxTest {
                 first.entries.value
                     .single()
                     .id
+            process.cancel()
 
             // The process dies here; a new one reads the same files.
             val online = FakeMessages()
-            val second = outbox(online, DiskOutboxStorage(FileDiskStore(folder.root)))
+            val second = outbox(online, disk())
             second.hydrate()
-            advanceUntilIdle()
+            settle()
             assertEquals(listOf(clientId), online.posted.map { it.id })
             assertEquals(
                 OutboxState.Sent,
@@ -139,8 +147,8 @@ class OutboxTest {
 
             // A third start finds the message already accepted and sends nothing again.
             val third = FakeMessages()
-            outbox(third, DiskOutboxStorage(FileDiskStore(folder.root))).hydrate()
-            advanceUntilIdle()
+            outbox(third, disk()).hydrate()
+            settle()
             assertEquals(emptyList<String>(), third.posted.map { it.id })
         }
 
@@ -171,7 +179,7 @@ class OutboxTest {
             val gateway = FakeMessages().apply { failWith = ApiError.Detail("Message too long", 413) }
             val outbox = outbox(gateway, InMemoryOutboxStorage(), onFailed = { failed += it })
             outbox.send("x".repeat(10))
-            advanceUntilIdle()
+            settle()
             assertEquals(
                 OutboxState.Failed,
                 outbox.entries.value
@@ -194,7 +202,7 @@ class OutboxTest {
                 emptyList(),
                 landsAtUserCount = 4,
             )
-            advanceUntilIdle()
+            settle()
             outbox.observeUserCount("s1", 3)
             assertEquals(1, outbox.entries.value.size)
             outbox.observeUserCount("s1", 4)
@@ -206,7 +214,7 @@ class OutboxTest {
         runTest {
             val outbox = outbox(FakeMessages(), InMemoryOutboxStorage())
             outbox.send("one")
-            advanceUntilIdle()
+            settle()
             val messageId =
                 outbox.entries.value
                     .single()
@@ -233,7 +241,7 @@ class OutboxTest {
                 draftVersion = 12,
                 seenMessageId = 345,
             )
-            advanceUntilIdle()
+            settle()
             assertEquals(12L, gateway.posted.single().draftVersion)
             assertEquals(345L, gateway.posted.single().seenMessageId)
         }
