@@ -402,6 +402,36 @@ export interface MoveToBackgroundResponse {
   reason?: string;
 }
 
+export interface SubagentControls {
+  can_nudge: boolean;
+  can_interrupt: boolean;
+  can_resume_after_interrupt: boolean;
+  agent_state: 'running' | 'idle' | 'stopped' | 'cancelled' | 'unknown';
+  message_lands: SubagentMessageLands | null;
+  reason: string | null;
+}
+
+export type SubagentMessageLands = 'next_tool_round' | 'end_of_turn' | 'now';
+
+export type SubagentNudgeState =
+  | 'queued' | 'stopped' | 'relayed' | 'delivered' | 'failed' | 'withdrawn';
+
+export interface SubagentNudge {
+  id: string;
+  kind: 'message' | 'interrupt';
+  text: string;
+  state: SubagentNudgeState;
+  lands: SubagentMessageLands | null;
+  error: string | null;
+  reworded: boolean;
+  created_at: string;
+}
+
+export interface SubagentControlsResponse {
+  controls: SubagentControls;
+  nudges: SubagentNudge[];
+}
+
 export interface ResumeResponse {
   status: 'resumed' | 'already_running' | 'refused';
   detail?: string;
@@ -458,6 +488,68 @@ export interface SseNotificationEvent {
   notification: PaiNotification;
   unread: number;
   in_use: boolean;
+}
+
+export type OpenItemKind = 'decision' | 'act';
+
+export type OpenItemState =
+  | 'open' | 'answered' | 'withdrawn' | 'moved' | 'dismissed' | 'todo' | 'expired';
+
+export interface OpenItemOwner {
+  kind: 'session' | 'new' | 'none';
+  session_id: string | null;
+  session_title: string | null;
+  session_state: string | null;
+  task_name: string | null;
+  last_activity_at: string | null;
+}
+
+export interface OpenItemReport {
+  id: string;
+  title: string;
+  created_at: string;
+}
+
+export interface OpenItem {
+  id: string;
+  kind: OpenItemKind;
+  label: string | null;
+  number: number | null;
+  title: string;
+  context: string;
+  recommendation: string;
+  options: string[];
+  blocks: boolean;
+  state: OpenItemState;
+  answer: string | null;
+  pick: string | null;
+  picked_at: string | null;
+  todo_id: string | null;
+  owner: OpenItemOwner;
+  report: OpenItemReport | null;
+  report_key: string | null;
+  moved_to: DecisionMovedTo | null;
+  message_id: number | null;
+  message_position: number | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface OpenItemCounts {
+  decisions: number;
+  acts: number;
+}
+
+export interface OpenItemsResponse {
+  items: OpenItem[];
+  counts: OpenItemCounts;
+}
+
+export interface DecisionMovedTo {
+  session_id: string | null;
+  session_title: string | null;
+  number: number | null;
 }
 
 export interface SignIn {

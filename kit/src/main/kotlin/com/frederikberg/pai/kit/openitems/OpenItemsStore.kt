@@ -1,0 +1,371 @@
+package com.frederikberg.pai.kit.openitems
+
+import com.frederikberg.pai.contract.OpenItem
+import com.frederikberg.pai.contract.OpenItemKind
+import com.frederikberg.pai.contract.OpenItemOwnerKind
+import com.frederikberg.pai.contract.OpenItemsResponse
+import com.frederikberg.pai.kit.api.dismissOpenItem
+import com.frederikberg.pai.kit.api.getOpenItems
+import com.frederikberg.pai.kit.api.getSessionOpenItems
+import com.frederikberg.pai.kit.api.pickOpenItem
+import com.frederikberg.pai.kit.api.reopenOpenItem
+import com.frederikberg.pai.kit.api.todoOpenItem
+import com.frederikberg.pai.kit.drafts.DraftLines
+import com.frederikberg.pai.kit.net.ApiClient
+import com.frederikberg.pai.kit.net.ApiError
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+
+/** The server calls the open items store needs, as an interface so a test can answer them. */
+interface OpenItemsRemote {
+    suspend fun list(): OpenItemsResponse
+
+    /** One session's items in every state. */
+    suspend fun listOfSession(sessionId: String): OpenItemsResponse
+
+    suspend fun pick(
+        id: String,
+        pick: String?,
+    ): OpenItem
+
+    suspend fun dismiss(id: String): OpenItem
+
+    suspend fun todo(id: String): OpenItem
+
+    suspend fun reopen(id: String): OpenItem
+}
+
+class ApiOpenItemsRemote(
+    private val api: ApiClient,
+) : OpenItemsRemote {
+    override suspend fun list() = api.getOpenItems()
+
+    override suspend fun listOfSession(sessionId: String) = api.getSessionOpenItems(sessionId)
+
+    override suspend fun pick(
+        id: String,
+        pick: String?,
+    ) = api.pickOpenItem(id, pick)
+
+    override suspend fun dismiss(id: String) = api.dismissOpenItem(id)
+
+    override suspend fun todo(id: String) = api.todoOpenItem(id)
+
+    override suspend fun reopen(id: String) = api.reopenOpenItem(id)
+}
+
+/** What every surface of open items draws from. */
+data class OpenItemsState(
+    /** Every open item of the caller's namespaces, plus the ones just closed here that still show their Undo. */
+    val items: List<OpenItem> = emptyList(),
+    /** Each watched session's items in every state, as the server last listed them. */
+    val listed: Map<String, List<OpenItem>> = emptyMap(),
+    /** False until the first read answered, so an empty list is not mistaken for a loading one. */
+    val loaded: Boolean = false,
+    /** Why the last read failed; cleared by the next one that works. */
+    val loadError: String? = null,
+    /** Why the last write failed; stays until the next write works, a read never clears it. */
+    val error: String? = null,
+    /** The items whose close or reopen is in flight. */
+    val busy: Set<String> = emptySet(),
+    /** The answer each item's line carries in the owner's message, by item id: what Add to message wrote. */
+    val written: Map<String, String> = emptyMap(),
+) {
+    val openItems: List<OpenItem> get() = items.filter { it.isOpen }
+    val summary: OpenItemSummary get() = OpenItemSummary.of(items)
+    val sections: OpenItemSections get() = OpenItemSections.of(items)
+
+    /** One session's items as the pin shows them, in reading order. */
+    fun itemsOfSession(sessionId: String): List<OpenItem> = items.filter { it.owner.sessionId == sessionId }
+
+    /** The items the next new session takes over. */
+    val slotItems: List<OpenItem> get() = items.filter { it.owner.kind == OpenItemOwnerKind.New }
+
+    /** The line the owner's message holds for [item], null when Add to message wrote none. */
+    fun lineOf(item: OpenItem): String? = written[item.id]
+
+    /** One session's items in every state, null before its first read. */
+    fun listedOfSession(sessionId: String): List<OpenItem>? =
+        listed[sessionId]?.let { mergedSessionItems(it, items, sessionId) }
+}
+
+/**
+ * Every open item of the caller's namespaces, decisions and suggestions alike: the Open items list,
+ * the session's pin and the cards inside replies all read it. A pick is stored on the item on the
+ * server (visible on every device, editable until sent); this store holds no pick of its own beyond
+ * what its [PickSaver] still has to deliver. Refreshed on the account stream's `decisions` signal, on
+ * every stream (re)connect ([refreshOn]) and when a surface of items appears.
+ *
+ * A Todo or Dismiss leaves the item in the list (state `todo` or `dismissed`) until [clearClosed], so
+ * its card can show Undo where it stood. Writes run in [scope], so a card that leaves the screen
+ * mid-save does not abandon its write.
+ */
+class OpenItemsStore(
+    private val remote: OpenItemsRemote,
+    private val scope: CoroutineScope,
+    private val drafts: DraftLines,
+    private val canDecide: () -> Boolean,
+    /** Returns once `/api/me` has answered, so a read asked for at a cold start waits for the role. */
+    private val awaitKnown: suspend () -> Unit = {},
+    refreshOn: Flow<Unit> = emptyFlow(),
+    retryOn: Flow<Unit> = emptyFlow(),
+    pause: suspend (Long) -> Unit = { delay(it) },
+) {
+    private val mutableState = MutableStateFlow(OpenItemsState())
+    val state: StateFlow<OpenItemsState> = mutableState.asStateFlow()
+
+    private val saver = PickSaver(scope, { id, pick -> remote.pick(id, pick) }, pause)
+
+    /** Reads are numbered as they start; one applies only when newer than the last applied. */
+    private val loadSequence = AtomicInteger()
+    private var appliedLoad = 0
+    private val sessionSequences = ConcurrentHashMap<String, Int>()
+    private val appliedSessions = ConcurrentHashMap<String, Int>()
+    private val pickSequences = ConcurrentHashMap<String, Int>()
+    private val watchers = ConcurrentHashMap<String, Int>()
+    private val keptClosed = ConcurrentHashMap<String, OpenItem>()
+    private val applyLock = Any()
+
+    init {
+        scope.launch { refreshOn.collect { refresh() } }
+        scope.launch { retryOn.collect { saver.retryNow() } }
+    }
+
+    /** One session's items in every state: what the cards inside its replies draw. Null before its first read. */
+    fun itemsOfSession(sessionId: String): Flow<List<OpenItem>?> =
+        state.map { it.listedOfSession(sessionId) }.distinctUntilChanged()
+
+    // region Reading
+
+    /** Reads every open item, and every watched session's items, again. Best effort: a failed read keeps what was shown. */
+    suspend fun refresh() {
+        awaitKnown()
+        if (!canDecide()) return
+        val sequence = loadSequence.incrementAndGet()
+        try {
+            val response = remote.list()
+            synchronized(applyLock) {
+                if (sequence <= appliedLoad) return@synchronized
+                appliedLoad = sequence
+                val ids = response.items.map { it.id }.toSet()
+                val merged =
+                    response.items.map { withPendingPick(keptClosed[it.id] ?: it) } +
+                        keptClosed.values.filter { it.id !in ids }
+                mutableState.update { it.copy(items = merged, loaded = true, loadError = null) }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiError) {
+            mutableState.update { it.copy(loadError = message(error, "The open items could not be loaded.")) }
+        }
+        watchers.keys.sorted().forEach { loadSession(it) }
+    }
+
+    /**
+     * Keeps [sessionId]'s items in every state read while the caller lives: the first watcher reads them
+     * now, and every [refresh] reads them again. Suspends until cancelled, so a screen runs it from its own effect.
+     */
+    suspend fun watch(sessionId: String): Nothing {
+        val first = watchers.merge(sessionId, 1, Int::plus) == 1
+        try {
+            if (first) loadSession(sessionId)
+            awaitCancellation()
+        } finally {
+            watchers.compute(sessionId) { _, count -> count?.minus(1)?.takeIf { it > 0 } }
+        }
+    }
+
+    private suspend fun loadSession(sessionId: String) {
+        awaitKnown()
+        if (!canDecide()) return
+        val sequence = sessionSequences.merge(sessionId, 1, Int::plus)!!
+        val response =
+            try {
+                remote.listOfSession(sessionId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: ApiError) {
+                return
+            }
+        synchronized(applyLock) {
+            if (sequence <= (appliedSessions[sessionId] ?: 0)) return
+            appliedSessions[sessionId] = sequence
+            mutableState.update { it.copy(listed = it.listed + (sessionId to response.items)) }
+        }
+    }
+
+    // endregion
+
+    // region Writing
+
+    /**
+     * Stores [text] as the pick of [item] at once on screen, then on the server; null or blank clears
+     * it. A save the server or the network cannot take now is tried again until it lands.
+     */
+    fun pick(
+        item: OpenItem,
+        text: String?,
+    ) {
+        val stored = text?.trim()?.takeIf { it.isNotEmpty() }
+        val sequence = pickSequences.merge(item.id, 1, Int::plus)!!
+        val current = { pickSequences[item.id] == sequence }
+        replace(item.id) { it.copy(pick = stored) }
+        scope.launch {
+            try {
+                val saved =
+                    saver.save(item.id, stored) {
+                        if (current()) setError("Not saved yet: trying again.")
+                    }
+                // Later keystrokes already replaced the pick; the answer to an older write must not undo them.
+                if (current()) {
+                    replace(item.id) { saved }
+                    setError(null)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: ApiError) {
+                if (current()) {
+                    setError(message(error, "That pick could not be saved."))
+                    refresh()
+                }
+            }
+        }
+    }
+
+    /** A tap on an offered answer: it becomes the pick, or the pick goes when it already says it. */
+    fun choose(
+        item: OpenItem,
+        option: String,
+    ) = pick(item, if (item.isPicked(option)) null else option)
+
+    /** The recommendation as the pick of every open decision in [items] that has none. */
+    fun pickAllRecommended(items: List<OpenItem>) {
+        items
+            .filter { it.isOpen && it.kind == OpenItemKind.Decision && it.pick == null }
+            .filter { it.recommendation.isNotEmpty() }
+            .forEach { pick(it, it.recommendation) }
+    }
+
+    enum class Closing { Dismissed, Todo }
+
+    /** Todo or Dismiss: the item closes on the server and stays in the list for its Undo. Answers whether it closed. */
+    fun close(
+        item: OpenItem,
+        closing: Closing,
+    ): Deferred<Boolean> =
+        scope.async {
+            write(item.id, "That could not be saved.") {
+                val closed = if (closing == Closing.Todo) remote.todo(item.id) else remote.dismiss(item.id)
+                keptClosed[item.id] = closed
+                closed
+            }
+        }
+
+    /** Undo of a Todo or Dismiss. */
+    fun reopen(item: OpenItem) {
+        scope.launch {
+            write(item.id, "That could not be undone.") {
+                remote.reopen(item.id).also { keptClosed.remove(item.id) }
+            }
+        }
+    }
+
+    /** Dismisses every open item of [items], one after the other. */
+    fun dismissAll(items: List<OpenItem>): Deferred<Unit> =
+        scope.async { items.filter { it.isOpen }.forEach { close(it, Closing.Dismissed).await() } }
+
+    /** Drops the closed-here items from the list: call when the surface that showed their Undo leaves. */
+    fun clearClosed() {
+        keptClosed.clear()
+        mutableState.update { state -> state.copy(items = state.items.filter { it.isOpen }) }
+    }
+
+    /**
+     * Writes the line of every picked item in [items] that the owner's message has none for yet. A
+     * line already written is left alone: the draft seam only appends, and the server reads the
+     * first line for a label.
+     */
+    fun addToMessage(items: List<OpenItem>) {
+        val additions = AddToMessage.linesToAdd(items, state.value::lineOf)
+        additions
+            .groupBy({ it.first.owner.draftKey }, { it.second })
+            .forEach { (key, lines) -> key?.let { drafts.addLines(it, lines) } }
+        val answers = additions.associate { (item, _) -> item.id to AnswerLines.oneLine(item.pick.orEmpty()) }
+        mutableState.update { it.copy(written = it.written + answers) }
+    }
+
+    /** Sends every pick that is waiting for the connection again now. */
+    fun retryPicks() = saver.retryNow()
+
+    // endregion
+
+    private suspend fun write(
+        id: String,
+        fallback: String,
+        call: suspend () -> OpenItem,
+    ): Boolean {
+        mutableState.update { it.copy(busy = it.busy + id) }
+        try {
+            val result = call()
+            replace(id) { result }
+            setError(null)
+            return true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiError) {
+            setError(message(error, fallback))
+            refresh()
+            return false
+        } finally {
+            mutableState.update { it.copy(busy = it.busy - id) }
+        }
+    }
+
+    /** The item as the reader last left it: a pick still on its way to the server stays shown. */
+    private fun withPendingPick(item: OpenItem): OpenItem {
+        val pending = saver.pending(item.id)
+        return if (item.isOpen && pending != null) item.copy(pick = pending.text) else item
+    }
+
+    private fun replace(
+        id: String,
+        change: (OpenItem) -> OpenItem,
+    ) {
+        mutableState.update { state ->
+            state.copy(
+                items = state.items.map { if (it.id == id) change(it) else it },
+                listed = state.listed.mapValues { (_, list) -> list.map { if (it.id == id) change(it) else it } },
+            )
+        }
+    }
+
+    private fun setError(text: String?) = mutableState.update { it.copy(error = text) }
+
+    companion object {
+        /** The server's own words for a refusal, else [fallback]. */
+        fun message(
+            error: ApiError,
+            fallback: String,
+        ): String =
+            when {
+                error.statusCode == 409 -> "This item was answered, closed or changed meanwhile."
+                error is ApiError.Decoding -> fallback
+                else -> error.userMessage
+            }
+    }
+}
