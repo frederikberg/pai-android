@@ -4,18 +4,20 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.FixtureMode
 import com.frederikberg.pai.MainActivity
+import com.frederikberg.pai.attachments.AttachmentTags
 import com.frederikberg.pai.attachments.FileViewerTags
 import com.frederikberg.pai.kit.fixtures.Fixtures
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +48,7 @@ class TranscriptFlowTest {
 
     @Test
     fun aLinkToAMessageLandsOnItMarked() {
-        launch("pai:///session/${Fixtures.SESSION_HOME}?m=103").use {
+        launch("https://pai.example.com/session/${Fixtures.SESSION_HOME}?m=103").use {
             waitFor(TranscriptRowTags.MARKED)
             compose.onNodeWithTag(TranscriptRowTags.MARKED).assertIsDisplayed()
         }
@@ -56,16 +58,20 @@ class TranscriptFlowTest {
     fun theReadersPlaceSurvivesOpeningAFileAndComingBack() {
         launch("pai://session/${Fixtures.SESSION_HOME}").use { scenario ->
             waitFor(TranscriptListTags.LIST)
-            compose.onNodeWithTag(TranscriptListTags.LIST).performScrollToNode(hasText("notes.pdf"))
             compose.waitForIdle()
-            compose.onNodeWithText("notes.pdf").performClick()
-            waitFor(FileViewerTags.OPEN)
+            // The fixture session is longer than a screen: opened at its end, its top is out of view.
+            assertFalse(runCatching { compose.onNodeWithTag(TranscriptRowTags.DIVIDER).assertIsDisplayed() }.isSuccess)
+
+            compose.onNodeWithTag(TranscriptListTags.LIST).performScrollToIndex(0)
+            compose.waitForIdle()
+            compose.onAllNodesWithTag(AttachmentTags.PICTURE).onFirst().performClick()
+            waitFor(FileViewerTags.SHARE)
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitFor(TranscriptListTags.LIST)
             compose.waitForIdle()
 
-            compose.onNodeWithText("notes.pdf").assertIsDisplayed()
+            compose.onNodeWithTag(TranscriptRowTags.DIVIDER).assertIsDisplayed()
         }
     }
 }
