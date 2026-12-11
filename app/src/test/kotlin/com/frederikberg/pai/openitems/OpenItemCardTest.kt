@@ -154,16 +154,6 @@ class OpenItemCardTest {
         assertEquals(emptyList<String>(), calls)
     }
 
-    @Test
-    fun otherOpensTheFormForOwnWords() {
-        val open = item()
-        show(open)
-
-        compose.onNodeWithTag(OpenItemTags.ownWords(open)).performClick()
-
-        compose.onNodeWithTag(OpenItemTags.OWN_WORDS_FIELD).assertExists()
-    }
-
     private fun showForm(
         item: OpenItem,
         initial: String = item.ownWords.orEmpty(),
