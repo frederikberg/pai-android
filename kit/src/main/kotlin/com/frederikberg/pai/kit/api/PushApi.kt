@@ -28,12 +28,17 @@ suspend fun ApiClient.ensureVapidKey(): String =
         "the answer carries no key"
     }
 
-/** Registers (or updates, by endpoint) a Web Push endpoint for the caller's own feed. */
+/**
+ * Registers (or updates, by endpoint) a Web Push endpoint for the caller's own feed. [platform]
+ * `android` ties the subscription to this sign-in, so the server deletes it when the sign-in ends; a
+ * server that does not know the field ignores it.
+ */
 suspend fun ApiClient.createPushSubscription(
     endpoint: String,
     p256dh: String,
     auth: String,
     userAgent: String? = null,
+    platform: String? = null,
 ): WebPushSubscriptionCreated {
     val body: JsonObject =
         buildJsonObject {
@@ -46,6 +51,7 @@ suspend fun ApiClient.createPushSubscription(
                 },
             )
             userAgent?.let { put("user_agent", it) }
+            platform?.let { put("platform", it) }
         }
     return send(
         WebPushSubscriptionCreated.serializer(),
