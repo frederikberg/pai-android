@@ -238,6 +238,12 @@ class Outbox(
         val delivered = mayBeOnServer.filter { it.id in deliveredIds }
         tombstoned.forEach(::restageFiles)
         mayBeOnServer.filter { it.id in withdrawnIds || it.id in deliveredIds }.forEach { drop(it.id) }
+        // An entry the server had already accepted comes back as a row it returns: its bubble goes with it.
+        val rowMessageIds = serverRows.map { it.id }.toSet()
+        entriesFor(_entries.value, sessionId)
+            .filter { entry ->
+                entry.result?.messageId in rowMessageIds || (entry.result != null && entry.id in rowIds)
+            }.forEach { drop(it.id) }
 
         val pulledBack =
             (serverRows.map { it.text } + tombstoned.map { it.text } + neverLeftTexts).filter {

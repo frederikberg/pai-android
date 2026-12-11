@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.composer
 
 import com.frederikberg.pai.contract.PostMessageResponse
 import com.frederikberg.pai.contract.WithdrawPendingResponse
+import com.frederikberg.pai.contract.WithdrawnSend
 import com.frederikberg.pai.kit.cache.FileDiskStore
 import com.frederikberg.pai.kit.drafts.AttachmentGateway
 import com.frederikberg.pai.kit.drafts.AttachmentStore
@@ -37,6 +38,7 @@ class OutboxTest {
         val posted = mutableListOf<OutboxEntry>()
         var failWith: ApiError? = null
         var nextMessageId = 100L
+        var withdrawal: (List<String>) -> WithdrawPendingResponse = { WithdrawPendingResponse(draftVersion = 1) }
 
         override suspend fun post(entry: OutboxEntry): PostMessageResponse {
             posted += entry
@@ -48,7 +50,7 @@ class OutboxTest {
         override suspend fun withdrawPending(
             sessionId: String,
             clientMessageIds: List<String>,
-        ) = WithdrawPendingResponse(draftVersion = 1)
+        ) = withdrawal(clientMessageIds)
     }
 
     private object NoDrafts : DraftGateway {
@@ -316,5 +318,30 @@ class OutboxTest {
             assertTrue(outbox.entries.value.isEmpty())
             assertEquals("stuck", drafts.get(NEW_DRAFT_KEY).text)
             assertTrue(gateway.posted.isEmpty())
+        }
+
+    @Test
+    fun aMessageTheServerAcceptedAndThenWithdrewLeavesNoBubbleBehind() =
+        runTest {
+            val gateway = FakeMessages()
+            val drafts = DraftStore(backgroundScope, NoDrafts, "phone")
+            val outbox = outbox(gateway, InMemoryOutboxStorage(), drafts = drafts)
+            outbox.send("hello")
+            runCurrent()
+            val entry = outbox.entries.value.single()
+            assertTrue(entry.result != null)
+            gateway.withdrawal = {
+                WithdrawPendingResponse(
+                    withdrawn = listOf(WithdrawnSend(entry.result!!.messageId, "hello", clientMessageId = entry.id)),
+                    withdrawnClientIds = listOf(entry.id),
+                    draftVersion = 2,
+                )
+            }
+
+            val summary = outbox.pullBackAll("s1")
+
+            assertEquals(1, summary.restored)
+            assertEquals("hello", drafts.get("s1").text)
+            assertTrue(outbox.entries.value.isEmpty())
         }
 }
