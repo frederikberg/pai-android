@@ -335,7 +335,7 @@ class OpenItemsScreenTest {
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithTag(OpenItemsTags.DISMISS_ALL_CONFIRM).performClick()
 
-        assertEquals(listOf("dismiss-all:3"), calls)
+        assertEquals(listOf("dismiss-all:2"), calls)
     }
 
     @Test

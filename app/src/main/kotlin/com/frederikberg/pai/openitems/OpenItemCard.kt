@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -395,55 +395,62 @@ private fun OwnWordsDialog(
     onRemove: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val current = item.ownWords
-    var text by rememberSaveable(item.id) { mutableStateOf(current.orEmpty()) }
-    val canSave = current != null || text.isNotBlank()
-    val changed = text != current.orEmpty()
-    AlertDialog(
+    var text by rememberSaveable(item.id) { mutableStateOf(item.ownWords.orEmpty()) }
+    val changed = text != item.ownWords.orEmpty()
+    Dialog(
         onDismissRequest = { if (!changed) onCancel() },
         properties = DialogProperties(dismissOnClickOutside = !changed),
-        title = {
-            Text(
-                item.label?.let { stringResource(R.string.openitems_own_words_title, it) }
-                    ?: stringResource(R.string.openitems_own_words_title_generic),
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    item.title,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    minLines = 3,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().testTag(OpenItemTags.OWN_WORDS_FIELD),
-                )
-                if (current != null) {
-                    TextButton(onClick = onRemove, modifier = Modifier.testTag(OpenItemTags.OWN_WORDS_REMOVE)) {
-                        Text(
-                            stringResource(R.string.openitems_own_words_remove),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+    ) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
+            OwnWordsForm(item, text, { text = it }, onSave, onRemove, onCancel)
+        }
+    }
+}
+
+/** The dialog's content: what the answer is for, the field, Remove while an own-words pick exists, Cancel and Save. */
+@Composable
+internal fun OwnWordsForm(
+    item: OpenItem,
+    text: String,
+    onText: (String) -> Unit,
+    onSave: (String) -> Unit,
+    onRemove: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val current = item.ownWords
+    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            item.label?.let { stringResource(R.string.openitems_own_words_title, it) }
+                ?: stringResource(R.string.openitems_own_words_title_generic),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            item.title,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 3,
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = onText,
+            minLines = 3,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().testTag(OpenItemTags.OWN_WORDS_FIELD),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (current != null) {
+                TextButton(onClick = onRemove, modifier = Modifier.testTag(OpenItemTags.OWN_WORDS_REMOVE)) {
+                    Text(stringResource(R.string.openitems_own_words_remove), color = MaterialTheme.colorScheme.error)
                 }
             }
-        },
-        confirmButton = {
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.openitems_own_words_cancel)) }
+            // Blank words take out an own-words pick and leave an option's pick alone.
             TextButton(
                 onClick = { onSave(text) },
-                enabled = canSave,
+                enabled = current != null || text.isNotBlank(),
                 modifier = Modifier.testTag(OpenItemTags.OWN_WORDS_SAVE),
             ) { Text(stringResource(R.string.openitems_own_words_save)) }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onCancel,
-            ) { Text(stringResource(R.string.openitems_own_words_cancel)) }
-        },
-    )
+        }
+    }
 }
