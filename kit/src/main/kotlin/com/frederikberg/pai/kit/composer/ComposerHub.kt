@@ -61,10 +61,11 @@ sealed interface ComposerReport {
         val summary: PullBackSummary,
     ) : ComposerReport
 
-    /** A message stopped for good; [entryId] is what a pull back takes. */
+    /** A message stopped for good; [entryId] is what a pull back takes, unless it is already [backInComposer]. */
     data class SendFailed(
         val entryId: String,
         val reason: String?,
+        val backInComposer: Boolean = false,
     ) : ComposerReport
 }
 
@@ -372,7 +373,11 @@ class ComposerHub(
                     DiskOutboxStorage(files),
                     drafts,
                     attachments,
-                    onFailed = { report(ComposerReport.SendFailed(it.id, it.lastError)) },
+                    onFailed = {
+                        report(
+                            ComposerReport.SendFailed(it.id, it.lastError, it.returnsToComposerWhenRefused),
+                        )
+                    },
                 )
             return ComposerHub(scope, api, drafts, attachments, outbox, draftGateway, facts, directory, report = report)
         }

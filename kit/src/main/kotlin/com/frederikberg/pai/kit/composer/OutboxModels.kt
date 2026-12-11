@@ -84,6 +84,12 @@ data class OutboxEntry(
      * one failed without an answer. The only entries that cannot are those no request was ever issued for.
      */
     val mayHaveLeft: Boolean get() = state == OutboxState.Sending || attempts > 0
+
+    /**
+     * Whether a message the server refused goes straight back into its composer. A first message has no
+     * bubble to retry or discard from, and a stopped one would hold every later new session behind it.
+     */
+    val returnsToComposerWhenRefused: Boolean get() = target is OutboxTarget.NewSession
 }
 
 /** Where the outbox keeps entries across a process death. */
