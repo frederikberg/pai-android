@@ -26,14 +26,21 @@ class ConnectionStores(
     private val stores = HashMap<Any, Any>()
 
     init {
+        // The baseline is taken here, not when the collector first runs: a state that is conflated away before
+        // the collector starts, or between two of its turns, must still read as a change from this one.
+        var previous: SessionState = state.value
         parent.launch {
-            var previous: Connection? = null
             state.collect { current ->
-                val connection = (current as? SessionState.SignedIn)?.connection
-                if (connection !== previous) {
+                // Each end of a session is its own SignedOut instance, so one that was reached through a
+                // sign-in the collector never saw still differs from the one before it.
+                if (current === previous) return@collect
+                val before = (previous as? SessionState.SignedIn)?.connection
+                previous = current
+                if (current is SessionState.SignedIn) {
+                    if (current.connection !== before) release()
+                } else {
                     release()
-                    if (connection == null) onSignedOut((current as SessionState.SignedOut).rejection != null)
-                    previous = connection
+                    onSignedOut((current as SessionState.SignedOut).rejection != null)
                 }
             }
         }
