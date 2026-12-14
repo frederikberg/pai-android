@@ -12,8 +12,10 @@ import com.frederikberg.pai.kit.live.Connectivity
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
@@ -26,7 +28,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 class SessionControllerTest {
@@ -205,8 +211,12 @@ class SessionControllerTest {
         signIn(controller)
         val connection = signedInConnection(controller)
         server.script("/api/me", TestServer.jsonError(401, "token_expired"))
-        val states = mutableListOf<SessionState>()
-        val watcher = scope.launch { controller.state.collect { states += it } }
+        val states = CopyOnWriteArrayList<SessionState>()
+        // Unconfined and undispatched: each state is recorded as it is set, not when a pool thread gets round to it.
+        val watcher =
+            scope.launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) {
+                controller.state.collect { states.add(it) }
+            }
 
         val failures =
             runBlocking {
@@ -278,29 +288,55 @@ class SessionControllerTest {
         assertEquals(1, discards)
     }
 
-    /** Only a sign-out the server ended keeps the work; the person's own sign-out reports the opposite. */
+    /**
+     * Only a sign-out the server ended keeps the work; the person's own sign-out reports the opposite. The
+     * collector is held back while each session ends, so the sign-in in between is never observed: an end is
+     * reported whether or not the observer saw the state before it.
+     */
     @Test
     fun theEndOfASessionSaysWhoEndedIt() {
-        val ended = mutableListOf<Boolean>()
-        val controller = controller()
-        ConnectionStores(scope, controller.state) { ended += it }
-        signIn(controller)
-        val connection = signedInConnection(controller)
-        server.script("/api/me", TestServer.jsonError(401, "token_expired"))
-        runCatching { runBlocking { connection.api.getMe() } }
-        awaitUntil { ended.size == 1 }
+        val ended = LinkedBlockingQueue<Boolean>()
+        val observer = Executors.newSingleThreadExecutor()
+        try {
+            val observerScope = CoroutineScope(SupervisorJob() + observer.asCoroutineDispatcher())
+            val controller = controller()
+            val held = holdObserver(observer)
+            ConnectionStores(observerScope, controller.state) { ended += it }
+            signIn(controller)
+            val connection = signedInConnection(controller)
+            server.script("/api/me", TestServer.jsonError(401, "token_expired"))
+            runCatching { runBlocking { connection.api.getMe() } }
+            held.release()
+            assertEquals(true, ended.poll(HANG_GUARD_SECONDS, TimeUnit.SECONDS))
 
-        signIn(controller)
-        controller.signOut()
-        awaitUntil { ended.size == 2 }
-
-        assertEquals(listOf(true, false), ended)
+            val heldAgain = holdObserver(observer)
+            signIn(controller)
+            controller.signOut()
+            heldAgain.release()
+            assertEquals(false, ended.poll(HANG_GUARD_SECONDS, TimeUnit.SECONDS))
+            assertNull(ended.poll(100, TimeUnit.MILLISECONDS))
+            observerScope.cancel()
+        } finally {
+            observer.shutdownNow()
+        }
     }
 
-    private fun awaitUntil(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (!condition() && System.nanoTime() < deadline) Thread.sleep(20)
-        assertTrue(condition())
+    /** Occupies [executor]'s only thread until released, so whatever it runs is queued behind. */
+    private fun holdObserver(executor: Executor): Hold {
+        val running = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        executor.execute {
+            running.countDown()
+            release.await()
+        }
+        assertTrue(running.await(HANG_GUARD_SECONDS, TimeUnit.SECONDS))
+        return Hold(release)
+    }
+
+    private class Hold(
+        private val latch: CountDownLatch,
+    ) {
+        fun release() = latch.countDown()
     }
 
     @Test
@@ -471,3 +507,6 @@ class SessionControllerTest {
         assertNull(tokens.read())
     }
 }
+
+/** Only bounds a wait that should end at once; no assertion depends on how long it takes. */
+private const val HANG_GUARD_SECONDS = 30L
