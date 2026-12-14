@@ -85,13 +85,13 @@ sealed interface AddToMessage {
         val count: Int,
     ) : AddToMessage
 
-    /** A pick changed after its line was written; the line stands in the message and is edited there. */
-    data object Changed : AddToMessage
+    /** A pick changed after its line was written: the line is rewritten where it stands. */
+    data object Update : AddToMessage
 
     /** Every pick is in the message as it stands. */
     data object InMessage : AddToMessage
 
-    val isEnabled: Boolean get() = this is Add
+    val isEnabled: Boolean get() = this is Add || this == Update
 
     companion object {
         /** The items of one scope (a report, a session's pin) whose pick Add to message would write. */
@@ -116,20 +116,21 @@ sealed interface AddToMessage {
             val missing = states.count { it == OpenItemDraftState.None }
             return when {
                 missing > 0 -> Add(missing)
-                states.any { it != OpenItemDraftState.InMessage } -> Changed
+                states.any { it != OpenItemDraftState.InMessage } -> Update
                 else -> InMessage
             }
         }
 
-        /** The line of every picked item that has none in the message yet, in the order given. */
-        fun linesToAdd(
+        /**
+         * [draft] with every pick of [items] as its line: a line that stands is rewritten where it stands (a
+         * hand edit is overwritten), a new one goes at the end, text typed between lines stays.
+         */
+        fun apply(
             items: List<OpenItem>,
-            lineOf: (OpenItem) -> String?,
-        ): List<Pair<OpenItem, String>> =
-            picked(items).mapNotNull { item ->
-                val label = item.label ?: return@mapNotNull null
-                if (lineOf(item) != null) return@mapNotNull null
-                AnswerLines.line(label, item.pick.orEmpty())?.let { item to it }
+            draft: String,
+        ): String =
+            picked(items).fold(draft) { text, item ->
+                item.label?.let { AnswerLines.setting(it, item.pick, text) } ?: text
             }
     }
 }
@@ -339,11 +340,18 @@ object ItemWords {
         data object Todo : Answer
 
         data object Dismiss : Answer
+
+        data object Transfer : Answer
     }
 
-    /** The answers in order: each option, Other…, Todo, Dismiss. */
-    fun answers(item: OpenItem): List<Answer> =
-        item.options.map(Answer::Option) + listOf(Answer.OwnWords, Answer.Todo, Answer.Dismiss)
+    /** The answers in order: each option, Other…, Todo, Dismiss, and Transfer where the card offers it for a free item. */
+    fun answers(
+        item: OpenItem,
+        offersTransfer: Boolean = false,
+    ): List<Answer> =
+        item.options.map(Answer::Option) +
+            listOf(Answer.OwnWords, Answer.Todo, Answer.Dismiss) +
+            listOfNotNull(Answer.Transfer.takeIf { offersTransfer && TransferCandidates.canMove(item) })
 
     /** The text a recommended decision option carries after it. */
     fun optionLabel(

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.frederikberg.pai.contract.OpenItem
+import com.frederikberg.pai.contract.OpenItemReport
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.kit.openitems.OpenItemDraftState
 import com.frederikberg.pai.kit.openitems.OpenItemsStore
@@ -64,6 +65,7 @@ class OpenItemCardTest {
         draftState: OpenItemDraftState = OpenItemDraftState.None,
         inline: Boolean = false,
         busy: Boolean = false,
+        transferable: Boolean = false,
     ) {
         compose.setContent {
             PaiTheme(dynamicColor = false) {
@@ -76,6 +78,7 @@ class OpenItemCardTest {
                     onOwnWords = { calls += "words:$it" },
                     onClose = { calls += "close:$it" },
                     onUndo = { calls += "undo" },
+                    onTransfer = if (transferable) ({ calls += "transfer" }) else null,
                 )
             }
         }
@@ -144,6 +147,21 @@ class OpenItemCardTest {
         compose.onNodeWithTag(OpenItemTags.dismiss(open)).performClick()
 
         assertEquals(listOf("close:${OpenItemsStore.Closing.Todo}", "close:${OpenItemsStore.Closing.Dismissed}"), calls)
+    }
+
+    @Test
+    fun transferIsOfferedForAFreeItemOnACardThatHandlesItAndNotForAReportsItem() {
+        val free = item()
+        show(free, transferable = true)
+        compose.onNodeWithTag(OpenItemTags.transfer(free)).performClick()
+        assertEquals(listOf("transfer"), calls)
+    }
+
+    @Test
+    fun aReportsItemHasNoTransfer() {
+        val inReport = item().copy(report = OpenItemReport("r1", "Weekly"))
+        show(inReport, transferable = true)
+        compose.onNodeWithTag(OpenItemTags.transfer(inReport)).assertDoesNotExist()
     }
 
     @Test

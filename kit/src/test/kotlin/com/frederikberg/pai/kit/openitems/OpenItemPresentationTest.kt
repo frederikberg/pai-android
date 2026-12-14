@@ -4,6 +4,9 @@ import com.frederikberg.pai.contract.OpenItemOwner
 import com.frederikberg.pai.contract.OpenItemOwnerKind
 import com.frederikberg.pai.contract.OpenItemReport
 import com.frederikberg.pai.contract.OpenItemState
+import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.contract.SessionKind
+import com.frederikberg.pai.contract.SessionStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,18 +61,19 @@ class OpenItemPresentationTest {
     fun addToMessageIsDoneWhenEveryPickIsInTheMessageAsItStands() {
         val picked = decision(1, pick = "yes")
         assertEquals(AddToMessage.InMessage, AddToMessage.of(listOf(picked), { "yes" }, canWrite = true))
-        assertEquals(AddToMessage.Changed, AddToMessage.of(listOf(picked), { "no" }, canWrite = true))
-        assertFalse(AddToMessage.Changed.isEnabled)
+        assertEquals(AddToMessage.Update, AddToMessage.of(listOf(picked), { "no" }, canWrite = true))
+        assertTrue(AddToMessage.Update.isEnabled)
+        assertFalse(AddToMessage.InMessage.isEnabled)
     }
 
     @Test
-    fun theLinesToAddFollowTheAnswerGrammarAndSkipWhatTheMessageHolds() {
-        val a = decision(1, pick = "yes")
-        val b = suggestion(2, pick = "Do it")
-        val c = decision(3, pick = "two\nlines")
-        val lines = AddToMessage.linesToAdd(listOf(a, b, c)) { if (it === a) "yes" else null }
-        assertEquals(listOf("S2: Do it", "D3: two lines"), lines.map { it.second })
-        assertEquals(listOf(b, c), lines.map { it.first })
+    fun applyingPicksRewritesALineWhereItStandsAndAppendsTheRestBelowTypedText() {
+        val items = listOf(decision(1, pick = "no"), suggestion(2, pick = "Do it"), decision(3, pick = "two\nlines"))
+        val draft = "Please look:\nD1: yes\nand then some words"
+        assertEquals(
+            "Please look:\nD1: no\nand then some words\nS2: Do it\nD3: two lines\n",
+            AddToMessage.apply(items, draft),
+        )
     }
 
     @Test
@@ -229,5 +233,45 @@ class OpenItemPresentationTest {
             ),
             ItemWords.answers(decision(1)),
         )
+    }
+
+    @Test
+    fun theTransferSheetOffersConversationsMostRecentFirstWithoutTheOwnerAndAReportsItemsDoNotMove() {
+        fun session(
+            id: String,
+            title: String,
+            at: String,
+            kind: SessionKind? = SessionKind.Conversation,
+        ) = Session(
+            id = id,
+            sessionType = "home",
+            status = SessionStatus.Active,
+            title = title,
+            kind = kind,
+            lastActivityAt = at,
+        )
+        val sessions =
+            listOf(
+                session("a", "Garden plan", "2026-11-20T09:00:00+00:00"),
+                session("b", "Garden beds", "2026-11-21T09:00:00+00:00"),
+                session("c", "Garden helper", "2026-11-22T09:00:00+00:00", SessionKind.Subagent),
+                session("d", "Taxes", "2026-11-23T09:00:00+00:00"),
+            )
+
+        assertEquals(listOf("d", "b"), TransferCandidates.list(sessions, excluding = "a", query = "").map { it.id })
+        val matching = TransferCandidates.list(sessions, excluding = "a", query = " GARDEN ")
+        assertEquals(listOf("b"), matching.map { it.id })
+
+        val report = OpenItemReport("r1", "Weekly")
+        assertTrue(TransferCandidates.canMove(decision(1)))
+        assertFalse(TransferCandidates.canMove(suggestion(2, report = report)))
+        assertFalse(
+            ItemWords
+                .answers(
+                    suggestion(2, report = report),
+                    offersTransfer = true,
+                ).contains(ItemWords.Answer.Transfer),
+        )
+        assertTrue(ItemWords.answers(decision(1), offersTransfer = true).last() == ItemWords.Answer.Transfer)
     }
 }

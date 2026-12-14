@@ -23,6 +23,28 @@ object AnswerLines {
         return found
     }
 
+    /**
+     * [draft] with the line of [label] set to [answer]: rewritten where it stands (a hand edit is
+     * overwritten), appended after everything typed when there is none, taken out when [answer] is
+     * null or blank. An appended line ends in a line break so what is typed next starts a line of its own.
+     */
+    fun setting(
+        label: String,
+        answer: String?,
+        draft: String,
+    ): String {
+        val line = answer?.let { line(label, it) }
+        val lines = draft.split("\n").toMutableList()
+        val index = lines.indexOfFirst { parse(it)?.first == label }
+        if (index >= 0) {
+            if (line != null) lines[index] = line else lines.removeAt(index)
+            return lines.joinToString("\n")
+        }
+        if (line == null) return draft
+        val kept = draft.trimEnd()
+        return if (kept.isEmpty()) "$line\n" else "$kept\n$line\n"
+    }
+
     /** The line that answers [label] with [answer]: `D7: yes`. Null when [answer] is blank. */
     fun line(
         label: String,

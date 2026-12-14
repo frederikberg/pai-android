@@ -42,6 +42,7 @@ class DraftStoreTest {
         runTest {
             val gateway = FakeDrafts()
             val store = DraftStore(backgroundScope, gateway, "phone")
+            store.adopt(emptyList())
             store.setText("s1", "newest words")
             settle()
             store.adopt(listOf(Draft("s1", "older words", version = 5)))
@@ -75,6 +76,7 @@ class DraftStoreTest {
             val second = DraftStore(backgroundScope, gateway, "phone", disk(), io())
             second.restore()
             assertEquals("half a thought", second.get("s1").text)
+            second.adopt(emptyList())
             settle()
             assertEquals(listOf("s1" to "half a thought"), gateway.written)
         }
@@ -89,6 +91,48 @@ class DraftStoreTest {
             assertEquals("Please decide:\n1. yes\n2. later", store.get("s1").text)
             // The field must re-read: the text changed from outside the keyboard.
             assertEquals(before + 1, store.revision.value)
+        }
+
+    @Test
+    fun nothingIsWrittenBeforeTheFirstListingAndGoesOutAfterIt() =
+        runTest {
+            val gateway = FakeDrafts()
+            val store = DraftStore(backgroundScope, gateway, "phone")
+            store.setText("s1", "typed on the phone")
+            store.flush("s1")
+            settle()
+            assertEquals(emptyList<Pair<String, String>>(), gateway.written)
+
+            store.adopt(emptyList())
+            settle()
+            assertEquals(listOf("s1" to "typed on the phone"), gateway.written)
+        }
+
+    @Test
+    fun linesAddedBeforeTheFirstListingGoOnTopOfTheTextAnotherDeviceWrote() =
+        runTest {
+            val gateway = FakeDrafts()
+            val store = DraftStore(backgroundScope, gateway, "phone")
+            store.rewriteText("s1") { "$it\nD1: yes".trim() }
+            settle()
+
+            store.adopt(listOf(Draft("s1", "Please check the logs", version = 50)))
+            settle()
+
+            assertEquals("Please check the logs\nD1: yes", store.get("s1").text)
+            assertEquals(listOf("s1" to "Please check the logs\nD1: yes"), gateway.written)
+        }
+
+    @Test
+    fun linesAddedBeforeTheFirstListingKeepWhatWasTypedMeanwhile() =
+        runTest {
+            val store = DraftStore(backgroundScope, FakeDrafts(), "phone")
+            store.rewriteText("s1") { "D1: yes" }
+            store.setText("s1", "D1: yes and more")
+
+            store.adopt(listOf(Draft("s1", "from the laptop", version = 50)))
+
+            assertEquals("D1: yes and more", store.get("s1").text)
         }
 
     private fun disk() = FileDiskStore(folder.root)

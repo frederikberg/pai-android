@@ -28,7 +28,7 @@ fun AddToMessageButton(
         when (phase) {
             AddToMessage.Disabled -> stringResource(R.string.openitems_add_to_message)
             is AddToMessage.Add -> stringResource(R.string.openitems_add_n_to_message, phase.count)
-            AddToMessage.Changed -> stringResource(R.string.openitems_pick_changed)
+            AddToMessage.Update -> stringResource(R.string.openitems_update_message)
             AddToMessage.InMessage -> stringResource(R.string.openitems_in_your_message_done)
         }
     Button(onClick = onClick, enabled = phase.isEnabled, modifier = modifier.testTag(AddToMessageTags.BUTTON)) {

@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemResponse
 import com.frederikberg.pai.contract.OpenItemsResponse
 import com.frederikberg.pai.kit.net.ApiClient
+import com.frederikberg.pai.kit.openitems.TransferTarget
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -43,3 +44,21 @@ private suspend fun ApiClient.writeOpenItem(
     id: String,
     action: String,
 ): OpenItem = send(OpenItemResponse.serializer(), "/open-items/$id/$action", method = "POST").item
+
+/** Moves a free item to a session or to the slot; an item of a report answers 409 naming its report. */
+suspend fun ApiClient.transferOpenItem(
+    id: String,
+    to: TransferTarget,
+): OpenItem {
+    val target =
+        when (to) {
+            is TransferTarget.ToSession -> JsonObject(mapOf("session_id" to JsonPrimitive(to.sessionId)))
+            TransferTarget.NewSession -> JsonObject(mapOf("new" to JsonPrimitive(true)))
+        }
+    return send(
+        OpenItemResponse.serializer(),
+        "/open-items/$id/transfer",
+        method = "POST",
+        body = encode(JsonObject.serializer(), JsonObject(mapOf("to" to target))),
+    ).item
+}

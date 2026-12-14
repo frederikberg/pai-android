@@ -71,6 +71,8 @@ object OpenItemTags {
 
     fun dismiss(item: OpenItem) = "open-item-${key(item)}-dismiss"
 
+    fun transfer(item: OpenItem) = "open-item-${key(item)}-transfer"
+
     fun undo(item: OpenItem) = "open-item-${key(item)}-undo"
 
     const val OWN_WORDS_FIELD = "own-words-field"
@@ -100,6 +102,7 @@ fun OpenItemCardRoute(
 ) {
     val store = graph.openItems(connection)
     val state by store.state.collectAsState()
+    var transferring by rememberSaveable(item.id) { mutableStateOf(false) }
     val words =
         ClosingWords(
             stringResource(R.string.openitems_made_todo),
@@ -122,8 +125,12 @@ fun OpenItemCardRoute(
             }
         },
         onUndo = { store.reopen(item) },
+        onTransfer = { transferring = true },
         modifier = modifier,
     )
+    if (transferring) {
+        TransferSheet(graph, connection, item, onDismiss = { transferring = false })
+    }
 }
 
 /**
@@ -143,6 +150,8 @@ fun OpenItemCard(
     onClose: (OpenItemsStore.Closing) -> Unit,
     onUndo: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Moves the item to another session; null leaves Transfer out. */
+    onTransfer: (() -> Unit)? = null,
 ) {
     var contextShown by rememberSaveable(item.id) { mutableStateOf(false) }
     var editingOwnWords by rememberSaveable(item.id) { mutableStateOf(false) }
@@ -179,7 +188,15 @@ fun OpenItemCard(
             if (showsContext) MarkdownText(item.context)
             when (item.state) {
                 OpenItemState.Open ->
-                    OpenContent(item, draftState, busy, onChoose, onOpenOwnWords = { editingOwnWords = true }, onClose)
+                    OpenContent(
+                        item,
+                        draftState,
+                        busy,
+                        onChoose,
+                        onOpenOwnWords = { editingOwnWords = true },
+                        onClose,
+                        onTransfer,
+                    )
                 OpenItemState.Dismissed, OpenItemState.Todo ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -239,10 +256,11 @@ private fun OpenContent(
     onChoose: (String) -> Unit,
     onOpenOwnWords: () -> Unit,
     onClose: (OpenItemsStore.Closing) -> Unit,
+    onTransfer: (() -> Unit)?,
 ) {
     val recommended = stringResource(R.string.openitems_recommended)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in ItemWords.answers(item).chunked(ANSWER_COLUMNS)) {
+        for (row in ItemWords.answers(item, offersTransfer = onTransfer != null).chunked(ANSWER_COLUMNS)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (answer in row) {
                     val look = answerLook(item, answer)
@@ -253,6 +271,7 @@ private fun OpenContent(
                                 Answer.OwnWords -> stringResource(R.string.openitems_other)
                                 Answer.Todo -> stringResource(R.string.openitems_todo)
                                 Answer.Dismiss -> stringResource(R.string.openitems_dismiss)
+                                Answer.Transfer -> stringResource(R.string.openitems_transfer)
                             },
                         selected = look.selected,
                         enabled = !busy,
@@ -263,6 +282,7 @@ private fun OpenContent(
                                 Answer.OwnWords -> onOpenOwnWords()
                                 Answer.Todo -> onClose(OpenItemsStore.Closing.Todo)
                                 Answer.Dismiss -> onClose(OpenItemsStore.Closing.Dismissed)
+                                Answer.Transfer -> onTransfer?.invoke()
                             }
                         },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -305,6 +325,7 @@ private fun answerLook(
         Answer.OwnWords -> AnswerLook(item.ownWords != null, OpenItemTags.ownWords(item))
         Answer.Todo -> AnswerLook(false, OpenItemTags.todo(item))
         Answer.Dismiss -> AnswerLook(false, OpenItemTags.dismiss(item))
+        Answer.Transfer -> AnswerLook(false, OpenItemTags.transfer(item))
     }
 
 @Composable
