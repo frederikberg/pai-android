@@ -55,8 +55,15 @@ server's list of signed-in devices no longer shows the phone.
 
 - **No notifications yet.** There is no push delivery and no notification centre. The app learns of
   news only while it is open.
-- **Placeholders.** Todos, Alarm, Weather, Usage and Reports open a placeholder screen. Settings holds
+- **Placeholders.** Todos, Usage and Reports open a placeholder screen. Settings holds
   the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
+- **Alarms ring over the lock screen only once a push wakes the app.** The ringing screen is built and
+  opens from a full-screen notification, but nothing posts that notification while the app is closed
+  until push delivery exists. Android 14 and later asks the person to allow full-screen alerts for the
+  app; the Alarm screen offers a button to the system page.
+- **The Location page is not linked from Settings.** The phone shares its approximate position for
+  the weather only while the person has picked it as the reporting device, and only while the Weather
+  app is open.
 - **Replies cannot be read aloud.**
 - **Open items.** An open item cannot be transferred to another session. Add to message does not see
   changes made to the draft afterwards, and there is no Update message for a decision line already
