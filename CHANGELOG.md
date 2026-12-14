@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - An open item that is not part of a report can be moved to another session or to the next new
   session (Transfer on its card), with an Undo.
+- The Alarm app: the armed alarms with arming by time or by duration, delete with undo, and a Stop
+  button for a ring; being in the app stops a ring, as on the web and the iPhone. A ringing alarm has
+  its own screen that opens over the lock screen from a full-screen notification, and the Alarm
+  screen asks for the full-screen permission Android 14 and later requires.
+- The Weather app: the next hour and the next twelve hours of rain, the sky, temperature, UV index,
+  four days and the radar picture, for the position this phone shares. Only a rough position is sent
+  and only the latest one is kept.
+- The Location page: which of the person's devices reports their position, and the position kept.
 
 ### Changed
 
