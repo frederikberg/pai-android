@@ -144,6 +144,9 @@ class ReportListTest {
     private fun SemanticsNodeInteraction.scrolled(): Float =
         fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
+    private fun topOf(id: String): Float =
+        compose.onNodeWithTag(ReportsTags.row(id)).fetchSemanticsNode().boundsInRoot.top
+
     private fun back() {
         compose.runOnUiThread { navigator.popBackStack() }
         compose.waitForIdle()
@@ -163,14 +166,14 @@ class ReportListTest {
         assertNotEquals("the swipe left the first row aligned", 0, place!!.offsetPx)
 
         val opened = place.reportId
-        val topBefore = compose.onNodeWithTag(ReportsTags.row(opened)).fetchSemanticsNode().boundsInRoot.top
+        val topBefore = topOf(opened)
         compose.onNodeWithTag(ReportsTags.row(opened)).performClick()
         compose.onNodeWithText("viewer").assertIsDisplayed()
 
         back()
         compose.waitUntil(5_000) { !store.state.value.loading }
         compose.waitForIdle()
-        assertEquals(topBefore, compose.onNodeWithTag(ReportsTags.row(opened)).fetchSemanticsNode().boundsInRoot.top, 0f)
+        assertEquals(topBefore, topOf(opened), 0f)
         assertEquals(place, compose.runOnUiThread { store.viewport })
         compose.onNodeWithTag(ReportsTags.row(opened)).assertIsDisplayed()
     }
