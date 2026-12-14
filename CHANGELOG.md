@@ -43,6 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   with the same account sends them. Signing out yourself, or signing in as a different account,
   removes them.
 
+### Added
+
+- The Reports list: the namespace's reports under Inbox, Unread and Archive, a type filter and search, read and
+  unread, archive, mark all read, transfer to a session, the new-session slot or nobody, and delete. It reads again
+  when the server signals a change, and going back from a report returns to the same row at the same offset.
+
 ## [0.1.1] - 2026-12-11
 
 ### Fixed
