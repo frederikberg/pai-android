@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The API contract models follow the server's notification kinds (todo and report rows, per-kind unread
+  counts, per-device mutes), the Android device kind and the `android` source of alarms and location
+  reports, which this app now sends.
 - An open item that is not part of a report can be moved to another session or to the next new
   session (Transfer on its card), with an Undo.
 - The Alarm app: the armed alarms with arming by time or by duration, delete with undo, and a Stop

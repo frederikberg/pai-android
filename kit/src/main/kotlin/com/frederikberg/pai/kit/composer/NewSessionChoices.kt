@@ -91,7 +91,6 @@ object NewSessionRules {
         val apiCatalog =
             when (type) {
                 "ultrafast" -> models?.ultrafast
-                "mailverdict" -> models?.mailverdict
                 else -> null
             }
         val options: List<ModelOption> =

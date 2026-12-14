@@ -1,10 +1,14 @@
 NotificationKind
+NotificationKindInfo
 NotificationSummary
+NotificationsReadAllBody
+NotificationsReadResponse
 NotificationsResponse
 PaiNotification
 PushDevice
 PushDeviceSleep
 SseNotificationEvent
+SseNotificationReadEvent
 WebPushSubscriptionCreated
 WebPushSubscriptionSummary
 WebPushTestResult

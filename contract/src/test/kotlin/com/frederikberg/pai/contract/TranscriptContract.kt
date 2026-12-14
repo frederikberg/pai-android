@@ -12,6 +12,7 @@ object TranscriptContract : ContractArea {
             "BashEditDiff" to BashEditDiff.serializer(),
             "BashEditDiffFile" to BashEditDiffFile.serializer(),
             "BashEditDiffHunk" to BashEditDiffHunk.serializer(),
+            "ForkResponse" to ForkResponse.serializer(),
             "HookSummary" to HookSummary.serializer(),
             "Message" to Message.serializer(),
             "MessageFindResult" to MessageFindResult.serializer(),

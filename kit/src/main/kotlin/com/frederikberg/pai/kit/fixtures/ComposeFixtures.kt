@@ -17,8 +17,7 @@ object ComposeFixtures {
                 """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude"},""" +
                 """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude"}],""" +
                 """"fast_default_model":"sonnet","fast_default_thinking":"low",""" +
-                """"ultrafast":{"default_model":"a/b","default_thinking":"low","models":[]},""" +
-                """"mailverdict":{"default_model":"a/b","default_thinking":"low","models":[]}}""",
+                """"ultrafast":{"default_model":"a/b","default_thinking":"low","models":[]}}""",
             "GET /api/auth/claude" to """{"known":true,"logged_in":true,"health":"ok"}""",
             "GET /api/browse" to
                 """{"path":"/home/guest","directories":["garden","taxes","trips"],"roots":["/home/guest"]}""",

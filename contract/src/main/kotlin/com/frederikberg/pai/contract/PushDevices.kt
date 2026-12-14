@@ -14,7 +14,8 @@ value class PushDeviceKind(
     companion object {
         val Iphone = PushDeviceKind("iphone")
         val Browser = PushDeviceKind("browser")
-        val known: Set<String> = setOf(Iphone, Browser).map { it.raw }.toSet()
+        val Android = PushDeviceKind("android")
+        val known: Set<String> = setOf(Iphone, Browser, Android).map { it.raw }.toSet()
     }
 }
 
@@ -36,10 +37,8 @@ data class PushDevice(
     val id: String,
     val kind: PushDeviceKind,
     val name: String = "",
-    /** The caller's own sign-in, or the subscription id sent with the request. */
+    /** The caller's own sign-in (an iPhone, an Android phone), or the subscription id sent with the request. */
     @SerialName("this_device") val thisDevice: Boolean = false,
-    /** A browser is switched off by unsubscribing, so this is always true there. */
-    @SerialName("push_enabled") val pushEnabled: Boolean = true,
     @SerialName("paused_until") val pausedUntil: String? = null,
     val sleep: PushDeviceSleep? = null,
     @SerialName("sleep_skip_until") val sleepSkipUntil: String? = null,

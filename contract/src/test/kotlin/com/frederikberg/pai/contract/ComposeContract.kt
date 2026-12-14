@@ -10,11 +10,15 @@ object ComposeContract : ContractArea {
         mapOf(
             "ApiSessionCatalog" to ApiSessionCatalog.serializer(),
             "ApiSessionModelInfo" to ApiSessionModelInfo.serializer(),
+            "BrowseResult" to BrowseResult.serializer(),
+            "ClaudeAuth" to ClaudeAuth.serializer(),
+            "ClaudeLogin" to ClaudeLogin.serializer(),
             "Draft" to Draft.serializer(),
             "DraftAttachment" to DraftAttachment.serializer(),
             "DraftDiscardResult" to DraftDiscardResult.serializer(),
             "DraftSseEvent" to DraftSseEvent.serializer(),
             "DraftWriteResult" to DraftWriteResult.serializer(),
+            "FolderFavorite" to FolderFavorite.serializer(),
             "PendingSend" to PendingSend.serializer(),
             "PostMessageResponse" to PostMessageResponse.serializer(),
             "SessionModelInfo" to SessionModelInfo.serializer(),
@@ -26,6 +30,8 @@ object ComposeContract : ContractArea {
 
     override val enums: Map<String, Set<String>> =
         mapOf(
+            "ClaudeLoginState" to ClaudeLoginState.known,
+            "CredentialHealth" to CredentialHealth.known,
             "DraftAttachment.state" to DraftAttachmentState.known,
         )
 }

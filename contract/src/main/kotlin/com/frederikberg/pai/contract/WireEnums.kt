@@ -121,9 +121,8 @@ value class SessionKind(
         val Supervisor = SessionKind("supervisor")
         val Computer = SessionKind("computer")
         val Ultrafast = SessionKind("ultrafast")
-        val Mailverdict = SessionKind("mailverdict")
         val known: Set<String> =
-            setOf(Conversation, Subagent, Supervisor, Computer, Ultrafast, Mailverdict).map { it.raw }.toSet()
+            setOf(Conversation, Subagent, Supervisor, Computer, Ultrafast).map { it.raw }.toSet()
     }
 }
 
@@ -185,9 +184,12 @@ value class NotificationKind(
         val Agent = NotificationKind("agent")
         val Alert = NotificationKind("alert")
 
+        val Todo = NotificationKind("todo")
+        val Report = NotificationKind("report")
+
         /** Served only to a client that asks for it with `accept_kinds`; every other client reads such a row as [Agent]. */
         val Reminder = NotificationKind("reminder")
-        val known: Set<String> = setOf(Agent, Alert, Reminder).map { it.raw }.toSet()
+        val known: Set<String> = setOf(Agent, Alert, Reminder, Todo, Report).map { it.raw }.toSet()
     }
 }
 

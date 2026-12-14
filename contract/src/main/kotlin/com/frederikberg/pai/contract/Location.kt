@@ -3,7 +3,7 @@ package com.frederikberg.pai.contract
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Which kind of client reported a position; the server accepts `ios` and `web`. */
+/** Which kind of client reported a position; the server accepts `ios`, `web` and `android`. */
 @Serializable
 @JvmInline
 value class LocationSource(
@@ -14,7 +14,8 @@ value class LocationSource(
     companion object {
         val Ios = LocationSource("ios")
         val Web = LocationSource("web")
-        val known: Set<String> = setOf(Ios, Web).map { it.raw }.toSet()
+        val Android = LocationSource("android")
+        val known: Set<String> = setOf(Ios, Web, Android).map { it.raw }.toSet()
     }
 }
 

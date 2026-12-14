@@ -86,6 +86,8 @@ data class SettingsResponse(
     /** The caller's own values, every visible key present. */
     val person: JsonObject = JsonObject(emptyMap()),
     val instance: JsonObject? = null,
+    /** The notification kinds the caller has; the keys they name are in [schema] and [person]. */
+    @SerialName("notification_kinds") val notificationKinds: List<NotificationKindInfo> = emptyList(),
 )
 
 /**
@@ -107,14 +109,18 @@ data class PersonSettingValues(
     @SerialName("call_speed") val callSpeed: Double? = null,
     @SerialName("computer_voice_id") val computerVoiceId: String? = null,
     @SerialName("computer_speed") val computerSpeed: Double? = null,
+    @SerialName("computer_turn_mode") val computerTurnMode: String? = null,
     @SerialName("computer_turn_preset") val computerTurnPreset: String? = null,
     @SerialName("computer_turn_tunables") val computerTurnTunables: JsonObject? = null,
-    @SerialName("push_agent_messages") val pushAgentMessages: Boolean? = null,
-    @SerialName("push_alerts") val pushAlerts: Boolean? = null,
-    @SerialName("push_reminders") val pushReminders: Boolean? = null,
+    @SerialName("notify_sessions") val notifySessions: Boolean? = null,
+    @SerialName("notify_alerts") val notifyAlerts: Boolean? = null,
+    @SerialName("notify_todos") val notifyTodos: Boolean? = null,
+    @SerialName("notify_reports") val notifyReports: Boolean? = null,
+    @SerialName("notify_reminders") val notifyReminders: Boolean? = null,
+    @SerialName("notify_alarm") val notifyAlarm: Boolean? = null,
+    @SerialName("mail_sessions") val mailSessions: Boolean? = null,
     @SerialName("mail_alerts") val mailAlerts: Boolean? = null,
     @SerialName("mail_address") val mailAddress: String? = null,
-    @SerialName("mail_from_agents") val mailFromAgents: Boolean? = null,
     @SerialName("alarm_ring_interval_s") val alarmRingIntervalS: Int? = null,
     @SerialName("alarm_ring_duration_s") val alarmRingDurationS: Int? = null,
     @SerialName("location_sign_in_id") val locationSignInId: String? = null,

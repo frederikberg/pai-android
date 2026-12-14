@@ -14,8 +14,9 @@ value class AlarmSource(
     companion object {
         val Web = AlarmSource("web")
         val Ios = AlarmSource("ios")
+        val Android = AlarmSource("android")
         val Watch = AlarmSource("watch")
-        val known: Set<String> = setOf(Web, Ios, Watch).map { it.raw }.toSet()
+        val known: Set<String> = setOf(Web, Ios, Android, Watch).map { it.raw }.toSet()
     }
 }
 
