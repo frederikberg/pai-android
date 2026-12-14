@@ -1,6 +1,7 @@
 package com.frederikberg.pai.kit.api
 
 import com.frederikberg.pai.kit.net.ApiClient
+import com.frederikberg.pai.kit.openitems.TransferTarget
 
 /** Open items and decisions, and a session's subagents. */
 object OpenItemsRoutes : RouteArea {
@@ -12,6 +13,7 @@ object OpenItemsRoutes : RouteArea {
             "dismissOpenItem" to { dismissOpenItem("i1") },
             "todoOpenItem" to { todoOpenItem("i1") },
             "reopenOpenItem" to { reopenOpenItem("i1") },
+            "transferOpenItem" to { transferOpenItem("i1", TransferTarget.NewSession) },
             "getSubagentControls" to { getSubagentControls(SAMPLE_SESSION_ID) },
             "sendSubagentNudge" to { sendSubagentNudge(SAMPLE_SESSION_ID, "hello") },
             "interruptSubagent" to { interruptSubagent(SAMPLE_SESSION_ID) },

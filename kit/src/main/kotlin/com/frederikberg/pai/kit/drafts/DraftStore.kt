@@ -139,6 +139,19 @@ class DraftStore(
 
     private val saves = Channel<Unit>(Channel.CONFLATED)
 
+    /** Whether a draft listing has been adopted since this store was made; until then nothing is written. */
+    private var listed = false
+
+    /** Keys whose writes wait for the first listing. */
+    private val awaitingListing = HashSet<String>()
+
+    private class UnlistedRewrite(
+        val change: (String) -> String,
+        val result: String,
+    )
+
+    private val unlistedRewrites = HashMap<String, UnlistedRewrite>()
+
     init {
         if (disk != null) {
             scope.launch {
@@ -172,9 +185,23 @@ class DraftStore(
         lines: List<String>,
     ) {
         if (lines.isEmpty()) return
-        val current = get(key).text
         val added = lines.joinToString("\n")
-        replaceText(key, if (current.isBlank()) added else current.trimEnd() + "\n" + added)
+        rewriteText(key) { current -> if (current.isBlank()) added else current.trimEnd() + "\n" + added }
+    }
+
+    /**
+     * Changes the text from outside the composer: [change] of what it holds now, shown in the field.
+     * Before the first listing has answered, the text may be a blank copy of another device's draft,
+     * so the change is also kept and applied again on top of the server's text when the listing
+     * brings one, as long as nothing was typed meanwhile.
+     */
+    fun rewriteText(
+        key: String,
+        change: (String) -> String,
+    ) {
+        val rewritten = change(get(key).text)
+        replaceText(key, rewritten)
+        synchronized(lock) { if (!listed) unlistedRewrites[key] = UnlistedRewrite(change, rewritten) }
     }
 
     /** Typing. Leaves [revision] alone. */
@@ -266,6 +293,7 @@ class DraftStore(
 
     /** Takes what the server lists: the adoption rule above, applied to every row. */
     fun adopt(rows: List<Draft>) {
+        reapplyUnlistedRewrites(rows)
         var changedFromOutside = false
         _drafts.update { current ->
             changedFromOutside = false
@@ -304,6 +332,29 @@ class DraftStore(
             next
         }
         if (changedFromOutside) bumpRevision()
+        val waiting =
+            synchronized(lock) {
+                listed = true
+                unlistedRewrites.clear()
+                awaitingListing.toList().also { awaitingListing.clear() }
+            }
+        waiting.forEach(::flush)
+    }
+
+    /**
+     * A rewrite made before the first listing sat on a text that may have been a blank copy of a row the
+     * server holds: where that row has text and the field still shows the rewrite untouched, the change
+     * is made again on top of the row's text.
+     */
+    private fun reapplyUnlistedRewrites(rows: List<Draft>) {
+        val pending = synchronized(lock) { if (listed) emptyMap() else unlistedRewrites.toMap() }
+        for ((key, rewrite) in pending) {
+            val row = rows.firstOrNull { it.key == key } ?: continue
+            val local = get(key)
+            if (local.text != rewrite.result || row.text.isBlank() || row.text == local.text) continue
+            if (row.version <= (local.knownVersion ?: -1)) continue
+            replaceText(key, rewrite.change(row.text))
+        }
     }
 
     private fun DraftEntry.hasChoices() = sessionType != null || workingDir != null || model != null || thinking != null
@@ -396,7 +447,11 @@ class DraftStore(
             synchronized(lock) {
                 debounce.remove(key)?.cancel()
                 retry.remove(key)?.cancel()
-                if (key in inFlight) {
+                if (!listed) {
+                    // Another device's text may be on the server: writing a blank or older copy would replace it.
+                    awaitingListing += key
+                    null
+                } else if (key in inFlight) {
                     wantsFlush += key
                     null
                 } else {

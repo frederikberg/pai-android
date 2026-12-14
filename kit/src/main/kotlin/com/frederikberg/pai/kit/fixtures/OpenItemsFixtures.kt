@@ -73,6 +73,7 @@ object OpenItemsFixtures {
                     messageId = TranscriptFixtures.DECISION_MESSAGE,
                     position = 0,
                 )}}""",
+            "POST /api/open-items/{id}/transfer" to """{"item":$decision}""",
             "GET /api/session/{id}/subagent-controls" to controls,
         )
 }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -235,10 +236,13 @@ class ComposerHub(
         scope.launch { report(ComposerReport.PulledBack(outbox.pullBackAll(sessionId))) }
     }
 
-    override fun addLines(
+    override val texts: Flow<Map<String, String>> =
+        drafts.drafts.map { entries -> entries.mapValues { it.value.text } }.distinctUntilChanged()
+
+    override fun rewrite(
         draftKey: String,
-        lines: List<String>,
-    ) = drafts.appendLines(draftKey, lines)
+        change: (String) -> String,
+    ) = drafts.rewriteText(draftKey, change)
 
     suspend fun sendQueuedNow(sessionId: String): SessionActionResult =
         action {

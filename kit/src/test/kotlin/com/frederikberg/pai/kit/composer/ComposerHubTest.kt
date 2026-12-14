@@ -117,7 +117,7 @@ class ComposerHubTest {
     fun linesAddedFromOutsideLandInTheSessionsDraft() =
         runTest {
             val hub = hub()
-            hub.addLines("s1", listOf("Decision 2: the blue one"))
+            hub.rewrite("s1") { it + "Decision 2: the blue one" }
             assertEquals("Decision 2: the blue one", hub.drafts.get("s1").text)
         }
 

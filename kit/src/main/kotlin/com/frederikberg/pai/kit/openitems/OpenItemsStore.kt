@@ -10,12 +10,16 @@ import com.frederikberg.pai.kit.api.getSessionOpenItems
 import com.frederikberg.pai.kit.api.pickOpenItem
 import com.frederikberg.pai.kit.api.reopenOpenItem
 import com.frederikberg.pai.kit.api.todoOpenItem
+import com.frederikberg.pai.kit.api.transferOpenItem
+import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.drafts.DraftLines
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -48,6 +52,11 @@ interface OpenItemsRemote {
     suspend fun todo(id: String): OpenItem
 
     suspend fun reopen(id: String): OpenItem
+
+    suspend fun transfer(
+        id: String,
+        to: TransferTarget,
+    ): OpenItem
 }
 
 class ApiOpenItemsRemote(
@@ -67,6 +76,11 @@ class ApiOpenItemsRemote(
     override suspend fun todo(id: String) = api.todoOpenItem(id)
 
     override suspend fun reopen(id: String) = api.reopenOpenItem(id)
+
+    override suspend fun transfer(
+        id: String,
+        to: TransferTarget,
+    ) = api.transferOpenItem(id, to)
 }
 
 /** What every surface of open items draws from. */
@@ -83,8 +97,8 @@ data class OpenItemsState(
     val error: String? = null,
     /** The items whose close or reopen is in flight. */
     val busy: Set<String> = emptySet(),
-    /** The answer each item's line carries in the owner's message, by item id: what Add to message wrote. */
-    val written: Map<String, String> = emptyMap(),
+    /** The text of every draft this phone holds, by draft key: the messages the items' lines are read from. */
+    val draftTexts: Map<String, String> = emptyMap(),
 ) {
     val openItems: List<OpenItem> get() = items.filter { it.isOpen }
     val summary: OpenItemSummary get() = OpenItemSummary.of(items)
@@ -96,8 +110,12 @@ data class OpenItemsState(
     /** The items the next new session takes over. */
     val slotItems: List<OpenItem> get() = items.filter { it.owner.kind == OpenItemOwnerKind.New }
 
-    /** The line the owner's message holds for [item], null when Add to message wrote none. */
-    fun lineOf(item: OpenItem): String? = written[item.id]
+    /** The line the owner's message holds for [item], null when it holds none. */
+    fun lineOf(item: OpenItem): String? {
+        val label = item.label ?: return null
+        val text = item.owner.draftKey?.let(draftTexts::get) ?: return null
+        return AnswerLines.itemAnswers(text)[label]
+    }
 
     /** One session's items in every state, null before its first read. */
     fun listedOfSession(sessionId: String): List<OpenItem>? =
@@ -125,11 +143,14 @@ class OpenItemsStore(
     refreshOn: Flow<Unit> = emptyFlow(),
     retryOn: Flow<Unit> = emptyFlow(),
     private val pause: suspend (Long) -> Unit = { delay(it) },
+    /** Where picks the server has not taken yet survive a process death; null keeps them in memory only. */
+    disk: DiskStore? = null,
+    io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val mutableState = MutableStateFlow(OpenItemsState())
     val state: StateFlow<OpenItemsState> = mutableState.asStateFlow()
 
-    private val saver = PickSaver(scope, { id, pick -> remote.pick(id, pick) }, pause)
+    private val saver = PickSaver(scope, { id, pick -> remote.pick(id, pick) }, pause, disk, io)
 
     /** Reads are numbered as they start; one applies only when newer than the last applied. */
     private val loadSequence = AtomicInteger()
@@ -144,6 +165,25 @@ class OpenItemsStore(
     init {
         scope.launch { refreshOn.collect { refresh() } }
         scope.launch { retryOn.collect { saver.retryNow() } }
+        scope.launch { drafts.texts.collect { texts -> mutableState.update { it.copy(draftTexts = texts) } } }
+        scope.launch { saver.restore().forEach { (id, delivery) -> launch { settleRestored(id, delivery) } } }
+    }
+
+    /** A pick an earlier process left on its way: shown as picked from the start, then as the server answers. */
+    private suspend fun settleRestored(
+        id: String,
+        delivery: Deferred<OpenItem>,
+    ) {
+        saver.pending(id)?.let { waiting -> replace(id) { if (it.isOpen) it.copy(pick = waiting.text) else it } }
+        try {
+            val saved = delivery.await()
+            if (saver.pending(id) == null) replace(id) { saved }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiError) {
+            setError(message(error, "That pick could not be saved."))
+            refresh()
+        }
     }
 
     /** One session's items in every state: what the cards inside its replies draw. Null before its first read. */
@@ -305,18 +345,38 @@ class OpenItemsStore(
     }
 
     /**
-     * Writes the line of every picked item in [items] that the owner's message has none for yet. A
-     * line already written is left alone: the draft seam only appends, and the server reads the
-     * first line for a label.
+     * Writes the line of every picked item in [items] into its owner's message: a line already there is
+     * rewritten where it stands, a new one goes at the end. An item without a draft to write into is left out.
      */
     fun addToMessage(items: List<OpenItem>) {
-        // An item without a draft to write into has nothing to record: it must not read as added.
-        val additions = AddToMessage.linesToAdd(items, state.value::lineOf).filter { it.first.owner.draftKey != null }
-        additions
-            .groupBy({ it.first.owner.draftKey }, { it.second })
-            .forEach { (key, lines) -> key?.let { drafts.addLines(it, lines) } }
-        val answers = additions.associate { (item, _) -> item.id to AnswerLines.oneLine(item.pick.orEmpty()) }
-        mutableState.update { it.copy(written = it.written + answers) }
+        AddToMessage
+            .picked(items)
+            .groupBy { it.owner.draftKey }
+            .forEach { (key, group) -> key?.let { drafts.rewrite(it) { text -> AddToMessage.apply(group, text) } } }
+    }
+
+    /**
+     * Moves a free item to [target]; the item reads from its new owner after the next read. Answers
+     * whether it moved, the reason is in [OpenItemsState.error] when it did not.
+     */
+    suspend fun transfer(
+        item: OpenItem,
+        target: TransferTarget,
+    ): Boolean {
+        mutableState.update { it.copy(busy = it.busy + item.id) }
+        try {
+            remote.transfer(item.id, target)
+            setError(null)
+            refresh()
+            return true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiError) {
+            setError(message(error, "That could not be moved."))
+            return false
+        } finally {
+            mutableState.update { it.copy(busy = it.busy - item.id) }
+        }
     }
 
     /** Sends every pick that is waiting for the connection again now. */

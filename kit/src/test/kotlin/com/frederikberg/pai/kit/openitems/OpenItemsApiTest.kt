@@ -10,6 +10,7 @@ import com.frederikberg.pai.kit.api.getSessionOpenItems
 import com.frederikberg.pai.kit.api.interruptSubagent
 import com.frederikberg.pai.kit.api.pickOpenItem
 import com.frederikberg.pai.kit.api.sendSubagentNudge
+import com.frederikberg.pai.kit.api.transferOpenItem
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.fixtures.OpenItemsFixtures
 import okhttp3.Request
@@ -39,6 +40,18 @@ class OpenItemsApiTest {
         assertEquals("/api/open-items", request.url.encodedPath)
         assertEquals("all", request.url.queryParameter("state"))
         assertEquals(SAMPLE_SESSION_ID, request.url.queryParameter("owner"))
+    }
+
+    @Test
+    fun aMoveNamesASessionOrTheSlot() {
+        val toSession = recording.call { transferOpenItem("i1", TransferTarget.ToSession("s9")) }
+        assertEquals("POST", toSession.method)
+        assertEquals("/api/open-items/i1/transfer", toSession.url.encodedPath)
+        assertEquals("""{"to":{"session_id":"s9"}}""", toSession.bodyText())
+        assertEquals(
+            """{"to":{"new":true}}""",
+            recording.call { transferOpenItem("i1", TransferTarget.NewSession) }.bodyText(),
+        )
     }
 
     @Test

@@ -30,6 +30,15 @@
     <string name="openitems_other">Other…</string>
     <string name="openitems_todo">Todo</string>
     <string name="openitems_dismiss">Dismiss</string>
+    <string name="openitems_transfer">⇄ Transfer</string>
+    <string name="openitems_transfer_title">Move %1$s</string>
+    <string name="openitems_transfer_title_generic">Move item</string>
+    <string name="openitems_transfer_search">Search sessions…</string>
+    <string name="openitems_transfer_live">live</string>
+    <string name="openitems_transfer_closed">closed</string>
+    <string name="openitems_transfer_cancel">Cancel</string>
+    <string name="openitems_transfer_moved">Moved to %1$s</string>
+    <string name="openitems_transfer_failed">That could not be moved.</string>
     <string name="openitems_undo">Undo</string>
     <string name="openitems_made_todo">Made a todo</string>
     <string name="openitems_dismissed">Dismissed</string>
@@ -40,7 +49,7 @@
 
     <string name="openitems_add_to_message">Add to message</string>
     <string name="openitems_add_n_to_message">Add %1$d to message</string>
-    <string name="openitems_pick_changed">Pick changed since added</string>
+    <string name="openitems_update_message">Update message</string>
     <string name="openitems_in_your_message_done">In your message ✓</string>
 
     <string name="openitems_own_words_title">Your answer to %1$s</string>

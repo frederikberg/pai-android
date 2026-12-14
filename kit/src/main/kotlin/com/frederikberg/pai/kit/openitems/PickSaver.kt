@@ -1,13 +1,22 @@
 package com.frederikberg.pai.kit.openitems
 
 import com.frederikberg.pai.contract.OpenItem
+import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 
 /**
  * Keeps a pick (a tapped option, or the words written under Other…) until the server has it.
@@ -19,13 +28,16 @@ import kotlinx.coroutines.launch
  * item shares one saver, so all of them draw what is still on its way.
  *
  * The sends run in [scope], not in the caller's: a card that leaves the screen mid-save does not
- * abandon the pick.
+ * abandon the pick. With a [disk], what is still on its way survives a process death and is taken up
+ * again by [restore].
  */
 class PickSaver(
     private val scope: CoroutineScope,
     private val send: suspend (itemId: String, pick: String?) -> OpenItem,
     /** Waits that many milliseconds; ends early when its job is cancelled. */
     private val pause: suspend (Long) -> Unit = { delay(it) },
+    private val disk: DiskStore? = null,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** What the saver still has to deliver for an item; [text] is null for a pick taken back. */
     data class Pending(
@@ -42,6 +54,15 @@ class PickSaver(
 
     private val lock = Any()
     private val entries = HashMap<String, Entry>()
+    private val saves = Channel<Unit>(Channel.CONFLATED)
+
+    init {
+        if (disk != null) {
+            scope.launch {
+                for (ignored in saves) withContext(io) { saveWaiting(disk) }
+            }
+        }
+    }
 
     /**
      * Stores [pick] on the item, however long that takes: answers the server's item once the newest
@@ -73,8 +94,40 @@ class PickSaver(
                 starts = true
             }
         }
+        saves.trySend(Unit)
         if (starts) scope.launch { run(itemId) }
         return waiter.await()
+    }
+
+    /**
+     * Takes up the picks an earlier process left undelivered and sends them. Answers, per item, what the
+     * delivery will come to, so the caller can show the landed item or the refusal.
+     */
+    suspend fun restore(): Map<String, Deferred<OpenItem>> {
+        val stored = disk?.let { withContext(io) { it.read(WAITING, WAITING_SERIALIZER) } }.orEmpty()
+        val started = LinkedHashMap<String, Deferred<OpenItem>>()
+        for ((itemId, pick) in stored) {
+            val waiter = CompletableDeferred<OpenItem>()
+            val fresh =
+                synchronized(lock) {
+                    // A pick taken since this process started is newer than the stored one.
+                    if (itemId in entries) {
+                        false
+                    } else {
+                        entries[itemId] = Entry(pick).also { it.waiters += waiter }
+                        true
+                    }
+                }
+            if (!fresh) continue
+            started[itemId] = waiter
+            scope.launch { run(itemId) }
+        }
+        return started
+    }
+
+    private fun saveWaiting(disk: DiskStore) {
+        val waiting = synchronized(lock) { entries.mapValues { it.value.pick } }
+        if (waiting.isEmpty()) disk.delete(WAITING) else disk.write(WAITING, WAITING_SERIALIZER, waiting)
     }
 
     /** The pick not yet stored for an item, if any. */
@@ -99,6 +152,7 @@ class PickSaver(
                             if (current.pick == sent) entries.remove(itemId) else null
                         }
                     if (finished != null) {
+                        saves.trySend(Unit)
                         finished.waiters.forEach { it.complete(item) }
                         return
                     }
@@ -133,10 +187,14 @@ class PickSaver(
         error: Throwable,
     ) {
         val entry = synchronized(lock) { entries.remove(itemId) } ?: return
+        saves.trySend(Unit)
         entry.waiters.forEach { it.completeExceptionally(error) }
     }
 
     companion object {
+        private const val WAITING = "waiting-picks"
+        private val WAITING_SERIALIZER = MapSerializer(String.serializer(), String.serializer().nullable)
+
         /** Milliseconds to wait after the n-th failure in a row: 1, 2, 4 … up to 30 seconds. */
         fun delayMs(failures: Int): Long = minOf(30L, 1L shl (maxOf(failures, 1) - 1).coerceAtMost(5)) * 1000
 

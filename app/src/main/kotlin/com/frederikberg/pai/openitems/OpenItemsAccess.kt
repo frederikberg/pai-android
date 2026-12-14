@@ -17,7 +17,8 @@ import kotlinx.coroutines.flow.merge
 /**
  * The open items of [connection]: refreshed when the account stream says they changed and on every
  * reconnect, with picks that are still on their way sent again when the connection returns and when
- * the app comes to the front.
+ * the app comes to the front. Picks the server has not taken yet are kept on the phone's files, which
+ * are cleared with the rest when the person signs out.
  */
 fun AppGraph.openItems(connection: Connection): OpenItemsStore =
     connectionStores.get(connection, OpenItemsStore::class) { scope ->
@@ -35,5 +36,8 @@ fun AppGraph.openItems(connection: Connection): OpenItemsStore =
             awaitKnown = { connection.me.capabilities.first { it.role != null } },
             refreshOn = merge(decisionsChanged, connection.healSignals()),
             retryOn = merge(connection.healSignals(), cameToFront),
+            disk = filesStore(connection, OPEN_ITEMS_AREA),
         )
     }
+
+private const val OPEN_ITEMS_AREA = "openitems"

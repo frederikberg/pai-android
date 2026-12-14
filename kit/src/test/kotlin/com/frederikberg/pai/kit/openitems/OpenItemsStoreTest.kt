@@ -6,13 +6,19 @@ import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemOwner
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.contract.OpenItemsResponse
+import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.drafts.InMemoryDraftLines
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -78,6 +84,18 @@ private class FakeRemote : OpenItemsRemote {
     }
 
     override suspend fun reopen(id: String): OpenItem = find(id).copy(state = OpenItemState.Open)
+
+    val transfers = mutableListOf<Pair<String, TransferTarget>>()
+    var failTransfer: ApiError? = null
+
+    override suspend fun transfer(
+        id: String,
+        to: TransferTarget,
+    ): OpenItem {
+        transfers += id to to
+        failTransfer?.let { throw it }
+        return find(id)
+    }
 }
 
 class OpenItemsStoreTest {
@@ -87,7 +105,114 @@ class OpenItemsStoreTest {
 
     private fun TestScope.store(
         refreshOn: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
-    ) = OpenItemsStore(remote, backgroundScope, drafts, canDecide = { decide }, refreshOn = refreshOn)
+        disk: InMemoryDiskStore? = null,
+        scope: CoroutineScope = backgroundScope,
+    ) = OpenItemsStore(
+        remote,
+        scope,
+        drafts,
+        canDecide = { decide },
+        refreshOn = refreshOn,
+        disk = disk,
+        io = StandardTestDispatcher(testScheduler),
+    )
+
+    @Test
+    fun aLineInTheMessageIsReadFromTheDraftSoAFreshStoreStillKnowsIt() =
+        runTest {
+            remote.open = listOf(decision(1, pick = "yes"))
+            store().addToMessage(listOf(decision(1, pick = "yes")))
+            runCurrent()
+
+            val restarted = store()
+            restarted.refresh()
+            runCurrent()
+
+            val state = restarted.state.value
+            assertEquals(
+                AddToMessage.InMessage,
+                AddToMessage.of(state.items, state::lineOf, canWrite = true),
+            )
+        }
+
+    @Test
+    fun aLineTakenOutOfTheMessageByHandReadsAsNotAddedAgain() =
+        runTest {
+            remote.open = listOf(decision(1, pick = "yes"))
+            val store = store()
+            store.refresh()
+            store.addToMessage(store.state.value.items)
+            runCurrent()
+            drafts.type(SESSION_A, "")
+            runCurrent()
+
+            val state = store.state.value
+            assertEquals(AddToMessage.Add(1), AddToMessage.of(state.items, state::lineOf, canWrite = true))
+        }
+
+    @Test
+    fun aPickTheServerHasNotTakenWhenTheProcessDiesIsSentByTheNextOne() =
+        runTest {
+            val disk = InMemoryDiskStore()
+            remote.open = listOf(decision(1))
+            remote.failPick = ApiError.Transport("offline")
+            // Its coroutines end with it, so nothing of it can deliver the pick while the next process starts.
+            val firstProcess =
+                CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]))
+            val first = store(disk = disk, scope = firstProcess)
+            first.refresh()
+            first.pick(
+                first.state.value.items
+                    .single(),
+                "no",
+            )
+            runCurrent()
+            assertEquals(1, remote.picks.size)
+            firstProcess.cancel()
+
+            // The next process: the pick is shown as picked and sent again, still unanswered.
+            val second = store(disk = disk)
+            second.refresh()
+            runCurrent()
+            assertEquals(
+                "no",
+                second.state.value.items
+                    .single()
+                    .pick,
+            )
+            assertEquals(listOf(decision(1).id to "no", decision(1).id to "no"), remote.picks)
+
+            // Once the server answers, nothing is left for a third process to send.
+            remote.failPick = null
+            advanceTimeBy(60_000)
+            val third = store(disk = disk)
+            runCurrent()
+            assertEquals(3, remote.picks.size)
+        }
+
+    @Test
+    fun aMovedItemIsReadAgainAndARefusedMoveSaysWhy() =
+        runTest {
+            remote.open = listOf(decision(1))
+            val store = store()
+            store.refresh()
+            val item =
+                store.state.value.items
+                    .single()
+            val reads = remote.listCalls
+
+            assertTrue(store.transfer(item, TransferTarget.ToSession(SESSION_B)))
+            assertEquals(listOf(item.id to TransferTarget.ToSession(SESSION_B)), remote.transfers)
+            assertEquals(reads + 1, remote.listCalls)
+
+            remote.failTransfer = ApiError.Detail("belongs to a report", 409)
+            assertFalse(store.transfer(item, TransferTarget.NewSession))
+            assertEquals(reads + 1, remote.listCalls)
+            assertEquals(
+                "This item was answered, closed or changed meanwhile.",
+                store.state.value.error,
+            )
+        }
 
     @Test
     fun refreshReadsEveryOpenItemAndMarksTheListLoaded() =
@@ -405,6 +530,7 @@ class OpenItemsStoreTest {
 
             store.addToMessage(mine)
             store.addToMessage(mine)
+            runCurrent()
 
             assertEquals(listOf("D1: yes", "S2: Do it"), drafts.linesOf(SESSION_A))
             assertEquals(emptyList<String>(), drafts.linesOf(SESSION_B))
@@ -422,14 +548,13 @@ class OpenItemsStoreTest {
 
             store.addToMessage(store.state.value.items)
 
-            assertTrue(
-                store.state.value.written
-                    .isEmpty(),
-            )
+            runCurrent()
+            assertNull(store.state.value.lineOf(orphan))
+            assertEquals(OpenItemDraftState.None, OpenItemDraftState.of(orphan, store.state.value::lineOf))
         }
 
     @Test
-    fun aPickChangedAfterItsLineWasWrittenIsShownAsChangedAndNotWrittenAgain() =
+    fun aPickChangedAfterItsLineWasWrittenIsShownAsChangedAndRewrittenInPlaceByAddToMessage() =
         runTest {
             remote.open = listOf(decision(1, pick = "yes"))
             val store = store()
@@ -446,7 +571,12 @@ class OpenItemsStoreTest {
 
             assertEquals(OpenItemDraftState.Changed("yes"), OpenItemDraftState.of(state.items.single(), state::lineOf))
             store.addToMessage(state.items)
-            assertEquals(listOf("D1: yes"), drafts.linesOf(SESSION_A))
+            runCurrent()
+            assertEquals(listOf("D1: no"), drafts.linesOf(SESSION_A))
+            assertEquals(
+                OpenItemDraftState.InMessage,
+                OpenItemDraftState.of(state.items.single(), store.state.value::lineOf),
+            )
         }
 
     @Test
@@ -460,6 +590,7 @@ class OpenItemsStoreTest {
             store.refresh()
 
             store.addToMessage(store.state.value.slotItems)
+            runCurrent()
 
             assertEquals(listOf("D1: yes"), drafts.linesOf("new"))
         }
