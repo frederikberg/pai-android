@@ -7,6 +7,7 @@ import com.frederikberg.pai.kit.auth.AuthMode
 import com.frederikberg.pai.kit.auth.InMemoryTokenStore
 import com.frederikberg.pai.kit.auth.OidcConfiguration
 import com.frederikberg.pai.kit.auth.TokenStore
+import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.live.Connectivity
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
@@ -68,8 +69,13 @@ class SessionControllerTest {
             connectivity,
             "Test phone",
             { cleanup },
+            keptWork,
             liveUpdates = false,
         )
+
+    private var discards = 0
+    private val ownerRecord = InMemoryDiskStore()
+    private val keptWork = KeptWork(InMemoryDiskStore(), ownerRecord, discardAll = { discards++ })
 
     /** What the controller is told to undo on the server at sign-out besides ending the sign-in. */
     private var cleanup: suspend (ApiClient) -> Unit = { _ -> }
@@ -78,8 +84,9 @@ class SessionControllerTest {
     private fun signIn(
         controller: SessionController,
         revocable: Boolean = false,
+        me: String = OidcFixtures.ME,
     ) {
-        serveProvider()
+        serveProvider(me)
         if (revocable) server.script(OidcFixtures.DISCOVERY, OidcFixtures.discovery(server, revocable = true))
         val url = runBlocking { controller.beginSignIn() }!!
         runBlocking { controller.completeSignIn("$callbacks?code=c&state=${stateOf(url)}") }
@@ -88,10 +95,10 @@ class SessionControllerTest {
     private fun signedInConnection(controller: SessionController) =
         (controller.state.value as SessionState.SignedIn).connection
 
-    private fun serveProvider() {
+    private fun serveProvider(me: String = OidcFixtures.ME) {
         server.script(OidcFixtures.DISCOVERY, OidcFixtures.discovery(server))
         server.script(OidcFixtures.TOKEN, OidcFixtures.tokenAnswer("access-1", "refresh-1"))
-        server.script("/api/me", TestServer.json(OidcFixtures.ME))
+        server.script("/api/me", TestServer.json(me))
     }
 
     private fun stateOf(authorizationUrl: String) = authorizationUrl.toHttpUrl().queryParameter("state")!!
@@ -238,6 +245,62 @@ class SessionControllerTest {
 
         assertTrue(controller.state.value is SessionState.SignedOut)
         runBlocking { first.await() }
+    }
+
+    /** The same account signing in again finds its queue; a different one must not inherit it. */
+    @Test
+    fun aNewSignInKeepsKeptWorkOnlyForTheAccountItBelongsTo() {
+        val controller = controller()
+        signIn(controller)
+        controller.signOut()
+        discards = 0
+
+        signIn(controller)
+        assertEquals(0, discards)
+        controller.signOut()
+
+        signIn(controller, me = OidcFixtures.ME.replace("owner@example.com", "guest@example.com"))
+        assertEquals(1, discards)
+    }
+
+    @Test
+    fun aSignInWhoseIdentityCannotBeReadKeepsNothing() {
+        val controller = controller()
+        signIn(controller)
+        controller.signOut()
+        discards = 0
+
+        serveProvider()
+        server.script("/api/me", TestServer.jsonError(500, "boom"))
+        val url = runBlocking { controller.beginSignIn() }!!
+        runBlocking { controller.completeSignIn("$callbacks?code=c&state=${stateOf(url)}") }
+
+        assertEquals(1, discards)
+    }
+
+    /** Only a sign-out the server ended keeps the work; the person's own sign-out reports the opposite. */
+    @Test
+    fun theEndOfASessionSaysWhoEndedIt() {
+        val ended = mutableListOf<Boolean>()
+        val controller = controller()
+        ConnectionStores(scope, controller.state) { ended += it }
+        signIn(controller)
+        val connection = signedInConnection(controller)
+        server.script("/api/me", TestServer.jsonError(401, "token_expired"))
+        runCatching { runBlocking { connection.api.getMe() } }
+        awaitUntil { ended.size == 1 }
+
+        signIn(controller)
+        controller.signOut()
+        awaitUntil { ended.size == 2 }
+
+        assertEquals(listOf(true, false), ended)
+    }
+
+    private fun awaitUntil(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (!condition() && System.nanoTime() < deadline) Thread.sleep(20)
+        assertTrue(condition())
     }
 
     @Test

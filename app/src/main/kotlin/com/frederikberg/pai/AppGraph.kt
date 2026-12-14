@@ -10,6 +10,7 @@ import com.frederikberg.pai.kit.auth.SealedFileTokenStore
 import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.cache.FileDiskStore
 import com.frederikberg.pai.kit.cache.InMemoryDiskStore
+import com.frederikberg.pai.kit.composer.ComposerHub
 import com.frederikberg.pai.kit.fixtures.FixtureInterceptor
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.live.AppLifecycle
@@ -17,8 +18,10 @@ import com.frederikberg.pai.kit.nav.DeepLinkInbox
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.session.ConnectionStores
+import com.frederikberg.pai.kit.session.KeptWork
 import com.frederikberg.pai.kit.session.PaiEnvironment
 import com.frederikberg.pai.kit.session.SessionController
+import com.frederikberg.pai.kit.session.SessionState
 import com.frederikberg.pai.platform.AlwaysOnline
 import com.frederikberg.pai.platform.AndroidConnectivity
 import com.frederikberg.pai.platform.AndroidKeystoreKey
@@ -30,6 +33,7 @@ import com.frederikberg.pai.ui.Notices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -61,6 +65,8 @@ class AppGraph private constructor(
     val deepLinks: DeepLinkInbox,
     /** Words for the person, drawn over any screen. */
     val notices: Notices,
+    /** Unsent messages and drafts a server-ended sign-out left on the phone. */
+    val keptWork: KeptWork,
     private val storeRoots: StoreRoots,
 ) {
     /** How this phone receives notifications, built once with the graph. */
@@ -101,11 +107,7 @@ class AppGraph private constructor(
     ): DiskStore {
         DiskStore.requireName(area)
         return connectionStores.get(connection, "disk:${root.path}:$area") {
-            if (fixtureMode) {
-                InMemoryDiskStore()
-            } else {
-                FileDiskStore(File(File(root, serverDirectory(connection.serverUrl)), area))
-            }
+            if (fixtureMode) InMemoryDiskStore() else fileStore(root, connection.serverUrl, area)
         }
     }
 
@@ -118,6 +120,20 @@ class AppGraph private constructor(
     companion object {
         /** The fixture session's server; nothing listens there, the interceptor answers first. */
         private const val FIXTURE_SERVER = "https://fixture.invalid"
+
+        /** The documents of [area] under [root] for one server. */
+        private fun fileStore(
+            root: File,
+            serverUrl: String,
+            area: String,
+        ) = FileDiskStore(File(File(root, serverDirectory(serverUrl)), area))
+
+        private fun keptStore(
+            fixtureMode: Boolean,
+            root: File,
+            serverUrl: String,
+            area: String,
+        ): DiskStore = if (fixtureMode) InMemoryDiskStore() else fileStore(root, serverUrl, area)
 
         private val FIXTURE_TOKENS = OidcTokens(accessToken = "fixture", issuer = FIXTURE_SERVER, clientId = "fixture")
 
@@ -134,10 +150,27 @@ class AppGraph private constructor(
             val preferences = AppPreferences(context, fixtureMode)
             val deviceName = DeviceNames.of(context)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val roots = StoreRoots(File(context.filesDir, "stores"), File(context.cacheDir, "stores"))
             // The session's sign-out asks the push wiring what to undo, and the push wiring is built from the graph,
             // which needs the session first.
             val built = AtomicReference<AppGraph?>(null)
             val deviceCleanup: () -> suspend (ApiClient) -> Unit = { built.get()?.push?.deviceCleanup ?: { _ -> } }
+            val serverUrl = if (fixtureMode) FIXTURE_SERVER else PaiEnvironment.production.serverUrl
+            val keptWork =
+                KeptWork(
+                    files = keptStore(fixtureMode, roots.files, serverUrl, ComposerHub.FILES_AREA),
+                    ownerRecord = keptStore(fixtureMode, roots.files, serverUrl, "owner"),
+                    discardAll = {
+                        roots.files.deleteRecursively()
+                        // The only text kept in preferences is the feedback a person typed in a session.
+                        built
+                            .get()
+                            ?.prefs("transcript")
+                            ?.edit()
+                            ?.clear()
+                            ?.apply()
+                    },
+                )
             val session =
                 if (fixtureMode) {
                     SessionController(
@@ -148,6 +181,7 @@ class AppGraph private constructor(
                         AlwaysOnline,
                         deviceName,
                         deviceCleanup,
+                        keptWork,
                         liveUpdates = false,
                         revokesAtProvider = false,
                     )
@@ -160,10 +194,10 @@ class AppGraph private constructor(
                         AndroidConnectivity(context),
                         deviceName,
                         deviceCleanup,
+                        keptWork,
                     )
                 }
             session.restore()
-            val roots = StoreRoots(File(context.filesDir, "stores"), File(context.cacheDir, "stores"))
             val graph =
                 AppGraph(
                     context.applicationContext,
@@ -173,24 +207,21 @@ class AppGraph private constructor(
                     scope,
                     preferences,
                     session,
-                    // Nothing of a signed-out account stays on the device.
-                    ConnectionStores(scope, session.state) {
-                        roots.files.deleteRecursively()
+                    // Copies of server data never outlast a sign-out; what the person wrote and has not sent stays
+                    // when the server ended the sign-in, and goes when the person chose it.
+                    ConnectionStores(scope, session.state) { rejected ->
                         roots.cache.deleteRecursively()
-                        // The only text kept in preferences is the feedback a person typed in a session.
-                        built
-                            .get()
-                            ?.prefs("transcript")
-                            ?.edit()
-                            ?.clear()
-                            ?.apply()
+                        if (rejected) keptWork.countWaiting() else keptWork.discard()
                     },
                     AppLifecycle(),
                     DeepLinkInbox(),
                     Notices(),
+                    keptWork,
                     roots,
                 )
             built.set(graph)
+            // Work kept by an earlier run is told about on the sign-in screen as well.
+            if (session.state.value is SessionState.SignedOut) scope.launch { keptWork.countWaiting() }
             graph.push
             Timber.i("app graph created, fixtureMode=%s", fixtureMode)
             return graph

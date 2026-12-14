@@ -2,6 +2,7 @@ package com.frederikberg.pai.signin
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.kit.session.Rejection
 import com.frederikberg.pai.kit.session.SignInStatus
+import com.frederikberg.pai.kit.session.Waiting
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -51,6 +53,23 @@ class SignInScreenTest {
 
         compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsEnabled()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/signin-first-launch.png")
+    }
+
+    @Test
+    fun keptWorkIsNamedOnlyWhenThereIsSome() {
+        show(SignInUiState(SignInStatus.Idle, Rejection("token_expired"), waiting = Waiting(2, 1)))
+
+        compose
+            .onNodeWithTag(
+                SignInTags.KEPT,
+            ).assertTextContains("2 unsent messages and 1 unsaved draft", substring = true)
+    }
+
+    @Test
+    fun nothingIsSaidWhenNothingIsKept() {
+        show(state(rejection = Rejection("token_expired")))
+
+        compose.onNodeWithTag(SignInTags.KEPT).assertDoesNotExist()
     }
 
     @Test

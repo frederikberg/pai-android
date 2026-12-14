@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="signin_kept_messages">
+        <item quantity="one">%1$d unsent message</item>
+        <item quantity="other">%1$d unsent messages</item>
+    </plurals>
+    <plurals name="signin_kept_drafts">
+        <item quantity="one">%1$d unsaved draft</item>
+        <item quantity="other">%1$d unsaved drafts</item>
+    </plurals>
+    <string name="signin_kept">Kept on this phone: %1$s. Sign in again with the same account to send them. Signing in as someone else removes them.</string>
+    <string name="signin_kept_both">%1$s and %2$s</string>
+</resources>

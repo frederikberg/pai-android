@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.session
 
+import com.frederikberg.pai.kit.api.getMe
 import com.frederikberg.pai.kit.api.signOutCurrentSignIn
 import com.frederikberg.pai.kit.auth.AuthMode
 import com.frederikberg.pai.kit.auth.OidcClient
@@ -48,6 +49,8 @@ class SessionController(
      * row (its push subscription); the answer runs while the credential still works.
      */
     private val deviceCleanup: () -> suspend (ApiClient) -> Unit,
+    /** Unsent work a server-ended sign-out left behind; a new sign-in keeps it only for the account it belongs to. */
+    private val keptWork: KeptWork,
     /** False for fixture mode, which has no event stream to open. */
     private val liveUpdates: Boolean = true,
     /** False for fixture mode, which has no server or provider to tell about a sign-out. */
@@ -114,6 +117,7 @@ class SessionController(
         try {
             val tokens = signInFlow.complete(attempt, callbackUrl)
             val mode = AuthMode.Oidc(tokens)
+            keptWork.signedInAs(identityOf(mode))
             tokenStore.write(mode)
             connect(mode)
         } catch (e: CancellationException) {
@@ -199,6 +203,18 @@ class SessionController(
         }
     }
 
+    /** Who the server says [mode] is, asked before the connection exists; null when it did not answer. */
+    private suspend fun identityOf(mode: AuthMode): String? {
+        val factory = RequestFactory(environment.serverUrl, deviceName) { mode }
+        return try {
+            ApiClient(factory, httpClient).getMe().identity
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            null
+        }
+    }
+
     private fun fail(message: String): Nothing? {
         _signInStatus.value = SignInStatus.Failed(message)
         return null
@@ -245,7 +261,10 @@ class SessionController(
             current = connection
         }
         if (liveUpdates) streams.notifications.connect()
-        scope.launch { me.load() }
+        scope.launch {
+            me.load()
+            me.me.value?.let { keptWork.adopt(it.identity) }
+        }
         _signInStatus.value = SignInStatus.Idle
         _state.value = SessionState.SignedIn(connection)
     }
