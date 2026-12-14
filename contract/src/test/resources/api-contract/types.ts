@@ -27,7 +27,7 @@ export interface Blocker {
 }
 
 export type SessionKind =
-  | 'conversation' | 'subagent' | 'supervisor' | 'computer' | 'ultrafast' | 'mailverdict';
+  | 'conversation' | 'subagent' | 'supervisor' | 'computer' | 'ultrafast';
 
 export interface Session {
   id: string;
@@ -287,7 +287,6 @@ export interface SessionModelsResponse {
   fast_default_model: string;
   fast_default_thinking: string;
   ultrafast: ApiSessionCatalog;
-  mailverdict: ApiSessionCatalog;
 }
 
 export interface ApiSessionModelInfo {
@@ -447,7 +446,7 @@ export interface AnswerBlockerResponse {
   detail?: string;
 }
 
-export type NotificationKind = 'agent' | 'alert' | 'reminder';
+export type NotificationKind = 'agent' | 'alert' | 'reminder' | 'todo' | 'report';
 
 export interface PaiNotification {
   id: string;
@@ -472,21 +471,29 @@ export interface PaiNotification {
   run_slug: string | null;
   reminder_id?: string | null;
   reminder_name?: string | null;
+  user_id?: string | null;
+  report_id?: string | null;
+  todo_id?: string | null;
+  channel?: string;
+  url?: string | null;
 }
 
 export interface NotificationsResponse {
   unread: number;
+  unread_by_channel?: UnreadByChannel;
   has_more: boolean;
   notifications: PaiNotification[];
 }
 
 export interface NotificationSummary {
   unread: number;
+  unread_by_channel?: UnreadByChannel;
 }
 
 export interface SseNotificationEvent {
   notification: PaiNotification;
   unread: number;
+  unread_by_channel?: UnreadByChannel;
   in_use: boolean;
 }
 
@@ -578,10 +585,9 @@ export interface PushDeviceSleep {
 
 export interface PushDevice {
   id: string;
-  kind: 'iphone' | 'browser';
+  kind: 'iphone' | 'browser' | 'android';
   name: string;
   this_device: boolean;
-  push_enabled: boolean;
   paused_until: string | null;
   sleep: PushDeviceSleep | null;
   sleep_skip_until: string | null;
@@ -652,6 +658,7 @@ export interface SettingsResponse {
   schema: Record<string, SettingSchema>;
   person: PersonSettingValues & Record<string, SettingValue>;
   instance: (InstanceSettingValues & Record<string, SettingValue>) | null;
+  notification_kinds: NotificationKindInfo[];
 }
 
 export interface PersonSettingValues {
@@ -667,14 +674,18 @@ export interface PersonSettingValues {
   call_speed?: number;
   computer_voice_id?: string | null;
   computer_speed?: number;
+  computer_turn_mode?: 'auto' | 'turn';
   computer_turn_preset?: string;
   computer_turn_tunables?: ComputerTurnTunables | null;
-  push_agent_messages: boolean;
-  push_alerts?: boolean;
-  push_reminders?: boolean;
+  notify_sessions: boolean;
+  notify_alerts?: boolean;
+  notify_todos: boolean;
+  notify_reports: boolean;
+  notify_reminders?: boolean;
+  notify_alarm: boolean;
+  mail_sessions: boolean;
   mail_alerts?: boolean;
   mail_address?: string | null;
-  mail_from_agents: boolean;
   alarm_ring_interval_s: number;
   alarm_ring_duration_s: number;
   location_sign_in_id: string | null;

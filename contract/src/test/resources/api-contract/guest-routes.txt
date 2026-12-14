@@ -18,6 +18,7 @@ GET /api/notifications/{notification_id}
 GET /api/playback/voices
 GET /api/playback/voices/sample
 GET /api/push/devices
+GET /api/push/relay
 GET /api/push/subscriptions
 GET /api/push/vapid-key
 GET /api/session-models
@@ -55,6 +56,7 @@ POST /api/notifications/read
 POST /api/notifications/test
 POST /api/notifications/unread
 POST /api/presence
+POST /api/push/native
 POST /api/push/subscriptions
 POST /api/push/test
 POST /api/push/vapid-key
@@ -69,6 +71,7 @@ POST /api/session/{session_id}/decisions
 POST /api/session/{session_id}/decisions/answer
 POST /api/session/{session_id}/decisions/{number}/withdraw
 POST /api/session/{session_id}/message
+POST /api/session/{session_id}/model
 POST /api/session/{session_id}/reset
 POST /api/session/{session_id}/resume
 POST /api/session/{session_id}/send-now
@@ -92,6 +95,7 @@ PREFIX /api/dynamic-reports
 PREFIX /api/location
 PREFIX /api/magic/
 PREFIX /api/open-items
+PREFIX /api/speech/
 PREFIX /api/todos/
 PREFIX /api/watch-keys
 PREFIX /api/weather
