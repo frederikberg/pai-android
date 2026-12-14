@@ -2,6 +2,7 @@ ArcSseEvent
 BashEditDiff
 BashEditDiffFile
 BashEditDiffHunk
+ForkResponse
 HookSummary
 Message
 MessageFindResult

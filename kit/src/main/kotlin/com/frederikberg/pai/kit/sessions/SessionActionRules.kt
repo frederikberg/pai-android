@@ -8,7 +8,7 @@ object SessionActionRules {
     /** A live conversation has a process to stop. */
     fun isOpen(session: Session): Boolean = SessionRows.isDrivable(session)
 
-    private fun isPodResident(kind: SessionKind?) = kind == SessionKind.Ultrafast || kind == SessionKind.Mailverdict
+    private fun isPodResident(kind: SessionKind?) = kind == SessionKind.Ultrafast
 
     fun canClose(session: Session): Boolean = isOpen(session)
 

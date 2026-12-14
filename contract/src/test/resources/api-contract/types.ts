@@ -225,6 +225,11 @@ export interface DraftDiscardResult {
   previous_text: string;
 }
 
+export interface FolderFavorite {
+  path: string;
+  created_at: string | null;
+}
+
 export type VoiceSttMode = 'live' | 'batch';
 
 export type VoiceTakeState = 'open' | 'sealed' | 'resolving' | 'done' | 'failed';
@@ -271,6 +276,12 @@ export interface Usage {
   seven_day_models?: ScopedUsageWindow[];
   reported_at?: string;
   guest?: GuestUsage;
+}
+
+export interface BrowseResult {
+  path: string;
+  directories: string[];
+  roots: string[];
 }
 
 export type SessionEngine = 'claude' | 'hermes';
@@ -374,6 +385,13 @@ export interface PostMessageResponse {
 
 export interface CancelResponse {
   status: 'cancelled';
+}
+
+export interface ForkResponse {
+  status: 'cloned' | 'reset';
+  session: Session;
+  launch_error: string | null;
+  removed: number;
 }
 
 export interface CloseResponse {
@@ -490,11 +508,27 @@ export interface NotificationSummary {
   unread_by_channel?: UnreadByChannel;
 }
 
+export interface NotificationsReadResponse {
+  marked: number;
+  ids?: string[];
+}
+
+export interface NotificationsReadAllBody {
+  all: true;
+  channel?: string;
+  scheduled?: 'only' | 'exclude';
+}
+
 export interface SseNotificationEvent {
   notification: PaiNotification;
   unread: number;
   unread_by_channel?: UnreadByChannel;
   in_use: boolean;
+}
+
+export interface SseNotificationReadEvent {
+  unread: number;
+  unread_by_channel?: UnreadByChannel;
 }
 
 export type OpenItemKind = 'decision' | 'act';
@@ -613,6 +647,30 @@ export interface WebPushTestResult {
   removed: number;
 }
 
+export type ClaudeLoginState = 'awaiting_code' | 'verifying';
+
+export interface ClaudeLogin {
+  id: string;
+  url: string;
+  state: ClaudeLoginState;
+  started_at: number;
+}
+
+export type CredentialHealth = 'ok' | 'rejected' | 'signed_out';
+
+export interface ClaudeAuth {
+  known: boolean;
+  logged_in?: boolean;
+  health?: CredentialHealth;
+  rejected_since?: number | null;
+  subscription?: string | null;
+  access_expires_at?: number | null;
+  refresh_expires_at?: number | null;
+  login?: ClaudeLogin | null;
+  last_error?: string | null;
+  reported_at?: string;
+}
+
 export type UserRole = 'owner' | 'guest';
 
 export interface NamespaceSummary {
@@ -652,6 +710,18 @@ export interface SettingSchema {
   label: string;
   help: string;
   warning: string | null;
+}
+
+export interface NotificationKindInfo {
+  id: string;
+  label: string;
+  help: string;
+  everywhere_key: string;
+  mail_key: string | null;
+  pushed_in_use: boolean;
+  in_feed: boolean;
+  kinds: NotificationKind[];
+  reaches: PushDevice['kind'][];
 }
 
 export interface SettingsResponse {
@@ -742,7 +812,7 @@ export interface DraftSseEvent {
   key: string;
 }
 
-export type AlarmSource = 'web' | 'ios' | 'watch';
+export type AlarmSource = 'web' | 'ios' | 'android' | 'watch';
 
 export interface Alarm {
   id: string;
@@ -769,10 +839,10 @@ export interface AlarmState {
 export interface AlarmCreate {
   fire_at: string;
   name?: string;
-  source: 'web' | 'ios';
+  source: 'web' | 'ios' | 'android';
 }
 
-export type LocationSource = 'ios' | 'web';
+export type LocationSource = 'ios' | 'web' | 'android';
 
 export interface StoredLocation {
   lat: number;

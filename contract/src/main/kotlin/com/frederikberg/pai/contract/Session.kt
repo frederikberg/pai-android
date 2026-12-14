@@ -146,7 +146,6 @@ data class SessionModelsResponse(
     @SerialName("fast_default_model") val fastDefaultModel: String,
     @SerialName("fast_default_thinking") val fastDefaultThinking: String,
     val ultrafast: ApiSessionCatalog,
-    val mailverdict: ApiSessionCatalog,
 )
 
 /** One skill Claude Code lists for an environment. */

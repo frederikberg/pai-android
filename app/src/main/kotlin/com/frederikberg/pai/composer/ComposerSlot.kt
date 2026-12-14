@@ -154,7 +154,7 @@ internal fun ComposerPanel(
         }
 
     val sessionId = (target as? ComposerTarget.Session)?.id
-    val processActions = session?.kind != SessionKind.Ultrafast && session?.kind != SessionKind.Mailverdict
+    val processActions = session?.kind != SessionKind.Ultrafast
     ComposerBar(
         field = field,
         chips = chips,
