@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reports_report_title">Report</string>
-    <string name="reports_title_unread">Reports · %1$d</string>
+    <string name="reports_view_unread_count">Unread · %1$d</string>
     <string name="reports_more_actions">List actions</string>
     <string name="reports_mark_all_read">Mark all read</string>
     <string name="reports_view_inbox">Inbox</string>

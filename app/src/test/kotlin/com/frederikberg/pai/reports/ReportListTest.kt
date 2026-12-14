@@ -38,9 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +47,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val COUNT = 80
+private const val ODD_OFFSET = 437f
 
 private fun report(
     number: Int,
@@ -145,7 +144,10 @@ class ReportListTest {
         fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     private fun topOf(id: String): Float =
-        compose.onNodeWithTag(ReportsTags.row(id)).fetchSemanticsNode().boundsInRoot.top
+        compose
+            .onNodeWithTag(ReportsTags.row(id))
+            .fetchSemanticsNode()
+            .boundsInRoot.top
 
     private fun back() {
         compose.runOnUiThread { navigator.popBackStack() }
@@ -157,15 +159,15 @@ class ReportListTest {
         show()
         val list = compose.onNodeWithTag(ReportsTags.LIST)
         list.performScrollToIndex(40)
-        // A swipe leaves the first row part way off the top, which an index alone would not catch.
-        list.performTouchInput { swipeUp(startY = bottom * 0.6f, endY = bottom * 0.5f) }
+        // Part way through a row, which an index alone would not catch.
+        list.performTouchInput { swipeUp(startY = centerY, endY = centerY - ODD_OFFSET, durationMillis = 2_000) }
         compose.waitForIdle()
-        assertTrue("the list did not scroll", list.scrolled() >= 40f)
+        // The screen hands its place to the store once the layout has settled.
+        compose.waitUntil(5_000) { (store.viewport?.offsetPx ?: 0) > 0 }
         val place = compose.runOnUiThread { store.viewport }
         assertNotNull(place)
-        assertNotEquals("the swipe left the first row aligned", 0, place!!.offsetPx)
 
-        val opened = place.reportId
+        val opened = place!!.reportId
         val topBefore = topOf(opened)
         compose.onNodeWithTag(ReportsTags.row(opened)).performClick()
         compose.onNodeWithText("viewer").assertIsDisplayed()

@@ -135,15 +135,7 @@ fun ReportListScreen(
         modifier = modifier.testTag(ReportsTags.SCREEN),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        if (unread > 0) {
-                            stringResource(R.string.reports_title_unread, unread)
-                        } else {
-                            stringResource(R.string.app_reports)
-                        },
-                    )
-                },
+                title = { Text(stringResource(R.string.app_reports)) },
                 navigationIcon = {
                     IconButton(onClick = callbacks.onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -171,7 +163,7 @@ fun ReportListScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Controls(state.query, callbacks.onQuery, onFilter)
+            Controls(state.query, unread, callbacks.onQuery, onFilter)
             PullToRefreshBox(
                 isRefreshing = state.loading && state.loaded,
                 onRefresh = callbacks.onRefresh,
@@ -195,6 +187,7 @@ fun ReportListScreen(
 @Composable
 private fun Controls(
     query: ReportListQuery,
+    unread: Int,
     onQuery: (ReportListQuery) -> Unit,
     onFilter: () -> Unit,
 ) {
@@ -220,17 +213,17 @@ private fun Controls(
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             modifier = Modifier.fillMaxWidth().testTag(ReportsTags.SEARCH),
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                ReportListView.entries.forEachIndexed { index, view ->
-                    SegmentedButton(
-                        selected = query.view == view,
-                        onClick = { onQuery(query.copy(view = view)) },
-                        shape = SegmentedButtonDefaults.itemShape(index, ReportListView.entries.size),
-                        modifier = Modifier.testTag(ReportsTags.view(view)),
-                    ) { Text(stringResource(viewTitle(view))) }
-                }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ReportListView.entries.forEachIndexed { index, view ->
+                SegmentedButton(
+                    selected = query.view == view,
+                    onClick = { onQuery(query.copy(view = view)) },
+                    shape = SegmentedButtonDefaults.itemShape(index, ReportListView.entries.size),
+                    modifier = Modifier.testTag(ReportsTags.view(view)),
+                ) { Text(viewTitle(view, unread), maxLines = 1) }
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onFilter, modifier = Modifier.testTag(ReportsTags.FILTER)) {
                 Text(
                     if (query.types.isEmpty()) {
@@ -240,9 +233,7 @@ private fun Controls(
                     },
                 )
             }
-        }
-        if (query.types.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (query.types.isNotEmpty()) {
                 Text(
                     stringResource(
                         R.string.reports_showing,
@@ -262,11 +253,21 @@ private fun Controls(
     }
 }
 
-private fun viewTitle(view: ReportListView): Int =
+/** The Unread view carries the count of unread reports among those not archived. */
+@Composable
+private fun viewTitle(
+    view: ReportListView,
+    unread: Int,
+): String =
     when (view) {
-        ReportListView.Inbox -> R.string.reports_view_inbox
-        ReportListView.Unread -> R.string.reports_view_unread
-        ReportListView.Archive -> R.string.reports_view_archive
+        ReportListView.Inbox -> stringResource(R.string.reports_view_inbox)
+        ReportListView.Unread ->
+            if (unread > 0) {
+                stringResource(R.string.reports_view_unread_count, unread)
+            } else {
+                stringResource(R.string.reports_view_unread)
+            }
+        ReportListView.Archive -> stringResource(R.string.reports_view_archive)
     }
 
 @Composable
