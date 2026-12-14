@@ -1,6 +1,8 @@
 package com.frederikberg.pai.transcript
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -42,6 +45,8 @@ import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.InlineItemSlot
 import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
+import com.frederikberg.pai.playback.PlaybackBar
+import com.frederikberg.pai.playback.VOICES_CATEGORY
 import com.frederikberg.pai.sessions.SessionDot
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
@@ -212,16 +217,24 @@ fun TranscriptRoute(
                 itemsPin = { SessionItemsPin(graph, connection, id) },
                 composer = { modifier ->
                     val subagent = session?.takeIf { it.kind == SessionKind.Subagent }
-                    if (subagent != null) {
-                        SubagentBar(
+                    Column(modifier) {
+                        PlaybackBar(
                             graph,
                             connection,
-                            subagent,
-                            onOpenParent = { nav.openSession(it) },
-                            modifier = modifier,
+                            id,
+                            onOpenVoices = { nav.open(Route.SettingsPage(VOICES_CATEGORY)) },
                         )
-                    } else {
-                        ComposerSlot(graph, connection, ComposerTarget.Session(id), modifier)
+                        if (subagent != null) {
+                            SubagentBar(
+                                graph,
+                                connection,
+                                subagent,
+                                onOpenParent = { nav.openSession(it) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else {
+                            ComposerSlot(graph, connection, ComposerTarget.Session(id), Modifier.fillMaxWidth())
+                        }
                     }
                 },
             ),

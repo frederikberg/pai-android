@@ -686,6 +686,43 @@ export interface SettingRefusal {
   message: string;
 }
 
+export interface PlaybackSegment {
+  index: number;
+  chars: number;
+  est_ms: number;
+  duration_ms: number | null;
+  ready: boolean;
+  provider: string | null;
+}
+
+export interface PlaybackUsage {
+  chars_used: number;
+  daily_char_cap: number | null;
+  resets_at: string;
+}
+
+export interface PlaybackManifest {
+  message_id: number;
+  voice_id: string | null;
+  model: string;
+  segments: PlaybackSegment[];
+  usage: PlaybackUsage;
+}
+
+export interface PlaybackVoices {
+  model: string;
+  voices: PlaybackVoiceChoice[];
+  default_voice_id: string;
+  builtin_voice_id: string;
+}
+
+export interface PlaybackVoiceChoice {
+  voice_id: string;
+  name: string;
+  language: string | null;
+  gender: string | null;
+}
+
 export interface ArcSseEvent {
   spec_uuid: string;
 }

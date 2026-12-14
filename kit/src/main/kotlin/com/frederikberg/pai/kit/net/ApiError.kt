@@ -17,10 +17,14 @@ sealed class ApiError(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause) {
-    /** The server answered with a JSON body carrying `detail`. */
+    /**
+     * The server answered with a JSON body carrying `detail`: text, or an object with a `message` (and
+     * a `code` naming the refusal) as the playback and settings routes send it.
+     */
     class Detail(
         val detail: String,
         override val statusCode: Int,
+        val code: String? = null,
     ) : ApiError(detail)
 
     /** The server answered with a body that is not JSON, or has no `detail`; the status line is all there is. */
@@ -100,18 +104,26 @@ sealed class ApiError(
             body: ByteArray,
         ): ApiError {
             val detail = detailOf(body)
-            return if (detail != null) Detail(detail, statusCode) else Http(statusCode, reasonPhrase(statusCode))
+            return if (detail != null) {
+                Detail(detail.first, statusCode, detail.second)
+            } else {
+                Http(statusCode, reasonPhrase(statusCode))
+            }
         }
 
-        private fun detailOf(body: ByteArray): String? =
-            runCatching { ContractJson.parseToJsonElement(body.decodeToString()) }
-                .getOrNull()
-                .let { it as? JsonObject }
-                ?.get("detail")
-                .let { it as? JsonPrimitive }
-                ?.takeIf { it.isString }
-                ?.contentOrNull
-                ?.takeIf { it.isNotEmpty() }
+        /** The sentence of a `detail`, with the refusal `code` an object-shaped one carries. */
+        private fun detailOf(body: ByteArray): Pair<String, String?>? {
+            val element =
+                runCatching { ContractJson.parseToJsonElement(body.decodeToString()) }
+                    .getOrNull()
+                    .let { it as? JsonObject }
+                    ?.get("detail")
+
+            fun text(value: kotlinx.serialization.json.JsonElement?): String? =
+                (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotEmpty() }
+            if (element is JsonObject) return text(element["message"])?.let { it to text(element["code"]) }
+            return text(element)?.let { it to null }
+        }
 
         private fun reasonPhrase(statusCode: Int): String =
             when (statusCode) {

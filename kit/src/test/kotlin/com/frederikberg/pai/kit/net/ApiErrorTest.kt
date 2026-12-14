@@ -17,6 +17,13 @@ class ApiErrorTest {
     }
 
     @Test
+    fun aDetailObjectGivesItsMessageAndTheCodeNamingTheRefusal() {
+        val error = from(429, """{"detail":{"code":"playback_cap_reached","message":"It starts over at midnight."}}""")
+        assertEquals("It starts over at midnight.", error.userMessage)
+        assertEquals("playback_cap_reached", (error as ApiError.Detail).code)
+    }
+
+    @Test
     fun aBodyWithoutDetailFallsBackToTheStatusLine() {
         assertTrue(from(502, "<html>").userMessage.startsWith("HTTP 502:"))
         assertTrue(from(500, """{"error":"x"}""").userMessage.startsWith("HTTP 500:"))

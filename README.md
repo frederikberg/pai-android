@@ -64,7 +64,9 @@ server's list of signed-in devices no longer shows the phone.
 - **The Location page is not linked from Settings.** The phone shares its approximate position for
   the weather only while the person has picked it as the reporting device, and only while the Weather
   app is open.
-- **Replies cannot be read aloud.**
+- **Reading aloud.** Autoplay reads a new reply only while the app is on screen; a reply that arrives
+  while the app is in the background is not read. A reply already playing, or queued, goes on with the
+  screen off.
 - **Open items.** An open item cannot be transferred to another session. Add to message does not see
   changes made to the draft afterwards, and there is no Update message for a decision line already
   added. A decision picked while the phone is offline is lost if the app is closed before the pick is

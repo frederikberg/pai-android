@@ -5,10 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.BuildConfig
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.playback.VOICES_CATEGORY
+import com.frederikberg.pai.playback.VoicesRoute
 import com.frederikberg.pai.settings.SettingsScreen
 import com.frederikberg.pai.ui.PlaceholderScreen
 
@@ -33,7 +36,12 @@ fun NavGraphBuilder.settingsDestinations(
             onBack = nav::back,
         )
     }
-    composable<Route.SettingsPage> { PlaceholderScreen(stringResource(R.string.settings_title), nav::back) }
+    composable<Route.SettingsPage> { entry ->
+        when (entry.toRoute<Route.SettingsPage>().category) {
+            VOICES_CATEGORY -> VoicesRoute(graph, connection, nav::back)
+            else -> PlaceholderScreen(stringResource(R.string.settings_title), nav::back)
+        }
+    }
     composable<Route.SignIns> { PlaceholderScreen(stringResource(R.string.settings_sign_ins_title), nav::back) }
     composable<Route.Usage> { PlaceholderScreen(stringResource(R.string.app_usage), nav::back) }
 }
