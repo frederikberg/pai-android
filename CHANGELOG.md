@@ -7,7 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- An open item that is not part of a report can be moved to another session or to the next new
+  session (Transfer on its card), with an Undo.
+
 ### Changed
+
+- Picks the server has not taken yet survive the app being killed and are sent again at the next
+  start; a sign-out the person chooses removes them like the other unsent work.
+- Add to message reads what the message holds from the draft itself, so a line stays known across a
+  restart and a line deleted by hand counts as not added. A pick changed after its line was written
+  is rewritten where the line stands (Update message).
+- Nothing is written to a draft before the first draft listing has answered, and lines added before
+  it go on top of the text another device wrote.
 
 - A sign-out the server ends (a credential that lapsed, a device taken off the list) keeps unsent
   messages and unsaved drafts and says on the sign-in screen how many are waiting; signing in again
