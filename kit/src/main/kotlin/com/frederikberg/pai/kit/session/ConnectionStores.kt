@@ -15,8 +15,11 @@ import kotlinx.coroutines.launch
 class ConnectionStores(
     private val parent: CoroutineScope,
     state: StateFlow<SessionState>,
-    /** Runs when the session ends: nothing of a signed-out account stays on the device. */
-    private val onSignedOut: suspend () -> Unit = {},
+    /**
+     * Runs when the session ends, after its stores are gone. [rejected] is true when the server ended
+     * it (a credential that lapsed, a device taken off the list) and false when the person signed out.
+     */
+    private val onSignedOut: suspend (rejected: Boolean) -> Unit = {},
 ) {
     private var owner: Connection? = null
     private var scope: CoroutineScope? = null
@@ -29,7 +32,7 @@ class ConnectionStores(
                 val connection = (current as? SessionState.SignedIn)?.connection
                 if (connection !== previous) {
                     release()
-                    if (connection == null) onSignedOut()
+                    if (connection == null) onSignedOut((current as SessionState.SignedOut).rejection != null)
                     previous = connection
                 }
             }

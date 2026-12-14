@@ -302,6 +302,9 @@ class ComposerHub(
         }
 
     companion object {
+        /** The area of the app's files that holds the outbox and the unconfirmed drafts. */
+        const val FILES_AREA = "compose"
+
         const val POLL_INTERVAL_MS = 5_000L
 
         /** Separates the session id from the server's row id in the id of a bubble the server lists. */

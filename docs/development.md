@@ -62,6 +62,12 @@ replaced on the next. It is the only place that decides between the signed-out a
   `POST /api/sign-ins/current/sign-out` (which also drops its push tokens) and asks the provider to
   revoke the sign-in (the `revocation_endpoint` of its discovery document) so the stored refresh token
   stops working. Offline, the phone still signs out at once.
+- **What a sign-out leaves.** Copies of server data go at every sign-out. Unsent messages, unsaved
+  draft text and typed feedback stay when the server ended the session and the sign-in screen says
+  how many are waiting; they go when the person signs out. After a refusal they are sent only for the
+  account they belong to: a hash of the account's identity is recorded once the server has said who is
+  signed in, and a sign-in as anyone else (or one whose identity cannot be read) removes them first
+  (`KeptWork`).
 
 The Robolectric tests cover the screens and the redirect plumbing; the real Keystore and the Custom
 Tab need a device or emulator.

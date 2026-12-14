@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
                         SignInRoute(
                             session = graph.session,
                             rejection = state.rejection,
+                            keptWork = graph.keptWork,
                             fixtureMode = graph.fixtureMode,
                             openBrowser = ::openBrowser,
                             launch = { block -> graph.appScope.launch { block() } },

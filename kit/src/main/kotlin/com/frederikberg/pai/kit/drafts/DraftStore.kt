@@ -346,9 +346,17 @@ class DraftStore(
         }
     }
 
-    private companion object {
-        const val UNCONFIRMED = "unconfirmed-drafts"
-        val UNCONFIRMED_SERIALIZER = MapSerializer(String.serializer(), SavedDraft.serializer())
+    companion object {
+        private const val UNCONFIRMED = "unconfirmed-drafts"
+        private val UNCONFIRMED_SERIALIZER = MapSerializer(String.serializer(), SavedDraft.serializer())
+
+        /** How many drafts with text [disk] holds that the server never confirmed, read without starting a store. */
+        fun unconfirmedCount(disk: DiskStore): Int =
+            disk
+                .read(UNCONFIRMED, UNCONFIRMED_SERIALIZER)
+                .orEmpty()
+                .values
+                .count { it.text.isNotBlank() }
     }
 
     private fun edit(

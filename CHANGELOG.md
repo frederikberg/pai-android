@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A sign-out the server ends (a credential that lapsed, a device taken off the list) keeps unsent
+  messages and unsaved drafts and says on the sign-in screen how many are waiting; signing in again
+  with the same account sends them. Signing out yourself, or signing in as a different account,
+  removes them.
+
 ## [0.1.1] - 2026-12-11
 
 ### Fixed
