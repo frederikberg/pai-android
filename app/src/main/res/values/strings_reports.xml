@@ -1,4 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reports_report_title">Report</string>
+    <string name="reports_title_unread">Reports · %1$d</string>
+    <string name="reports_more_actions">List actions</string>
+    <string name="reports_mark_all_read">Mark all read</string>
+    <string name="reports_view_inbox">Inbox</string>
+    <string name="reports_view_unread">Unread</string>
+    <string name="reports_view_archive">Archive</string>
+    <string name="reports_search">Search reports</string>
+    <string name="reports_search_clear">Clear the search</string>
+    <string name="reports_filter">Filter</string>
+    <string name="reports_filter_count">Filter · %1$d</string>
+    <string name="reports_showing">Showing: %1$s</string>
+    <string name="reports_filter_clear">Clear the filter</string>
+    <string name="reports_filter_title">Show types</string>
+    <string name="reports_filter_search">Search types</string>
+    <string name="reports_filter_done">Done</string>
+    <string name="reports_filter_none">Clear</string>
+    <string name="reports_loading">Loading reports…</string>
+    <string name="reports_retry">Retry</string>
+    <string name="reports_empty_filtered">No report matches these filters.</string>
+    <string name="reports_empty_inbox">No reports yet. When a session or a scheduled run publishes one, it shows up here.</string>
+    <string name="reports_empty_unread">Nothing unread.</string>
+    <string name="reports_empty_archive">Nothing archived.</string>
+    <string name="reports_older">Older reports</string>
+    <string name="reports_unread_dot">Unread</string>
+    <string name="reports_row_actions">Actions for %1$s</string>
+    <string name="reports_mark_read">Mark read</string>
+    <string name="reports_mark_unread">Mark unread</string>
+    <string name="reports_archive">Archive</string>
+    <string name="reports_unarchive">Unarchive</string>
+    <string name="reports_transfer">Transfer</string>
+    <string name="reports_delete">Delete</string>
+    <string name="reports_delete_title">Delete this report for good?</string>
+    <string name="reports_delete_confirm">Delete</string>
+    <string name="reports_cancel">Cancel</string>
+    <string name="reports_transfer_title">Move %1$s</string>
+    <string name="reports_transfer_search">Search sessions</string>
+    <string name="reports_transfer_new">New session</string>
+    <string name="reports_transfer_nobody">No session</string>
+    <string name="reports_transfer_live">live</string>
+    <string name="reports_transfer_closed">closed</string>
+    <string name="reports_transfer_scheduled">scheduled</string>
+    <string name="reports_viewer_soon">This report opens here once the report viewer is built.</string>
 </resources>
