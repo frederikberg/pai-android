@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   four days and the radar picture, for the position this phone shares. Only a rough position is sent
   and only the latest one is kept.
 - The Location page: which of the person's devices reports their position, and the position kept.
+- Replies can be read aloud. A Listen chip under every reply starts it; a bar above the composer shows
+  the reply in hand with play, pause and 10 second skips, and opens a full player with a scrubber,
+  previous and next reply, autoplay for new replies, speed, and the session's replies with the heard ones
+  ticked. Playback goes on with the screen off or the app in the background, and the notification, the
+  lock screen and a headset's buttons drive it.
+- A Voices page (settings page "voices") picks the voice and the speed replies are read in, with a Try
+  button that plays a sample of the voice.
 
 ### Changed
 
@@ -29,7 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   is rewritten where the line stands (Update message).
 - Nothing is written to a draft before the first draft listing has answered, and lines added before
   it go on top of the text another device wrote.
-
+- An error the server explains in an object (`{"code", "message"}`) now shows its message instead of the
+  bare status line.
 - A sign-out the server ends (a credential that lapsed, a device taken off the list) keeps unsent
   messages and unsaved drafts and says on the sign-in screen how many are waiting; signing in again
   with the same account sends them. Signing out yourself, or signing in as a different account,

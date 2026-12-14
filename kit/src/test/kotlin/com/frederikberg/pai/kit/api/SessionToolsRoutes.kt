@@ -8,5 +8,11 @@ object SessionToolsRoutes : RouteArea {
         mapOf(
             "sendTerminalInput" to { sendTerminalInput(SAMPLE_SESSION_ID, "ls\r") },
             "sendTerminalScroll" to { sendTerminalScroll(SAMPLE_SESSION_ID, TerminalScroll.Up) },
+            "getPlaybackManifest" to { getPlaybackManifest(SAMPLE_SESSION_ID, 9054) },
+            "fetchPlaybackSegment" to { fetchPlaybackSegment(SAMPLE_SESSION_ID, 9054, 0) },
+            "getPlaybackVoices" to { getPlaybackVoices() },
+            "fetchVoiceSample" to { fetchVoiceSample("de-DE-Chirp3-HD-Aoede") },
+            "getPlaybackPreferences" to { getPlaybackPreferences() },
+            "patchPlaybackPreferences" to { patchPlaybackPreferences(speed = 1.25) },
         )
 }
