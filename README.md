@@ -22,8 +22,11 @@ read: the parts underneath are worth reusing (below).
 - **Settings.** Notifications are drawn from the server's list of kinds: a switch per kind that turns
   it off everywhere (mail included), a tick per kind for this phone, a mail switch where a kind mails,
   and the section that turns push on for this phone. Appearance holds the theme and the order of the
-  apps; Location picks the device that reports the position. **Usage** shows the plan's windows against
-  a steady pace, and a guest's share of the week.
+  apps; Location picks the device that reports the position. The Notifications page also lists your
+  other phones and browsers: each opens to pause it (30 minutes to 07:00), read its sleep window and
+  tick the kinds that reach it. Devices and sign-ins lists where you are signed in, signs one device
+  out or all of them, and manages the keys a Garmin watch sets alarms with. **Usage** shows the plan's
+  windows against a steady pace, and a guest's share of the week.
 - **Sessions.** A live list: rows follow the server, and the order holds still while the list is
   touched or scrolled away from its top. Search by meaning or by text, Manual / Scheduled / Both views,
   hiding closed sessions, and pin, close, rename, compact and close, delete and resume by swipe or
@@ -85,8 +88,9 @@ server's list of signed-in devices no longer shows the phone.
   notifications are turned on in Settings, which asks Android's permission; on older Android it
   registers by itself after sign-in. The menu entry "Notification settings" leads to that page. An
   alert's Clear button is the owner's and the web's; here an alert row opens its body.
-- **Settings.** The other devices of the person and their pause, and the list of signed-in devices,
-  are not built; the Usage page refreshes every half minute and has no pull to refresh.
+- **Settings.** An other device's sleep window is shown, not edited, and a browser cannot be removed
+  from the list of push devices here; ticks are chosen on each device's own page, with no per-kind
+  overview of every device. The Usage page refreshes every half minute and has no pull to refresh.
 - **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
   alerts for the app; the Alarm screen offers a button to the system page.
 - **Location.** The phone shares its approximate position for

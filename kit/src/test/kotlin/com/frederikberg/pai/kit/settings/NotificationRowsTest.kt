@@ -105,4 +105,25 @@ class NotificationRowsTest {
         )
         assertFalse("no kinds served says nothing", NotificationRows.reachesNothing(emptyList()))
     }
+
+    @Test
+    fun aDeviceGetsOnlyTheKindsThatReachItsSortWithItsOwnTicks() {
+        val rows =
+            NotificationRows.of(
+                state(
+                    listOf(
+                        kind("sessions", reaches = listOf(PushDeviceKind.Browser)),
+                        kind("todos", reaches = listOf(PushDeviceKind.Browser, PushDeviceKind.Iphone)),
+                        kind("alarm", reaches = phones),
+                    ),
+                ),
+                null,
+            )
+        val browser = PushDevice("b1", PushDeviceKind.Browser, "Firefox", mutedChannels = listOf("todos"))
+
+        val ticks = NotificationRows.forDevice(rows, browser)
+
+        assertEquals(listOf("sessions", "todos"), ticks.map { it.row.kind.id })
+        assertEquals(listOf(true, false), ticks.map { it.ticked })
+    }
 }

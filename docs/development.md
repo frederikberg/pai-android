@@ -135,7 +135,14 @@ being revoked, deletes it on the server.
   with `PATCH /api/settings/person`, shown at once and put back when refused. `NotificationRows` joins
   the served kinds with the person's switches and this phone's ticks, so every notification row is
   drawn from the list and a kind the server adds needs no change here. The pages are
-  `SettingsPage` entries opened as `Route.SettingsPage(id)`.
+  `SettingsPage` entries opened as `Route.SettingsPage(id)`. `PushDevicesStore` reads the person's
+  push devices (`GET /api/push/devices`) and writes another device's pause and ticks through
+  `PATCH /api/push/devices/{id}` (`muted_channels` whole, `paused_until` as an instant with its
+  offset, an explicit null to resume), shown at once and put back when refused. `SignInsStore` lists
+  and revokes the person's own sign-ins; this phone's own has no sign-out there, and Sign out everywhere
+  ends it too, so the next request is answered `device_revoked` and the app returns to its sign-in
+  screen. `WatchKeysStore` holds a new key's plain text only until it is acknowledged; the server
+  serves it once. Watch keys are offered to a person who has the Alarm app.
 
 ### The Notifications app and the tray
 

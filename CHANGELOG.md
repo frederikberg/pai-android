@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   off everywhere, a tick per kind for this phone, a mail switch for the kinds that mail, and the
   section that turns push on and asks Android's permission), Appearance (theme and the order of the
   apps, shared with the other devices) and the Location page.
+- Settings, Devices and sign-ins: the phones and browsers signed in as the person, with Sign out per
+  device (asked first) and Sign out everywhere, and the watch keys (new key shown once with a Copy
+  button, revoke). The Notifications page lists the person's other phones and browsers; each opens to
+  pause it for 30 minutes, 1 or 3 hours or until 07:00, resume it, see its sleep window and tick the
+  kinds that reach it.
 - The Usage app, the plan's windows against a steady pace with a guest's share of the week, and the
   usage badge in the session header and on the new-session screen.
 - Notifications reach the phone with the app closed: through Google's push service and a push relay

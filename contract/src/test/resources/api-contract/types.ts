@@ -916,6 +916,20 @@ export interface AlarmCreate {
   source: 'web' | 'ios' | 'android';
 }
 
+export interface WatchKey {
+  id: string;
+  name: string;
+  hint: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface WatchKeyCreated {
+  id: string;
+  name: string;
+  key: string;
+}
+
 export type LocationSource = 'ios' | 'web' | 'android';
 
 export interface StoredLocation {

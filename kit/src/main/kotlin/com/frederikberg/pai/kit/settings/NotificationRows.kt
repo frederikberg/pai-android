@@ -47,3 +47,18 @@ object NotificationRows {
     /** Whether every kind is off everywhere, so that no push and no mail reaches anyone. */
     fun reachesNothing(rows: List<NotificationRow>): Boolean = rows.isNotEmpty() && rows.none { it.everywhere }
 }
+
+/** One kind's tick on one device: [ticked] unless the device lists the kind among its unticked ones. */
+data class DeviceTick(
+    val row: NotificationRow,
+    val ticked: Boolean,
+)
+
+/** The kinds that can reach [device] (the server's `reaches` names the device kinds), each with the device's tick. */
+fun NotificationRows.forDevice(
+    rows: List<NotificationRow>,
+    device: PushDevice,
+): List<DeviceTick> =
+    rows
+        .filter { device.kind in it.kind.reaches }
+        .map { DeviceTick(it, it.kind.id !in device.mutedChannels) }

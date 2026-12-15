@@ -12,6 +12,7 @@ val SettingsPage.title: Int
             SettingsPage.Appearance -> R.string.settings_appearance
             SettingsPage.Voices -> R.string.settings_voices
             SettingsPage.Location -> R.string.settings_location
+            SettingsPage.Devices -> R.string.settings_sign_ins_title
         }
 
 val SettingsPage.summary: Int
@@ -21,6 +22,7 @@ val SettingsPage.summary: Int
             SettingsPage.Appearance -> R.string.settings_appearance_summary
             SettingsPage.Voices -> R.string.settings_voices_summary
             SettingsPage.Location -> R.string.settings_location_summary
+            SettingsPage.Devices -> R.string.settings_devices_summary
         }
 
 val ThemeChoice.label: Int

@@ -13,6 +13,7 @@ enum class SettingsPage(
     Appearance("appearance"),
     Voices("voices"),
     Location("location"),
+    Devices("devices"),
     ;
 
     /** Whether this person has the page. */
@@ -22,6 +23,7 @@ enum class SettingsPage(
             Appearance -> true
             Voices -> capabilities.canOpenVoices
             Location -> capabilities.canOpenWeather
+            Devices -> true
         }
 
     companion object {
