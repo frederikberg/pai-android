@@ -50,7 +50,7 @@ fun TodosBrowseScreen(
     onBack: () -> Unit,
 ) {
     val me = state.me
-    Scaffold(topBar = { TodosTopBar(stringResource(R.string.app_todos), onBack) }) { padding ->
+    Scaffold(topBar = { TodosTopBar(stringResource(R.string.app_todos), onBack, appHeader = true) }) { padding ->
         when {
             me == null && state.meFailed ->
                 Column(

@@ -10,13 +10,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.R
+import com.frederikberg.pai.ui.AppHeaderActions
 
-/** The bar over every Todos screen: Back and the page's name. */
+/** The bar over every Todos screen: Back and the page's name; the app's first screen also carries the shared header. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodosTopBar(
     title: String,
     onBack: () -> Unit,
+    appHeader: Boolean = false,
 ) {
     TopAppBar(
         title = { Text(title) },
@@ -25,5 +27,6 @@ fun TodosTopBar(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
         },
+        actions = { if (appHeader) AppHeaderActions() },
     )
 }
