@@ -72,6 +72,8 @@
     <string name="sessiontools_dictation_connecting">Connecting…</string>
     <string name="sessiontools_dictation_reconnecting">Reconnecting…</string>
     <string name="sessiontools_dictation_finishing">Finishing…</string>
+    <string name="sessiontools_dictation_notification_recording">Dictating</string>
+    <string name="sessiontools_dictation_notification_muted">Dictating · muted</string>
     <string name="sessiontools_dictation_into">Into %1$s</string>
     <string name="sessiontools_dictation_into_session">Into a session</string>
     <string name="sessiontools_dictation_into_new">Into a new session</string>
