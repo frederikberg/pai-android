@@ -20,6 +20,11 @@ if [ $# -ne 1 ]; then
 fi
 
 sha="$1"
+# SYNCED_AT must name the exact commit; ContractTest compares it as a full sha.
+if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "need the full 40-character commit sha, got '$sha' (git rev-parse <ref> in pai-cloud)" >&2
+    exit 1
+fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 dest="$root/contract/src/test/resources/api-contract"
 names_dir="$dest/interfaces"
