@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +57,11 @@ fun NotificationsPage(
     onOpenDevice: (PushDevice) -> Unit,
     thisPhone: @Composable () -> Unit,
 ) {
+    Text(
+        stringResource(R.string.settings_notifications_synced_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     if (rows.isNotEmpty()) {
         PageSection(
             title = stringResource(R.string.settings_notifications_reach),
@@ -191,7 +195,7 @@ private fun ToggleRow(
     }
 }
 
-/** A tick for one kind on one target; dimmed, with the reason, while the kind is off everywhere (it still can be ticked). */
+/** One kind on one target, a switch like the kind's own; dimmed, with the reason, while the kind is off everywhere (it still can be switched). */
 @Composable
 internal fun TickRow(
     label: String,
@@ -204,12 +208,11 @@ internal fun TickRow(
         Modifier
             .fillMaxWidth()
             .alpha(if (dimmed) DIMMED else 1f)
-            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             if (dimmed) {
@@ -219,6 +222,7 @@ internal fun TickRow(
                 )
             }
         }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

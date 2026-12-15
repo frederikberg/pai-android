@@ -30,11 +30,12 @@
     <string name="settings_loading">Loading…</string>
     <string name="settings_load_failed">Could not load your settings: %1$s</string>
     <string name="settings_retry">Try again</string>
+    <string name="settings_notifications_synced_note">Sections marked Synced follow your account on every device. The others are for this phone only.</string>
     <string name="settings_notifications_reach">What reaches you</string>
     <string name="settings_notifications_nothing">Every kind is off, so nothing is pushed or mailed. Everything still lands in Notifications.</string>
     <string name="settings_notifications_this_phone_ticks">Reaches this phone</string>
-    <string name="settings_notifications_ticks_footer">Switching a kind off above stops it on every device; these ticks choose it for this phone alone.</string>
-    <string name="settings_notifications_ticks_unavailable">Turn on notifications on this phone to choose what reaches it.</string>
+    <string name="settings_notifications_ticks_footer">Switching a kind off above stops it on every device; these switches choose it for this phone alone.</string>
+    <string name="settings_notifications_ticks_unavailable">Once notifications are on for this phone, you choose here which kinds reach it.</string>
     <string name="settings_notifications_off_everywhere">Off everywhere</string>
     <string name="settings_notifications_mail">Mail</string>
     <string name="settings_notifications_mail_footer">A kind that is off everywhere sends no mail either.</string>
@@ -87,7 +88,7 @@
     <string name="settings_device_resume">Resume</string>
     <string name="settings_device_sleep">Sleep mode %1$s–%2$s</string>
     <string name="settings_device_ticks">Reaches this device</string>
-    <string name="settings_device_ticks_footer">A kind switched off everywhere stays quiet here whatever is ticked.</string>
+    <string name="settings_device_ticks_footer">A kind switched off everywhere stays quiet here whatever is switched on below.</string>
     <string name="settings_device_no_kinds">No kind of yours reaches this device.</string>
     <string name="settings_pause_30_min">30 min</string>
     <string name="settings_pause_1_h">1 h</string>

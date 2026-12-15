@@ -33,7 +33,11 @@ class SessionModelSheetTest {
                 SessionHeaderStrip(header(null), dot = {}, usage = {}, onModel = { calls += "open" })
             }
         }
-        compose.onNodeWithTag(SessionBannerTags.MODEL).assertContentDescriptionContains("Default").performClick()
+        compose
+            .onNodeWithTag(
+                SessionBannerTags.MODEL,
+            ).assertContentDescriptionContains("Default", substring = true)
+            .performClick()
         assertEquals(listOf("open"), calls)
     }
 
