@@ -2,6 +2,7 @@ package com.frederikberg.pai.notifications
 
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
@@ -150,10 +151,17 @@ class NotificationsScreenTest {
     fun aTapOpensTheRowAndASwipeRightTogglesItsReadMarkWithoutOpeningIt() {
         show(all)
 
+        val before = compose.onNodeWithTag(NotificationsTags.row("n1")).fetchSemanticsNode().boundsInRoot
+
         compose.onNodeWithTag(NotificationsTags.row("n3")).performClick()
         compose.onNodeWithTag(NotificationsTags.row("n1")).performTouchInput { swipeRight() }
         compose.onNodeWithTag(NotificationsTags.row("n5")).performTouchInput { swipeLeft() }
         assertEquals(listOf("open n3", "toggle n1"), calls)
+        // The row slides back to where it was instead of leaving a band over its place.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertEquals(before, compose.onNodeWithTag(NotificationsTags.row("n1")).fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithText("Garden plan ready").assertIsDisplayed()
     }
 
     @Test

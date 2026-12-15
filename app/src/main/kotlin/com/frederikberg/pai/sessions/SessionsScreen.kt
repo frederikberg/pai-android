@@ -85,6 +85,7 @@ import com.frederikberg.pai.kit.sessions.SessionSearchState
 import com.frederikberg.pai.kit.sessions.SessionViewport
 import com.frederikberg.pai.kit.sessions.TimeWindow
 import com.frederikberg.pai.ui.AppHeaderActions
+import com.frederikberg.pai.ui.SlideBackAfterSwipe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -614,14 +615,12 @@ private fun SwipeableRow(
     val current by rememberUpdatedState(session)
     val canClose = SessionActionRules.canClose(session)
     val state = rememberSwipeToDismissBoxState()
-    // The swipe settles once; the action runs for that settle and the row slides back.
-    LaunchedEffect(state.currentValue) {
-        when (state.currentValue) {
+    state.SlideBackAfterSwipe { direction ->
+        when (direction) {
             SwipeToDismissBoxValue.EndToStart -> callbacks.actions.onTogglePin(current)
             SwipeToDismissBoxValue.StartToEnd -> onConfirm(SessionConfirmation.Close(current))
-            SwipeToDismissBoxValue.Settled -> return@LaunchedEffect
+            SwipeToDismissBoxValue.Settled -> Unit
         }
-        state.reset()
     }
     SwipeToDismissBox(
         state = state,

@@ -20,6 +20,7 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.PaiNotification
 import com.frederikberg.pai.kit.notifications.NotificationTarget
+import com.frederikberg.pai.kit.notifications.isUnread
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
@@ -98,6 +99,30 @@ fun NotificationsRoute(
         }
     }
 
+    // Every way of changing one row's mark (swipe, long-press menu, accessibility action) offers the reverse.
+    val toggleRead: (PaiNotification) -> Unit = { row ->
+        scope.launch {
+            val wasUnread = row.isUnread
+            store.async { if (wasUnread) markRead(row.id) else markUnread(row.id) }.await()
+            snackbar.currentSnackbarData?.dismiss()
+            val answer =
+                snackbar.showSnackbar(
+                    resources.getString(
+                        if (wasUnread) {
+                            R.string.notifications_marked_one_read
+                        } else {
+                            R.string.notifications_marked_one_unread
+                        },
+                    ),
+                    actionLabel = resources.getString(R.string.notifications_undo),
+                    duration = SnackbarDuration.Long,
+                )
+            if (answer == SnackbarResult.ActionPerformed) {
+                store.async { if (wasUnread) markUnread(row.id) else markRead(row.id) }.await()
+            }
+        }
+    }
+
     val callbacks =
         NotificationsCallbacks(
             onBack = nav::back,
@@ -120,17 +145,7 @@ fun NotificationsRoute(
             rows =
                 NotificationRowCallbacks(
                     onOpen = open,
-                    onToggleRead = { row ->
-                        store.launch {
-                            if (row.readAt ==
-                                null
-                            ) {
-                                markRead(row.id)
-                            } else {
-                                markUnread(row.id)
-                            }
-                        }
-                    },
+                    onToggleRead = { row -> toggleRead(row) },
                 ),
         )
     // Another filter is another list, which starts at its top.
