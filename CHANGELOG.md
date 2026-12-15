@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   marking what the filter shows as read offers Undo. While the app is open the server pushes nothing and
   a banner shows the arrival; tray notifications offer Reply and Mark read, and one read elsewhere is
   taken back.
+- A web app link (`https://pai.frederikberg.com/...`) to a session, the notification centre, Reports, Todos,
+  the alarm or the weather opens the app instead of the browser, once Android has verified the
+  server's `assetlinks.json`; every other page of the web app stays in the browser.
 - Notifications reach the phone with the app closed: through Google's push service and a push relay
   on phones with Google Play services, through a UnifiedPush helper app otherwise. Each notification
   kind is its own channel in the system settings, a tap opens what the notification is about, and an
