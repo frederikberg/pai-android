@@ -8,6 +8,7 @@ import androidx.media3.session.SessionToken
 import com.frederikberg.pai.R
 import com.frederikberg.pai.audio.AudioSession
 import com.frederikberg.pai.kit.playback.PlaybackEngine
+import com.frederikberg.pai.kit.playback.PlaybackKeepAlive
 import com.frederikberg.pai.kit.playback.PlaybackModel
 import com.frederikberg.pai.kit.playback.PlaybackReplies
 import com.frederikberg.pai.kit.playback.PlaybackReplyWatcher
@@ -16,12 +17,14 @@ import com.frederikberg.pai.kit.playback.PlaybackStatus
 import com.frederikberg.pai.kit.playback.PlaybackStore
 import com.frederikberg.pai.kit.playback.PlaybackVoicesStore
 import com.frederikberg.pai.kit.playback.Reply
+import com.frederikberg.pai.kit.playback.SessionPlayback
 import com.frederikberg.pai.kit.playback.WatchedSession
 import com.frederikberg.pai.kit.transcript.Transcripts
 import com.frederikberg.pai.ui.Notices
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -51,6 +55,11 @@ class PlaybackController(
     private val titleOf: (String) -> String?,
     private val audio: AudioSession,
     private val output: ReplyAudioOutput,
+    /** Whether the app is on screen. */
+    private val inFront: StateFlow<Boolean>,
+    /** Names the sessions whose live stream the background must leave open. */
+    private val keepStreams: (Set<String>) -> Unit,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     val state: StateFlow<PlaybackState> get() = store.state
 
@@ -74,6 +83,12 @@ class PlaybackController(
     private val replies = HashMap<String, StateFlow<List<Reply>>>()
     private var bound: ListenableFuture<MediaController>? = null
 
+    // Declared before the init block: its coroutines start running on the main thread at once.
+    private val keepAlive = PlaybackKeepAlive()
+    private var keepAliveInputs: PlaybackKeepAlive.Inputs? = null
+    private var autoplaySessions: Set<String> = emptySet()
+    private var waiting = false
+
     init {
         voices.loadPreferences()
         scope.launch {
@@ -84,6 +99,14 @@ class PlaybackController(
                 .collect { speed -> if (speed != store.state.value.speed) engine.setSpeed(speed) }
         }
         scope.launch { watchArrivals() }
+        scope.launch { watchKeepAlive() }
+        scope.launch {
+            // The grace runs out with nothing else happening.
+            while (true) {
+                delay(KEEP_ALIVE_RECHECK_MS)
+                if (keepAlive.holding) reevaluateKeepAlive()
+            }
+        }
         scope.launch {
             // A dictation or call that starts pauses a reply: the speaker's voice would reach the microphone.
             audio.captureHolds
@@ -268,9 +291,90 @@ class PlaybackController(
 
     // endregion
 
+    // region Out of sight between replies
+
+    /** What the keep-alive rules see of one session with playback on. */
+    private data class SessionFacts(
+        val autoplay: Boolean,
+        val streaming: Boolean,
+        val processing: Boolean,
+    )
+
+    /** Follows everything the keep-alive decision reads and re-decides on each change. */
+    private suspend fun watchKeepAlive() {
+        val sessions =
+            store.state
+                .map { state -> state.modes.mapValues { it.value.autoplay } }
+                .distinctUntilChanged()
+                .flatMapLatest { modes ->
+                    if (modes.isEmpty()) {
+                        flowOf(emptyMap())
+                    } else {
+                        combine(
+                            modes.map { (id, autoplay) ->
+                                transcripts.store(id).state.map { transcript ->
+                                    id to SessionFacts(autoplay, transcript.streaming, transcript.processing)
+                                }
+                            },
+                        ) { it.toMap() }
+                    }
+                }.distinctUntilChanged()
+        combine(
+            sessions,
+            store.state.map { it.current?.status }.distinctUntilChanged(),
+            inFront,
+            audio.captureHolds.map { it > 0 }.distinctUntilChanged(),
+        ) { facts, player, front, capturing ->
+            autoplaySessions = facts.filterValues { it.autoplay }.keys
+            val modes = facts.mapValues { SessionPlayback(it.value.autoplay) }
+            PlaybackKeepAlive.Inputs(
+                outOfSight = !front,
+                autoplayOn = autoplaySessions.isNotEmpty(),
+                player = player,
+                autoplayWorking =
+                    PlaybackKeepAlive.autoplayWorking(
+                        modes,
+                        isProcessing = { facts[it]?.processing == true },
+                        isStreaming = { facts[it]?.streaming == true },
+                    ),
+                autoplayWatching =
+                    PlaybackKeepAlive.autoplayWatching(modes, isStreaming = { facts[it]?.streaming == true }),
+                voiceBusy = capturing,
+            )
+        }.collect {
+            keepAliveInputs = it
+            reevaluateKeepAlive()
+        }
+    }
+
+    private fun reevaluateKeepAlive() {
+        val inputs = keepAliveInputs ?: return
+        keepAlive.update(inputs, clock())
+        if (keepAlive.holding) {
+            if (!waiting) {
+                waiting = PlaybackWaitService.start(context)
+                if (!waiting) keepAlive.release()
+            }
+        } else if (waiting) {
+            waiting = false
+            PlaybackWaitService.stop(context)
+        }
+        keepStreams(if (keepAlive.holding) autoplaySessions else emptySet())
+    }
+
+    /** The person ended the wait from its notification: nothing is held until a reply plays again or the app is in front. */
+    fun endWait() {
+        keepAlive.release()
+        reevaluateKeepAlive()
+    }
+
+    // endregion
+
     /** Lets go of everything when the person signs out. */
     fun release() {
         engine.stop()
+        if (waiting) PlaybackWaitService.stop(context)
+        waiting = false
         unbind()
         sessionPlayer.show(null)
         output.release()
@@ -279,5 +383,7 @@ class PlaybackController(
     companion object {
         /** The step of the skip buttons, the lock screen's and the headset's. */
         const val SKIP_MS = PlaybackModel.SKIP_MS
+
+        private const val KEEP_ALIVE_RECHECK_MS = 15_000L
     }
 }

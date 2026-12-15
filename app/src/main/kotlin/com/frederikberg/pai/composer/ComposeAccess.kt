@@ -2,6 +2,7 @@ package com.frederikberg.pai.composer
 
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.api.CLIENT_MODE_PLAYBACK
 import com.frederikberg.pai.kit.composer.ComposerHub
 import com.frederikberg.pai.kit.composer.ComposerReport
 import com.frederikberg.pai.kit.composer.NewSessionStore
@@ -9,6 +10,7 @@ import com.frederikberg.pai.kit.composer.PendingSends
 import com.frederikberg.pai.kit.drafts.DraftLines
 import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.playback.playbackIsOn
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.transcript.transcriptFacts
 import kotlinx.coroutines.flow.drop
@@ -32,6 +34,7 @@ fun AppGraph.composerHub(connection: Connection): ComposerHub =
                 files = filesStore(connection, ComposerHub.FILES_AREA),
                 facts = transcriptFacts(connection),
                 directory = sessionDirectory(connection),
+                clientModeOf = { if (playbackIsOn(it)) CLIENT_MODE_PLAYBACK else null },
                 report = { tell(connection, it) },
             ).also { hub ->
                 hub.start(connection.sessionEvents.events, connection.healSignals())

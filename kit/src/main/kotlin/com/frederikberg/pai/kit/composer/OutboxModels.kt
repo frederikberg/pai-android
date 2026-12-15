@@ -73,6 +73,8 @@ data class OutboxEntry(
      * because Claude rewrites what it stores.
      */
     val landsAtUserCount: Int = 0,
+    /** How the message was captured, fixed at Send and kept through every retry; null for an ordinary message. */
+    val clientMode: String? = null,
 ) {
     val draftKey: String get() = target.draftKey
 

@@ -26,6 +26,9 @@ class StreamConnections(
 
     @Volatile private var inBackground = false
 
+    /** Sessions whose transcript stream the background leaves open; see [keepSessionsOpen]. */
+    @Volatile private var keptOpen: Set<String> = emptySet()
+
     val notifications: NotificationStream =
         NotificationStream(scope) { callbacks -> client(callbacks, NotificationStream.PATH, null) }.also { open += it }
 
@@ -42,7 +45,7 @@ class StreamConnections(
                 client(callbacks, SessionStream.pathOf(sessionId), resumeFromEventId?.toString())
             }
         open += stream
-        if (inBackground) stream.pause()
+        if (inBackground && sessionId !in keptOpen) stream.pause()
         return stream
     }
 
@@ -68,8 +71,21 @@ class StreamConnections(
 
     fun pause() {
         inBackground = true
-        snapshot().forEach { it.pause() }
+        snapshot().forEach { if (!isKeptOpen(it)) it.pause() }
     }
+
+    /**
+     * The sessions whose transcript stream stays open while the app is in the background, for what must go on
+     * being heard out of sight. Only the streams named here are spared; everything else still closes. Changing
+     * the set takes effect at once, in either direction.
+     */
+    fun keepSessionsOpen(sessionIds: Set<String>) {
+        keptOpen = sessionIds
+        if (!inBackground) return
+        snapshot().filterIsInstance<SessionStream>().forEach { if (isKeptOpen(it)) it.resume() else it.pause() }
+    }
+
+    private fun isKeptOpen(stream: TypedStream<*>) = stream is SessionStream && stream.sessionId in keptOpen
 
     fun resume() {
         inBackground = false

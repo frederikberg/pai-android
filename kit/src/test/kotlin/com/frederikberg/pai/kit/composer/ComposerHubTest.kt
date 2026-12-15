@@ -28,9 +28,13 @@ class ComposerHubTest {
     private val directory = InMemorySessionDirectory()
     private val interceptor = FixtureInterceptor(ComposeFixtures.routes, ComposeFixtures.patterns)
 
-    private fun TestScope.hub(events: MutableSharedFlow<SessionBusEvent> = MutableSharedFlow()): ComposerHub {
+    private fun TestScope.hub(
+        events: MutableSharedFlow<SessionBusEvent> = MutableSharedFlow(),
+        clientModeOf: (String) -> String? = { null },
+    ): ComposerHub {
         val api = fixtureApi(interceptor)
-        val hub = ComposerHub.create(backgroundScope, api, "phone", InMemoryDiskStore(), facts, directory) {}
+        val hub =
+            ComposerHub.create(backgroundScope, api, "phone", InMemoryDiskStore(), facts, directory, clientModeOf) {}
         hub.start(events, emptyFlow())
         return hub
     }
@@ -62,6 +66,18 @@ class ComposerHubTest {
             facts.setUserEntryCount(SESSION, 8)
             runCurrent()
             assertTrue(hub.pending(SESSION).first().isEmpty())
+        }
+
+    @Test
+    fun aSendCarriesTheModeOfItsSessionAlone() =
+        runTest {
+            val hub = hub(clientModeOf = { if (it == SESSION) "playback" else null })
+            runCurrent()
+            hub.drafts.setText(SESSION, "read it to me")
+            hub.drafts.setText("elsewhere", "just text")
+
+            assertEquals("playback", hub.send(OutboxTarget.Session(SESSION))!!.clientMode)
+            assertNull(hub.send(OutboxTarget.Session("elsewhere"))!!.clientMode)
         }
 
     @Test

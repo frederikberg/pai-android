@@ -133,6 +133,67 @@ class StreamConnectionsTest {
         }
 
     @Test
+    fun aSessionKeptOpenStaysConnectedInTheBackgroundWhileEveryOtherStreamCloses() =
+        runTest {
+            val rig = rig()
+            rig.transport.otherwise { ScriptedTransport.Connection() }
+            rig.streams.notifications.connect()
+            val kept = rig.streams.openSession("kept")
+            val other = rig.streams.openSession("other")
+            kept.connect()
+            other.connect()
+            runCurrent()
+            rig.streams.keepSessionsOpen(setOf("kept"))
+
+            rig.streams.pause()
+            runCurrent()
+
+            assertEquals(1, rig.transport.live)
+            assertEquals(
+                "/api/session/kept/stream",
+                rig.transport.connections
+                    .indexOfFirst { !it.closed }
+                    .let {
+                        rig.transport.requests[it]
+                            .url.encodedPath
+                    },
+            )
+        }
+
+    @Test
+    fun changingTheKeptSessionsInTheBackgroundOpensAndClosesStreamsAtOnce() =
+        runTest {
+            val rig = rig()
+            rig.transport.otherwise { ScriptedTransport.Connection() }
+            val first = rig.streams.openSession("a")
+            val second = rig.streams.openSession("b")
+            first.connect()
+            second.connect()
+            runCurrent()
+            rig.streams.pause()
+            runCurrent()
+            assertEquals(0, rig.transport.live)
+
+            rig.streams.keepSessionsOpen(setOf("a"))
+            advanceTimeBy(200)
+            assertEquals(1, rig.transport.live)
+
+            rig.streams.keepSessionsOpen(setOf("b"))
+            advanceTimeBy(200)
+            assertEquals(1, rig.transport.live)
+            assertEquals(
+                "/api/session/b/stream",
+                rig.transport.requests
+                    .last()
+                    .url.encodedPath,
+            )
+
+            rig.streams.keepSessionsOpen(emptySet())
+            runCurrent()
+            assertEquals(0, rig.transport.live)
+        }
+
+    @Test
     fun aClosedSessionStreamIsForgottenAndLeftAloneByTheBackground() =
         runTest {
             val rig = rig()

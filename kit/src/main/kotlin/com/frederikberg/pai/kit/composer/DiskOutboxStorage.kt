@@ -74,6 +74,7 @@ class DiskOutboxStorage(
         val draftVersion: Long? = null,
         val seenMessageId: Long? = null,
         val landsAtUserCount: Int = 0,
+        val clientMode: String? = null,
     ) {
         fun toEntry(): OutboxEntry {
             val target =
@@ -103,6 +104,7 @@ class DiskOutboxStorage(
                 draftVersion = draftVersion,
                 seenMessageId = seenMessageId,
                 landsAtUserCount = landsAtUserCount,
+                clientMode = clientMode,
             )
         }
 
@@ -136,6 +138,7 @@ class DiskOutboxStorage(
                     draftVersion = entry.draftVersion,
                     seenMessageId = entry.seenMessageId,
                     landsAtUserCount = entry.landsAtUserCount,
+                    clientMode = entry.clientMode,
                 )
             }
         }

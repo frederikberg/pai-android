@@ -60,6 +60,7 @@ object ComposerTags {
     const val MARKS = "composer-marks"
     const val ATTACHMENTS = "composer-attachments"
     const val RESUME = "composer-resume"
+    const val PLAYBACK = "composer-menu-playback"
 }
 
 /** One file chip above the field. */
@@ -124,6 +125,9 @@ fun ComposerBar(
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.compose_placeholder),
     dictation: ComposerDictation? = null,
+    /** Whether the session's replies are read aloud; null where the menu does not offer the switch (no session to switch it for). */
+    playbackOn: Boolean? = null,
+    onTogglePlayback: () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 3.dp) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -143,6 +147,27 @@ fun ComposerBar(
                                     menuOpen = false
                                     onAction(action)
                                 },
+                            )
+                        }
+                        if (playbackOn != null) {
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (playbackOn) {
+                                                R.string.sessiontools_playback_turn_off_long
+                                            } else {
+                                                R.string.sessiontools_playback_turn_on
+                                            },
+                                        ),
+                                    )
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    onTogglePlayback()
+                                },
+                                modifier = Modifier.testTag(ComposerTags.PLAYBACK),
                             )
                         }
                     }

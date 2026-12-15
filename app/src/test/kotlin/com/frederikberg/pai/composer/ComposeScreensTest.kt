@@ -2,6 +2,9 @@ package com.frederikberg.pai.composer
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -78,6 +81,46 @@ class ComposeScreensTest {
         compose.onNodeWithText("beds.pdf, not uploaded: goes with the message").performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/composer.png")
         assertEquals(listOf("send:/plan the beds", "retry:a2"), calls)
+    }
+
+    @Test
+    fun thePlusMenuOffersThePlaybackSwitchOnlyWhereThereIsASessionAndNamesWhatItDoes() {
+        var playbackOn by mutableStateOf<Boolean?>(null)
+        compose.setContent {
+            PaiTheme(dynamicColor = false) {
+                ComposerBar(
+                    field = TextFieldState(""),
+                    chips = emptyList(),
+                    marks = PromptMarksView(),
+                    actions = listOf(ComposerAction.Photo),
+                    canSend = false,
+                    onSend = {},
+                    onAction = {},
+                    onRemoveChip = {},
+                    onRetryChip = {},
+                    onFixMention = {},
+                    onComplete = {},
+                    onPasteImages = {},
+                    playbackOn = playbackOn,
+                    onTogglePlayback = { calls += "toggle" },
+                )
+            }
+        }
+        compose.onNodeWithTag(ComposerTags.MENU).performClick()
+        compose.onNodeWithTag(ComposerTags.PLAYBACK).assertDoesNotExist()
+        compose.onNodeWithText("Photo or video").performClick()
+
+        playbackOn = false
+        compose.onNodeWithTag(ComposerTags.MENU).performClick()
+        compose.onNodeWithText("Turn on playback").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/composer_menu_playback.png")
+        compose.onNodeWithTag(ComposerTags.PLAYBACK).performClick()
+
+        playbackOn = true
+        compose.onNodeWithTag(ComposerTags.MENU).performClick()
+        compose.onNodeWithText("Turn off playback").assertExists()
+        compose.onNodeWithTag(ComposerTags.PLAYBACK).performClick()
+        assertEquals(listOf("toggle", "toggle"), calls)
     }
 
     @Test

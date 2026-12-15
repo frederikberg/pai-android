@@ -21,6 +21,10 @@ import kotlinx.coroutines.withContext
 fun AppGraph.audioSession(connection: Connection): AudioSession =
     connectionStores.get(connection, AudioSession::class) { AudioSession(appContext) }
 
+/** Whether [sessionId]'s replies are read aloud: the persisted switch, so a send is told without building the player. */
+fun AppGraph.playbackIsOn(sessionId: String): Boolean =
+    sessionId in PlaybackPreferencesMemory(prefs(PLAYBACK_PREFS)).modes
+
 /** The player of [connection]'s sign-in, built on first use and let go of at sign-out. */
 fun AppGraph.playback(connection: Connection): PlaybackController =
     connectionStores.get(connection, PlaybackController::class) { storeScope ->
@@ -28,7 +32,7 @@ fun AppGraph.playback(connection: Connection): PlaybackController =
         val scope = CoroutineScope(storeScope.coroutineContext + Dispatchers.Main.immediate)
         val audio = audioSession(connection)
         val output = ReplyAudioOutput(audio)
-        val store = PlaybackStore(PlaybackPreferencesMemory(prefs("playback")))
+        val store = PlaybackStore(PlaybackPreferencesMemory(prefs(PLAYBACK_PREFS)))
         val directory = sessionDirectory(connection)
         val engine =
             PlaybackEngine(
@@ -56,6 +60,8 @@ fun AppGraph.playback(connection: Connection): PlaybackController =
             },
             audio = audio,
             output = output,
+            inFront = lifecycle.inFront,
+            keepStreams = connection.streams::keepSessionsOpen,
         ).also { controller ->
             scope.launch {
                 try {
@@ -66,3 +72,5 @@ fun AppGraph.playback(connection: Connection): PlaybackController =
             }
         }
     }
+
+private const val PLAYBACK_PREFS = "playback"
