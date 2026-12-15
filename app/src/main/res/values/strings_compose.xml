@@ -49,6 +49,19 @@
     <string name="compose_send_failed_edit">Edit</string>
 
     <string name="compose_not_driven">This session is not running right now.</string>
+    <string name="compose_closed_at">Closed · %1$s</string>
+    <string name="compose_closed_with_time">%1$s · %2$s</string>
+    <string name="compose_closed_idle">Closed after sitting idle</string>
+    <string name="compose_closed_user">Closed by you</string>
+    <string name="compose_closed_compact">Closed after compacting</string>
+    <string name="compose_closed_reset">Closed to reset it to an earlier message</string>
+    <string name="compose_closed_scheduled">Closed when its scheduled run ended</string>
+    <string name="compose_closed_budget">Stopped when its scheduled run went over budget</string>
+    <string name="compose_closed_supervisor">Closed by supervision</string>
+    <string name="compose_closed_room">Closed to make room for another conversation</string>
+    <string name="compose_closed_died">Its process ended unexpectedly</string>
+    <string name="compose_closed_lost">Its process was gone when the machine reconnected</string>
+    <string name="compose_closed_launch_failed">It did not start</string>
     <string name="compose_resume">Resume here</string>
     <string name="compose_resume_anyway">Resume anyway</string>
     <string name="compose_resume_collide">This conversation is still connected elsewhere, most likely a terminal left open. Resuming starts a second process on it; close the other one first.</string>

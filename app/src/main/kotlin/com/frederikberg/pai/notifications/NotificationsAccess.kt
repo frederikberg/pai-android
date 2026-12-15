@@ -49,7 +49,13 @@ fun AppGraph.unreadNotifications(connection: Connection): StateFlow<Int> = notif
 /** The banner for a notification that arrives while the app is open. */
 fun AppGraph.arrivalBanners(connection: Connection): ArrivalBanners =
     connectionStores.get(connection, ArrivalBanners::class) { scope ->
-        ArrivalBanners(scope).also { it.follow(connection.streams.notifications.events) }
+        val store = notificationsStore(connection)
+        ArrivalBanners(
+            scope,
+            inFront = lifecycle.inFront,
+            unread = store.unread,
+            notificationsOpen = store.isOpen,
+        ).also { it.follow(connection.streams.notifications.events) }
     }
 
 /**

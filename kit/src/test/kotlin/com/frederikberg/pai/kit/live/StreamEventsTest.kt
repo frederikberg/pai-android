@@ -98,11 +98,12 @@ class StreamEventsTest {
                     "notification",
                     """{"notification":{"id":"n1","kind":"agent","title":"Done","body":"","created_at":"2026-11-20T09:00:00+00:00",
                         "read_at":null,"session_id":"s1","session_title":"Garden","anchor":{"message_id":9},"alert":null,
-                        "task_id":null,"task_name":null,"run_slug":null},"unread":3,"in_use":true}""",
+                        "task_id":null,"task_name":null,"run_slug":null},"unread":3,"in_use":true,"return_window_s":30.0}""",
                 ),
             ) as NotificationEvent.Notification
 
         assertEquals(3, notification.event.unread)
+        assertEquals(30.0, notification.event.returnWindowS!!, 0.0)
         assertEquals(
             9L,
             notification.event.notification.anchor!!

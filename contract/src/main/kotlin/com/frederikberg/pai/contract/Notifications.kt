@@ -72,6 +72,8 @@ data class SseNotificationEvent(
     val unread: Int = 0,
     @SerialName("unread_by_channel") val unreadByChannel: UnreadByChannel? = null,
     @SerialName("in_use") val inUse: Boolean = false,
+    /** Seconds the server holds the push of an arrival the person was away for; absent from older servers. */
+    @SerialName("return_window_s") val returnWindowS: Double? = null,
 )
 
 /** `POST /api/notifications/read`'s answer: how many rows it marked and, for an all-rows read, which ones. */

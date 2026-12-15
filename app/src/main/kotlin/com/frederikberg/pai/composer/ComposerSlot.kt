@@ -80,6 +80,7 @@ fun ComposerSlot(
             val scope = rememberCoroutineScope()
             ResumeBar(
                 reason = stop,
+                closeNote = closeNoteText(session),
                 onResume = { scope.launch { tellResult(graph, hub.resume(session.id), R.string.compose_resumed) } },
                 modifier = modifier,
             )

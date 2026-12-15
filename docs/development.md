@@ -166,8 +166,10 @@ being revoked, deletes it on the server.
   todo or report row opens its `url` through `DeepLink`, and a row with nowhere to go (an alert, a
   deleted todo or report) opens its body in place.
 - **Presence**: `PresenceReporter` posts `/api/presence` for this install every 30 s while the app is in
-  front and once when it leaves, so the server pushes nothing to any of the person's devices meanwhile;
-  `ArrivalBanners` shows the arrival in the app instead. Both start from `ArrivalBannerOverlay`, which
+  front and once when it leaves, so the server pushes nothing to any of the person's devices meanwhile,
+  nor for `return_window_s` after it left (the server holds the push that long); `ArrivalBanners` shows
+  the arrival in the app instead, and again once when the app returns to the front within that window of
+  an arrival it received in the background while something is still unread. Both start from `ArrivalBannerOverlay`, which
   is mounted once above the navigation.
 - **Tray actions**: a push for a feed row carries Mark read, and Reply when the row has a session
   (`PushNotifier`, handled by `TrayActionReceiver` through `TrayActions`). A reply keeps one message id

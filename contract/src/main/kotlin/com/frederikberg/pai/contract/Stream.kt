@@ -46,6 +46,8 @@ data class SseStatusEvent(
     val thinking: String? = null,
     @SerialName("no_memory") val noMemory: Boolean = false,
     @SerialName("closed_unexpectedly") val closedUnexpectedly: Boolean = false,
+    @SerialName("closed_at") val closedAt: String? = null,
+    @SerialName("close_reason") val closeReason: String? = null,
     @SerialName("transferred_to_session_id") val transferredToSessionId: String? = null,
     @SerialName("transferred_at") val transferredAt: String? = null,
     val queued: Int = 0,

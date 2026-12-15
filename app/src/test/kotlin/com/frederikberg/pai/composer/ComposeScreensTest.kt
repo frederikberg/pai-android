@@ -134,6 +134,26 @@ class ComposeScreensTest {
     }
 
     @Test
+    fun theResumeBarSaysWhyAndWhenAClosedSessionClosedAndKeepsTheOldLineWithoutIt() {
+        val closed =
+            com.frederikberg.pai.contract.Session(
+                id = "c",
+                sessionType = "home",
+                status = com.frederikberg.pai.contract.SessionStatus.Active,
+                state = com.frederikberg.pai.contract.SessionState.Closed,
+            )
+        var shown by mutableStateOf(closed.copy(closedAt = "2026-12-15T14:12:00+00:00", closeReason = "idle"))
+        compose.setContent {
+            PaiTheme(dynamicColor = false) {
+                ResumeBar(NotDrivable.Resume, onResume = {}, closeNote = closeNoteText(shown))
+            }
+        }
+        compose.onNodeWithText("Closed after sitting idle", substring = true).assertExists()
+        shown = closed
+        compose.onNodeWithText("This session is not running right now.").assertExists()
+    }
+
+    @Test
     fun theNewSessionScreenShowsTheChoicesAndWarnsWhenClaudeCannotStart() {
         val pickers =
             NewSessionRules.pickers(

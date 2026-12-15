@@ -106,6 +106,8 @@ object SessionRows {
             thinking = status.thinking ?: session.thinking,
             noMemory = status.noMemory,
             closedUnexpectedly = status.closedUnexpectedly,
+            closedAt = status.closedAt ?: session.closedAt,
+            closeReason = status.closeReason ?: session.closeReason,
             transferredToSessionId = status.transferredToSessionId ?: session.transferredToSessionId,
             transferredAt = status.transferredAt ?: session.transferredAt,
         )

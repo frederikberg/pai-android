@@ -67,7 +67,8 @@ read: the parts underneath are worth reusing (below).
   per kind (each with its unread count); the last choice is remembered on this phone. Swiping a row to
   the right marks it read or unread, a tap opens what it is about, and marking what the filter shows as
   read offers Undo. While the app is open the server pushes nothing and a banner shows the arrival
-  instead; the tray's notifications offer Reply and Mark read, and one read elsewhere is taken back.
+  instead (shown again once when the app comes back within 30 seconds of one that arrived in the
+  background); the tray's notifications offer Reply and Mark read, and one read elsewhere is taken back.
 - **Links and shortcuts.** `pai://` links and web app links to a place the app has a screen for open
   in the app; the launcher offers a shortcut for a new session.
 
