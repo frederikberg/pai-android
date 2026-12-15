@@ -25,3 +25,22 @@ data class WebPushTestResult(
     val failed: Int = 0,
     val removed: Int = 0,
 )
+
+/**
+ * What a push carries, the same JSON whether it arrives by Web Push through a helper app or sealed
+ * through Google's push service. [channel] is a `NotificationKindInfo.id`; [url] is the path a tap
+ * opens. An alarm's ring adds [alarmId]. Every field has a default so a payload that lacks one still
+ * reads.
+ */
+@Serializable
+data class WebPushPayload(
+    val title: String? = null,
+    val body: String? = null,
+    val url: String? = null,
+    val tag: String? = null,
+    val channel: String? = null,
+    @SerialName("notification_id") val notificationId: String? = null,
+    @SerialName("session_id") val sessionId: String? = null,
+    val unread: Int? = null,
+    @SerialName("alarm_id") val alarmId: String? = null,
+)

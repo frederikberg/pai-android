@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Notifications reach the phone with the app closed: through Google's push service and a push relay
+  on phones with Google Play services, through a UnifiedPush helper app otherwise. Each notification
+  kind is its own channel in the system settings, a tap opens what the notification is about, and an
+  alarm push rings over the lock screen. A section for the Notifications settings page turns them on
+  or off for this phone and sends a test.
 - The API contract models follow the server's notification kinds (todo and report rows, per-kind unread
   counts, per-device mutes), the Android device kind and the `android` source of alarms and location
   reports, which this app now sends.

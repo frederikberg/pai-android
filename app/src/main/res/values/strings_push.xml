@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This phone's push, part of the notifications area; its own file so the feed's strings stay apart. -->
+<resources>
+    <string name="notifications_push_title">This phone</string>
+    <string name="notifications_push_intro_google">Notifications reach this phone through Google’s push service and a push relay. Both carry only a sealed message this phone alone can open: they see that something arrived and when, never what it says.</string>
+    <string name="notifications_push_intro_helper">Notifications reach this phone through a small helper app you install once, the way many open-source apps do, without Google services.</string>
+    <string name="notifications_push_status_loading">Checking…</string>
+    <string name="notifications_push_status_load_failed">Could not check notifications: %1$s</string>
+    <string name="notifications_push_status_no_distributor">No helper app is installed yet.</string>
+    <string name="notifications_push_status_off">Notifications are off on this phone.</string>
+    <string name="notifications_push_status_registering">Setting up…</string>
+    <string name="notifications_push_status_registered">Notifications are on for this phone.</string>
+    <string name="notifications_push_status_failed">Setting up failed: %1$s</string>
+    <string name="notifications_push_enable">Turn on notifications</string>
+    <string name="notifications_push_disable">Turn off notifications</string>
+    <string name="notifications_push_send_test">Send a test notification</string>
+    <string name="notifications_push_test_sent">The test is on its way.</string>
+    <string name="notifications_push_test_not_delivered">No device took the test notification.</string>
+    <string name="notifications_push_get_distributor">Get a helper app</string>
+    <string name="notifications_push_get_distributor_hint">Install one of the apps listed on unifiedpush.org, such as ntfy or Sunup, open it once, then come back here.</string>
+    <string name="notifications_push_choose_distributor">Use a different helper app</string>
+    <string name="notifications_push_allow_system">Allow notifications</string>
+    <string name="notifications_push_allow_system_hint">Android is not letting this app show notifications.</string>
+    <string name="notifications_push_no_keys">The helper app did not provide encryption keys.</string>
+    <string name="notifications_push_failed_network">The helper app could not connect. Try again when the network is back.</string>
+    <string name="notifications_push_failed_action_required">The helper app needs your attention. Open it and finish its setup.</string>
+    <string name="notifications_push_failed_vapid">The helper app needs a server key this server did not offer.</string>
+    <string name="notifications_push_failed_internal">The helper app reported an error. Try again.</string>
+</resources>

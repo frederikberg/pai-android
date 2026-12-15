@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Handles the Firebase project configuration of a build (app/google-services.json), which is not in the
-# repository: it names the Firebase app a release is delivered to.
+# repository: a build that has it delivers notifications through Google's push service and names the
+# Firebase app a release is delivered to; one without runs the helper-app path only.
 #
 # Usage:
 #   tooling/google_services.sh install <destination>   reads the JSON on stdin, checks that it names this

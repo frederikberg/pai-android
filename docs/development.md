@@ -94,6 +94,49 @@ decode is kept as a value rather than dropped or thrown. A 404 or 410 on a strea
 as `StreamGone` and the stream stays closed. The app going to the background pauses every open
 stream and the foreground resumes them (`StreamConnections.pause`, `resume`).
 
+## Notifications
+
+Notifications reach the phone one of two ways, decided once at start by `PushBackendChoice`: through
+Google's push service when the build carries a Firebase configuration and Google Play services answer,
+through a UnifiedPush helper app (distributor) otherwise. Both are a `PushControl` (`:kit`, `push/`),
+so the settings section does not know which one it has. Either way the server keeps one subscription
+row per phone, of platform `android`, tied to the sign-in that made it: signing out, or the sign-in
+being revoked, deletes it on the server.
+
+- **Google's path** (`NativePushController`): the phone asks the server where the relay is
+  (`GET /api/push/relay`, which names the relay's address and the app name), takes its push token there
+  (`PushRelayClient`, `POST /v1/register`, platform `fcm`) and gets a sealed, expiring ticket. The
+  ticket and a 32-byte content key generated on the phone go to `POST /api/push/native` under an
+  installation id generated here. The server seals each push with the key and posts it to the relay;
+  the relay forwards it as a data-only message, so the app always builds the notification itself.
+  `PushEnvelope` opens it (AES-256-GCM, `pai-push-v1:` plus the installation id as authenticated
+  data); `PushEnvelopeTest` opens a blob the server's own code sealed. The record holding the key
+  (`NativePushRecord`) lives in a file sealed under the AndroidKeyStore, like the sign-in.
+- The phone registers by itself once notifications are allowed, unless the person turned them off on
+  this phone; it registers again when Google issues a new token (`PaiFcmService.onNewToken`), when the
+  ticket has less than 30 days left, and when the server no longer lists it. A `background` push
+  carries nothing and means an alarm stopped: the app reads the alarms and takes the ring down when
+  none rings. Google's service starts only when the app first asks for a token
+  (`firebase_messaging_auto_init_enabled` is off in the manifest).
+- **The helper-app path** (`PushController`): turning notifications on asks the server for its VAPID
+  key and the helper app for an endpoint, which goes to `POST /api/push/subscriptions` with platform
+  `android`; the server then sends it Web Push as to a browser. Choosing among several helper apps is a
+  system dialog, so this path registers only from the settings section, and re-asserts an existing
+  registration on every start. A phone that moves to Google's path drops its helper-app subscription.
+- **What a push does** is decided in `:kit` by `PushReceipt.of`, the same for both paths: a payload of
+  the `alarm` kind rings (`AlarmRinging`), `alarm_stopped` takes the ring down, everything else is a
+  notification whose tap opens the payload's `url` through `DeepLink`. Each notification kind the
+  server serves (`GET /api/settings` → `notification_kinds`) is an Android channel of its own, named by
+  the server's label (`PushNotifier.syncChannels`), so the system's settings can tune each kind; a
+  channel of a kind no longer served is removed. Which kinds reach this phone at all is the server's
+  rule: the person's switches and this device's ticks (`PushControl.device`, `setMuted`).
+
+The Firebase project configuration is not in the repository. A build that has `app/google-services.json`
+applies the Google services plugin and uses Google's push service where it can; one without compiles
+and runs with the helper-app path only, which is what contributors and pull-request checks build. The
+release workflow writes the file from the `GOOGLE_SERVICES_JSON` secret (`tooling/google_services.sh`
+refuses one that does not name this app).
+
 ## Checks
 
 ```bash
@@ -193,7 +236,7 @@ any of them:
 | Channel | Needs | Delivers |
 |---|---|---|
 | GitHub Release | the keystore secrets | the signed APK, for Obtainium and direct installs |
-| Firebase App Distribution | secrets `GOOGLE_SERVICES_JSON` (names the Firebase app) and `FIREBASE_SERVICE_ACCOUNT_JSON` (a service account with the *Firebase App Distribution Admin* role), variable `FIREBASE_TESTER_GROUPS` (group aliases, comma-separated) | the APK to those testers, with the release notes |
+| Firebase App Distribution | secrets `GOOGLE_SERVICES_JSON` (names the Firebase app; also what gives the build Google's push service) and `FIREBASE_SERVICE_ACCOUNT_JSON` (a service account with the *Firebase App Distribution Admin* role), variable `FIREBASE_TESTER_GROUPS` (group aliases, comma-separated) | the APK to those testers, with the release notes |
 | Google Play internal testing | secret `PLAY_SERVICE_ACCOUNT_JSON` (a Play Developer API service account with release rights), optional variable `PLAY_RELEASE_STATUS` | the app bundle to the internal track |
 
 The release keystore is the Play *upload* key. A release build needs `RELEASE_KEYSTORE_FILE` (a path)

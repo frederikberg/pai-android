@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.api
 
+import com.frederikberg.pai.contract.PushDevicePatch
 import com.frederikberg.pai.kit.net.ApiClient
 
 /** The notification feed and this phone's push subscription. */
@@ -17,5 +18,10 @@ object NotificationsRoutes : RouteArea {
             "listPushSubscriptions" to { listPushSubscriptions() },
             "deletePushSubscription" to { deletePushSubscription("p1") },
             "sendTestPush" to { sendTestPush() },
+            "getPushRelay" to { getPushRelay() },
+            "registerNativePush" to { registerNativePush("11111111-2222-4333-8444-555555555555", "t", "k") },
+            "listPushDevices" to { listPushDevices() },
+            "updatePushDevice" to { updatePushDevice("d1", PushDevicePatch(mutedChannels = emptyList())) },
+            "getNotificationKinds" to { getNotificationKinds() },
         )
 }

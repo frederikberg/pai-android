@@ -3,8 +3,8 @@ name: Release
 # A tag `vX.Y.Z` publishes a GitHub Release carrying the signed APK, with the matching CHANGELOG.md
 # section as its notes, and then delivers the build to the channels whose credentials exist:
 #
-#   secret GOOGLE_SERVICES_JSON            Firebase project configuration; names the Firebase app the build is
-#                                          delivered to
+#   secret GOOGLE_SERVICES_JSON            Firebase project configuration; without it the build has no
+#                                          Google push (the helper-app path only) and no Firebase app to deliver to
 #   secret FIREBASE_SERVICE_ACCOUNT_JSON   Firebase App Distribution testers (role: Firebase App
 #   variable FIREBASE_TESTER_GROUPS        Distribution Admin); the groups are aliases, comma-separated
 #   secret PLAY_SERVICE_ACCOUNT_JSON       Google Play internal testing track, from the app bundle
@@ -69,14 +69,15 @@ jobs:
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
 
-      # A build without the Firebase configuration still releases to GitHub; it just has no app to deliver to.
+      # A build without the Firebase configuration still releases to GitHub; it just has no Google push
+      # and no app to deliver to.
       - name: Install the Firebase configuration
         id: firebase
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::warning::GOOGLE_SERVICES_JSON is not set: the build cannot be delivered to Firebase App Distribution"
+            echo "::warning::GOOGLE_SERVICES_JSON is not set: this build has no Google push and cannot be delivered to Firebase App Distribution"
             exit 0
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" | tooling/google_services.sh install app/google-services.json

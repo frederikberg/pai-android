@@ -629,12 +629,29 @@ export interface PushDevice {
   last_success_at: string | null;
 }
 
+export interface PushDevicePatch {
+  paused_until?: string | null;
+  muted_channels?: string[];
+}
+
 export interface WebPushSubscriptionSummary {
   id: string;
   user_agent: string;
   created_at: string;
   last_seen_at: string;
   last_success_at: string | null;
+}
+
+export interface WebPushPayload {
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+  channel: string;
+  notification_id?: string;
+  session_id?: string | null;
+  unread?: number;
+  alarm_id?: string;
 }
 
 export interface WebPushSubscriptionCreated {

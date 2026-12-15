@@ -1,0 +1,7 @@
+{
+  "description": "Push envelope v1, sealed by the backend's own native_push.seal: opening blob with content_key and installation_id must give plaintext back.",
+  "content_key_base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "installation_id": "3f2c7a4e-1b5d-4c8e-9f60-2a7b8c9d0e1f",
+  "plaintext": "{\"title\": \"Gr\\u00fc\\u00dfe \\u00b7 Build\", \"body\": \"done\", \"url\": \"/session/s1?n=n1\", \"tag\": \"pai-n1\", \"channel\": \"sessions\", \"notification_id\": \"n1\", \"session_id\": \"s1\", \"unread\": 3}",
+  "blob": "ATpMhtKcLGaQ0SoYvW86kkipGF18lNhaERZiuT937tkE6BLZ8ItkAgl5upwx+CEQAtjJahMMW9k/r7O2bZLfBwab03//gN/S59sWy6xUs4WO+AGp6SdnJRtTte3/vjBtGYMK6QCDox/sbrBSBtMZXNgsQyLddLlqeVTWzeJcPB4fCwyimrO364SSJim0xESUMqkCWSaJ22G4aso1qC7E3c36Hnbm0f0xLJFX+u6Wt007tNv94yE7jK1RjUMJI3GcUc+zmgpPce6pk0zW3DUfdrNreQ=="
+}
