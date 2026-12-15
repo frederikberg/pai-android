@@ -13,15 +13,26 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.reports.ReportSandbox
 import com.frederikberg.pai.kit.reports.ReportViewerStore
 import java.io.ByteArrayInputStream
@@ -46,9 +57,31 @@ fun ReportWebView(
     val background = MaterialTheme.colorScheme.background.toArgb()
     val host = remember(store, html) { ReportWebHost(context, store, background, html) }
     host.onOpenLink = onOpenLink
+    var ready by remember(host) { mutableStateOf(false) }
+    host.onReady = { ready = true }
     LaunchedEffect(host, itemsMessage) { host.deliverItems(itemsMessage) }
     DisposableEffect(host) { onDispose { host.destroy() } }
-    AndroidView(factory = { host.webView }, modifier = modifier)
+    Box(modifier) {
+        AndroidView(factory = { host.webView }, modifier = Modifier.fillMaxSize())
+        // A web view draws nothing until its page has loaded; a fixed line says it is on its way. No
+        // spinner: an endlessly repeating animation costs battery for as long as the page takes.
+        if (!ready) {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.reports_loading_report),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(ReportWebTags.LOADING),
+                )
+            }
+        }
+    }
+}
+
+object ReportWebTags {
+    const val LOADING = "report-web-loading"
 }
 
 /** The web view of one report and the bridge the page posts through. */
@@ -60,6 +93,9 @@ internal class ReportWebHost(
     html: String,
 ) {
     var onOpenLink: (String) -> Unit = {}
+
+    /** Called once the page has loaded. */
+    var onReady: () -> Unit = {}
     private val main = Handler(Looper.getMainLooper())
     private var delivered: String? = null
     private var destroyed = false
@@ -124,6 +160,13 @@ internal class ReportWebHost(
     }
 
     private inner class PageClient : WebViewClient() {
+        override fun onPageFinished(
+            view: WebView,
+            url: String?,
+        ) {
+            main.post { if (!destroyed) onReady() }
+        }
+
         override fun shouldOverrideUrlLoading(
             view: WebView,
             request: WebResourceRequest,
