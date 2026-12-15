@@ -2,6 +2,7 @@ package com.frederikberg.pai
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -11,7 +12,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.kit.fixtures.NotificationsFixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.notifications.NotificationsTags
+import com.frederikberg.pai.settings.AppearanceTags
+import com.frederikberg.pai.settings.NotificationTags
 import com.frederikberg.pai.settings.SettingsTags
 import com.frederikberg.pai.signin.SignInTags
 import com.frederikberg.pai.start.AppTile
@@ -73,6 +77,23 @@ class MainActivityFlowTest {
             compose.waitUntil(timeoutMillis = 10_000) {
                 compose.onAllNodes(hasTestTag(SignInTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty()
             }
+        }
+    }
+
+    @Test
+    fun settingsOpenNotificationsBuiltFromTheServedKindsAndAppearanceWithTheAppOrder() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            compose.onNodeWithTag(StartTags.SETTINGS).performClick()
+            waitForText("Connection")
+
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performClick()
+            listOf("sessions", "todos", "reports", "alarm").forEach { waitForTag(NotificationTags.everywhere(it)) }
+            compose.onNodeWithTag(NotificationTags.everywhere("reports")).assertIsOff()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Appearance)).performClick()
+            waitForTag(AppearanceTags.moveDown(AppRegistry.SESSIONS))
         }
     }
 

@@ -7,7 +7,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.contract.MeResponse
 import com.frederikberg.pai.contract.UserRole
-import com.frederikberg.pai.platform.ThemeChoice
+import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.notifications.NOTIFICATION_SETTINGS_CATEGORY
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -36,12 +37,12 @@ class SettingsScreenTest {
         compose.setContent {
             PaiTheme(dynamicColor = false) {
                 SettingsScreen(
-                    theme = ThemeChoice.System,
+                    pages = SettingsPage.entries,
                     serverUrl = "https://pai.example.com",
                     me = me,
                     isOwner = isOwner,
                     versionName = "0.1.0",
-                    onTheme = { calls += "theme:$it" },
+                    onPage = { calls += "page:${it.id}" },
                     onSignOut = { calls += "sign-out" },
                     onBack = { calls += "back" },
                 )
@@ -76,12 +77,17 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun pickingAThemeApplies() {
+    fun theNotificationCentresLinkNamesTheNotificationsPage() {
+        assertEquals(SettingsPage.Notifications, SettingsPage.of(NOTIFICATION_SETTINGS_CATEGORY))
+    }
+
+    @Test
+    fun everyPageOfTheListOpensItself() {
         show()
 
-        compose.onNodeWithText("Dark").performClick()
+        SettingsPage.entries.forEach { compose.onNodeWithTag(SettingsTags.page(it)).performClick() }
 
-        assertEquals(listOf("theme:Dark"), calls)
+        assertEquals(SettingsPage.entries.map { "page:${it.id}" }, calls)
     }
 
     @Test

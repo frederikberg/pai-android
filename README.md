@@ -17,6 +17,11 @@ read: the parts underneath are worth reusing (below).
 
 - **A start screen of apps.** The apps the signed-in person may open, in the order they arranged on
   the server, with settings in the top bar.
+- **Settings.** Notifications are drawn from the server's list of kinds: a switch per kind that turns
+  it off everywhere (mail included), a tick per kind for this phone, a mail switch where a kind mails,
+  and the section that turns push on for this phone. Appearance holds the theme and the order of the
+  apps; Location picks the device that reports the position. **Usage** shows the plan's windows against
+  a steady pace, and a guest's share of the week.
 - **Sessions.** A live list: rows follow the server, and the order holds still while the list is
   touched or scrolled away from its top. Search by meaning or by text, Manual / Scheduled / Both views,
   hiding closed sessions, and pin, close, rename, compact and close, delete and resume by swipe or
@@ -68,16 +73,16 @@ server's list of signed-in devices no longer shows the phone.
 
 ## Known limitations
 
-- **Notifications.** The section that turns notifications on or off for this phone is built but not yet
-  on a settings page, so on Android 13 and later, where the app must ask before it may notify, a phone
-  with Google Play services starts receiving only once that is placed; on older Android it registers by
-  itself after sign-in. The menu entry "Notification settings" leads to that page. An alert's Clear
-  button is the owner's and the web's; here an alert row opens its body.
-- **Placeholders.** Todos and Usage open a placeholder screen. Settings holds
-  the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
+- **Notifications.** On Android 13 and later a phone with Google Play services starts receiving once
+  notifications are turned on in Settings, which asks Android's permission; on older Android it
+  registers by itself after sign-in. The menu entry "Notification settings" leads to that page. An
+  alert's Clear button is the owner's and the web's; here an alert row opens its body.
+- **Settings.** The other devices of the person and their pause, and the list of signed-in devices,
+  are not built; the Usage page refreshes every half minute and has no pull to refresh.
+- **Placeholders.** Todos opens a placeholder screen.
 - **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
   alerts for the app; the Alarm screen offers a button to the system page.
-- **The Location page is not linked from Settings.** The phone shares its approximate position for
+- **Location.** The phone shares its approximate position for
   the weather only while the person has picked it as the reporting device, and only while the Weather
   app is open.
 - **Reading aloud.** With the app out of sight, autoplay hears only the session whose screen was open
