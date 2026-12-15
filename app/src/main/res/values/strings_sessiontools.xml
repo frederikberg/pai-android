@@ -61,4 +61,23 @@
     <string name="sessiontools_voices_loading">Loading…</string>
     <string name="sessiontools_voices_empty">The voice list could not be read just now.</string>
     <string name="sessiontools_voices_retry">Try again</string>
+    <string name="sessiontools_dictation_start">Dictate</string>
+    <string name="sessiontools_dictation_stop">Stop dictating</string>
+    <string name="sessiontools_dictation_stop_waiting">Finishing… Tap to stop waiting</string>
+    <string name="sessiontools_dictation_mute">Mute</string>
+    <string name="sessiontools_dictation_unmute">Unmute</string>
+    <string name="sessiontools_dictation_recording">Rec</string>
+    <string name="sessiontools_dictation_muted">Muted</string>
+    <string name="sessiontools_dictation_holding_silence">Rec · holding silence</string>
+    <string name="sessiontools_dictation_connecting">Connecting…</string>
+    <string name="sessiontools_dictation_reconnecting">Reconnecting…</string>
+    <string name="sessiontools_dictation_finishing">Finishing…</string>
+    <string name="sessiontools_dictation_into">Into %1$s</string>
+    <string name="sessiontools_dictation_into_session">Into a session</string>
+    <string name="sessiontools_dictation_into_new">Into a new session</string>
+    <string name="sessiontools_dictation_channel">Dictation</string>
+    <string name="sessiontools_dictation_channel_text">Shown while dictating, so the microphone keeps listening with the screen off.</string>
+    <string name="sessiontools_dictation_permission_denied">Dictation needs the microphone. Allow it in the phone\'s settings for this app.</string>
+    <string name="sessiontools_dictation_mic_failed">The microphone could not be opened, or stopped delivering. Words heard until then stay in the message.</string>
+    <string name="sessiontools_dictation_part_lost">Part of the dictation could not be transcribed.</string>
 </resources>

@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   lock screen and a headset's buttons drive it.
 - A Voices page (settings page "voices") picks the voice and the speed replies are read in, with a Try
   button that plays a sample of the voice.
+- Dictation into the composer: the microphone beside the field starts a take whose words appear as they
+  are spoken, marked as dictated; a mute button takes Send's place while recording. Recording goes on
+  with the screen off or the app in the background, with a notification that stops it, and a reply being
+  read aloud pauses. Quiet stretches are withheld, and a stretch the connection missed is transcribed
+  from the phone's own copy of the recording.
 
 ### Changed
 

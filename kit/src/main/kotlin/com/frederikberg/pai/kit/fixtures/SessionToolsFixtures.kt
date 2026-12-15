@@ -1,6 +1,19 @@
 package com.frederikberg.pai.kit.fixtures
 
-/** A session's terminal and reading replies aloud. */
+import com.frederikberg.pai.kit.dictation.VoiceFrames
+import com.frederikberg.pai.kit.dictation.VoiceSocket
+import com.frederikberg.pai.kit.dictation.VoiceSocketEvent
+import com.frederikberg.pai.kit.dictation.VoiceSocketOpener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.nio.ByteBuffer
+
+/** A session's terminal, reading replies aloud and dictation. */
 object SessionToolsFixtures {
     /**
      * One terminal frame as the stream sends it: the reset marker, then a capture with colour. The stream
@@ -46,7 +59,14 @@ object SessionToolsFixtures {
                 le(2, 2) + le(16, 2) + "data" + le(data, 4) + "\u0000".repeat(data)
         }
 
-    val routes: Map<String, String> = mapOf("GET /api/playback/voices" to PLAYBACK_VOICES)
+    /** Words the fixture voice socket hears in whatever the microphone gives it. */
+    val DICTATED_WORDS = listOf("Dictated", "in", "fixture", "mode,", "word", "by", "word.")
+
+    val routes: Map<String, String> =
+        mapOf(
+            "GET /api/playback/voices" to PLAYBACK_VOICES,
+            "GET /api/voice/auth-token" to """{"token":"fixture-ticket"}""",
+        )
 
     val patterns: Map<String, String> =
         mapOf(
@@ -55,5 +75,102 @@ object SessionToolsFixtures {
             "GET /api/session/{id}/terminal" to TERMINAL_STREAM,
             "POST /api/session/{id}/terminal/input" to """{"ok":true}""",
             "POST /api/session/{id}/terminal/scroll" to """{"ok":true}""",
+            "POST /api/voice/takes/{id}/audio" to """{"text":"(words the connection missed)"}""",
         )
+}
+
+/**
+ * A voice socket that answers like the server's dictation without one: `ready` on `hello`, an `ack` per
+ * audio frame, a pong-worthy ping every five seconds, one more word of [SessionToolsFixtures.DICTATED_WORDS]
+ * as a partial every second of audio, committed in a segment every few words, and `take_done` once the gate
+ * closes.
+ */
+class FixtureVoiceSocketOpener(
+    private val scope: CoroutineScope,
+) : VoiceSocketOpener {
+    override fun open(): VoiceSocket = FixtureVoiceSocket(scope)
+}
+
+private class FixtureVoiceSocket(
+    scope: CoroutineScope,
+) : VoiceSocket {
+    private val channel = Channel<VoiceSocketEvent>(Channel.UNLIMITED)
+    override val events: ReceiveChannel<VoiceSocketEvent> = channel
+    private var takeId: String? = null
+    private var seq = 0
+    private var samples = 0
+    private var words = 0
+    private var committedWords = 0
+    private var endSample = 0
+    private val pinger: Job =
+        scope.launch {
+            while (isActive) {
+                delay(5_000)
+                say("""{"type":"ping"}""")
+            }
+        }
+
+    override fun sendText(text: String) {
+        when {
+            "\"type\":\"hello\"" in text ->
+                say(
+                    """{"type":"ready","resume_token":"fixture","bus_owner":"transcription","resumed":false,"silence_allowed":true}""",
+                )
+            "\"type\":\"gate\"" in text && "\"open\":true" in text ->
+                takeId = Regex("\"take_id\":\"([^\"]+)\"").find(text)?.groupValues?.get(1)
+            "\"type\":\"gate\"" in text -> {
+                commit()
+                say("""{"type":"take_done","take_id":"$takeId","final_seq":${seq - 1},"ended":"committed"}""")
+            }
+        }
+    }
+
+    override fun sendBinary(bytes: ByteArray) {
+        val frame = ByteBuffer.wrap(bytes)
+        val frameSeq = frame.int
+        val offset = frame.int
+        endSample = offset + (bytes.size - 8) / 2
+        say("""{"type":"ack","through_seq":$frameSeq}""")
+        samples += (bytes.size - 8) / 2
+        if (samples < VoiceFrames.UPLINK_HZ) return
+        samples -= VoiceFrames.UPLINK_HZ
+        words++
+        if (words - committedWords >= 4) {
+            commit()
+        } else {
+            val partial = spoken(committedWords, words)
+            say("""{"type":"transcript","take_id":"$takeId","text":"$partial","is_final":false,"seq":${seq++}}""")
+        }
+    }
+
+    private fun commit() {
+        if (words == committedWords) return
+        val text = spoken(committedWords, words)
+        committedWords = words
+        say(
+            """{"type":"transcript","take_id":"$takeId","text":"$text","is_final":true,"segment":true,""" +
+                """"seq":${seq++},"end_sample":$endSample}""",
+        )
+    }
+
+    private fun spoken(
+        from: Int,
+        to: Int,
+    ): String =
+        (from until to).joinToString(" ") {
+            SessionToolsFixtures.DICTATED_WORDS[it % SessionToolsFixtures.DICTATED_WORDS.size]
+        }
+
+    private fun say(text: String) {
+        channel.trySend(VoiceSocketEvent.Text(text))
+    }
+
+    override fun close(
+        code: Int,
+        reason: String,
+    ) {
+        pinger.cancel()
+        channel.trySend(VoiceSocketEvent.Closed(code, reason))
+        channel.close()
+    }
 }
