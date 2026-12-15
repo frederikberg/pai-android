@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Any user can switch a running session's model from the session header: the model shows as a chip that
+  opens a sheet (a Claude session lists its models; an API session also lists the thinking levels of its
+  model), as on the iPhone.
+- The push registration is checked once a day while the phone is online, so a phone whose app is rarely
+  opened renews its relay ticket before it expires.
+- Changing one notification's read mark by swipe, long press or accessibility action offers Undo.
+
+### Changed
+
+- Unread-only in Notifications is a switch, and the kind chips say how many are unread.
+- Settings > Notifications opens "This phone" with a plain on/off, uses a switch for every kind, explains
+  Synced once at the top, and no longer points at a control that is not on the page.
+- The sign-out dialog says that unsent messages and drafts on this phone are deleted.
+- A report shows a fixed "Loading the report…" line until its page has loaded.
+
+### Fixed
+
+- A ringing alarm takes over the lock screen again: its screen is declared and full-screen alerts are
+  requested.
+- Swiping a notification or a session row slides the row back instead of leaving its swipe background over it.
+- The Todos add bar no longer sits under the navigation bar.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

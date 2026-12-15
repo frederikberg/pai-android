@@ -87,9 +87,11 @@ server's list of signed-in devices no longer shows the phone.
 - **Notifications.** On Android 13 and later a phone with Google Play services starts receiving once
   notifications are turned on in Settings, which asks Android's permission; on older Android it
   registers by itself after sign-in. The menu entry "Notification settings" leads to that page. An
-  alert's Clear button is the owner's and the web's; here an alert row opens its body.
+  alert's Clear button is the owner's and the web's; here an alert row opens its body. A daily check
+  while the phone is online renews the push relay's ticket before it expires, so the app need not be
+  opened for push to keep working.
 - **Settings.** An other device's sleep window is shown, not edited, and a browser cannot be removed
-  from the list of push devices here; ticks are chosen on each device's own page, with no per-kind
+  from the list of push devices here; a device's kinds are chosen on its own page, with no per-kind
   overview of every device. The Usage page refreshes every half minute and has no pull to refresh.
 - **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
   alerts for the app; the Alarm screen offers a button to the system page.
