@@ -42,5 +42,26 @@
     <string name="reports_transfer_live">live</string>
     <string name="reports_transfer_closed">closed</string>
     <string name="reports_transfer_scheduled">scheduled</string>
-    <string name="reports_viewer_soon">This report opens here once the report viewer is built.</string>
+    <string name="reports_loading_report">Loading the report…</string>
+    <string name="reports_viewer_menu">Report actions</string>
+    <string name="reports_archived_notice">Archived</string>
+    <string name="reports_unarchived_notice">Moved to the inbox</string>
+    <string name="reports_undo">Undo</string>
+    <string name="reports_dismiss">Dismiss</string>
+    <string name="reports_link_title">Open this link?</string>
+    <string name="reports_link_open">Open</string>
+    <string name="reports_bar_open_session">Open the session</string>
+    <string name="reports_bar_sent">Sent ✓ · open session</string>
+    <string name="reports_bar_session_fallback">The session</string>
+    <string name="reports_bar_new_session">New session</string>
+    <string name="reports_bar_no_session">No session</string>
+    <string name="reports_bar_transfer">Transfer</string>
+    <string name="reports_bar_assign">Assign</string>
+    <string name="reports_bar_resume">Resume</string>
+    <string name="reports_bar_resuming">Resuming…</string>
+    <string name="reports_bar_closed">The session is closed. Resume it to write to it here; picks are kept meanwhile.</string>
+    <string name="reports_bar_resume_failed">Could not resume this session.</string>
+    <string name="reports_moved_to">Moved to %1$s</string>
+    <string name="reports_moved_new">Moved to a new session</string>
+    <string name="reports_moved_nobody">Moved to no session</string>
 </resources>

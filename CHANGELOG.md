@@ -73,6 +73,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Reports list: the namespace's reports under Inbox, Unread and Archive, a type filter and search, read and
   unread, archive, mark all read, transfer to a session, the new-session slot or nobody, and delete. It reads again
   when the server signals a change, and going back from a report returns to the same row at the same offset.
+- A report opens as its own page. Its page is drawn in a web view that has none of the app's powers (no storage,
+  no network but the font hosts, a link leaves only when tapped and confirmed) and talks to the app through the
+  report page protocol: a tap on an option of a decision or suggestion is stored on the item and kept until the
+  server has it, and Add to message writes the picks as lines into the owner's draft. Under the page sits the
+  owner's bar: the session's name, Add to message, Transfer or Assign, and the session's composer (the New Session
+  composer while the report waits for the next session; Resume while the session is closed). Swiping left and right
+  moves to the report above or below in the list it was opened from; the round Archive button moves on to the next
+  one with an Undo; the menu marks read or unread and deletes. A link to a report in a reply opens it in the app.
 
 ## [0.1.1] - 2026-12-11
 

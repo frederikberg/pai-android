@@ -63,6 +63,20 @@ class ReportListStore(
     var viewport: ReportViewport? = null
         private set
 
+    private var armed: Pair<String, ReportPath>? = null
+
+    /**
+     * The list as shown now becomes the path of the report about to open from it, for that one report: a
+     * report opened any other way (a link, a session's reply) has no path and pages nowhere.
+     */
+    fun armPath(openedId: String) {
+        val current = state.value
+        armed = openedId to ReportPath(current.reports.map { it.id }, current.query.view)
+    }
+
+    /** The path armed for [openedId], once; null for any other report. */
+    fun takePath(openedId: String): ReportPath? = armed?.takeIf { it.first == openedId }?.second.also { armed = null }
+
     /** Reads are numbered as they start; only the newest one applies. */
     private var loadSequence = 0
 

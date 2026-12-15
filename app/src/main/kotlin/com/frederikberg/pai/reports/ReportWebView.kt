@@ -1,0 +1,189 @@
+package com.frederikberg.pai.reports
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import com.frederikberg.pai.kit.reports.ReportSandbox
+import com.frederikberg.pai.kit.reports.ReportViewerStore
+import java.io.ByteArrayInputStream
+
+/**
+ * One report's page in a web view that gives its scripts none of the app's powers
+ * ([ReportSandbox] says how and why). The page arrives as a string, fetched with the token and loaded with
+ * no base URL, so its origin is opaque and the token is nowhere a script can reach. The page posts to the
+ * one bridge; the store answers, and the answer is posted back into the page. Every change of an item's
+ * state, whoever caused it (a tap here, an answer from another device, a send), reaches the page through
+ * [itemsMessage].
+ */
+@Composable
+fun ReportWebView(
+    store: ReportViewerStore,
+    html: String,
+    itemsMessage: String,
+    onOpenLink: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val background = MaterialTheme.colorScheme.background.toArgb()
+    val host = remember(store, html) { ReportWebHost(context, store, background, html) }
+    host.onOpenLink = onOpenLink
+    LaunchedEffect(host, itemsMessage) { host.deliverItems(itemsMessage) }
+    DisposableEffect(host) { onDispose { host.destroy() } }
+    AndroidView(factory = { host.webView }, modifier = modifier)
+}
+
+/** The web view of one report and the bridge the page posts through. */
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+internal class ReportWebHost(
+    context: Context,
+    private val store: ReportViewerStore,
+    background: Int,
+    html: String,
+) {
+    var onOpenLink: (String) -> Unit = {}
+    private val main = Handler(Looper.getMainLooper())
+    private var delivered: String? = null
+    private var destroyed = false
+    private val deliverer: (String) -> Unit = { json -> main.post { deliverNow(json) } }
+
+    val webView: WebView =
+        WebView(context).apply {
+            layoutParams =
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundColor(background)
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = false
+                allowFileAccess = false
+                allowContentAccess = false
+                cacheMode = WebSettings.LOAD_NO_CACHE
+                setGeolocationEnabled(false)
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(true)
+                mediaPlaybackRequiresUserGesture = true
+                // Pinch zoom, whatever the page's viewport says, which is what a figure needs.
+                setSupportZoom(true)
+                builtInZoomControls = true
+                displayZoomControls = false
+                useWideViewPort = true
+            }
+            addJavascriptInterface(Bridge(), ReportSandbox.BRIDGE)
+            webViewClient = PageClient()
+            webChromeClient = LinkWindows()
+        }
+
+    init {
+        store.deliver = deliverer
+        webView.loadDataWithBaseURL(null, ReportSandbox.harden(html), "text/html", "utf-8", null)
+    }
+
+    /** Posts the items to the page when they are not what it was last sent. */
+    fun deliverItems(message: String) {
+        if (destroyed || message == delivered) return
+        delivered = message
+        deliverNow(message)
+    }
+
+    private fun deliverNow(json: String) {
+        if (!destroyed) webView.evaluateJavascript(ReportSandbox.deliveryScript(json), null)
+    }
+
+    fun destroy() {
+        destroyed = true
+        if (store.deliver === deliverer) store.deliver = null
+        webView.removeJavascriptInterface(ReportSandbox.BRIDGE)
+        webView.stopLoading()
+        webView.destroy()
+    }
+
+    /** The page's way to the app; its calls arrive on a web view thread. */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun post(json: String) {
+            main.post { if (!destroyed) store.receive(json)?.let(::deliverNow) }
+        }
+    }
+
+    private inner class PageClient : WebViewClient() {
+        override fun shouldOverrideUrlLoading(
+            view: WebView,
+            request: WebResourceRequest,
+        ): Boolean = navigate(request.url.toString(), request.hasGesture())
+
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest,
+        ): WebResourceResponse? =
+            if (ReportSandbox.allowsRequest(request.url.toString())) {
+                null
+            } else {
+                WebResourceResponse(
+                    "text/plain",
+                    "utf-8",
+                    403,
+                    "Blocked",
+                    emptyMap(),
+                    ByteArrayInputStream(ByteArray(0)),
+                )
+            }
+    }
+
+    /** True when the web view must not take the navigation itself. */
+    private fun navigate(
+        url: String,
+        tapped: Boolean,
+    ): Boolean =
+        when (val decision = ReportSandbox.decide(url, tapped)) {
+            ReportSandbox.Navigation.Allow -> false
+            is ReportSandbox.Navigation.ConfirmOpening -> {
+                main.post { onOpenLink(decision.url) }
+                true
+            }
+            ReportSandbox.Navigation.Cancel -> true
+        }
+
+    /** `target="_blank"` and `window.open`: never a second web view of the page, only the confirmed link. */
+    private inner class LinkWindows : WebChromeClient() {
+        override fun onCreateWindow(
+            view: WebView,
+            isDialog: Boolean,
+            isUserGesture: Boolean,
+            resultMsg: Message,
+        ): Boolean {
+            val catcher = WebView(view.context)
+            catcher.webViewClient =
+                object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView,
+                        request: WebResourceRequest,
+                    ): Boolean {
+                        navigate(request.url.toString(), isUserGesture)
+                        main.post { view.destroy() }
+                        return true
+                    }
+                }
+            (resultMsg.obj as WebView.WebViewTransport).webView = catcher
+            resultMsg.sendToTarget()
+            return true
+        }
+    }
+}

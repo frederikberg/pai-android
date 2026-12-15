@@ -31,6 +31,7 @@ import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.api.ForkAction
 import com.frederikberg.pai.kit.net.ApiError
+import com.frederikberg.pai.kit.reports.ReportLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.transcript.FeedbackWords
@@ -123,8 +124,11 @@ fun TranscriptRoute(
     val source = remember(id) { AttachmentSource { store.attachment(it) } }
     val openFile: (String) -> Unit = { path -> nav.open(Route.FileViewer(id, path)) }
     val onLink: (String) -> Unit = { link ->
+        val report = ReportLink.reportId(link, connection.serverUrl)
         if (link.startsWith("pai-file:")) {
             openFile(link.removePrefix("pai-file:"))
+        } else if (report != null) {
+            nav.open(Route.Report(report))
         } else {
             runCatching { uri.openUri(link) }
         }

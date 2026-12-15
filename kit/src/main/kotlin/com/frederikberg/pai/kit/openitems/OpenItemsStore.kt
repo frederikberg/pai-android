@@ -152,6 +152,9 @@ class OpenItemsStore(
 
     private val saver = PickSaver(scope, { id, pick -> remote.pick(id, pick) }, pause, disk, io)
 
+    /** The saver every surface of items shares, so a report's page draws the picks still on their way too. */
+    val pickSaver: PickSaver get() = saver
+
     /** Reads are numbered as they start; one applies only when newer than the last applied. */
     private val loadSequence = AtomicInteger()
     private var appliedLoad = 0
