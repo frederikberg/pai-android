@@ -39,6 +39,8 @@ export interface Session {
   thinking?: string | null;
   no_memory?: boolean;
   closed_unexpectedly?: boolean;
+  closed_at?: string | null;
+  close_reason?: string | null;
   status: SessionStatus;
   state?: SessionState | null;
   blocker?: Blocker | null;
@@ -359,6 +361,8 @@ export interface SseStatusEvent {
   thinking?: string | null;
   no_memory?: boolean;
   closed_unexpectedly?: boolean;
+  closed_at?: string | null;
+  close_reason?: string | null;
   transferred_to_session_id?: string | null;
   transferred_at?: string | null;
   queued?: number;
@@ -529,6 +533,7 @@ export interface SseNotificationEvent {
   unread: number;
   unread_by_channel?: UnreadByChannel;
   in_use: boolean;
+  return_window_s: number;
 }
 
 export interface SseNotificationReadEvent {
