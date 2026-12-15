@@ -2,14 +2,17 @@ package com.frederikberg.pai.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.contract.NotificationKindInfo
+import com.frederikberg.pai.contract.PushDevice
 import com.frederikberg.pai.contract.PushDeviceKind
 import com.frederikberg.pai.kit.settings.NotificationRow
 import com.frederikberg.pai.ui.theme.PaiTheme
@@ -21,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -54,6 +58,8 @@ class NotificationsPageTest {
     private fun show(
         rows: List<NotificationRow>,
         phoneKnown: Boolean = true,
+        others: List<PushDevice> = emptyList(),
+        pausedUntil: Instant? = null,
     ) {
         compose.setContent {
             PaiTheme(dynamicColor = false) {
@@ -64,6 +70,9 @@ class NotificationsPageTest {
                         onEverywhere = { r, on -> calls += "everywhere:${r.kind.id}:$on" },
                         onPhoneTick = { r, on -> calls += "phone:${r.kind.id}:$on" },
                         onMail = { r, on -> calls += "mail:${r.kind.id}:$on" },
+                        otherDevices = others,
+                        pausedUntil = { pausedUntil },
+                        onOpenDevice = { calls += "open:${it.id}" },
                         thisPhone = { Text("push section") },
                     )
                 }
@@ -118,5 +127,27 @@ class NotificationsPageTest {
 
         compose.onNodeWithTag(NotificationTags.TICKS_UNAVAILABLE).assertExists()
         compose.onNodeWithTag(NotificationTags.phone("sessions")).assertDoesNotExist()
+    }
+
+    @Test
+    fun eachOtherDeviceOpensItsOwnPageAndSaysWhenItIsPaused() {
+        val others =
+            listOf(
+                PushDevice("d1", PushDeviceKind.Iphone, "Alex's iPhone"),
+                PushDevice("d2", PushDeviceKind.Browser, "Firefox"),
+            )
+        show(listOf(row("sessions")), others = others, pausedUntil = Instant.parse("2026-11-20T15:30:00Z"))
+
+        compose.onNodeWithTag(NotificationTags.device("d2")).performClick()
+
+        assertEquals(listOf("open:d2"), calls)
+        compose.onAllNodesWithText("Paused until", substring = true).assertCountEquals(others.size)
+    }
+
+    @Test
+    fun withNoOtherDeviceThereIsNoSectionForThem() {
+        show(listOf(row("sessions")))
+
+        compose.onNodeWithText("Your other devices").assertDoesNotExist()
     }
 }

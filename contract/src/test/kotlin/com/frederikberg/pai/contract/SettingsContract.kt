@@ -19,6 +19,8 @@ object SettingsContract : ContractArea {
             "Usage" to Usage.serializer(),
             "UsagePace" to UsagePace.serializer(),
             "UsageWindow" to UsageWindow.serializer(),
+            "WatchKey" to WatchKey.serializer(),
+            "WatchKeyCreated" to WatchKeyCreated.serializer(),
         )
 
     override val enums: Map<String, Set<String>> =

@@ -13,6 +13,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.alarm.AlarmTags
 import com.frederikberg.pai.kit.fixtures.NotificationsFixtures
+import com.frederikberg.pai.kit.fixtures.SettingsFixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.notifications.NotificationsTags
@@ -20,6 +21,8 @@ import com.frederikberg.pai.playback.PlaybackTags
 import com.frederikberg.pai.reports.ReportsTags
 import com.frederikberg.pai.sessions.SessionsTags
 import com.frederikberg.pai.settings.AppearanceTags
+import com.frederikberg.pai.settings.DevicePageTags
+import com.frederikberg.pai.settings.DevicesTags
 import com.frederikberg.pai.settings.NotificationTags
 import com.frederikberg.pai.settings.SettingsTags
 import com.frederikberg.pai.signin.SignInTags
@@ -106,6 +109,31 @@ class MainActivityFlowTest {
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Voices)).performClick()
             waitForTag(PlaybackTags.VOICE_SPEED)
+        }
+    }
+
+    @Test
+    fun settingsOpenDevicesAndSignInsWithTheWatchKeysAndAnotherDevicesPause() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            compose.onNodeWithTag(StartTags.SETTINGS).performClick()
+            waitForText("Connection")
+
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Devices)).performClick()
+            waitForTag(DevicesTags.signOut(SettingsFixtures.SIGN_IN_IPHONE))
+            compose.onNodeWithTag(DevicesTags.signOut(SettingsFixtures.SIGN_IN_THIS_PHONE)).assertDoesNotExist()
+            waitForTag(DevicesTags.watchKey(SettingsFixtures.WATCH_KEY))
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performClick()
+            waitForTag(NotificationTags.device(SettingsFixtures.DEVICE_IPHONE))
+            compose.onNodeWithTag(NotificationTags.device(SettingsFixtures.DEVICE_IPHONE)).performClick()
+            waitForTag(DevicePageTags.PAUSED)
+            compose.onNodeWithTag(DevicePageTags.SLEEP).assertExists()
+            compose.onNodeWithTag(DevicePageTags.tick("todos")).assertIsOff()
+            // Back from the device returns to the Notifications page, not to the list.
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForTag(NotificationTags.everywhere("sessions"))
         }
     }
 

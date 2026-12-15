@@ -14,5 +14,8 @@ object SettingsRoutes : RouteArea {
             "revokeSignIn" to { revokeSignIn("s1") },
             "signOutEverywhere" to { signOutEverywhere() },
             "getUsage" to { getUsage() },
+            "listWatchKeys" to { listWatchKeys() },
+            "createWatchKey" to { createWatchKey("fenix") },
+            "revokeWatchKey" to { revokeWatchKey("k1") },
         )
 }

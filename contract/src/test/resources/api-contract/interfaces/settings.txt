@@ -13,3 +13,5 @@ UsagePace
 UsagePaceLevel
 UsageWindow
 VoiceSttMode
+WatchKey
+WatchKeyCreated

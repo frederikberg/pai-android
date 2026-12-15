@@ -1,11 +1,16 @@
 package com.frederikberg.pai.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -18,8 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.PushDevice
 import com.frederikberg.pai.kit.settings.NotificationRow
 import com.frederikberg.pai.kit.settings.NotificationRows
+import java.time.Instant
 
 object NotificationTags {
     fun everywhere(kindId: String) = "notifications-everywhere-$kindId"
@@ -27,6 +34,8 @@ object NotificationTags {
     fun phone(kindId: String) = "notifications-phone-$kindId"
 
     fun mail(kindId: String) = "notifications-mail-$kindId"
+
+    fun device(deviceId: String) = "notifications-device-$deviceId"
 
     const val TICKS_UNAVAILABLE = "notifications-ticks-unavailable"
     const val NOTHING = "notifications-nothing"
@@ -44,6 +53,9 @@ fun NotificationsPage(
     onEverywhere: (NotificationRow, Boolean) -> Unit,
     onPhoneTick: (NotificationRow, Boolean) -> Unit,
     onMail: (NotificationRow, Boolean) -> Unit,
+    otherDevices: List<PushDevice>,
+    pausedUntil: (PushDevice) -> Instant?,
+    onOpenDevice: (PushDevice) -> Unit,
     thisPhone: @Composable () -> Unit,
 ) {
     if (rows.isNotEmpty()) {
@@ -98,6 +110,17 @@ fun NotificationsPage(
             )
         }
     }
+    if (otherDevices.isNotEmpty()) {
+        PageSection(
+            title = stringResource(R.string.settings_other_devices),
+            scope = null,
+            footer = stringResource(R.string.settings_other_devices_footer),
+        ) {
+            otherDevices.forEach { device ->
+                OtherDeviceRow(device, pausedUntil(device)) { onOpenDevice(device) }
+            }
+        }
+    }
     val mailRows = rows.filter { it.mail != null }
     if (mailRows.isNotEmpty()) {
         PageSection(
@@ -116,6 +139,29 @@ fun NotificationsPage(
             }
         }
     }
+}
+
+/** One of the person's other devices: what it is and whether it is paused; a press opens its pause and ticks. */
+@Composable
+private fun OtherDeviceRow(
+    device: PushDevice,
+    pausedUntil: Instant?,
+    onOpen: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(device.name.ifBlank { stringResource(device.kind.label) }) },
+        supportingContent = {
+            Text(
+                if (pausedUntil == null) {
+                    stringResource(device.kind.label)
+                } else {
+                    stringResource(R.string.settings_device_paused_until, pausedUntil.shortText())
+                },
+            )
+        },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        modifier = Modifier.clickable(onClick = onOpen).testTag(NotificationTags.device(device.id)),
+    )
 }
 
 @Composable
@@ -147,7 +193,7 @@ private fun ToggleRow(
 
 /** A tick for one kind on one target; dimmed, with the reason, while the kind is off everywhere (it still can be ticked). */
 @Composable
-private fun TickRow(
+internal fun TickRow(
     label: String,
     checked: Boolean,
     dimmed: Boolean,
