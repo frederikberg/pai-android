@@ -42,6 +42,7 @@ import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.drafts.StagedState
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.playback.playback
 import com.frederikberg.pai.sessions.sessionDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
@@ -159,6 +160,8 @@ internal fun ComposerPanel(
 
     val dictation = composerDictation(graph, connection, key) { field.text.toString() }
     val sessionId = (target as? ComposerTarget.Session)?.id
+    val playback = sessionId?.let { graph.playback(connection) }
+    val playbackState = playback?.state?.collectAsState()
     val processActions = session?.kind != SessionKind.Ultrafast
     ComposerBar(
         field = field,
@@ -246,6 +249,12 @@ internal fun ComposerPanel(
         },
         modifier = modifier,
         dictation = dictation,
+        playbackOn = sessionId?.let { playbackState?.value?.isOn(it) },
+        onTogglePlayback = {
+            if (sessionId != null && playback != null) {
+                playback.setSessionPlayback(sessionId, !playback.state.value.isOn(sessionId))
+            }
+        },
     )
 }
 

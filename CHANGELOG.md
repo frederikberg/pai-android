@@ -31,7 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the reply in hand with play, pause and 10 second skips, and opens a full player with a scrubber,
   previous and next reply, autoplay for new replies, speed, and the session's replies with the heard ones
   ticked. Playback goes on with the screen off or the app in the background, and the notification, the
-  lock screen and a headset's buttons drive it.
+  lock screen and a headset's buttons drive it. With autoplay on, new replies of the open session are
+  read aloud with the app out of sight: the app stays awake between replies, with a notification that
+  stops the wait. A session with playback on tells the agent to write for the ear, and the plus menu
+  beside the composer turns playback on and off.
 - A Voices page (settings page "voices") picks the voice and the speed replies are read in, with a Try
   button that plays a sample of the voice.
 - Dictation into the composer: the microphone beside the field starts a take whose words appear as they

@@ -156,6 +156,35 @@ class OutboxTest {
         }
 
     @Test
+    fun aMessageKeepsHowItWasCapturedThroughARestartAndItsRetries() =
+        runTest {
+            val storage = disk()
+            val offline = FakeMessages().apply { failWith = ApiError.Transport("offline", IOException()) }
+            val process = CoroutineScope(backgroundScope.coroutineContext + Job())
+            val first = outbox(offline, storage, scope = process)
+            first.enqueue(
+                OutboxTarget.Session("s1"),
+                "read to me",
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                clientMode = "playback",
+            )
+            first.send("an ordinary one")
+            runCurrent()
+            process.cancel()
+
+            val online = FakeMessages()
+            outbox(online, disk()).hydrate()
+            settle()
+
+            assertEquals(
+                mapOf("read to me" to "playback", "an ordinary one" to null),
+                online.posted.associate { it.text to it.clientMode },
+            )
+        }
+
+    @Test
     fun aRetryAfterATransportFailureReusesTheClientId() =
         runTest {
             val gateway = FakeMessages().apply { failWith = ApiError.Transport("offline", IOException()) }

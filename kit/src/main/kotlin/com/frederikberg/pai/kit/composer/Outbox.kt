@@ -57,6 +57,7 @@ class ApiMessageGateway(
                 ),
             draftVersion = entry.draftVersion,
             seenMessageId = entry.seenMessageId,
+            clientMode = entry.clientMode,
         )
     }
 
@@ -148,6 +149,7 @@ class Outbox(
         draftVersion: Long? = null,
         seenMessageId: Long? = null,
         landsAtUserCount: Int = 0,
+        clientMode: String? = null,
     ): OutboxEntry {
         val entry =
             OutboxEntry(
@@ -166,6 +168,7 @@ class Outbox(
                 draftVersion = draftVersion,
                 seenMessageId = seenMessageId,
                 landsAtUserCount = landsAtUserCount,
+                clientMode = clientMode,
             )
         _entries.update { it + entry }
         attachments.withhold(entry.draftKey, entry.namedRows)

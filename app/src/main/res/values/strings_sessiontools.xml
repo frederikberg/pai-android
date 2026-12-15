@@ -25,6 +25,12 @@
     <string name="sessiontools_listen_cd">Listen to this reply</string>
     <string name="sessiontools_listen_pause_cd">Pause this reply</string>
     <string name="sessiontools_listen_resume_cd">Resume this reply</string>
+    <string name="sessiontools_playback_wait_title">Waiting for the next reply</string>
+    <string name="sessiontools_playback_wait_text">Autoplay reads it aloud when it arrives</string>
+    <string name="sessiontools_playback_wait_stop">Stop waiting</string>
+    <string name="sessiontools_playback_wait_channel">Waiting for replies</string>
+    <string name="sessiontools_playback_wait_channel_text">Shown while autoplay waits for the next reply with the app out of sight, so it can still be read aloud.</string>
+    <string name="sessiontools_playback_turn_on">Turn on playback</string>
     <string name="sessiontools_playback_started">Playback is on for this session.</string>
     <string name="sessiontools_playback_turn_off">Turn off</string>
     <string name="sessiontools_playback_title">Playback</string>

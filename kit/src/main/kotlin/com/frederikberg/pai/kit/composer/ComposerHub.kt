@@ -86,6 +86,8 @@ class ComposerHub(
     private val directory: SessionDirectory,
     private val clock: () -> Long = System::currentTimeMillis,
     private val report: (ComposerReport) -> Unit = {},
+    /** How a message sent to a session is captured, asked once at Send: `playback` while it is read aloud, else null. */
+    private val clientModeOf: (sessionId: String) -> String? = { null },
 ) : PendingSends,
     DraftLines {
     private val _deliveries = MutableStateFlow<Map<String, SessionDelivery>>(emptyMap())
@@ -198,6 +200,7 @@ class ComposerHub(
                 draftVersion = draft.knownVersion,
                 seenMessageId = seen,
                 landsAtUserCount = landsAt,
+                clientMode = sessionId?.let(clientModeOf),
             )
         attachments.clear(key)
         drafts.replaceText(key, "")
@@ -368,6 +371,7 @@ class ComposerHub(
             files: DiskStore,
             facts: TranscriptFacts,
             directory: SessionDirectory,
+            clientModeOf: (sessionId: String) -> String? = { null },
             report: (ComposerReport) -> Unit,
         ): ComposerHub {
             val draftGateway = ApiDraftGateway(api)
@@ -386,7 +390,18 @@ class ComposerHub(
                         )
                     },
                 )
-            return ComposerHub(scope, api, drafts, attachments, outbox, draftGateway, facts, directory, report = report)
+            return ComposerHub(
+                scope,
+                api,
+                drafts,
+                attachments,
+                outbox,
+                draftGateway,
+                facts,
+                directory,
+                report = report,
+                clientModeOf = clientModeOf,
+            )
         }
     }
 }

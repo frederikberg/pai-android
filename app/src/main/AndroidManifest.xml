@@ -120,6 +120,11 @@
         </service>
 
         <service
+            android:name=".playback.PlaybackWaitService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
             android:name=".dictation.DictationService"
             android:exported="false"
             android:foregroundServiceType="microphone" />

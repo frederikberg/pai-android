@@ -71,6 +71,9 @@ class MessageFile(
     val bytes: ByteArray,
 )
 
+/** The `client_mode` of a message sent from a session whose replies are read aloud: the agent writes for the ear. */
+const val CLIENT_MODE_PLAYBACK = "playback"
+
 /** What a brand-new session launches with; ignored by the server once a send names an existing session. */
 class NewSessionChoices(
     val sessionType: String? = null,
@@ -89,7 +92,8 @@ class NewSessionChoices(
  * [supersededDraftAttachmentIds] are uploads this send carries inline in [files] instead: the server
  * withdraws them from the draft whether or not they have arrived. [draftVersion] is the draft version
  * the composer had last reconciled with at Send, so the server empties the draft only of what this
- * send consumed. [seenMessageId] is the newest transcript entry the person was shown at Send.
+ * send consumed. [seenMessageId] is the newest transcript entry the person was shown at Send. [clientMode]
+ * says how the message was captured (`playback`, [CLIENT_MODE_PLAYBACK]); the server drops a value it does not know.
  */
 suspend fun ApiClient.postMessage(
     clientMessageId: String,
@@ -101,6 +105,7 @@ suspend fun ApiClient.postMessage(
     newSession: NewSessionChoices = NewSessionChoices(),
     draftVersion: Long? = null,
     seenMessageId: Long? = null,
+    clientMode: String? = null,
 ): PostMessageResponse {
     val form =
         MultipartForm
@@ -113,6 +118,7 @@ suspend fun ApiClient.postMessage(
                 supersededDraftAttachmentIds.forEach { field("superseded_draft_attachment_ids", it) }
                 draftVersion?.let { field("draft_version", it.toString()) }
                 seenMessageId?.takeIf { it > 0 }?.let { field("seen_message_id", it.toString()) }
+                clientMode?.let { field("client_mode", it) }
                 files.forEach { file("files", it.filename, it.contentType, it.bytes) }
                 newSession.sessionType?.let { field("session_type", it) }
                 newSession.workingDir?.let { field("working_dir", it) }

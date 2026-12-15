@@ -115,6 +115,8 @@ data class TranscriptState(
     /** The message the reader was sent to, marked until the next landing. */
     val marked: Long? = null,
     val link: ConnectionState = ConnectionState.Connected,
+    /** A visit holds the live stream open; false before the first visit and after it ends, whatever [link] last said. */
+    val streaming: Boolean = false,
     /** The blocker option being answered right now. */
     val answeringKey: String? = null,
     val restarting: Boolean = false,
@@ -210,7 +212,7 @@ class TranscriptStore(
         positions.endVisit(sessionId)
         closeSearch()
         // The next screen lands anew; it must not apply this visit's landing before its own is worked out.
-        publish(rebuild = false) { it.copy(landing = null) }
+        publish(rebuild = false) { it.copy(landing = null, streaming = false) }
         openJob?.cancel()
         streamJob?.cancel()
         pendingJob?.cancel()
@@ -357,6 +359,7 @@ class TranscriptStore(
     private fun openStream() {
         if (!live) return
         val resume = synchronized(lock) { liveNewestId }
+        publish(rebuild = false) { it.copy(streaming = true) }
         streamJob?.cancel()
         streamJob =
             scope.launch {
