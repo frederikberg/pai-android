@@ -67,4 +67,10 @@
     <string name="transcript_file_open">Open with…</string>
     <string name="transcript_file_share">Share</string>
     <string name="transcript_file_failed">The file could not be opened.</string>
+    <string name="transcript_model_title">Model for this session</string>
+    <string name="transcript_model_thinking">Thinking</string>
+    <string name="transcript_model_footer">Applies to this session only, from its next reply, and stays when it is resumed.</string>
+    <string name="transcript_model_chip">Model: %s. Tap to change it.</string>
+    <string name="transcript_model_loading">Loading the models…</string>
+    <string name="transcript_model_done">Done</string>
 </resources>

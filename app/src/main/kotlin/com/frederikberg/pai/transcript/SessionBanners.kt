@@ -9,9 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -22,11 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.transcript.BlockerBanner
 import com.frederikberg.pai.kit.transcript.SessionHeader
+import com.frederikberg.pai.kit.transcript.SessionModelSwitch
 import com.frederikberg.pai.kit.transcript.StateWords
 import com.frederikberg.pai.kit.transcript.ToolText
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -55,6 +63,8 @@ fun SessionHeaderStrip(
     dot: @Composable () -> Unit,
     usage: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the model picker; null when the session has no model to switch. */
+    onModel: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -85,13 +95,26 @@ fun SessionHeaderStrip(
             )
         }
         Spacer(Modifier.width(4.dp))
-        header.modelLabel?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelMedium,
-                color = muted,
-                modifier = Modifier.testTag(SessionBannerTags.MODEL),
+        if (onModel != null) {
+            val label = header.modelLabel ?: SessionModelSwitch.DEFAULT_LABEL
+            val description = stringResource(R.string.transcript_model_chip, label)
+            AssistChip(
+                onClick = onModel,
+                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                trailingIcon = {
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+                modifier = Modifier.semantics { contentDescription = description }.testTag(SessionBannerTags.MODEL),
             )
+        } else {
+            header.modelLabel?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = muted,
+                    modifier = Modifier.testTag(SessionBannerTags.MODEL),
+                )
+            }
         }
         Text(
             stringResource(R.string.transcript_tokens, formatTokens(header.tokens)),

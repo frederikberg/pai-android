@@ -19,3 +19,4 @@ SessionStatus
 TurnState
 WithdrawPendingResponse
 WithdrawnSend
+SetSessionModelResponse

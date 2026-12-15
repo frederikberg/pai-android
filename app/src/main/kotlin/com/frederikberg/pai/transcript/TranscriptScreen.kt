@@ -95,6 +95,8 @@ class TranscriptActions(
     val onOpenTerminal: (() -> Unit)? = null,
     /** Opens the list of the subagents the session started; null while it has none. */
     val onOpenSubagents: (() -> Unit)? = null,
+    /** Opens the model picker; null for a session with no model to switch. */
+    val onOpenModel: (() -> Unit)? = null,
 )
 
 /** The pieces other areas draw on this screen. */
@@ -146,7 +148,7 @@ fun TranscriptScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            SessionHeaderStrip(header, slots.dot, slots.usage)
+            SessionHeaderStrip(header, slots.dot, slots.usage, onModel = actions.onOpenModel)
             movedText?.let { MovedMarker(it, actions.onOpenMoved) }
             BlockerBanner.of(header.state, header.blocker)?.let {
                 BlockerBannerView(

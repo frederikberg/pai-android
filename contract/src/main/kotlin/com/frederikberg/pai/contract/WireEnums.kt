@@ -349,6 +349,21 @@ value class AnswerBlockerStatus(
     }
 }
 
+/** When a model switch takes effect: in the running process, or when a closed session next launches. */
+@Serializable
+@JvmInline
+value class ModelSwitchApplied(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val Now = ModelSwitchApplied("now")
+        val NextLaunch = ModelSwitchApplied("next_launch")
+        val known: Set<String> = setOf(Now, NextLaunch).map { it.raw }.toSet()
+    }
+}
+
 /** What moving the running command or subagent to the background came to. */
 @Serializable
 @JvmInline

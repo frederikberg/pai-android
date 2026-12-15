@@ -38,6 +38,7 @@ object ComposeFixtures {
                 """{"id":"fixture-upload","filename":"photo.jpg","path":"/tmp/photo.jpg","size":1024,""" +
                 """"content_type":"image/jpeg","state":"stored","created_at":"2026-11-20T09:32:00+00:00"}""",
             "POST /api/session/{id}/send-now" to """{"status":"nothing_queued"}""",
+            "POST /api/session/{id}/model" to """{"model":"sonnet","applied":"now"}""",
             "POST /api/session/{id}/background" to """{"status":"nothing_running"}""",
             "POST /api/session/{id}/withdraw-pending" to
                 """{"withdrawn":[],"withdrawn_client_ids":[],"delivered_client_ids":[],""" +
