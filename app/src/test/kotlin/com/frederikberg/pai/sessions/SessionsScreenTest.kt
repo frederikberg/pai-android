@@ -120,11 +120,16 @@ class SessionsScreenTest {
     @Test
     fun swipingLeftPinsAtOnce() {
         show()
+        val before = compose.onNodeWithTag(SessionsTags.row("garden")).fetchSemanticsNode().boundsInRoot
 
         compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { swipeLeft() }
         compose.waitForIdle()
 
         assertEquals(listOf("pin:garden"), calls)
+        // The row slides back to where it was instead of leaving its swipe background over it.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertEquals(before, compose.onNodeWithTag(SessionsTags.row("garden")).fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

@@ -24,11 +24,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +55,7 @@ import com.frederikberg.pai.kit.notifications.listBody
 import com.frederikberg.pai.kit.notifications.listTitle
 import com.frederikberg.pai.kit.notifications.plainPreview
 import com.frederikberg.pai.kit.sessions.SessionTime
+import com.frederikberg.pai.ui.SlideBackAfterSwipe
 import com.frederikberg.pai.ui.theme.PaiColors
 import java.time.Instant
 import java.time.ZoneId
@@ -109,13 +108,7 @@ fun NotificationRow(
             if (row.isUnread) R.string.notifications_row_mark_read else R.string.notifications_row_mark_unread,
         )
     val swipe = rememberSwipeToDismissBoxState()
-    // The swipe changes the row's mark, never removes it: once it settles the row slides back.
-    LaunchedEffect(swipe.currentValue) {
-        if (swipe.currentValue == SwipeToDismissBoxValue.StartToEnd) {
-            callbacks.onToggleRead(row)
-            swipe.reset()
-        }
-    }
+    swipe.SlideBackAfterSwipe { callbacks.onToggleRead(row) }
     SwipeToDismissBox(
         state = swipe,
         enableDismissFromEndToStart = false,

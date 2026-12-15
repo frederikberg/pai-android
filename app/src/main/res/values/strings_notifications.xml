@@ -10,6 +10,8 @@
     <string name="notifications_mark_all_read">Mark all read</string>
     <string name="notifications_mark_these_read">Mark these read</string>
     <string name="notifications_marked_read">Marked %1$d read</string>
+    <string name="notifications_marked_one_read">Marked read</string>
+    <string name="notifications_marked_one_unread">Marked unread</string>
     <string name="notifications_undo">Undo</string>
     <string name="notifications_undone">Marked unread again</string>
 
