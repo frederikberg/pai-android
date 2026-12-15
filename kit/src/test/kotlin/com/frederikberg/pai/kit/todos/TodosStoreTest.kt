@@ -1,0 +1,273 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package com.frederikberg.pai.kit.todos
+
+import com.frederikberg.pai.contract.Todo
+import com.frederikberg.pai.contract.TodoApplyResult
+import com.frederikberg.pai.contract.TodoChangeRequest
+import com.frederikberg.pai.contract.TodoDetail
+import com.frederikberg.pai.contract.TodoEventsAnswer
+import com.frederikberg.pai.contract.TodoList
+import com.frederikberg.pai.contract.TodoParseAnswer
+import com.frederikberg.pai.contract.TodoQueryAnswer
+import com.frederikberg.pai.contract.TodoQueryRequest
+import com.frederikberg.pai.contract.TodoStatus
+import com.frederikberg.pai.contract.TodosMe
+import com.frederikberg.pai.kit.cache.InMemoryDiskStore
+import com.frederikberg.pai.kit.net.ApiError
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TodosStoreTest {
+    private val bread = Todo(id = "t1", number = 12, title = "Buy bread", listId = "l1")
+
+    private class FakeRemote : TodosRemote {
+        var todos = listOf<Todo>()
+        val sent = mutableListOf<TodoChangeRequest>()
+        var failApply: ApiError? = null
+        var failParse = false
+        var applies = 0
+
+        override suspend fun me() =
+            TodosMe(lists = listOf(TodoList("l1", "Personal", role = "owner")), seq = 5)
+
+        override suspend fun query(request: TodoQueryRequest) = TodoQueryAnswer(todos = todos, total = todos.size)
+
+        override suspend fun runView(id: String) = TodoQueryAnswer(todos = todos, total = todos.size)
+
+        override suspend fun detail(ref: String) = TodoDetail(todos.first())
+
+        override suspend fun apply(change: TodoChangeRequest): TodoApplyResult {
+            applies++
+            failApply?.let { throw it }
+            sent += change
+            return TodoApplyResult(applied = change.ops.size)
+        }
+
+        override suspend fun parse(
+            text: String,
+            list: String?,
+        ): TodoParseAnswer {
+            if (failParse) throw ApiError.Transport("offline")
+            return TodoParseAnswer(
+                title = text.substringBefore(" #"),
+                createOp =
+                    buildJsonObject {
+                        put("op", "todo.create")
+                        put("title", text.substringBefore(" #"))
+                        put("id", "placeholder")
+                    },
+            )
+        }
+
+        override suspend fun events(
+            after: Long,
+            wait: Int,
+        ) = TodoEventsAnswer(head = after)
+    }
+
+    private class Rig(
+        val remote: FakeRemote,
+        val files: InMemoryDiskStore,
+        val store: TodosStore,
+        val job: Job,
+    )
+
+    private fun TestScope.rig(
+        remote: FakeRemote = FakeRemote(),
+        files: InMemoryDiskStore = InMemoryDiskStore(),
+    ): Rig {
+        val job = Job()
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + job)
+        var n = 0
+        val store =
+            TodosStore(
+                remote,
+                scope,
+                files,
+                InMemoryDiskStore(),
+                MutableStateFlow(true),
+                io = StandardTestDispatcher(testScheduler),
+                newId = { "id${++n}" },
+            )
+        runCurrent()
+        return Rig(remote, files, store, job)
+    }
+
+    @Test
+    fun aTickShowsAtOnceAndGoesOutAsOneChange() =
+        runTest {
+            val rig = rig()
+            rig.remote.todos = listOf(bread)
+            rig.store.complete(bread)
+            val row = TodoRows.rowOf(bread, rig.store.state.value)
+            assertTrue("drawn done before the server answered", row.done)
+            runCurrent()
+            val op =
+                rig.remote.sent
+                    .single()
+                    .ops
+                    .single()
+            assertEquals("todo.complete", (op["op"] as JsonPrimitive).content)
+            assertEquals("t1", (op["todo"] as JsonPrimitive).content)
+            assertEquals(0, rig.store.state.value.queued)
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aRefusalTakesTheTickBackAndSaysWhy() =
+        runTest {
+            val rig = rig()
+            rig.remote.failApply = ApiError.Detail("You may only read this list.", 403, "role")
+            rig.store.complete(bread)
+            runCurrent()
+            val state = rig.store.state.value
+            assertFalse(TodoRows.rowOf(bread, state).done)
+            assertEquals("You may only read this list.", state.notice)
+            assertEquals(0, state.queued)
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aChangeThatCouldNotBeSentWaitsAndGoesOutOnceWithItsFirstId() =
+        runTest {
+            val rig = rig()
+            rig.remote.failApply = ApiError.Transport("offline")
+            rig.store.complete(bread)
+            runCurrent()
+            assertEquals(1, rig.store.state.value.queued)
+            assertTrue(
+                "the queue is on disk",
+                rig.files.read(
+                    "todos-outbox",
+                    kotlinx.serialization.json.JsonElement
+                        .serializer(),
+                ) != null,
+            )
+            rig.remote.failApply = null
+            advanceTimeBy(3_100)
+            runCurrent()
+            assertEquals(1, rig.remote.sent.size)
+            assertEquals(0, rig.store.state.value.queued)
+            assertNull(
+                rig.files.read(
+                    "todos-outbox",
+                    kotlinx.serialization.json.JsonElement
+                        .serializer(),
+                ),
+            )
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aQueueLeftByAnEarlierRunIsSentByTheNextOne() =
+        runTest {
+            val files = InMemoryDiskStore()
+            val first = rig(FakeRemote().also { it.failApply = ApiError.Transport("offline") }, files)
+            first.store.complete(bread)
+            runCurrent()
+            first.job.cancel()
+            val second = rig(files = files)
+            runCurrent()
+            assertEquals(
+                "todo.complete",
+                (
+                    second.remote.sent
+                        .single()
+                        .ops
+                        .single()["op"] as JsonPrimitive
+                ).content,
+            )
+            second.job.cancel()
+        }
+
+    @Test
+    fun anAddUsesWhatTheServerReadAndKeepsItsOwnIdAndList() =
+        runTest {
+            val rig = rig()
+            rig.store.add("Buy milk #errands", "l1", null, "l/l1")
+            val pending =
+                rig.store.state.value.pending
+                    .single()
+            assertEquals("Buy milk", pending.title)
+            runCurrent()
+            val op =
+                rig.remote.sent
+                    .single()
+                    .ops
+                    .single()
+            assertEquals("id1", (op["id"] as JsonPrimitive).content)
+            assertEquals("l1", (op["list"] as JsonPrimitive).content)
+            assertEquals("Buy milk", (op["title"] as JsonPrimitive).content)
+            rig.job.cancel()
+        }
+
+    @Test
+    fun anAddWithoutAServerReadingKeepsTheTitleAsTyped() =
+        runTest {
+            val rig = rig()
+            rig.remote.failParse = true
+            rig.store.add("Buy milk #errands", null, "t1", null)
+            runCurrent()
+            val op =
+                rig.remote.sent
+                    .single()
+                    .ops
+                    .single()
+            assertEquals("Buy milk #errands", (op["title"] as JsonPrimitive).content)
+            assertEquals("t1", (op["parent"] as JsonPrimitive).content)
+            assertNotNull(op["id"])
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aRowAddedHereIsDrawnOnItsPageUntilTheServerShowsItBack() =
+        runTest {
+            val rig = rig()
+            rig.remote.failApply = ApiError.Transport("offline")
+            rig.store.add("Call Sam", "l1", null, "l/l1")
+            runCurrent()
+            val page =
+                com.frederikberg.pai.kit.todos
+                    .TodoPage(loaded = true)
+            val rows = TodoRows.sections(page, rig.store.state.value, "l/l1").flatMap { it.rows }
+            assertEquals(listOf("Call Sam"), rows.map { it.title })
+            assertTrue(rows.single().pending)
+            assertTrue(TodoRows.sections(page, rig.store.state.value, "l/other").flatMap { it.rows }.isEmpty())
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aSubtaskWhoseParentMatchedIsReachedThroughTheParent() {
+        val parent = bread.copy(id = "p", childrenOpen = 1, childrenTotal = 1)
+        val child = bread.copy(id = "c", parentId = "p", depth = 1)
+        val context = bread.copy(id = "x", context = true)
+        val page =
+            com.frederikberg.pai.kit.todos
+                .TodoPage(listOf(context, parent, child), loaded = true)
+        val rows = TodoRows.sections(page, TodosState(), null).flatMap { it.rows }
+        assertEquals(listOf("p"), rows.map { it.todo.id })
+    }
+
+    @Test
+    fun aTickedTodoStaysDoneWhileTheServerStillSaysOpen() {
+        val state = TodosState(status = mapOf("t1" to TodoStatus.Done))
+        assertTrue(TodoRows.rowOf(bread, state).done)
+    }
+}

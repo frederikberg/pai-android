@@ -113,16 +113,25 @@ sealed class ApiError(
 
         /** The sentence of a `detail`, with the refusal `code` an object-shaped one carries. */
         private fun detailOf(body: ByteArray): Pair<String, String?>? {
-            val element =
+            val root =
                 runCatching { ContractJson.parseToJsonElement(body.decodeToString()) }
                     .getOrNull()
                     .let { it as? JsonObject }
-                    ?.get("detail")
+            // Todos answers `{error, message}` instead; without reading it a refusal of the person's
+            // own request would look like the login proxy's and end the session.
+            todosRefusal(root)?.let { return it }
+            val element = root?.get("detail")
 
             fun text(value: kotlinx.serialization.json.JsonElement?): String? =
                 (value as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotEmpty() }
             if (element is JsonObject) return text(element["message"])?.let { it to text(element["code"]) }
             return text(element)?.let { it to null }
+        }
+
+        private fun todosRefusal(root: JsonObject?): Pair<String, String?>? {
+            val code = (root?.get("error") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull ?: return null
+            val message = (root["message"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+            return message?.takeIf { it.isNotEmpty() }?.let { it to code }
         }
 
         private fun reasonPhrase(statusCode: Int): String =

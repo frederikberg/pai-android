@@ -1,0 +1,114 @@
+package com.frederikberg.pai.kit.todos
+
+import com.frederikberg.pai.contract.Todo
+import com.frederikberg.pai.contract.TodoHorizon
+import com.frederikberg.pai.contract.TodoStatus
+import com.frederikberg.pai.contract.TodoView
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** One todo as a row shows it: the server's copy with what the person did since laid over it. */
+data class TodoRow(
+    val todo: Todo,
+    val title: String,
+    val done: Boolean,
+    /** Added here and not yet seen coming back from the server. */
+    val pending: Boolean = false,
+)
+
+/** A heading and its rows; the heading is null for an ungrouped page. */
+data class TodoSection(
+    val label: String?,
+    val rows: List<TodoRow>,
+)
+
+object TodoRows {
+    /**
+     * The rows of a page in the order the server gave. A row that is only there as an ancestor of a match
+     * (`context`) is left out, and so is a match whose parent matched too: it is reached through its
+     * parent's sheet.
+     */
+    fun sections(
+        page: TodoPage,
+        state: TodosState,
+        pageKey: String?,
+    ): List<TodoSection> {
+        val matched = page.todos.filter { it.context != true }
+        val matchedIds = matched.map { it.id }.toSet()
+        val shown = matched.filterNot { it.parentId != null && it.parentId in matchedIds }
+        val byId = shown.associateBy { it.id }
+
+        fun row(todo: Todo) = rowOf(todo, state)
+        val sections =
+            if (page.groups.isEmpty()) {
+                listOf(TodoSection(null, shown.map(::row)))
+            } else {
+                page.groups
+                    .map { g ->
+                        TodoSection(g.label.takeIf { it.isNotBlank() }, g.ids.mapNotNull(byId::get).map(::row))
+                    }.filter { it.rows.isNotEmpty() }
+            }
+        val added =
+            state.pending
+                .filter { it.pageKey == pageKey && it.parentId == null }
+                .map { TodoRow(pendingTodo(it.id, it.title, it.listId), it.title, done = false, pending = true) }
+        return if (added.isEmpty()) sections else listOf(TodoSection(null, added)) + sections
+    }
+
+    fun rowOf(
+        todo: Todo,
+        state: TodosState,
+    ): TodoRow {
+        val status = state.status[todo.id] ?: todo.status
+        return TodoRow(todo, state.titles[todo.id] ?: todo.title, done = status != TodoStatus.Open)
+    }
+
+    private fun pendingTodo(
+        id: String,
+        title: String,
+        listId: String?,
+    ) = Todo(id = id, title = title, listId = listId.orEmpty())
+
+    /** The words under a title: the day, the deadline, the horizon, tags and what it belongs to. */
+    fun meta(
+        todo: Todo,
+        today: LocalDate,
+    ): List<String> =
+        buildList {
+            todo.whenDay?.let { add(dayWords(it.date, today) + (it.time?.let { t -> " $t" } ?: "")) }
+            todo.deadline?.let { add("due " + dayWords(it.date, today)) }
+            if (todo.someday) add("Someday")
+            horizonWords(todo.horizon)?.let(::add)
+            todo.tags.forEach { add("#$it") }
+            if (todo.childrenTotal > 0) add("${todo.childrenTotal - todo.childrenOpen}/${todo.childrenTotal}")
+            todo.parent?.let { add("in ${it.title}") }
+        }
+
+    fun horizonWords(horizon: TodoHorizon): String? =
+        when (horizon) {
+            TodoHorizon.Now -> "Next"
+            TodoHorizon.Week -> "This week"
+            TodoHorizon.Soon -> "Soon"
+            else -> null
+        }
+
+    private val SHORT = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+
+    fun dayWords(
+        iso: String,
+        today: LocalDate,
+    ): String {
+        val day = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return iso
+        return when (day) {
+            today -> "Today"
+            today.plusDays(1) -> "Tomorrow"
+            today.minusDays(1) -> "Yesterday"
+            else -> day.format(SHORT)
+        }
+    }
+
+    /** The saved views the app can draw: the plain lists, pinned first. */
+    fun drawableViews(views: List<TodoView>) =
+        views.filter { it.isPlainList }.sortedWith(compareBy({ !it.pinned }, { it.rank }))
+}

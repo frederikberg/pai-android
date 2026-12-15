@@ -1,0 +1,258 @@
+package com.frederikberg.pai.contract
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
+/*
+ * The Todos wire, as far as the phone reads it. The server's OpenAPI document (`docs/api/todos.openapi.json`)
+ * is the source, not the TypeScript snapshot: Todos has no declarations there. Only the fields the app uses
+ * are modelled; unknown ones are ignored. Writes are `JsonObject` ops sent as the server defines them.
+ */
+
+/** A todo's state. */
+@Serializable
+@JvmInline
+value class TodoStatus(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+    val isOpen: Boolean get() = raw == Open.raw
+
+    companion object {
+        val Open = TodoStatus("open")
+        val Done = TodoStatus("done")
+        val Dropped = TodoStatus("dropped")
+        val Deleted = TodoStatus("deleted")
+        val known: Set<String> = setOf(Open, Done, Dropped, Deleted).map { it.raw }.toSet()
+    }
+}
+
+/** How soon a todo is meant to be dealt with; the wire value `now` is shown as Next. */
+@Serializable
+@JvmInline
+value class TodoHorizon(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val Now = TodoHorizon("now")
+        val Week = TodoHorizon("week")
+        val Soon = TodoHorizon("soon")
+        val Whenever = TodoHorizon("whenever")
+        val known: Set<String> = setOf(Now, Week, Soon, Whenever).map { it.raw }.toSet()
+    }
+}
+
+/** The day a todo is meant for, with an optional time of day that is orientation only. */
+@Serializable
+data class TodoWhen(
+    val date: String,
+    val time: String? = null,
+)
+
+/** The day a todo is owed. */
+@Serializable
+data class TodoDeadline(
+    val date: String,
+    @SerialName("lead_days") val leadDays: Int? = null,
+)
+
+/** The parent of a subtask shown away from it. */
+@Serializable
+data class TodoParent(
+    val number: Int? = null,
+    val title: String,
+)
+
+@Serializable
+data class Todo(
+    val id: String,
+    val number: Int? = null,
+    val title: String,
+    val status: TodoStatus = TodoStatus.Open,
+    @SerialName("list_id") val listId: String,
+    @SerialName("parent_id") val parentId: String? = null,
+    val parent: TodoParent? = null,
+    val depth: Int = 0,
+    val rank: String = "",
+    val horizon: TodoHorizon = TodoHorizon.Whenever,
+    @SerialName("when") val whenDay: TodoWhen? = null,
+    val deadline: TodoDeadline? = null,
+    val someday: Boolean = false,
+    val asleep: Boolean = false,
+    val tags: List<String> = emptyList(),
+    val body: String? = null,
+    @SerialName("body_preview") val bodyPreview: String = "",
+    @SerialName("children_open") val childrenOpen: Int = 0,
+    @SerialName("children_total") val childrenTotal: Int = 0,
+    @SerialName("completed_at") val completedAt: String? = null,
+    /** A repeating todo's rule; shown as a mark only. */
+    val repeat: JsonElement? = null,
+    /** True for an ancestor an answer includes only so a match has its place. */
+    val context: Boolean? = null,
+    @SerialName("folded_ids") val foldedIds: List<String>? = null,
+    val version: Int = 0,
+)
+
+@Serializable
+data class TodoListCounts(
+    val open: Int = 0,
+)
+
+/** One list the person sees. [kind] is `personal`, `shared` or `issues`; [role] says what they may do in it. */
+@Serializable
+data class TodoList(
+    val id: String,
+    val name: String,
+    val kind: String = "personal",
+    val role: String = "viewer",
+    val locked: Boolean = false,
+    val archived: Boolean = false,
+    val counts: TodoListCounts = TodoListCounts(),
+) {
+    /** Whether the role may create and tick todos here. A filer creates but sees only its own todos. */
+    val canWrite: Boolean get() = !locked && role in WRITE_ROLES
+
+    private companion object {
+        val WRITE_ROLES = setOf("owner", "editor", "filer")
+    }
+}
+
+/** A saved query the person has; [builtin] names the ones every person starts with. */
+@Serializable
+data class TodoView(
+    val id: String,
+    val name: String,
+    val builtin: String? = null,
+    val query: String = "",
+    val layout: String = "list",
+    @SerialName("group_by") val groupBy: String = "none",
+    val sort: String = "hand",
+    val tree: String = "fold",
+    val pinned: Boolean = false,
+    val rank: String = "",
+) {
+    /** Only list and checklist layouts are drawn; days, agenda and the logbook need their own screens. */
+    val isPlainList: Boolean get() = layout == "list" || layout == "checklist" || layout == "today"
+}
+
+@Serializable
+data class TodoPrefs(
+    val timezone: String = "UTC",
+    @SerialName("day_rollover") val dayRollover: String = "03:30",
+    @SerialName("default_list_id") val defaultListId: String? = null,
+)
+
+/** The caller's lists, views and settings, and the feed position they were read at. */
+@Serializable
+data class TodosMe(
+    val principal: String = "",
+    @SerialName("display_name") val displayName: String = "",
+    val seq: Long = 0,
+    val lists: List<TodoList> = emptyList(),
+    val views: List<TodoView> = emptyList(),
+    val prefs: TodoPrefs? = null,
+)
+
+@Serializable
+data class TodoQueryRequest(
+    val q: String,
+    val group: String? = null,
+    val tree: String? = null,
+    val sort: String? = null,
+    val cursor: String? = null,
+)
+
+@Serializable
+data class TodoQueryGroup(
+    val key: String,
+    val label: String,
+    val ids: List<String> = emptyList(),
+)
+
+@Serializable
+data class TodoQueryAnswer(
+    val todos: List<Todo> = emptyList(),
+    val groups: List<TodoQueryGroup> = emptyList(),
+    val total: Int = 0,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+    val seq: Long = 0,
+)
+
+/** One todo with the subtasks `children=1&closed=1` adds. */
+@Serializable
+data class TodoDetail(
+    val todo: Todo,
+    val children: List<Todo>? = null,
+)
+
+/** One change to send: ops applied together under one id the server remembers, so a resend is safe. */
+@Serializable
+data class TodoChangeRequest(
+    @SerialName("change_id") val changeId: String,
+    val ops: List<JsonObject>,
+    val summary: String? = null,
+)
+
+/** A refusal: every non-2xx Todos answer has this shape, never a `detail`. */
+@Serializable
+data class TodosErrorBody(
+    val error: String,
+    val message: String = "",
+)
+
+@Serializable
+data class TodoOpResult(
+    val index: Int = 0,
+    val ok: Boolean = true,
+    val id: String? = null,
+    val ref: String? = null,
+    val error: TodosErrorBody? = null,
+)
+
+@Serializable
+data class TodoApplyResult(
+    val applied: Int = 0,
+    val replayed: Boolean = false,
+    val results: List<TodoOpResult> = emptyList(),
+    val todos: List<Todo> = emptyList(),
+)
+
+@Serializable
+data class TodoParseRequest(
+    val text: String,
+    val list: String? = null,
+)
+
+/** One recognised word of a typed line, by UTF-16 offsets. [kind] is `tag`, `when`, `deadline`, `horizon`, ... */
+@Serializable
+data class TodoParseToken(
+    val display: String,
+    val kind: String,
+    val start: Int,
+    val end: Int,
+)
+
+/** What the server read from a line: the `todo.create` op it would send, and the words it took. */
+@Serializable
+data class TodoParseAnswer(
+    val title: String,
+    val tokens: List<TodoParseToken> = emptyList(),
+    @SerialName("create_op") val createOp: JsonObject,
+)
+
+@Serializable
+data class TodoEvent(
+    val seq: Long,
+    @SerialName("todo_id") val todoId: String? = null,
+)
+
+@Serializable
+data class TodoEventsAnswer(
+    val events: List<TodoEvent> = emptyList(),
+    val head: Long = 0,
+    val reset: Boolean = false,
+)

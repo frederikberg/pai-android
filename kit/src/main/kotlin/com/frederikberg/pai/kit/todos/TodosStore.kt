@@ -1,0 +1,517 @@
+package com.frederikberg.pai.kit.todos
+
+import com.frederikberg.pai.contract.Todo
+import com.frederikberg.pai.contract.TodoApplyResult
+import com.frederikberg.pai.contract.TodoChangeRequest
+import com.frederikberg.pai.contract.TodoDetail
+import com.frederikberg.pai.contract.TodoEventsAnswer
+import com.frederikberg.pai.contract.TodoParseAnswer
+import com.frederikberg.pai.contract.TodoParseRequest
+import com.frederikberg.pai.contract.TodoQueryAnswer
+import com.frederikberg.pai.contract.TodoQueryRequest
+import com.frederikberg.pai.contract.TodoStatus
+import com.frederikberg.pai.contract.TodosMe
+import com.frederikberg.pai.kit.api.applyTodoChange
+import com.frederikberg.pai.kit.api.getTodo
+import com.frederikberg.pai.kit.api.getTodoEvents
+import com.frederikberg.pai.kit.api.getTodosMe
+import com.frederikberg.pai.kit.api.parseTodo
+import com.frederikberg.pai.kit.api.queryTodos
+import com.frederikberg.pai.kit.api.runTodoView
+import com.frederikberg.pai.kit.cache.DiskStore
+import com.frederikberg.pai.kit.net.ApiClient
+import com.frederikberg.pai.kit.net.ApiError
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.util.UUID
+import kotlin.coroutines.CoroutineContext
+
+/** The calls the Todos app makes; [ApiTodosRemote] is the real one. */
+interface TodosRemote {
+    suspend fun me(): TodosMe
+
+    suspend fun query(request: TodoQueryRequest): TodoQueryAnswer
+
+    suspend fun runView(id: String): TodoQueryAnswer
+
+    suspend fun detail(ref: String): TodoDetail
+
+    suspend fun apply(change: TodoChangeRequest): TodoApplyResult
+
+    suspend fun parse(
+        text: String,
+        list: String?,
+    ): TodoParseAnswer
+
+    suspend fun events(
+        after: Long,
+        wait: Int,
+    ): TodoEventsAnswer
+}
+
+class ApiTodosRemote(
+    private val api: ApiClient,
+) : TodosRemote {
+    override suspend fun me() = api.getTodosMe()
+
+    override suspend fun query(request: TodoQueryRequest) = api.queryTodos(request)
+
+    override suspend fun runView(id: String) = api.runTodoView(id)
+
+    override suspend fun detail(ref: String) = api.getTodo(ref)
+
+    override suspend fun apply(change: TodoChangeRequest) = api.applyTodoChange(change)
+
+    override suspend fun parse(
+        text: String,
+        list: String?,
+    ) = api.parseTodo(TodoParseRequest(text, list))
+
+    override suspend fun events(
+        after: Long,
+        wait: Int,
+    ) = api.getTodoEvents(after, wait)
+}
+
+/** One change waiting to be sent; [ops] are the server's own op objects, resent byte for byte. */
+@Serializable
+data class QueuedChange(
+    val changeId: String,
+    val ops: List<JsonObject>,
+    val summary: String? = null,
+)
+
+@Serializable
+private data class OutboxFile(
+    val v: Int = 1,
+    val changes: List<QueuedChange> = emptyList(),
+)
+
+/** A todo the person added that the server has not shown back yet. */
+data class PendingTodo(
+    val id: String,
+    val title: String,
+    val listId: String?,
+    val parentId: String?,
+    /** The page it was added on, which draws it until a read of that page holds it. */
+    val pageKey: String?,
+)
+
+/** A page's rows as the server last answered. */
+data class TodoPage(
+    val todos: List<Todo> = emptyList(),
+    val groups: List<com.frederikberg.pai.contract.TodoQueryGroup> = emptyList(),
+    val total: Int = 0,
+    val more: Boolean = false,
+    val loaded: Boolean = false,
+    val failed: Boolean = false,
+)
+
+data class TodosState(
+    val me: TodosMe? = null,
+    val meFailed: Boolean = false,
+    val pages: Map<String, TodoPage> = emptyMap(),
+    val details: Map<String, TodoDetail> = emptyMap(),
+    val detailFailed: Set<String> = emptySet(),
+    /** What the person did locally, by todo id, until the server's own copy says the same. */
+    val status: Map<String, TodoStatus> = emptyMap(),
+    val titles: Map<String, String> = emptyMap(),
+    val pending: List<PendingTodo> = emptyList(),
+    /** How many changes wait to be sent. */
+    val queued: Int = 0,
+    /** A sentence for the person: a change the server refused. */
+    val notice: String? = null,
+)
+
+/**
+ * Todos for one sign-in: the person's lists and views, the pages they open, the todo sheet, and a queue
+ * of changes that survives a restart and goes out in order. A tick, an add and a rename are drawn at
+ * once from what the person did, and a refusal takes them back with a sentence.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodosStore(
+    private val remote: TodosRemote,
+    private val scope: CoroutineScope,
+    private val files: DiskStore,
+    private val cache: DiskStore,
+    private val inFront: StateFlow<Boolean>,
+    /** Fires when the account stream (re)connects: the moment a send that waited for the network retries. */
+    private val retryOn: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
+    private val io: CoroutineContext = Dispatchers.IO,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+) {
+    private val _state = MutableStateFlow(TodosState())
+    val state: StateFlow<TodosState> = _state.asStateFlow()
+
+    private val outbox = ArrayDeque<QueuedChange>()
+    private val sending = Mutex()
+    private var retryAttempt = 0
+    private var retryJob: Job? = null
+    private var restored = false
+
+    private val watching = MutableStateFlow(false)
+    private var openPage: String? = null
+    private var openRef: String? = null
+    private var cursor: Long? = null
+
+    init {
+        scope.launch {
+            restore()
+            drain()
+        }
+        scope.launch {
+            combine(watching, inFront) { watch, front -> watch && front }.distinctUntilChanged().collectLatest {
+                if (it) {
+                    readAgain()
+                    follow()
+                }
+            }
+        }
+        scope.launch { retryOn.collect { drain() } }
+        scope.launch { inFront.collect { if (it) drain() } }
+    }
+
+    // ---- reading
+
+    /** The screen is in front and wants live data: [page] and the todo [ref] are the ones it shows. */
+    fun watch(
+        page: String?,
+        ref: String?,
+    ) {
+        openPage = page
+        openRef = ref
+        watching.value = true
+        scope.launch {
+            page?.let { showCached(it) }
+            if (_state.value.me == null) loadMe()
+            page?.let { load(it) }
+            ref?.let { loadDetail(it) }
+        }
+    }
+
+    fun unwatch() {
+        watching.value = false
+    }
+
+    /** Looks at another todo (or none) without changing the page. */
+    fun showTodo(ref: String?) {
+        openRef = ref
+        if (ref != null) scope.launch { loadDetail(ref) }
+    }
+
+    suspend fun loadMe() {
+        try {
+            val me = remote.me()
+            cursor = me.seq
+            _state.update { it.copy(me = me, meFailed = false) }
+            withContext(io) { cache.write(ME_DOC, TodosMe.serializer(), me) }
+        } catch (e: ApiError) {
+            _state.update { it.copy(meFailed = it.me == null) }
+        }
+    }
+
+    private suspend fun showCached(key: String) {
+        if (_state.value.pages[key]?.loaded == true) return
+        val kept = withContext(io) { cache.read(pageDoc(key), TodoQueryAnswer.serializer()) } ?: return
+        val page = TodoPage(kept.todos, kept.groups, kept.total, kept.nextCursor != null, loaded = true)
+        _state.update { if (it.pages[key]?.loaded == true) it else it.copy(pages = it.pages + (key to page)) }
+    }
+
+    /** Reads the page [key] (`l/<list id>` or `v/<view id>`); a failed read keeps what the page showed. */
+    suspend fun load(key: String) {
+        try {
+            val answer = answerOf(key)
+            val page = TodoPage(answer.todos, answer.groups, answer.total, answer.nextCursor != null, loaded = true)
+            _state.update { it.copy(pages = it.pages + (key to page)) }
+            withContext(io) { cache.write(pageDoc(key), TodoQueryAnswer.serializer(), answer) }
+        } catch (e: ApiError) {
+            _state.update { s ->
+                s.copy(pages = s.pages + (key to (s.pages[key]?.copy(failed = true) ?: TodoPage(failed = true))))
+            }
+        }
+    }
+
+    private suspend fun answerOf(key: String): TodoQueryAnswer {
+        val me = _state.value.me
+        return when {
+            key.startsWith("l/") ->
+                remote.query(TodoQueryRequest(q = "list:${key.removePrefix("l/")}", group = "none", tree = "fold"))
+            key.startsWith("v/") -> {
+                val id = key.removePrefix("v/")
+                if (me?.views?.none { it.id == id } == true) throw ApiError.Http(404, "Not Found")
+                remote.runView(id)
+            }
+            else -> throw ApiError.Http(404, "Not Found")
+        }
+    }
+
+    /** The todo with its subtasks, for the sheet; [ref] is its number or id. */
+    suspend fun loadDetail(ref: String) {
+        try {
+            val detail = remote.detail(ref)
+            _state.update { it.copy(details = it.details + (ref to detail), detailFailed = it.detailFailed - ref) }
+        } catch (e: ApiError) {
+            _state.update { it.copy(detailFailed = it.detailFailed + ref) }
+        }
+    }
+
+    private suspend fun readAgain() {
+        loadMe()
+        openPage?.let { load(it) }
+        openRef?.let { loadDetail(it) }
+    }
+
+    private suspend fun follow() {
+        while (true) {
+            try {
+                val from = cursor ?: remote.me().also { cursor = it.seq }.seq
+                val answer = remote.events(from, FEED_WAIT_SECONDS)
+                cursor = answer.head
+                if (answer.reset || answer.events.isNotEmpty()) {
+                    readAgain()
+                } else {
+                    delay(IDLE_PAUSE_MS)
+                }
+            } catch (e: ApiError) {
+                delay(RETRY_MS.first())
+            }
+        }
+    }
+
+    // ---- writing
+
+    /** Ticks [todo] done. Returns false when the person may not change it. */
+    fun complete(todo: Todo) = change(todo.id, TodoStatus.Done, "todo.complete", "Done: ${todo.title}")
+
+    fun reopen(todo: Todo) = change(todo.id, TodoStatus.Open, "todo.reopen", "Reopened: ${todo.title}")
+
+    private fun change(
+        id: String,
+        status: TodoStatus,
+        op: String,
+        summary: String,
+    ) {
+        _state.update { it.copy(status = it.status + (id to status)) }
+        enqueue(
+            listOf(
+                buildJsonObject {
+                    put("op", op)
+                    put("todo", id)
+                },
+            ),
+            summary,
+        )
+    }
+
+    fun rename(
+        todo: Todo,
+        title: String,
+    ) {
+        val text = title.trim()
+        if (text.isEmpty() || text == todo.title) return
+        _state.update { it.copy(titles = it.titles + (todo.id to text)) }
+        val set = buildJsonObject { put("title", text) }
+        enqueue(
+            listOf(
+                buildJsonObject {
+                    put("op", "todo.update")
+                    put("todo", todo.id)
+                    put("set", set)
+                },
+            ),
+            "Renamed",
+        )
+    }
+
+    /** Reads [text] as the server will create it, so the screen can show what a line means before it is sent. */
+    suspend fun preview(
+        text: String,
+        listId: String?,
+    ): TodoParseAnswer? =
+        try {
+            remote.parse(text, listId)
+        } catch (e: ApiError) {
+            null
+        }
+
+    /**
+     * Adds a todo from a typed line, in [listId] when given and under [parentId] for a subtask. The line is
+     * read by the server when it can be reached, and created with its title as typed when it cannot.
+     */
+    suspend fun add(
+        text: String,
+        listId: String?,
+        parentId: String?,
+        pageKey: String?,
+        reading: TodoParseAnswer? = null,
+    ) {
+        val line = text.trim()
+        if (line.isEmpty()) return
+        val id = newId()
+        val answer = reading ?: withTimeoutOrNull(PARSE_WAIT_MS) { preview(line, listId) }
+        val base =
+            answer?.createOp ?: buildJsonObject {
+                put("op", "todo.create")
+                put("title", line)
+            }
+        val op =
+            JsonObject(
+                base +
+                    buildMap {
+                        put("id", JsonPrimitive(id))
+                        listId?.let { put("list", JsonPrimitive(it)) }
+                        parentId?.let { put("parent", JsonPrimitive(it)) }
+                    },
+            )
+        val shown = answer?.title?.takeIf { it.isNotBlank() } ?: line
+        _state.update { it.copy(pending = it.pending + PendingTodo(id, shown, listId, parentId, pageKey)) }
+        enqueue(listOf(op), "Added: $shown")
+    }
+
+    fun noticeShown() = _state.update { it.copy(notice = null) }
+
+    private fun enqueue(
+        ops: List<JsonObject>,
+        summary: String,
+    ) {
+        outbox.addLast(QueuedChange(newId(), ops, summary))
+        _state.update { it.copy(queued = outbox.size) }
+        scope.launch {
+            persist()
+            drain()
+        }
+    }
+
+    private suspend fun restore() {
+        val kept = withContext(io) { files.read(OUTBOX_DOC, OutboxFile.serializer()) }
+        val cachedMe = withContext(io) { cache.read(ME_DOC, TodosMe.serializer()) }
+        // A change queued before the file was read stays behind the ones that were already waiting.
+        val added = outbox.toList()
+        outbox.clear()
+        kept?.changes?.let(outbox::addAll)
+        outbox.addAll(added)
+        restored = true
+        _state.update { it.copy(me = it.me ?: cachedMe, queued = outbox.size) }
+    }
+
+    private suspend fun persist() {
+        val snapshot = outbox.toList()
+        withContext(io) {
+            if (snapshot.isEmpty()) {
+                files.delete(
+                    OUTBOX_DOC,
+                )
+            } else {
+                files.write(OUTBOX_DOC, OutboxFile.serializer(), OutboxFile(1, snapshot))
+            }
+        }
+    }
+
+    /** Sends what waits, in order, until it is empty or the server cannot be reached. */
+    suspend fun drain() {
+        if (!restored) return
+        var sent = false
+        sending.withLock {
+            while (outbox.isNotEmpty()) {
+                val next = outbox.first()
+                try {
+                    remote.apply(TodoChangeRequest(next.changeId, next.ops, next.summary))
+                    accepted(next)
+                    sent = true
+                } catch (e: ApiError) {
+                    when {
+                        e is ApiError.Transport || (e.statusCode ?: 0) >= 500 -> {
+                            scheduleRetry()
+                            return
+                        }
+                        e.isAuthenticationFailure -> return
+                        (e as? ApiError.Detail)?.code == "change_id_taken" -> accepted(next)
+                        else -> refused(next, e.userMessage)
+                    }
+                    sent = true
+                }
+            }
+            retryAttempt = 0
+        }
+        if (!sent) return
+        readAgain()
+        // The server's copy is the truth once the page was read after the last change; until then what
+        // the person did stays drawn.
+        val page = openPage?.let { _state.value.pages[it] }
+        if (outbox.isEmpty() && (page == null || !page.failed)) {
+            _state.update { it.copy(status = emptyMap(), titles = emptyMap(), pending = emptyList()) }
+        }
+    }
+
+    private suspend fun accepted(change: QueuedChange) {
+        outbox.remove(change)
+        _state.update { it.copy(queued = outbox.size) }
+        persist()
+    }
+
+    /** The server will never take [change]: what was drawn from it goes, and the person is told why. */
+    private suspend fun refused(
+        change: QueuedChange,
+        words: String,
+    ) {
+        outbox.remove(change)
+        val ids =
+            change.ops
+                .mapNotNull {
+                    (it["todo"] as? JsonPrimitive)?.content
+                        ?: (it["id"] as? JsonPrimitive)?.content
+                }.toSet()
+        _state.update {
+            it.copy(
+                queued = outbox.size,
+                status = it.status - ids,
+                titles = it.titles - ids,
+                pending = it.pending.filterNot { p -> p.id in ids },
+                notice = words,
+            )
+        }
+        persist()
+    }
+
+    private fun scheduleRetry() {
+        if (retryJob?.isActive == true) return
+        val wait = RETRY_MS[minOf(retryAttempt, RETRY_MS.lastIndex)]
+        retryAttempt++
+        retryJob =
+            scope.launch {
+                delay(wait)
+                drain()
+            }
+    }
+
+    companion object {
+        private const val OUTBOX_DOC = "todos-outbox"
+        private const val ME_DOC = "todos-me"
+        private const val FEED_WAIT_SECONDS = 25
+        private const val IDLE_PAUSE_MS = 2_000L
+        private const val PARSE_WAIT_MS = 4_000L
+        private val RETRY_MS = listOf(3_000L, 10_000L, 30_000L, 60_000L)
+
+        fun pageDoc(key: String) = "todos-page-" + key.replace('/', '-')
+    }
+}
