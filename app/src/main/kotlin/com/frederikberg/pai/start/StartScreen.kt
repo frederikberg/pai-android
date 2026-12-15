@@ -50,6 +50,8 @@ data class StartUiState(
     val notice: OfflineNotice? = null,
     /** Unread notifications of the whole inbox: the bell's and the Notifications tile's count. */
     val unread: Int = 0,
+    /** Unread reports: the Reports tile's count. */
+    val unreadReports: Int = 0,
 )
 
 /** The apps this person may open, three to a row, with settings in the top bar. */
@@ -81,7 +83,7 @@ fun StartScreen(
             ) {
                 state.tiles.chunked(COLUMNS).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { tile -> Tile(tile, onOpen, badge(tile, state.unread), Modifier.weight(1f)) }
+                        row.forEach { tile -> Tile(tile, onOpen, badge(tile, state), Modifier.weight(1f)) }
                         repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -95,11 +97,16 @@ fun StartScreen(
 
 private const val COLUMNS = 3
 
-/** The count a tile carries: the Notifications tile holds the inbox's unread rows. */
+/** The count a tile carries: the unread rows of the inbox on Notifications, the unread reports on Reports. */
 private fun badge(
     tile: AppTile,
-    unread: Int,
-): Int = if (tile.id == AppRegistry.NOTIFICATIONS) unread else 0
+    state: StartUiState,
+): Int =
+    when (tile.id) {
+        AppRegistry.NOTIFICATIONS -> state.unread
+        AppRegistry.REPORTS -> state.unreadReports
+        else -> 0
+    }
 
 @Composable
 private fun Tile(

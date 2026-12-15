@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -83,6 +84,7 @@ import com.frederikberg.pai.kit.sessions.SessionListState
 import com.frederikberg.pai.kit.sessions.SessionSearchState
 import com.frederikberg.pai.kit.sessions.SessionViewport
 import com.frederikberg.pai.kit.sessions.TimeWindow
+import com.frederikberg.pai.ui.AppHeaderActions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -93,6 +95,7 @@ class SessionsCallbacks(
     val onBack: () -> Unit = {},
     val onOpenSession: (String) -> Unit = {},
     val onNewSession: () -> Unit = {},
+    val onSettings: () -> Unit = {},
     val onRefresh: suspend () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onScope: (SessionListScope) -> Unit = {},
@@ -220,15 +223,24 @@ fun SessionsScreen(
                 },
                 actions = {
                     if (!search.open) {
-                        IconButton(
-                            onClick = { callbacks.onSearchOpen(true) },
-                            modifier = Modifier.testTag(SessionsTags.SEARCH),
-                        ) {
-                            Icon(Icons.Filled.Search, stringResource(R.string.sessions_search))
-                        }
-                        IconButton(onClick = callbacks.onNewSession, modifier = Modifier.testTag(SessionsTags.NEW)) {
-                            Icon(Icons.Filled.Add, stringResource(R.string.sessions_new))
-                        }
+                        AppHeaderActions(
+                            before = {
+                                IconButton(
+                                    onClick = callbacks.onNewSession,
+                                    modifier = Modifier.testTag(SessionsTags.NEW),
+                                ) {
+                                    Icon(Icons.Filled.Add, stringResource(R.string.sessions_new))
+                                }
+                            },
+                            after = {
+                                IconButton(
+                                    onClick = callbacks.onSettings,
+                                    modifier = Modifier.testTag(SessionsTags.SETTINGS),
+                                ) {
+                                    Icon(Icons.Filled.Settings, stringResource(R.string.start_settings))
+                                }
+                            },
+                        )
                     }
                 },
             )
@@ -356,6 +368,11 @@ private fun FilterRow(
                     trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.sessions_window_clear, label)) },
                     modifier = Modifier.testTag(SessionsTags.WINDOW_CHIP),
                 )
+            }
+        }
+        if (!search.open) {
+            IconButton(onClick = { callbacks.onSearchOpen(true) }, modifier = Modifier.testTag(SessionsTags.SEARCH)) {
+                Icon(Icons.Filled.Search, stringResource(R.string.sessions_search))
             }
         }
         WindowMenu(search.window, callbacks.onWindow)

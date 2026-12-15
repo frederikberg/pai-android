@@ -167,6 +167,11 @@ being revoked, deletes it on the server.
   event, those whose row is read are taken back (`TrayReconciliation`), and a row whose state cannot
   be read stays.
 - The bell is `NotificationsBell`, a stateless composable a header places; the start screen places it.
+- Every app's first screen puts its top-bar buttons through `AppHeaderActions` (`ui/AppHeader.kt`): the
+  app's `before` buttons, the Apps button, the bell, then its `after` buttons. The unread count and the
+  two destinations come from `LocalAppHeader`, provided once by `AppNavigation`; a screen drawn without
+  it (a test of one screen) shows only its own buttons. The Notifications app passes `withBell = false`.
+  Sub-screens (a session, a report, a settings page) keep their own bars.
 
 The Firebase project configuration is not in the repository. A build that has `app/google-services.json`
 applies the Google services plugin and uses Google's push service where it can; one without compiles

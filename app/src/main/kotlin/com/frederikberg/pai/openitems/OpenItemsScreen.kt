@@ -56,6 +56,7 @@ import com.frederikberg.pai.kit.openitems.OpenItemsState
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
+import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.theme.PaiColors
 import kotlinx.coroutines.launch
 
@@ -133,6 +134,7 @@ fun OpenItemsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                actions = { AppHeaderActions() },
             )
         },
     ) { padding ->

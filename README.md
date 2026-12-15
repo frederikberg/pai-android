@@ -16,7 +16,9 @@ read: the parts underneath are worth reusing (below).
 ## What it does
 
 - **A start screen of apps.** The apps the signed-in person may open, in the order they arranged on
-  the server, with settings in the top bar.
+  the server, with settings in the top bar. Every app's first screen wears the same header buttons:
+  the app's plus, an Apps button back to this list, the Notifications bell, then the app's own search,
+  settings or menu.
 - **Settings.** Notifications are drawn from the server's list of kinds: a switch per kind that turns
   it off everywhere (mail included), a tick per kind for this phone, a mail switch where a kind mails,
   and the section that turns push on for this phone. Appearance holds the theme and the order of the

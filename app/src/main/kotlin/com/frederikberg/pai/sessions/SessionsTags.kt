@@ -7,6 +7,7 @@ object SessionsTags {
     const val SEARCH_FIELD = "sessions-search-field"
     const val SEARCH_CLOSE = "sessions-search-close"
     const val NEW = "sessions-new"
+    const val SETTINGS = "sessions-settings"
     const val FILTERS = "sessions-filters"
     const val HIDE_CLOSED = "sessions-hide-closed"
     const val HIDE_CLOSED_CHIP = "sessions-hide-closed-chip"

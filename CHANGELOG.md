@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   before sending. What the person does is drawn at once and kept in a queue on the phone that sends it in
   order, also after a restart; a refusal takes it back with the server's sentence. A todo notification or
   a Todos link opens the todo.
+- A shared header on every app's first screen, in one order: the app's plus, the Apps button (back to
+  the list of apps), the Notifications bell with its unread count, then the app's own search, settings
+  or menu. Sessions gains Settings in its bar, and its search moves beside the filters; the
+  Notifications app has no bell of its own.
+- The Reports tile on the start screen shows the number of unread reports, and Settings lists the
+  Voices page.
 - The Notifications app: agent replies, todo nudges and reports in one list, opened from a bell with
   the unread count on the start screen or from its own tile. A filter bar has an Unread toggle and one
   chip per kind with its unread count, remembered on the phone; a swipe marks a row read or unread, and

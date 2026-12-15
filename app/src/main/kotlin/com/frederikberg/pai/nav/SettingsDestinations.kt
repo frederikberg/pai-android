@@ -12,8 +12,6 @@ import com.frederikberg.pai.BuildConfig
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.SettingsPage
-import com.frederikberg.pai.playback.VOICES_CATEGORY
-import com.frederikberg.pai.playback.VoicesRoute
 import com.frederikberg.pai.settings.SettingsPageRoute
 import com.frederikberg.pai.settings.SettingsScreen
 import com.frederikberg.pai.ui.PlaceholderScreen
@@ -43,7 +41,6 @@ fun NavGraphBuilder.settingsDestinations(
         val category = entry.toRoute<Route.SettingsPage>().category
         val page = SettingsPage.of(category)
         when {
-            category == VOICES_CATEGORY -> VoicesRoute(graph, connection, nav::back)
             page != null -> SettingsPageRoute(graph, connection, page, nav::back)
             // A page this build does not know (a link from a newer app) goes back to the list.
             else -> LaunchedEffect(Unit) { nav.back() }
