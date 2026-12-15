@@ -3,13 +3,14 @@
 <resources>
     <string name="notifications_push_title">This phone</string>
     <string name="notifications_push_intro_google">Notifications reach this phone through Google’s push service and a push relay. Both carry only a sealed message this phone alone can open: they see that something arrived and when, never what it says.</string>
-    <string name="notifications_push_intro_helper">Notifications reach this phone through a small helper app you install once, the way many open-source apps do, without Google services.</string>
+    <string name="notifications_push_intro_helper">Notifications reach this phone through a small helper app you install once, the way many open-source apps do. This is the way without Google services.</string>
+    <string name="notifications_push_switch">Notifications on this phone</string>
     <string name="notifications_push_status_loading">Checking…</string>
     <string name="notifications_push_status_load_failed">Could not check notifications: %1$s</string>
     <string name="notifications_push_status_no_distributor">No helper app is installed yet.</string>
-    <string name="notifications_push_status_off">Notifications are off on this phone.</string>
+    <string name="notifications_push_status_off">Off</string>
     <string name="notifications_push_status_registering">Setting up…</string>
-    <string name="notifications_push_status_registered">Notifications are on for this phone.</string>
+    <string name="notifications_push_status_registered">On</string>
     <string name="notifications_push_status_failed">Setting up failed: %1$s</string>
     <string name="notifications_push_enable">Turn on notifications</string>
     <string name="notifications_push_disable">Turn off notifications</string>

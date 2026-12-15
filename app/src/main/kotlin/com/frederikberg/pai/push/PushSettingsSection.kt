@@ -8,9 +8,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,10 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -153,23 +159,33 @@ fun PushSection(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.notifications_push_title), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(
-                if (backend == PushBackend.Fcm) {
-                    R.string.notifications_push_intro_google
-                } else {
-                    R.string.notifications_push_intro_helper
-                },
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            statusText(status),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.testTag(PushTags.STATUS),
-        )
-        val registered = status is PushStatus.Registered
+        val on = status is PushStatus.Registered || status == PushStatus.Registering
+        // Without a helper app there is nothing to switch on yet; the hint below says what to install.
+        val switchable =
+            status != PushStatus.Loading && status != PushStatus.Registering && status != PushStatus.NoDistributor
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = on,
+                    enabled = switchable,
+                    role = Role.Switch,
+                    onValueChange = { if (it) callbacks.onEnable() else callbacks.onDisable() },
+                ).testTag(if (on) PushTags.DISABLE else PushTags.ENABLE),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.notifications_push_switch), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    statusText(status),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(PushTags.STATUS),
+                )
+            }
+            Switch(checked = on, onCheckedChange = null, enabled = switchable)
+        }
         if (!systemAllowed && status !is PushStatus.Off && status != PushStatus.NoDistributor) {
             Text(
                 stringResource(R.string.notifications_push_allow_system_hint),
@@ -179,36 +195,37 @@ fun PushSection(
                 Text(stringResource(R.string.notifications_push_allow_system))
             }
         }
-        when (status) {
-            PushStatus.NoDistributor -> {
-                Text(
-                    stringResource(R.string.notifications_push_get_distributor_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Button(onClick = callbacks.onGetDistributor, modifier = Modifier.testTag(PushTags.GET_DISTRIBUTOR)) {
-                    Text(stringResource(R.string.notifications_push_get_distributor))
-                }
+        if (status == PushStatus.NoDistributor) {
+            Text(
+                stringResource(R.string.notifications_push_get_distributor_hint),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = callbacks.onGetDistributor, modifier = Modifier.testTag(PushTags.GET_DISTRIBUTOR)) {
+                Text(stringResource(R.string.notifications_push_get_distributor))
             }
-            PushStatus.Off, is PushStatus.Failed, is PushStatus.LoadFailed ->
-                Button(onClick = callbacks.onEnable, modifier = Modifier.testTag(PushTags.ENABLE)) {
-                    Text(stringResource(R.string.notifications_push_enable))
-                }
-            is PushStatus.Registered -> {
-                OutlinedButton(onClick = callbacks.onSendTest, modifier = Modifier.testTag(PushTags.TEST)) {
-                    Text(stringResource(R.string.notifications_push_send_test))
-                }
-                TextButton(onClick = callbacks.onDisable, modifier = Modifier.testTag(PushTags.DISABLE)) {
-                    Text(stringResource(R.string.notifications_push_disable))
-                }
-            }
-            PushStatus.Loading, PushStatus.Registering -> Unit
         }
-        if (backend == PushBackend.UnifiedPush && (registered || status is PushStatus.Failed)) {
+        if (status is PushStatus.Registered) {
+            OutlinedButton(onClick = callbacks.onSendTest, modifier = Modifier.testTag(PushTags.TEST)) {
+                Text(stringResource(R.string.notifications_push_send_test))
+            }
+        }
+        if (backend == PushBackend.UnifiedPush && (status is PushStatus.Registered || status is PushStatus.Failed)) {
             TextButton(onClick = callbacks.onChooseDistributor) {
                 Text(stringResource(R.string.notifications_push_choose_distributor))
             }
         }
         notice?.let { Text(noticeText(it), style = MaterialTheme.typography.bodyMedium) }
+        Text(
+            stringResource(
+                if (backend == PushBackend.Fcm) {
+                    R.string.notifications_push_intro_google
+                } else {
+                    R.string.notifications_push_intro_helper
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

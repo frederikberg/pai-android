@@ -1,6 +1,7 @@
 package com.frederikberg.pai.push
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -53,9 +54,17 @@ class PushSectionTest {
         show(PushBackend.UnifiedPush, PushStatus.NoDistributor)
 
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/push_section_no_helper.png")
-        compose.onNodeWithTag(PushTags.ENABLE).assertDoesNotExist()
+        compose.onNodeWithTag(PushTags.ENABLE).assertIsNotEnabled()
         compose.onNodeWithTag(PushTags.GET_DISTRIBUTOR).performClick()
         assertEquals(listOf("get"), calls)
+    }
+
+    @Test
+    fun anOffPhoneIsTurnedOnWithOneTap() {
+        show(PushBackend.Fcm, PushStatus.Off)
+
+        compose.onNodeWithTag(PushTags.ENABLE).performClick()
+        assertEquals(listOf("enable"), calls)
     }
 
     @Test
