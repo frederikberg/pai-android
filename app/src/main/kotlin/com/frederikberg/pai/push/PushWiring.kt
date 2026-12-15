@@ -102,6 +102,7 @@ fun createPush(graph: AppGraph): PushWiring {
                         notificationsAllowed = notifier::isAllowed,
                         label = label,
                     )
+                RelayRenewalWorker.schedule(context)
                 PushWiring(native, native, null, notifier, connection)
             }
             PushBackend.UnifiedPush -> {
