@@ -6,7 +6,8 @@ name: Release
 #   secret GOOGLE_SERVICES_JSON            Firebase project configuration; without it the build has no
 #                                          Google push (the helper-app path only) and no Firebase app to deliver to
 #   secret FIREBASE_SERVICE_ACCOUNT_JSON   Firebase App Distribution testers (role: Firebase App
-#   variable FIREBASE_TESTER_GROUPS        Distribution Admin); the groups are aliases, comma-separated
+#   variable FIREBASE_TESTER_GROUPS        Distribution Admin); the groups to notify, aliases, comma-separated;
+#                                          without it the build is uploaded and nobody is notified
 #   secret PLAY_SERVICE_ACCOUNT_JSON       Google Play internal testing track, from the app bundle
 #   variable PLAY_RELEASE_STATUS           optional: `draft` until the app has been published once
 #
@@ -127,14 +128,20 @@ jobs:
           TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
         run: |
           : "${FIREBASE_APP_ID:?FIREBASE_SERVICE_ACCOUNT_JSON is set but this build has no Firebase configuration}"
-          : "${TESTER_GROUPS:?FIREBASE_TESTER_GROUPS is not set}"
+          # Without tester groups the build is uploaded and nobody is invited or notified.
+          groups=()
+          if [ -n "$TESTER_GROUPS" ]; then
+            groups=(--groups "$TESTER_GROUPS")
+          else
+            echo "::notice::FIREBASE_TESTER_GROUPS is not set: the build was uploaded to Firebase App Distribution without notifying testers"
+          fi
           umask 077
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json" \
             npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" appdistribution:distribute \
             "pai-$GITHUB_REF_NAME.apk" \
             --app "$FIREBASE_APP_ID" \
-            --groups "$TESTER_GROUPS" \
+            "${groups[@]}" \
             --release-notes-file "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
 
       - name: Firebase App Distribution is not set up

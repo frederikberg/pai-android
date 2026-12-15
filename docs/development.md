@@ -316,7 +316,7 @@ any of them:
 | Channel | Needs | Delivers |
 |---|---|---|
 | GitHub Release | the keystore secrets | the signed APK, for Obtainium and direct installs |
-| Firebase App Distribution | secrets `GOOGLE_SERVICES_JSON` (names the Firebase app; also what gives the build Google's push service) and `FIREBASE_SERVICE_ACCOUNT_JSON` (a service account with the *Firebase App Distribution Admin* role), variable `FIREBASE_TESTER_GROUPS` (group aliases, comma-separated) | the APK to those testers, with the release notes |
+| Firebase App Distribution | secrets `GOOGLE_SERVICES_JSON` (names the Firebase app; also what gives the build Google's push service) and `FIREBASE_SERVICE_ACCOUNT_JSON` (a service account with the *Firebase App Distribution Admin* role), optional variable `FIREBASE_TESTER_GROUPS` (group aliases, comma-separated) | the APK, with the release notes; the named groups are notified, and without the variable nobody is |
 | Google Play internal testing | secret `PLAY_SERVICE_ACCOUNT_JSON` (a Play Developer API service account with release rights), optional variable `PLAY_RELEASE_STATUS` | the app bundle to the internal track |
 
 The release keystore is the Play *upload* key. A release build needs `RELEASE_KEYSTORE_FILE` (a path)
