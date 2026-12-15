@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -33,6 +34,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
@@ -99,8 +102,8 @@ class NotificationsCallbacks(
 )
 
 /**
- * The notification centre: the filter bar (an Unread toggle, then All and one chip per kind with rows in
- * the inbox, each with its unread count), the Sessions sub-choice for the owner, and the rows newest first.
+ * The notification centre: the filter bar (an Unread-only switch, then All and one chip per kind with rows in
+ * the inbox, each with its unread count spelled as such), the Sessions sub-choice for the owner, and the rows newest first.
  * [listState] belongs to the list shown now: the route builds a new one for another filter, so a new list
  * starts at its top. [expanded] names the rows opened in place.
  */
@@ -220,12 +223,25 @@ private fun FilterBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         item(key = "~unread") {
-            FilterChip(
-                selected = state.filter.unreadOnly,
-                onClick = { callbacks.onUnreadOnly(!state.filter.unreadOnly) },
-                label = { Text(stringResource(R.string.notifications_filter_unread)) },
-                modifier = Modifier.testTag(NotificationsTags.UNREAD_TOGGLE),
-            )
+            // A switch, not a chip: it narrows what the kind chips list, where a chip picks one kind.
+            val unreadOnly = state.filter.unreadOnly
+            Row(
+                Modifier
+                    .toggleable(
+                        value = unreadOnly,
+                        role = Role.Switch,
+                        onValueChange = callbacks.onUnreadOnly,
+                    ).padding(start = 4.dp)
+                    .testTag(NotificationsTags.UNREAD_TOGGLE),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.notifications_filter_unread_only),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Switch(checked = unreadOnly, onCheckedChange = null)
+            }
         }
         item(key = "~divider") { VerticalDivider(Modifier.height(24.dp)) }
         items(chips, key = { it.first }) { (id, label) ->
@@ -233,7 +249,18 @@ private fun FilterBar(
             FilterChip(
                 selected = id == state.filter.kindId,
                 onClick = { callbacks.onKind(id) },
-                label = { Text(if (count > 0) "$label  $count" else label, maxLines = 1) },
+                label = {
+                    Text(
+                        if (count >
+                            0
+                        ) {
+                            stringResource(R.string.notifications_filter_kind_unread, label, count)
+                        } else {
+                            label
+                        },
+                        maxLines = 1,
+                    )
+                },
                 modifier = Modifier.testTag(NotificationsTags.kind(id)),
             )
         }

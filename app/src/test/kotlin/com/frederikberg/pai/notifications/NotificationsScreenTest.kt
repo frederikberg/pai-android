@@ -136,13 +136,13 @@ class NotificationsScreenTest {
 
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/notifications.png")
         compose.onNodeWithTag(NotificationsTags.UNREAD_TOGGLE).performClick()
-        compose.onNodeWithTag(NotificationsTags.kind("all")).assertTextContains("All  4")
+        compose.onNodeWithTag(NotificationsTags.kind("all")).assertTextContains("4 unread", substring = true)
         // The bar scrolls sideways: the last chip is reached by scrolling to it.
         compose
             .onNodeWithTag(
                 NotificationsTags.FILTER_BAR,
             ).performScrollToNode(hasTestTag(NotificationsTags.kind("reports")))
-        compose.onNodeWithTag(NotificationsTags.kind("reports")).assertTextContains("Reports  1")
+        compose.onNodeWithTag(NotificationsTags.kind("reports")).assertTextContains("1 unread", substring = true)
         compose.onNodeWithTag(NotificationsTags.kind("todos")).performClick()
         assertEquals(listOf("unread true", "kind todos"), calls)
     }

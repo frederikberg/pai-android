@@ -15,7 +15,8 @@
     <string name="notifications_undo">Undo</string>
     <string name="notifications_undone">Marked unread again</string>
 
-    <string name="notifications_filter_unread">Unread</string>
+    <string name="notifications_filter_unread_only">Unread only</string>
+    <string name="notifications_filter_kind_unread">%1$s · %2$d unread</string>
     <string name="notifications_filter_all">All</string>
     <string name="notifications_source_label">Sessions from</string>
     <string name="notifications_source_any">All</string>
