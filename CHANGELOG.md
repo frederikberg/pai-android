@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
 ### Added
 
 - Coming back to the app within 30 seconds of a notification that arrived while it was in the background
