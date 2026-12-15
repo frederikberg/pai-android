@@ -81,7 +81,11 @@ object TodoRows {
             if (todo.someday) add("Someday")
             horizonWords(todo.horizon)?.let(::add)
             todo.tags.forEach { add("#$it") }
-            if (todo.childrenTotal > 0) add("${todo.childrenTotal - todo.childrenOpen}/${todo.childrenTotal}")
+            if (todo.childrenTotal >
+                0
+            ) {
+                add("${todo.childrenTotal - todo.childrenOpen} of ${todo.childrenTotal} subtasks")
+            }
             todo.parent?.let { add("in ${it.title}") }
         }
 

@@ -116,8 +116,12 @@ data class TodoList(
     /** Whether the role may create and tick todos here. A filer creates but sees only its own todos. */
     val canWrite: Boolean get() = !locked && role in WRITE_ROLES
 
+    /** Whether the role may tick, reopen and move todos: not a filer, who may only add and edit their own. */
+    val canChange: Boolean get() = !locked && role in CHANGE_ROLES
+
     private companion object {
         val WRITE_ROLES = setOf("owner", "editor", "filer")
+        val CHANGE_ROLES = setOf("owner", "editor")
     }
 }
 
