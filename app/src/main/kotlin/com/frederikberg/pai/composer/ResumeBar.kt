@@ -62,6 +62,7 @@ fun ResumeBar(
     reason: NotDrivable,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
+    closeNote: String? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Surface(modifier = modifier.fillMaxWidth().testTag(ComposerTags.RESUME), tonalElevation = 3.dp) {
@@ -69,12 +70,13 @@ fun ResumeBar(
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             val text =
                 when (reason) {
-                    NotDrivable.Moved -> R.string.compose_moved
-                    NotDrivable.ReadOnly -> R.string.compose_read_only
-                    NotDrivable.NoMemoryEnded -> R.string.compose_no_memory_ended
-                    NotDrivable.ResumeMayCollide, NotDrivable.Resume -> R.string.compose_not_driven
+                    NotDrivable.Moved -> stringResource(R.string.compose_moved)
+                    NotDrivable.ReadOnly -> stringResource(R.string.compose_read_only)
+                    NotDrivable.NoMemoryEnded -> stringResource(R.string.compose_no_memory_ended)
+                    NotDrivable.ResumeMayCollide, NotDrivable.Resume ->
+                        closeNote ?: stringResource(R.string.compose_not_driven)
                 }
-            Text(stringResource(text), color = muted, style = MaterialTheme.typography.bodyMedium)
+            Text(text, color = muted, style = MaterialTheme.typography.bodyMedium)
             when {
                 reason == NotDrivable.ResumeMayCollide && confirming -> {
                     Text(

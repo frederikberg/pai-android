@@ -46,6 +46,9 @@ data class Session(
     val thinking: String? = null,
     @SerialName("no_memory") val noMemory: Boolean = false,
     @SerialName("closed_unexpectedly") val closedUnexpectedly: Boolean = false,
+    /** When the session last closed and why; `close_reason` is a plain string, a value this app does not know is still a close. Null while open and for a close nobody recorded. */
+    @SerialName("closed_at") val closedAt: String? = null,
+    @SerialName("close_reason") val closeReason: String? = null,
     val status: SessionStatus,
     val state: SessionState? = null,
     val blocker: Blocker? = null,

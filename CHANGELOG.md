@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Coming back to the app within 30 seconds of a notification that arrived while it was in the background
+  shows that notification's arrival banner once more, as on the web, because the server holds the phone push
+  for that long and sends none when the person returns. A server that names no window gets no replay.
+- A closed session says why and when it closed in the line above Resume, for example "Closed after sitting
+  idle · Dec 15, 2026, 3:12 PM", as on the web. A reason the app does not know still shows the time, and a
+  session without one keeps the old line.
+
 ## [0.2.1] - 2026-12-15
 
 ### Added
