@@ -6,9 +6,11 @@ NotificationsReadResponse
 NotificationsResponse
 PaiNotification
 PushDevice
+PushDevicePatch
 PushDeviceSleep
 SseNotificationEvent
 SseNotificationReadEvent
+WebPushPayload
 WebPushSubscriptionCreated
 WebPushSubscriptionSummary
 WebPushTestResult

@@ -41,6 +41,11 @@ read: the parts underneath are worth reusing (below).
 - **Subagents and the terminal.** A session's subagents as a list, with a bar to message or stop one.
   The terminal shows the live pane in colour with scrollback, arrow, Esc, Ctrl and new-line keys, and a
   field whose text is sent only when asked.
+- **Notifications with the app closed.** With Google Play services they come through Google's push
+  service and a push relay, which carry only a message sealed with a key that exists on the phone and
+  the server; without, through a [UnifiedPush](https://unifiedpush.org) helper app such as
+  [ntfy](https://ntfy.sh). Each kind of notification is a channel of its own in the system settings, a
+  tap opens what it is about, and a ringing alarm takes the screen.
 - **Links and shortcuts.** `pai://` links open their place in the app; the launcher offers a shortcut
   for a new session.
 
@@ -57,14 +62,15 @@ server's list of signed-in devices no longer shows the phone.
 
 ## Known limitations
 
-- **No notifications yet.** There is no push delivery and no notification centre. The app learns of
-  news only while it is open.
+- **Notifications.** There is no notification centre in the app yet. The section that turns
+  notifications on or off for this phone is built but not yet on a settings page, so on Android 13 and
+  later, where the app must ask before it may notify, a phone with Google Play services starts
+  receiving only once that is placed; on older Android it registers by itself after sign-in. A
+  notification read elsewhere stays in the tray, and the server still pushes while the app is open.
 - **Placeholders.** Todos, Usage and Reports open a placeholder screen. Settings holds
   the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
-- **Alarms ring over the lock screen only once a push wakes the app.** The ringing screen is built and
-  opens from a full-screen notification, but nothing posts that notification while the app is closed
-  until push delivery exists. Android 14 and later asks the person to allow full-screen alerts for the
-  app; the Alarm screen offers a button to the system page.
+- **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
+  alerts for the app; the Alarm screen offers a button to the system page.
 - **The Location page is not linked from Settings.** The phone shares its approximate position for
   the weather only while the person has picked it as the reporting device, and only while the Weather
   app is open.

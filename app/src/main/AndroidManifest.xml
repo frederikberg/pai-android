@@ -106,6 +106,19 @@
             </intent-filter>
         </service>
 
+        <!-- Google's push service starts only once the app asks it for a token; see FirebaseFcmPlatform. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+
+        <service
+            android:name=".push.PaiFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".dictation.DictationService"
             android:exported="false"

@@ -2,6 +2,8 @@ package com.frederikberg.pai.contract
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 
 /** What kind of device a push device row is. */
 @Serializable
@@ -44,4 +46,15 @@ data class PushDevice(
     @SerialName("sleep_skip_until") val sleepSkipUntil: String? = null,
     @SerialName("muted_channels") val mutedChannels: List<String> = emptyList(),
     @SerialName("last_success_at") val lastSuccessAt: String? = null,
+)
+
+/**
+ * `PATCH /api/push/devices/{id}`: a field left null is left as it is. [mutedChannels] replaces the
+ * device's list of unticked kinds; [pausedUntil] is an instant with its offset, or [JsonNull] to
+ * resume.
+ */
+@Serializable
+data class PushDevicePatch(
+    @SerialName("paused_until") val pausedUntil: JsonElement? = null,
+    @SerialName("muted_channels") val mutedChannels: List<String>? = null,
 )
