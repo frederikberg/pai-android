@@ -114,7 +114,9 @@ being revoked, deletes it on the server.
   (`NativePushRecord`) lives in a file sealed under the AndroidKeyStore, like the sign-in.
 - The phone registers by itself once notifications are allowed, unless the person turned them off on
   this phone; it registers again when Google issues a new token (`PaiFcmService.onNewToken`), when the
-  ticket has less than 30 days left, and when the server no longer lists it. A `background` push
+  ticket has less than 30 days left, and when the server no longer lists it. The same check runs at
+  every start of the app and once a day while the phone is online (`RelayRenewalWorker`, WorkManager), so
+  a rarely opened app still renews in time. A `background` push
   carries nothing and means an alarm stopped: the app reads the alarms and takes the ring down when
   none rings. Google's service starts only when the app first asks for a token
   (`firebase_messaging_auto_init_enabled` is off in the manifest).
