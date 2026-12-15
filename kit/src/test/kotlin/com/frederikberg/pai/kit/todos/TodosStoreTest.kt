@@ -41,6 +41,7 @@ class TodosStoreTest {
         var todos = listOf<Todo>()
         val sent = mutableListOf<TodoChangeRequest>()
         var failApply: ApiError? = null
+        var refuseTodo: String? = null
         var failParse = false
         var applies = 0
 
@@ -55,6 +56,9 @@ class TodosStoreTest {
 
         override suspend fun apply(change: TodoChangeRequest): TodoApplyResult {
             applies++
+            if (refuseTodo != null && change.ops.any { (it["todo"] as? JsonPrimitive)?.content == refuseTodo }) {
+                throw ApiError.Detail("You may only read this list.", 403, "role")
+            }
             failApply?.let { throw it }
             sent += change
             return TodoApplyResult(applied = change.ops.size)
@@ -141,6 +145,23 @@ class TodosStoreTest {
             assertFalse(TodoRows.rowOf(bread, state).done)
             assertEquals("You may only read this list.", state.notice)
             assertEquals(0, state.queued)
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aRefusedTickIsTakenBackWhileOtherChangesStillWait() =
+        runTest {
+            val rig = rig()
+            val other = bread.copy(id = "t2", number = 13)
+            rig.remote.refuseTodo = "t1"
+            rig.store.complete(bread)
+            rig.store.complete(other)
+            rig.remote.failApply = ApiError.Transport("offline")
+            runCurrent()
+            val state = rig.store.state.value
+            assertEquals(1, state.queued)
+            assertFalse("the refused tick is not drawn", TodoRows.rowOf(bread, state).done)
+            assertTrue("the waiting tick still is", TodoRows.rowOf(other, state).done)
             rig.job.cancel()
         }
 

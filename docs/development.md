@@ -174,6 +174,29 @@ and runs with the helper-app path only, which is what contributors and pull-requ
 release workflow writes the file from the `GOOGLE_SERVICES_JSON` secret (`tooling/google_services.sh`
 refuses one that does not name this app).
 
+## Todos
+
+The Todos app (`:kit` `todos/`, `:app` `todos/`) talks to `/api/todos/*`, a family of its own: every write is
+one `POST /todos/apply` with a list of ops under a change id the server remembers, and a refusal is
+`{error, message}` rather than `{detail}` (`ApiError` reads both, so a refused request is never taken for a
+rejected credential).
+
+- **Models** are in `:contract` (`Todos.kt`) and follow the server's OpenAPI document, which is not part of
+  the vendored TypeScript snapshot; only the fields the app reads are modelled. Ops are the server's own
+  JSON objects, built where they are made and stored as they are.
+- **`TodosStore`** holds the person's lists and views (`GET /todos/me`), the pages they open (`l/<list id>`
+  runs `list:<id>` as a query, `v/<view id>` runs the saved view) and the todo sheet (`GET /todos/todos/<ref>`
+  with its subtasks). What the person does is laid over the server's copy (`status`, `titles`, `pending`)
+  until the change is accepted and the page read again; a refusal takes it back and sets `notice`.
+- **The queue** of changes is kept per server in the files store (`todos-outbox`), sent in order, resent
+  with the same change id after a failure and cleared of a change the server refuses. An add is read by
+  `POST /todos/parse` first (the chips on the add line are that answer); without an answer the todo is
+  created with its title as typed.
+- **The feed** (`GET /todos/events?wait=25`) runs while a Todos screen is in front and reads the open page
+  and todo again when something was written, whoever wrote it.
+- A todo is opened by `Route.Todos(todo = <number>)` or `Route.TodosPage(key, todo)`; the sheet shows over
+  the page. `TodosTopBar` is the one bar every Todos screen shares.
+
 ## Checks
 
 ```bash
@@ -255,7 +278,9 @@ tooling/sync-contract.sh <backend-sha>
 ```
 
 is the only writer of the snapshot and needs read access to the backend repository (a logged-in
-`gh`, or `GH_TOKEN`). A new area is one line in each of `ContractTest`'s and `RoutesTest`'s lists.
+`gh`, or `GH_TOKEN`). A new area is one line in each of `ContractTest`'s and `RoutesTest`'s lists. The Todos models are the
+exception: the server declares that family in its OpenAPI document, so they are checked by decoding the
+fixtures' answers (`TodosWireTest`) and their routes by `RoutesTest` like the others.
 
 ## Releasing
 

@@ -51,6 +51,12 @@ read: the parts underneath are worth reusing (below).
   the server; without, through a [UnifiedPush](https://unifiedpush.org) helper app such as
   [ntfy](https://ntfy.sh). Each kind of notification is a channel of its own in the system settings, a
   tap opens what it is about, and a ringing alarm takes the screen.
+- **Todos.** The person's views and lists, a list's open todos with the day, deadline and tags under each
+  title, a tick that marks one done (with Undo) or takes it back, a todo sheet with its description and
+  subtasks, and an add line that shows what the server read from the words (a day, a tag) before it is
+  sent. Changes are drawn at once and queued on the phone, so a tick or an add made offline goes out
+  later, in order; a todo notification or a Todos link opens that todo. Days, the desk, search, the
+  logbook, settings and editing anything but the title are not built.
 - **Notifications app.** One list for the agent replies, todo nudges and reports waiting for you, with a
   bell on the start screen that counts every unread one. A filter bar has an Unread toggle and one chip
   per kind (each with its unread count); the last choice is remembered on this phone. Swiping a row to
@@ -79,7 +85,6 @@ server's list of signed-in devices no longer shows the phone.
   alert's Clear button is the owner's and the web's; here an alert row opens its body.
 - **Settings.** The other devices of the person and their pause, and the list of signed-in devices,
   are not built; the Usage page refreshes every half minute and has no pull to refresh.
-- **Placeholders.** Todos opens a placeholder screen.
 - **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
   alerts for the app; the Alarm screen offers a button to the system page.
 - **Location.** The phone shares its approximate position for

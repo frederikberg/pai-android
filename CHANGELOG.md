@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The Todos app: the person's views and lists, the open todos of a list with their day, deadline and tags,
+  ticking a todo done or open again (with Undo), a sheet with a todo's description and subtasks where the
+  title can be renamed and a subtask added, and an add line that shows the words the server recognised
+  before sending. What the person does is drawn at once and kept in a queue on the phone that sends it in
+  order, also after a restart; a refusal takes it back with the server's sentence. A todo notification or
+  a Todos link opens the todo.
 - The Notifications app: agent replies, todo nudges and reports in one list, opened from a bell with
   the unread count on the start screen or from its own tile. A filter bar has an Unread toggle and one
   chip per kind with its unread count, remembered on the phone; a swipe marks a row read or unread, and
