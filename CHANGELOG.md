@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-15
+
 ### Added
 
 - Any user can switch a running session's model from the session header: the model shows as a chip that
