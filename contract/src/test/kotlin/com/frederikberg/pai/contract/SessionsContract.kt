@@ -17,6 +17,7 @@ object SessionsContract : ContractArea {
             "DeleteResponse" to DeleteResponse.serializer(),
             "MoveToBackgroundResponse" to MoveToBackgroundResponse.serializer(),
             "ResumeResponse" to ResumeResponse.serializer(),
+            "SetSessionModelResponse" to SetSessionModelResponse.serializer(),
             "SecretPrompt" to SecretPrompt.serializer(),
             "Session" to Session.serializer(),
             "SessionSearchResult" to SessionSearchRanking.serializer(),
@@ -38,6 +39,7 @@ object SessionsContract : ContractArea {
             "DeleteResponse.status" to DeleteStatus.known,
             "AnswerBlockerResponse.status" to AnswerBlockerStatus.known,
             "MoveToBackgroundResponse.status" to BackgroundStatus.known,
+            "SetSessionModelResponse.applied" to ModelSwitchApplied.known,
         )
 
     // The interface extends Session; only what it adds is the ranking's.

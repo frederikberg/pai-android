@@ -10,6 +10,7 @@ object ComposeRoutes : RouteArea {
             "startSession" to { startSession("hi") },
             "getSessionTypes" to { getSessionTypes() },
             "getSessionModels" to { getSessionModels() },
+            "setSessionModel" to { setSessionModel(SAMPLE_SESSION_ID, "opus", "high") },
             "getSkillsOfSession" to { getSkillsOfSession(SAMPLE_SESSION_ID) },
             "getSkillsForNewSession" to { getSkillsForNewSession("home") },
             "browseFolders" to { browseFolders("/home") },

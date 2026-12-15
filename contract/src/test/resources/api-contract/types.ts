@@ -412,6 +412,11 @@ export interface WithdrawPendingResponse {
   draft_version: number;
 }
 
+export interface SetSessionModelResponse {
+  model: string;
+  applied: 'now' | 'next_launch';
+}
+
 export interface MoveToBackgroundResponse {
   status: 'nothing_running' | 'moved' | 'refused' | 'unavailable' | 'not_applicable';
   moved: string[];

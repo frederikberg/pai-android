@@ -5,6 +5,7 @@ import com.frederikberg.pai.contract.ClaudeAuth
 import com.frederikberg.pai.contract.FolderFavorite
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
+import com.frederikberg.pai.contract.SetSessionModelResponse
 import com.frederikberg.pai.contract.SkillListing
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.kit.net.ApiClient
@@ -22,6 +23,29 @@ suspend fun ApiClient.getSessionModels(): SessionModelsResponse =
     send(
         SessionModelsResponse.serializer(),
         "/session-models",
+    )
+
+/**
+ * Switches one session's model (`POST /api/session/{id}/model`): in place when it runs, at its next
+ * launch when it is closed. An API session also names [thinking]. A refusal carries the server's words.
+ */
+suspend fun ApiClient.setSessionModel(
+    sessionId: String,
+    model: String,
+    thinking: String? = null,
+): SetSessionModelResponse =
+    send(
+        SetSessionModelResponse.serializer(),
+        "/session/$sessionId/model",
+        method = "POST",
+        body =
+            encode(
+                JsonObject.serializer(),
+                buildJsonObject {
+                    put("model", model)
+                    if (thinking != null) put("thinking", thinking)
+                },
+            ),
     )
 
 /** The skills of an existing session's environment. */

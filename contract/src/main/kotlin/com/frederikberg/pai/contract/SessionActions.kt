@@ -43,6 +43,13 @@ data class MoveToBackgroundResponse(
     val reason: String? = null,
 )
 
+/** `POST /api/session/{id}/model`: the alias now stored, and whether the running process took it at once. */
+@Serializable
+data class SetSessionModelResponse(
+    val model: String,
+    val applied: ModelSwitchApplied,
+)
+
 /** A send pulled back out of the queue; [clientMessageId] ties it to the sender's own entry. */
 @Serializable
 data class WithdrawnSend(

@@ -35,6 +35,7 @@ import com.frederikberg.pai.kit.reports.ReportLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.kit.transcript.ApiSessionModelRemote
 import com.frederikberg.pai.kit.transcript.FeedbackWords
 import com.frederikberg.pai.kit.transcript.FullText
 import com.frederikberg.pai.kit.transcript.Jump
@@ -42,6 +43,7 @@ import com.frederikberg.pai.kit.transcript.MessageFork
 import com.frederikberg.pai.kit.transcript.MovedMarker
 import com.frederikberg.pai.kit.transcript.ReadAnchor
 import com.frederikberg.pai.kit.transcript.SessionHeader
+import com.frederikberg.pai.kit.transcript.SessionModelSwitch
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.InlineItemSlot
@@ -116,6 +118,7 @@ fun TranscriptRoute(
     var forkError by remember { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var feedbackOpen by remember { mutableStateOf(false) }
+    var modelOpen by remember { mutableStateOf(false) }
     val feedback = remember(id) { FeedbackDraft(graph.prefs("transcript"), id) }
     var feedbackText by remember(id) { mutableStateOf(feedback.text) }
     var feedbackSending by remember { mutableStateOf(false) }
@@ -194,6 +197,7 @@ fun TranscriptRoute(
                 onSearchOlder = store::searchOlder,
                 onSearchNewer = store::searchNewer,
                 onFeedback = { feedbackOpen = true },
+                onOpenModel = if (SessionModelSwitch.canSwitch(session)) ({ modelOpen = true }) else null,
                 onOpenTerminal =
                     session?.takeIf { SessionRows.isDrivable(it) }?.let { { nav.open(Route.Terminal(id)) } },
                 onOpenSubagents = if (header.agents > 0) ({ nav.open(Route.Subagents(id)) }) else null,
@@ -287,6 +291,16 @@ fun TranscriptRoute(
                 }
             },
             onDismiss = { forkTarget = null },
+        )
+    }
+    if (modelOpen) {
+        SessionModelPicker(
+            sessionId = id,
+            session = session,
+            status = state.status,
+            remote = remember(connection) { ApiSessionModelRemote(connection.api) },
+            onNotice = graph.notices::show,
+            onDismiss = { modelOpen = false },
         )
     }
     if (feedbackOpen) {
