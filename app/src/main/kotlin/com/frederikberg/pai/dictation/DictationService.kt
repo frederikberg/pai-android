@@ -8,12 +8,14 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.Uri
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.PaiApp
 import com.frederikberg.pai.R
@@ -77,7 +79,7 @@ class DictationService : Service() {
                 this,
                 NOTIFICATION_ID,
                 notification(state, titleOf),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+                MICROPHONE_TYPE,
             )
         } catch (e: RuntimeException) {
             // Refused (the app left the screen before the service came up, or the permission is gone): the take
@@ -135,7 +137,7 @@ class DictationService : Service() {
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(Intent.ACTION_VIEW, Uri.parse(link), this, MainActivity::class.java)
+                Intent(Intent.ACTION_VIEW, link.toUri(), this, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -161,7 +163,7 @@ class DictationService : Service() {
             .apply {
                 if (!finishing) {
                     setUsesChronometer(true)
-                    setWhen(System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - state.startedAtMs))
+                    setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - state.startedAtMs))
                     addAction(0, getString(R.string.sessiontools_dictation_stop), stop)
                 }
             }.build()
@@ -172,11 +174,15 @@ class DictationService : Service() {
             state.phase == DictationPhase.Finishing -> R.string.sessiontools_dictation_finishing
             state.phase == DictationPhase.Reconnecting -> R.string.sessiontools_dictation_reconnecting
             state.phase == DictationPhase.Connecting -> R.string.sessiontools_dictation_connecting
-            state.muted -> R.string.sessiontools_dictation_muted
-            else -> R.string.sessiontools_dictation_recording
+            state.muted -> R.string.sessiontools_dictation_notification_muted
+            else -> R.string.sessiontools_dictation_notification_recording
         }
 
     companion object {
+        /** The microphone type exists from Android 11; before it a foreground service may record anyway. */
+        private val MICROPHONE_TYPE =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+
         private const val CHANNEL_ID = "dictation"
         private const val NOTIFICATION_ID = 0x5D1C
         private const val ACTION_STOP = "com.frederikberg.pai.dictation.STOP"
