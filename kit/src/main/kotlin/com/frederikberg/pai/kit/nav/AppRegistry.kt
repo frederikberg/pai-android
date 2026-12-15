@@ -20,6 +20,7 @@ object AppRegistry {
     const val WEATHER = "weather"
     const val USAGE = "usage"
     const val REPORTS = "reports"
+    const val NOTIFICATIONS = "notifications"
 
     /** Open items has no tile on the iPhone, where it is a tab of Reports; here it is one until Reports is. */
     const val OPEN_ITEMS = "open-items"
@@ -32,6 +33,7 @@ object AppRegistry {
             AppEntry(WEATHER) { it.canOpenWeather },
             AppEntry(USAGE),
             AppEntry(REPORTS) { it.canOpenReports },
+            AppEntry(NOTIFICATIONS) { it.canOpenNotifications },
             AppEntry(OPEN_ITEMS) { it.canOpenOpenItems },
         )
 

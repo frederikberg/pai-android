@@ -2,12 +2,12 @@ package com.frederikberg.pai.kit.live
 
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.SseNotificationEvent
+import com.frederikberg.pai.contract.SseNotificationReadEvent
+import com.frederikberg.pai.contract.UnreadByChannel
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * One record of the account-wide stream, decoded. The stream carries no history: a client reads the
@@ -22,9 +22,10 @@ sealed interface NotificationEvent {
         val event: SseNotificationEvent,
     ) : NotificationEvent
 
-    /** Read state changed somewhere; [unread] is the count now. */
+    /** Read state changed somewhere; [unread] is the count now, [unreadByChannel] the same per notification kind when the server says. */
     data class Read(
         val unread: Int,
+        val unreadByChannel: UnreadByChannel? = null,
     ) : NotificationEvent
 
     /**
@@ -56,7 +57,7 @@ sealed interface NotificationEvent {
                             json.decodeFromString(SseNotificationEvent.serializer(), record.data),
                         )
                     "read" ->
-                        readOf(json.parseToJsonElement(record.data).jsonObject)
+                        readOf(json.parseToJsonElement(record.data).jsonObject, json)
                             ?: Undecodable(record.name, "no unread count")
                     else -> Signal(record.name, record.data)
                 }
@@ -66,6 +67,12 @@ sealed interface NotificationEvent {
                 Undecodable(record.name, e.message.orEmpty())
             }
 
-        private fun readOf(body: JsonObject): Read? = body["unread"]?.jsonPrimitive?.intOrNull?.let(::Read)
+        private fun readOf(
+            body: JsonObject,
+            json: Json,
+        ): Read? {
+            val event = json.decodeFromJsonElement(SseNotificationReadEvent.serializer(), body)
+            return if (body["unread"] == null) null else Read(event.unread, event.unreadByChannel)
+        }
     }
 }

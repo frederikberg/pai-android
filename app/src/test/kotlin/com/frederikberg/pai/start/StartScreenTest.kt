@@ -38,6 +38,7 @@ class StartScreenTest {
                     state,
                     onOpen = { opened += it.id },
                     onSettings = { bars += "settings" },
+                    onNotifications = { bars += "notifications" },
                 )
             }
         }
@@ -55,12 +56,13 @@ class StartScreenTest {
     }
 
     @Test
-    fun theTopBarLeadsToSettingsAndOffersNoNotificationCentre() {
-        show(StartUiState(guestTiles))
+    fun theBellCarriesTheUnreadCountAndOpensTheNotificationsApp() {
+        show(StartUiState(guestTiles, unread = 7))
 
-        compose.onNodeWithContentDescription("Notifications").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Notifications, 7 unread").performClick()
+        assertEquals(listOf("notifications"), bars)
         compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-        assertEquals(listOf("settings"), bars)
+        assertEquals(listOf("notifications", "settings"), bars)
     }
 
     @Test

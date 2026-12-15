@@ -17,6 +17,7 @@ import com.frederikberg.pai.kit.push.PushRegistrar
 import com.frederikberg.pai.kit.push.PushRelayClient
 import com.frederikberg.pai.kit.push.PushSession
 import com.frederikberg.pai.kit.push.SealedFileNativePushRecordStore
+import com.frederikberg.pai.kit.push.TrayActions
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.session.SessionState
 import com.frederikberg.pai.platform.AndroidKeystoreKey
@@ -39,6 +40,9 @@ class PushWiring(
     private val connection: () -> Connection?,
 ) {
     val deviceCleanup: suspend (ApiClient) -> Unit get() = control.ownSubscriptionRemoval()
+
+    /** What a tray notification's Reply and Mark read do, with the signed-in client of the moment. */
+    val trayActions: TrayActions = TrayActions({ connection()?.api })
 
     /** Whether an alarm still rings, read from the server; null when that cannot be told now. */
     suspend fun alarmsRinging(): Boolean? {

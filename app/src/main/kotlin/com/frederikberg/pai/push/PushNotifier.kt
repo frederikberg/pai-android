@@ -2,6 +2,7 @@ package com.frederikberg.pai.push
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.frederikberg.pai.MainActivity
@@ -19,6 +21,7 @@ import com.frederikberg.pai.alarm.AlarmRinging
 import com.frederikberg.pai.contract.NotificationKindInfo
 import com.frederikberg.pai.kit.push.PushReceipt
 import com.frederikberg.pai.kit.push.TrayNotification
+import com.frederikberg.pai.kit.push.TrayReconciliation
 
 /**
  * Turns what a push asks for into the system's notifications: one Android channel per notification
@@ -85,8 +88,10 @@ class PushNotifier(
                 .setStyle(NotificationCompat.BigTextStyle().bigText(notification.body))
                 .setAutoCancel(true)
                 .setContentIntent(tapIntent(notification))
-                .apply { notification.unread?.let(::setNumber) }
-                .build()
+                .apply {
+                    notification.unread?.let(::setNumber)
+                    trayActions(notification).forEach(::addAction)
+                }.build()
         try {
             manager.notify(notification.tag, NOTIFICATION_ID, built)
         } catch (_: SecurityException) {
@@ -96,6 +101,104 @@ class PushNotifier(
 
     /** Takes every notification of the app back, at sign-out: they belong to the account that left. */
     fun cancelAll() = manager.cancelAll()
+
+    /** The feed rows the tray shows now, by the id each push's tag names. */
+    fun shownNotificationIds(): List<String> =
+        system.activeNotifications
+            .filter { it.id == NOTIFICATION_ID }
+            .mapNotNull { TrayReconciliation.notificationIdOf(it.tag) }
+
+    /** Takes back the tray notification of feed row [notificationId], which has been read somewhere. */
+    fun cancelNotification(notificationId: String) {
+        system.activeNotifications
+            .filter { it.id == NOTIFICATION_ID && TrayReconciliation.notificationIdOf(it.tag) == notificationId }
+            .forEach { manager.cancel(it.tag, NOTIFICATION_ID) }
+    }
+
+    /**
+     * Shows that a reply typed into the notification [tag] did not go out, with what was typed, so it can be
+     * sent again from the same notification. The notification keeps its actions.
+     */
+    @SuppressLint("MissingPermission")
+    fun showReplyNotSent(
+        tag: String,
+        reply: String,
+        reason: String,
+    ) {
+        val shown = system.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID && it.tag == tag } ?: return
+        val text = context.getString(R.string.notifications_tray_reply_not_sent, reason, reply)
+        val rebuilt =
+            Notification.Builder
+                .recoverBuilder(context, shown.notification)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setOnlyAlertOnce(true)
+                .build()
+        try {
+            manager.notify(tag, NOTIFICATION_ID, rebuilt)
+        } catch (_: SecurityException) {
+            // The permission was withdrawn between the check above and now.
+        }
+    }
+
+    /** Mark read on every feed row; Reply too when the row belongs to a session. */
+    private fun trayActions(notification: TrayNotification): List<NotificationCompat.Action> {
+        val id = notification.notificationId ?: return emptyList()
+        val markRead =
+            NotificationCompat.Action
+                .Builder(
+                    R.drawable.ic_stat_notification,
+                    context.getString(R.string.notifications_tray_mark_read),
+                    actionIntent(TrayActionReceiver.ACTION_MARK_READ, id, notification.tag, mutable = false),
+                ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+                .build()
+        val sessionId = notification.sessionId ?: return listOf(markRead)
+        val reply =
+            NotificationCompat.Action
+                .Builder(
+                    R.drawable.ic_stat_notification,
+                    context.getString(R.string.notifications_tray_reply),
+                    actionIntent(
+                        TrayActionReceiver.ACTION_REPLY,
+                        id,
+                        notification.tag,
+                        mutable = true,
+                        sessionId = sessionId,
+                    ),
+                ).addRemoteInput(
+                    RemoteInput
+                        .Builder(TrayActionReceiver.KEY_REPLY)
+                        .setLabel(context.getString(R.string.notifications_tray_reply_label))
+                        .build(),
+                ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                .setAllowGeneratedReplies(false)
+                .build()
+        return listOf(reply, markRead)
+    }
+
+    /**
+     * What an action runs. Each carries its own row in its data, so two notifications never share one
+     * pending intent; a reply's is mutable because the system fills the typed text into it.
+     */
+    private fun actionIntent(
+        action: String,
+        notificationId: String,
+        tag: String,
+        mutable: Boolean,
+        sessionId: String? = null,
+    ): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, TrayActionReceiver::class.java)
+                .setAction(action)
+                .setData("pai-tray://$action/$notificationId".toUri())
+                .putExtra(TrayActionReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+                .putExtra(TrayActionReceiver.EXTRA_TAG, tag)
+                .putExtra(TrayActionReceiver.EXTRA_SESSION_ID, sessionId),
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private fun createChannel(
         kind: String,
@@ -125,7 +228,7 @@ class PushNotifier(
     companion object {
         /** Every channel of a notification kind; other channels (the alarm's, playback's) are not this class's. */
         private const val CHANNEL_PREFIX = "kind-"
-        private const val NOTIFICATION_ID = 1
+        internal const val NOTIFICATION_ID = 1
 
         fun channelId(kind: String) = CHANNEL_PREFIX + kind
     }

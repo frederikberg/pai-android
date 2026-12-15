@@ -111,6 +111,12 @@ class StreamEventsTest {
 
         assertEquals(NotificationEvent.SessionsChanged, NotificationEvent.from(SseRecord(null, "sessions", "{}")))
         assertEquals(NotificationEvent.Read(5), NotificationEvent.from(SseRecord(null, "read", """{"unread":5}""")))
+        assertEquals(
+            NotificationEvent.Read(5, mapOf("sessions" to 2, "todos" to 3)),
+            NotificationEvent.from(
+                SseRecord(null, "read", """{"unread":5,"unread_by_channel":{"sessions":2,"todos":3}}"""),
+            ),
+        )
         assertEquals(NotificationEvent.Signal("decisions"), NotificationEvent.from(SseRecord(null, "decisions", "")))
         assertEquals(NotificationEvent.Signal("alarm"), NotificationEvent.from(SseRecord(null, "alarm", "")))
         assertEquals(

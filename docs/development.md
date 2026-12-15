@@ -131,6 +131,37 @@ being revoked, deletes it on the server.
   channel of a kind no longer served is removed. Which kinds reach this phone at all is the server's
   rule: the person's switches and this device's ticks (`PushControl.device`, `setMuted`).
 
+### The Notifications app and the tray
+
+- **The list** (`NotificationsStore`, `:kit` `notifications/`) holds the rows under the person's filter:
+  one kind chip at a time (drawn from the served kinds that have `in_feed`, so a guest's chips follow
+  what the server serves them), an Unread toggle, and for the owner a Sessions-only choice between
+  scheduled runs and the rest. The filter is kept in the app's `notifications` preferences file, per
+  phone; a remembered kind the person is not served reads as All without being forgotten. The list
+  request always sends `accept_kinds` (the server serves todo and report rows to a client that asks)
+  and `channel`, `scheduled` and `unread` as chosen.
+- **Counts** come from the server on every answer and every stream event (`unread`, `unread_by_channel`),
+  so the bell, the chips and the hint line ("N more unread in other kinds") agree. While the screen is
+  open a live arrival that matches the filter goes to the top and a `read` event re-reads the loaded
+  rows' read state (one request, up to 200 rows) without removing any.
+- **Mark these read** sends the filter's channel and scheduled choice with `all: true`; the answer's ids
+  are what Undo sends to `POST /api/notifications/unread`. A row's own mark is a swipe, the long-press
+  menu or an accessibility action, each the reverse of the other.
+- **A row's tap** is decided by `NotificationTarget`: a session row opens its session at the anchor, a
+  todo or report row opens its `url` through `DeepLink`, and a row with nowhere to go (an alert, a
+  deleted todo or report) opens its body in place.
+- **Presence**: `PresenceReporter` posts `/api/presence` for this install every 30 s while the app is in
+  front and once when it leaves, so the server pushes nothing to any of the person's devices meanwhile;
+  `ArrivalBanners` shows the arrival in the app instead. Both start from `ArrivalBannerOverlay`, which
+  is mounted once above the navigation.
+- **Tray actions**: a push for a feed row carries Mark read, and Reply when the row has a session
+  (`PushNotifier`, handled by `TrayActionReceiver` through `TrayActions`). A reply keeps one message id
+  across its retries; one that cannot be sent stays in the notification with its text. The tray's
+  notifications are tagged `pai-<notification id>`; when the app comes to the front and on each `read`
+  event, those whose row is read are taken back (`TrayReconciliation`), and a row whose state cannot
+  be read stays.
+- The bell is `NotificationsBell`, a stateless composable a header places; the start screen places it.
+
 The Firebase project configuration is not in the repository. A build that has `app/google-services.json`
 applies the Google services plugin and uses Google's push service where it can; one without compiles
 and runs with the helper-app path only, which is what contributors and pull-request checks build. The

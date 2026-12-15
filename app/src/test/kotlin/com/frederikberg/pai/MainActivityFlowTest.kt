@@ -9,7 +9,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.frederikberg.pai.kit.fixtures.NotificationsFixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.notifications.NotificationsTags
 import com.frederikberg.pai.settings.SettingsTags
 import com.frederikberg.pai.signin.SignInTags
 import com.frederikberg.pai.start.AppTile
@@ -99,6 +101,28 @@ class MainActivityFlowTest {
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 waitForStart()
             }
+        }
+    }
+
+    @Test
+    fun theBellOpensTheNotificationsAppWithAGuestsKindsAndATodoRowOpensTheTodosApp() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            compose.onNodeWithTag(NotificationsTags.BELL).performClick()
+            waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
+
+            // The chips are the guest's served kinds: no Alerts, no Reminders, and the alarm has no rows in the inbox.
+            listOf("all", "sessions", "todos", "reports").forEach {
+                compose.onNodeWithTag(NotificationsTags.kind(it)).assertExists()
+            }
+            listOf("alerts", "alarm").forEach { compose.onNodeWithTag(NotificationsTags.kind(it)).assertDoesNotExist() }
+
+            compose.onNodeWithTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO)).performClick()
+            waitForAppOpened(AppRegistry.NOTIFICATIONS)
+            waitForText("Todos")
+
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
         }
     }
 

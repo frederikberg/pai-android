@@ -69,4 +69,56 @@ class PushNotifierTest {
 
         assertNotNull(system.getNotificationChannel(PushNotifier.channelId("reports")))
     }
+
+    private fun show(json: String) =
+        notifier.show(
+            (PushReceipt.of(json.toByteArray()) as PushReceipt.Show).notification,
+        )
+
+    private val sessionPush =
+        """{"title":"Build","body":"Shall I deploy?","url":"/session/s1?n=n1","tag":"pai-n1","channel":"sessions",
+            "notification_id":"n1","session_id":"s1"}"""
+    private val todoPush =
+        """{"title":"Nudge","body":"Call","url":"/apps/todos/t/42","tag":"pai-n2","channel":"todos","notification_id":"n2"}"""
+
+    @Test
+    fun aSessionNotificationOffersReplyAndMarkReadAndOtherRowsOnlyMarkRead() {
+        show(sessionPush)
+        show(todoPush)
+
+        val byTag = system.activeNotifications.associate { it.tag to it.notification }
+        val session = byTag.getValue("pai-n1").actions.orEmpty()
+        assertEquals(listOf("Reply", "Mark read"), session.map { it.title.toString() })
+        assertNotNull("the reply takes typed text", session.first().remoteInputs.single())
+        assertEquals(
+            listOf("Mark read"),
+            byTag
+                .getValue("pai-n2")
+                .actions
+                .orEmpty()
+                .map { it.title.toString() },
+        )
+    }
+
+    @Test
+    fun theTrayNamesItsRowsAndTakesBackOnlyTheOneAskedFor() {
+        show(sessionPush)
+        show(todoPush)
+
+        assertEquals(setOf("n1", "n2"), notifier.shownNotificationIds().toSet())
+        notifier.cancelNotification("n1")
+        assertEquals(listOf("n2"), notifier.shownNotificationIds())
+    }
+
+    @Test
+    fun aReplyThatDidNotGoOutStaysInTheNotificationWithItsTextAndItsActions() {
+        show(sessionPush)
+
+        notifier.showReplyNotSent("pai-n1", "yes, deploy", "No connection.")
+
+        val shown = system.activeNotifications.single().notification
+        val text = shown.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString()
+        assertEquals(true, "yes, deploy" in text && "No connection." in text)
+        assertEquals(2, shown.actions.size)
+    }
 }

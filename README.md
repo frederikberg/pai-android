@@ -46,6 +46,12 @@ read: the parts underneath are worth reusing (below).
   the server; without, through a [UnifiedPush](https://unifiedpush.org) helper app such as
   [ntfy](https://ntfy.sh). Each kind of notification is a channel of its own in the system settings, a
   tap opens what it is about, and a ringing alarm takes the screen.
+- **Notifications app.** One list for the agent replies, todo nudges and reports waiting for you, with a
+  bell on the start screen that counts every unread one. A filter bar has an Unread toggle and one chip
+  per kind (each with its unread count); the last choice is remembered on this phone. Swiping a row to
+  the right marks it read or unread, a tap opens what it is about, and marking what the filter shows as
+  read offers Undo. While the app is open the server pushes nothing and a banner shows the arrival
+  instead; the tray's notifications offer Reply and Mark read, and one read elsewhere is taken back.
 - **Links and shortcuts.** `pai://` links open their place in the app; the launcher offers a shortcut
   for a new session.
 
@@ -62,11 +68,11 @@ server's list of signed-in devices no longer shows the phone.
 
 ## Known limitations
 
-- **Notifications.** There is no notification centre in the app yet. The section that turns
-  notifications on or off for this phone is built but not yet on a settings page, so on Android 13 and
-  later, where the app must ask before it may notify, a phone with Google Play services starts
-  receiving only once that is placed; on older Android it registers by itself after sign-in. A
-  notification read elsewhere stays in the tray, and the server still pushes while the app is open.
+- **Notifications.** The section that turns notifications on or off for this phone is built but not yet
+  on a settings page, so on Android 13 and later, where the app must ask before it may notify, a phone
+  with Google Play services starts receiving only once that is placed; on older Android it registers by
+  itself after sign-in. The menu entry "Notification settings" leads to that page. An alert's Clear
+  button is the owner's and the web's; here an alert row opens its body.
 - **Placeholders.** Todos, Usage and Reports open a placeholder screen. Settings holds
   the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
 - **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
