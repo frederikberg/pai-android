@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="usage_five_hour">5-hour</string>
+    <string name="usage_seven_day">7-day</string>
+    <string name="usage_seven_day_model">7-day %1$s</string>
+    <string name="usage_loading">Loading plan usage…</string>
+    <string name="usage_retry">Try again</string>
+    <string name="usage_unknown">Plan usage unknown. No agent has reported recently.</string>
+    <string name="usage_pace_over">%1$d points over a steady pace of %2$d%%</string>
+    <string name="usage_pace_under">%1$d points under a steady pace of %2$d%%</string>
+    <string name="usage_pace_none">No pace available for this window.</string>
+    <string name="usage_resets">Resets %1$s</string>
+    <string name="usage_not_started">Not started</string>
+    <string name="usage_guest_title">Guests’ share of the week</string>
+    <string name="usage_guest_unknown">The guests’ share is unknown for now.</string>
+    <string name="usage_guest_explanation">All guests together may use %1$d%% of the plan’s week. This bar is how much of that is used, by every guest together, you included. Nothing stops when it is full; the bar turns red.</string>
+    <string name="usage_guest_forecast">At this pace the guests will have used about %1$d%% of it by the reset.</string>
+    <string name="usage_guest_forecast_early">Too early in the week to say where it is heading.</string>
+    <string name="usage_guest_legend">The number’s colour is that forecast: green is on track, yellow and orange are heading for the limit, red is over it.</string>
+    <string name="usage_guest_underneath_title">The plan underneath</string>
+    <string name="usage_guest_underneath_note">Everyone who works on it shares these limits.</string>
+    <string name="usage_guest_alert_hint">A warning sign appears beside the number when the plan itself is nearly full, whatever the guests’ share says.</string>
+    <string name="usage_guest_alert">The plan itself is nearly full: %1$s. Even if the guests’ share has room left, work may slow down or stop for everybody until it resets.</string>
+    <string name="usage_window_five_hour">the 5-hour window</string>
+    <string name="usage_window_seven_day">the 7-day window</string>
+    <string name="usage_window_and"> and </string>
+    <string name="usage_badge_five_hour">%1$s of the 5-hour window</string>
+    <string name="usage_badge_seven_day">%1$s of the 7-day window</string>
+    <string name="usage_badge_guest">Guests have used %1$d%% of their shared part of the week</string>
+    <string name="usage_badge_plan_alert">The plan itself is nearly full</string>
+</resources>

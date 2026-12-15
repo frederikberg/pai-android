@@ -130,6 +130,12 @@ being revoked, deletes it on the server.
   the server's label (`PushNotifier.syncChannels`), so the system's settings can tune each kind; a
   channel of a kind no longer served is removed. Which kinds reach this phone at all is the server's
   rule: the person's switches and this device's ticks (`PushControl.device`, `setMuted`).
+- **Settings** (`:kit` `settings`, `:app` `settings`): `SettingsStore` holds the registry answer
+  (`GET /api/settings`: schema, the person's values, `notification_kinds`) and writes one key at a time
+  with `PATCH /api/settings/person`, shown at once and put back when refused. `NotificationRows` joins
+  the served kinds with the person's switches and this phone's ticks, so every notification row is
+  drawn from the list and a kind the server adds needs no change here. The pages are
+  `SettingsPage` entries opened as `Route.SettingsPage(id)`.
 
 ### The Notifications app and the tray
 

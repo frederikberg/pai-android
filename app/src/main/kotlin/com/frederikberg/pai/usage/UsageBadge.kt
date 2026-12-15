@@ -1,17 +1,112 @@
 package com.frederikberg.pai.usage
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.Usage
+import com.frederikberg.pai.contract.UsageWindow
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.settings.parseIsoInstant
+import com.frederikberg.pai.kit.usage.guestView
+import com.frederikberg.pai.ui.theme.PaiPalette
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 
-/** The plan's usage in a few characters, for the session header and the new-session screen. Draws nothing. */
+object UsageBadgeTags {
+    const val BADGE = "usage-badge"
+}
+
+/**
+ * The plan's usage in a few characters, for the session header and the new-session screen: the 5-hour
+ * and 7-day windows each in the colour of its own pace, and when the 5-hour one resets. A guest sees
+ * the guests' share of the week instead, with a warning sign when the plan itself is nearly full.
+ * Draws nothing until the server has a report.
+ */
 @Composable
 fun UsageBadge(
     graph: AppGraph,
     connection: Connection,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier)
+    val store = remember(graph, connection) { graph.usageStore(connection) }
+    val state by store.state.collectAsState()
+    LaunchedEffect(store) {
+        store.refresh()
+        store.poll()
+    }
+    state.usage?.let { UsageBadgeContent(it, modifier) }
 }
+
+/** The badge for a report already read. */
+@Composable
+fun UsageBadgeContent(
+    usage: Usage,
+    modifier: Modifier = Modifier,
+) {
+    val resources = LocalContext.current.resources
+    val guest = guestView(usage)
+    val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    if (guest != null) {
+        if (guest.isEmpty) return
+        val description =
+            listOfNotNull(
+                guest.percent?.let { resources.getString(R.string.usage_badge_guest, it) },
+                if (guest.showsPlanAlert) resources.getString(R.string.usage_badge_plan_alert) else null,
+            ).joinToString(". ")
+        Row(modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description }) {
+            Text(HOURGLASS, color = dim, maxLines = 1)
+            guest.percent?.let { Text(" $it%", color = paceColor(guest.level), maxLines = 1) }
+            if (guest.showsPlanAlert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
+        }
+        return
+    }
+    if (usage.fiveHour == null && usage.sevenDay == null) return
+    val fiveLevel = usage.fiveHour?.pace?.level
+    val sevenLevel = usage.sevenDay?.pace?.level
+    val reset = usage.fiveHour?.resetsAt?.let(::resetTime)
+    val text =
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = dim)) { append("$HOURGLASS ") }
+            withStyle(SpanStyle(color = paceColor(fiveLevel))) { append(percent(usage.fiveHour)) }
+            withStyle(SpanStyle(color = paceColor(sevenLevel))) { append("/" + percent(usage.sevenDay)) }
+            reset?.let { withStyle(SpanStyle(color = dim)) { append(" $it") } }
+        }
+    val description =
+        listOfNotNull(
+            resources.getString(R.string.usage_badge_five_hour, percent(usage.fiveHour)),
+            resources.getString(R.string.usage_badge_seven_day, percent(usage.sevenDay)),
+        ).joinToString(", ")
+    Text(
+        text,
+        modifier = modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
+        maxLines = 1,
+        overflow = TextOverflow.Clip,
+    )
+}
+
+private const val HOURGLASS = "⏳"
+
+private fun percent(window: UsageWindow?): String = window?.let { "${it.utilization.roundToInt()}%" } ?: "–"
+
+private fun resetTime(iso: String): String? =
+    parseIsoInstant(iso)?.let {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(it)
+    }

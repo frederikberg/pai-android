@@ -1,5 +1,6 @@
 package com.frederikberg.pai.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,16 +11,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -35,23 +35,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.MeResponse
-import com.frederikberg.pai.platform.ThemeChoice
+import com.frederikberg.pai.kit.settings.SettingsPage
 
 object SettingsTags {
+    fun page(page: SettingsPage) = "settings-page-${page.id}"
+
     const val SIGN_OUT = "settings-sign-out"
     const val CONFIRM_SIGN_OUT = "settings-sign-out-confirm"
 }
 
-/** Theme, who is signed in to which server, sign-out, and the app's version. Each choice applies at once; nothing here has a Save button. */
+/** The list of settings pages, then who is signed in to which server, sign-out, and the app's version. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    theme: ThemeChoice,
+    pages: List<SettingsPage>,
     serverUrl: String,
     me: MeResponse?,
     isOwner: Boolean,
     versionName: String,
-    onTheme: (ThemeChoice) -> Unit,
+    onPage: (SettingsPage) -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -77,21 +79,19 @@ fun SettingsScreen(
                     .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Section(R.string.settings_appearance) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    val choices =
-                        listOf(
-                            ThemeChoice.System to R.string.settings_theme_system,
-                            ThemeChoice.Light to R.string.settings_theme_light,
-                            ThemeChoice.Dark to R.string.settings_theme_dark,
-                        )
-                    choices.forEachIndexed { index, (choice, label) ->
-                        SegmentedButton(
-                            selected = theme == choice,
-                            onClick = { onTheme(choice) },
-                            shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                        ) { Text(stringResource(label)) }
-                    }
+            Column {
+                pages.forEach { page ->
+                    ListItem(
+                        headlineContent = { Text(stringResource(page.title)) },
+                        supportingContent = { Text(stringResource(page.summary)) },
+                        trailingContent = {
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                            )
+                        },
+                        modifier = Modifier.clickable { onPage(page) }.testTag(SettingsTags.page(page)),
+                    )
                 }
             }
             Section(R.string.settings_connection) {

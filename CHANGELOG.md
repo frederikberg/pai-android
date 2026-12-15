@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A web app link (`https://pai.frederikberg.com/...`) to a session, the notification centre, Reports, Todos,
   the alarm or the weather opens the app instead of the browser, once Android has verified the
   server's `assetlinks.json`; every other page of the web app stays in the browser.
+- Settings pages: Notifications, drawn from the server's list of kinds (a switch per kind that turns it
+  off everywhere, a tick per kind for this phone, a mail switch for the kinds that mail, and the
+  section that turns push on and asks Android's permission), Appearance (theme and the order of the
+  apps, shared with the other devices) and the Location page.
+- The Usage app, the plan's windows against a steady pace with a guest's share of the week, and the
+  usage badge in the session header and on the new-session screen.
 - Notifications reach the phone with the app closed: through Google's push service and a push relay
   on phones with Google Play services, through a UnifiedPush helper app otherwise. Each notification
   kind is its own channel in the system settings, a tap opens what the notification is about, and an
