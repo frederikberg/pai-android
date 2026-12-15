@@ -47,6 +47,22 @@
                 <data android:host="weather" />
                 <data android:host="todos" />
             </intent-filter>
+            <!-- The web app's links, verified against the server's assetlinks.json; only the paths DeepLink opens. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="pai.frederikberg.com" />
+                <data android:pathPrefix="/session/" />
+                <data android:path="/apps/notifications" />
+                <data android:path="/apps/alarm" />
+                <data android:path="/apps/weather" />
+                <data android:path="/apps/todos" />
+                <data android:pathPrefix="/apps/todos/" />
+                <data android:path="/apps/reports" />
+                <data android:pathPrefix="/apps/reports/" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

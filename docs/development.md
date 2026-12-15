@@ -204,6 +204,11 @@ adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
 A `pai://` link opens its place in the app, in fixture mode too (`-d pai://reports`); the forms read
 are listed on `DeepLink.parse` in `:kit`.
 
+The manifest claims `https://pai.frederikberg.com` links with `autoVerify` for the paths `DeepLink` opens;
+Android verifies them against the server's `/.well-known/assetlinks.json`, which names the release
+signing key's fingerprint. A debug build is signed with another key, so its links stay with the browser
+until the domain is approved by hand in the app's "Open by default" settings.
+
 Release builds ignore the flag.
 
 ## Debug server
