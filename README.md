@@ -30,6 +30,10 @@ read: the parts underneath are worth reusing (below).
   an outbox on the phone that survives the app being closed or killed, with undo send, send now, move to
   background and interrupt. Photos, camera pictures, files and pasted images attach as soon as they are
   picked. Another app can share text and files into a session or a new one.
+- **Dictation.** The microphone beside the field dictates into it: the words appear as they are spoken,
+  marked as dictated, and recording goes on with the screen off or the app in the background, with a
+  notification to stop it. Quiet stretches are not sent, and a stretch the connection missed is
+  transcribed from the phone's own copy of the recording once it is back.
 - **New session.** Kind, model and effort, a folder browser with favourites, and the no-memory switch.
 - **Open items.** The decisions and suggestions agents ask for appear as cards inside replies, in a
   pin above the transcript and in an Open items list. A pick is stored on the server and sent again
@@ -71,6 +75,9 @@ server's list of signed-in devices no longer shows the phone.
   changes made to the draft afterwards, and there is no Update message for a decision line already
   added. A decision picked while the phone is offline is lost if the app is closed before the pick is
   saved, and after a restart Add to message does not know which items it already added.
+- **Dictation.** Live only: no batch mode, no list of past recordings and no microphone settings page
+  (the silence gate is always on, in its automatic mode). A take the app is killed in loses what the
+  connection had not delivered.
 - **Signing out by the server.** When the server ends the phone's sign-in, the messages and drafts
   not yet sent are dropped with it.
 - **Pulling back a pending message** withdraws every message of that session the server has not

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.dictation.ComposerDictation
 import com.frederikberg.pai.kit.composer.SkillMentions
 import com.frederikberg.pai.ui.theme.PaiColors
 
@@ -122,11 +123,13 @@ fun ComposerBar(
     onPasteImages: (List<android.net.Uri>) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.compose_placeholder),
+    dictation: ComposerDictation? = null,
 ) {
     Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 3.dp) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             if (!marks.isEmpty) MarksRow(marks, onFixMention, onComplete)
             if (chips.isNotEmpty()) ChipsRow(chips, onRemoveChip, onRetryChip)
+            dictation?.status?.invoke()
             Row(verticalAlignment = Alignment.Bottom) {
                 var menuOpen by remember { mutableStateOf(false) }
                 IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag(ComposerTags.MENU)) {
@@ -166,8 +169,14 @@ fun ComposerBar(
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 8),
                     shape = RoundedCornerShape(20.dp),
                 )
-                IconButton(onClick = onSend, enabled = canSend, modifier = Modifier.testTag(ComposerTags.SEND)) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.compose_send))
+                dictation?.microphone?.invoke()
+                val replacesSend = dictation?.replacesSend
+                if (replacesSend != null) {
+                    replacesSend()
+                } else {
+                    IconButton(onClick = onSend, enabled = canSend, modifier = Modifier.testTag(ComposerTags.SEND)) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.compose_send))
+                    }
                 }
             }
         }

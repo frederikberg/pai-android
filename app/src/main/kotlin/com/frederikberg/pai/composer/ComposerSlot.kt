@@ -25,6 +25,8 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionKind
+import com.frederikberg.pai.dictation.composerDictation
+import com.frederikberg.pai.dictation.dictation
 import com.frederikberg.pai.kit.api.getSkillsForNewSession
 import com.frederikberg.pai.kit.api.getSkillsOfSession
 import com.frederikberg.pai.kit.composer.BuiltinCommands
@@ -69,9 +71,11 @@ fun ComposerSlot(
     val directory = graph.sessionDirectory(connection)
     val session = (target as? ComposerTarget.Session)?.let { directory.session(it.id).collectAsState().value }
     val hub = graph.composerHub(connection)
+    val taking by graph.dictation(connection).state.collectAsState()
     if (session != null) {
         val stop = NotDrivable.of(session)
-        if (stop != null) {
+        // A take keeps its composer, whatever happens to the session meanwhile: the microphone outlives that state.
+        if (stop != null && !taking.isTaking(session.id)) {
             val scope = rememberCoroutineScope()
             ResumeBar(
                 reason = stop,
@@ -153,6 +157,7 @@ internal fun ComposerPanel(
             cameraUri?.takeIf { taken }?.let { stage(listOf(it)) }
         }
 
+    val dictation = composerDictation(graph, connection, key) { field.text.toString() }
     val sessionId = (target as? ComposerTarget.Session)?.id
     val processActions = session?.kind != SessionKind.Ultrafast
     ComposerBar(
@@ -172,7 +177,7 @@ internal fun ComposerPanel(
                         )
                     else -> listOf(ComposerAction.Interrupt, ComposerAction.UndoSend)
                 },
-        canSend = text.isNotBlank() || chips.isNotEmpty(),
+        canSend = (text.isNotBlank() || chips.isNotEmpty()) && !dictation.ownsDraft,
         onSend = {
             val outbox =
                 if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
@@ -240,6 +245,7 @@ internal fun ComposerPanel(
             }
         },
         modifier = modifier,
+        dictation = dictation,
     )
 }
 
