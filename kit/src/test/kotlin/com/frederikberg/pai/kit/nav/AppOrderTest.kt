@@ -37,7 +37,7 @@ class AppOrderTest {
     @Test
     fun aGuestSeesTheirAppsAndNobodyUnknownSeesThePersonalOnes() {
         assertEquals(
-            listOf("sessions", "todos", "alarm", "weather", "usage", "reports", "open-items"),
+            listOf("sessions", "todos", "alarm", "weather", "usage", "reports", "notifications", "open-items"),
             ids(AppRegistry.listed(Capabilities(UserRole.Guest))),
         )
         assertEquals(listOf("sessions", "usage"), ids(AppRegistry.listed(Capabilities.Unknown)))

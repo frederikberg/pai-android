@@ -119,6 +119,11 @@
             </intent-filter>
         </service>
 
+        <!-- The actions of a tray notification: Mark read, and a reply typed into it. -->
+        <receiver
+            android:name=".push.TrayActionReceiver"
+            android:exported="false" />
+
         <service
             android:name=".playback.PlaybackWaitService"
             android:exported="false"

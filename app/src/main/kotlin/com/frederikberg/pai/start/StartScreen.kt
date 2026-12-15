@@ -15,6 +15,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.live.OfflineNotice
+import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.notifications.NotificationsBell
 import com.frederikberg.pai.ui.OfflineCapsule
 
 object StartTags {
@@ -44,6 +48,8 @@ object StartTags {
 data class StartUiState(
     val tiles: List<AppTile>,
     val notice: OfflineNotice? = null,
+    /** Unread notifications of the whole inbox: the bell's and the Notifications tile's count. */
+    val unread: Int = 0,
 )
 
 /** The apps this person may open, three to a row, with settings in the top bar. */
@@ -53,12 +59,14 @@ fun StartScreen(
     state: StartUiState,
     onOpen: (AppTile) -> Unit,
     onSettings: () -> Unit,
+    onNotifications: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    NotificationsBell(state.unread, onNotifications)
                     IconButton(onClick = onSettings, modifier = Modifier.testTag(StartTags.SETTINGS)) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.start_settings))
                     }
@@ -73,7 +81,7 @@ fun StartScreen(
             ) {
                 state.tiles.chunked(COLUMNS).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { tile -> Tile(tile, onOpen, Modifier.weight(1f)) }
+                        row.forEach { tile -> Tile(tile, onOpen, badge(tile, state.unread), Modifier.weight(1f)) }
                         repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -87,10 +95,17 @@ fun StartScreen(
 
 private const val COLUMNS = 3
 
+/** The count a tile carries: the Notifications tile holds the inbox's unread rows. */
+private fun badge(
+    tile: AppTile,
+    unread: Int,
+): Int = if (tile.id == AppRegistry.NOTIFICATIONS) unread else 0
+
 @Composable
 private fun Tile(
     tile: AppTile,
     onOpen: (AppTile) -> Unit,
+    badge: Int,
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(tile.label)
@@ -105,17 +120,19 @@ private fun Tile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        label.take(1),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+            BadgedBox(badge = { if (badge > 0) Badge { Text(badge.toString()) } }) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            label.take(1),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
                 }
             }
             Text(

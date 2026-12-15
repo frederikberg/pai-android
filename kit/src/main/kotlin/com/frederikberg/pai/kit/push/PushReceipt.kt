@@ -21,6 +21,10 @@ data class TrayNotification(
     val link: String,
     /** The person's unread count, when the server sent it. */
     val unread: Int?,
+    /** The feed row it is one of: what Mark read acts on and what the app takes back once the row is read. */
+    val notificationId: String? = null,
+    /** The session a reply typed into the notification goes to; null for a row without one. */
+    val sessionId: String? = null,
 )
 
 /** What one push that reached the phone asks of it. */
@@ -100,6 +104,8 @@ sealed interface PushReceipt {
                 kind = payload.channel?.takeIf { it.isNotBlank() } ?: DEFAULT_KIND,
                 link = link,
                 unread = payload.unread,
+                notificationId = payload.notificationId,
+                sessionId = payload.sessionId,
             )
         }
 

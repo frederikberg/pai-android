@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The Notifications app: agent replies, todo nudges and reports in one list, opened from a bell with
+  the unread count on the start screen or from its own tile. A filter bar has an Unread toggle and one
+  chip per kind with its unread count, remembered on the phone; a swipe marks a row read or unread, and
+  marking what the filter shows as read offers Undo. While the app is open the server pushes nothing and
+  a banner shows the arrival; tray notifications offer Reply and Mark read, and one read elsewhere is
+  taken back.
 - Notifications reach the phone with the app closed: through Google's push service and a push relay
   on phones with Google Play services, through a UnifiedPush helper app otherwise. Each notification
   kind is its own channel in the system settings, a tap opens what the notification is about, and an

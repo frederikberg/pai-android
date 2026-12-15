@@ -1,12 +1,11 @@
 package com.frederikberg.pai.nav
 
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
-import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.ui.PlaceholderScreen
+import com.frederikberg.pai.notifications.NotificationsRoute
 
 /** The notification centre. */
 fun NavGraphBuilder.notificationsDestinations(
@@ -14,5 +13,7 @@ fun NavGraphBuilder.notificationsDestinations(
     connection: Connection,
     nav: AppNavigator,
 ) {
-    composable<Route.Notifications> { PlaceholderScreen(stringResource(R.string.notifications_title), nav::back) }
+    composable<Route.Notifications> { entry ->
+        NotificationsRoute(graph, connection, entry.toRoute<Route.Notifications>().notificationId, nav)
+    }
 }

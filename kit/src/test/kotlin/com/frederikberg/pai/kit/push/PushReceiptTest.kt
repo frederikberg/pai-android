@@ -19,6 +19,9 @@ class PushReceiptTest {
         assertEquals(DeepLink.Notification("n1", "s1"), DeepLink.parse(receipt.notification.link))
         assertEquals("sessions", receipt.notification.kind)
         assertEquals("pai-n1", receipt.notification.tag)
+        // What the tray's Reply and Mark read act on.
+        assertEquals("n1", receipt.notification.notificationId)
+        assertEquals("s1", receipt.notification.sessionId)
     }
 
     @Test

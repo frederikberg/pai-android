@@ -10,7 +10,7 @@ object NotificationsRoutes : RouteArea {
             "listNotifications" to { listNotifications(limit = 10) },
             "getNotificationSummary" to { getNotificationSummary() },
             "getNotification" to { getNotification("n1") },
-            "markNotificationsRead" to { markNotificationsRead(ReadTarget.All) },
+            "markNotificationsRead" to { markNotificationsRead(ReadTarget.All()) },
             "markNotificationsUnread" to { markNotificationsUnread(listOf("n1")) },
             "getVapidKey" to { getVapidKey() },
             "ensureVapidKey" to { ensureVapidKey() },
@@ -23,5 +23,6 @@ object NotificationsRoutes : RouteArea {
             "listPushDevices" to { listPushDevices() },
             "updatePushDevice" to { updatePushDevice("d1", PushDevicePatch(mutedChannels = emptyList())) },
             "getNotificationKinds" to { getNotificationKinds() },
+            "reportPresence" to { reportPresence("c1", active = true) },
         )
 }

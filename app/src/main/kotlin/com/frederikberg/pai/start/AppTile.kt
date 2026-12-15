@@ -20,6 +20,7 @@ data class AppTile(
                 AppRegistry.WEATHER -> AppTile(id, R.string.app_weather, Route.Weather)
                 AppRegistry.USAGE -> AppTile(id, R.string.app_usage, Route.Usage)
                 AppRegistry.REPORTS -> AppTile(id, R.string.app_reports, Route.Reports)
+                AppRegistry.NOTIFICATIONS -> AppTile(id, R.string.notifications_title, Route.Notifications())
                 AppRegistry.OPEN_ITEMS -> AppTile(id, R.string.app_open_items, Route.OpenItems)
                 else -> null
             }
