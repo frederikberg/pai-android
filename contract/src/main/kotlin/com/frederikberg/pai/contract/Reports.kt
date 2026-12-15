@@ -2,6 +2,7 @@ package com.frederikberg.pai.contract
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /** `session`: a page a session published; `pai`: a report the report engine filed. */
 @Serializable
@@ -48,6 +49,52 @@ data class ReportDecisionCount(
     val total: Int = 0,
 )
 
+/** What an element an agent marked inside a report is: a decision, a suggestion (`act`) or a votable topic. */
+@Serializable
+@JvmInline
+value class ReportItemKind(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val Decision = ReportItemKind("decision")
+        val Act = ReportItemKind("act")
+        val Topic = ReportItemKind("topic")
+        val known: Set<String> = setOf(Decision, Act, Topic).map { it.raw }.toSet()
+    }
+}
+
+/**
+ * One element an agent marked inside a report, keyed by its element's `id`. A decision and a suggestion
+ * carry the open item behind them; a topic carries a thumb.
+ */
+@Serializable
+data class ReportItem(
+    val key: String,
+    val kind: ReportItemKind,
+    val title: String = "",
+    val detail: String = "",
+    /** The open item behind a decision or a suggestion; null for a topic. */
+    val item: OpenItem? = null,
+    val state: OpenItemState = OpenItemState.Open,
+    val pick: String? = null,
+    /** A decision's item as a session's decision while a session owns it; the app reads the open item instead. */
+    val decision: JsonObject? = null,
+    @SerialName("todo_id") val todoId: String? = null,
+    /** A topic's thumb: -1, 0 or 1. */
+    val vote: Int = 0,
+    /** False once a republish no longer holds the item. */
+    val present: Boolean = true,
+    @SerialName("updated_at") val updatedAt: String = "",
+)
+
+/** What the vote route answers: `{item}`. */
+@Serializable
+data class ReportItemResponse(
+    val item: ReportItem,
+)
+
 /**
  * One report of the Reports app as `GET /api/dynamic-reports` lists it. The detail route adds the
  * report's items and the fingerprints of the reader's last read, which the viewer reads and the list
@@ -70,6 +117,8 @@ data class DynamicReport(
     val namespace: String? = null,
     /** The PAI link that opens the report in the app. */
     val url: String = "",
+    /** What the reader answered in a page published before the report kit; read-only, absent for every other report. */
+    val answers: JsonObject? = null,
     val decisions: ReportDecisionCount = ReportDecisionCount(),
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("updated_at") val updatedAt: String = "",
@@ -86,6 +135,10 @@ data class DynamicReport(
     @SerialName("read_at") val readAt: String? = null,
     @SerialName("read_minutes") val readMinutes: Int = 1,
     @SerialName("open_items") val openItems: ReportOpenItems = ReportOpenItems(),
+    /** The detail only: every element the agent marked, in reading order. */
+    val items: List<ReportItem>? = null,
+    /** The detail only: the block fingerprints of the last read when the report changed since, else null. */
+    val seen: List<String>? = null,
 )
 
 /** One PAI report family of the list's facets, with its report count and unread count. */

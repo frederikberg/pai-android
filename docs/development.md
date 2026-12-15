@@ -209,7 +209,8 @@ Android verifies them against the server's `/.well-known/assetlinks.json`, which
 signing key's fingerprint. A debug build is signed with another key, so its links stay with the browser
 until the domain is approved by hand in the app's "Open by default" settings.
 
-Release builds ignore the flag.
+Release builds ignore the flag. A fixture report's page is a small stand-in for the server's report kit: it
+speaks the page protocol, shows what a page can reach (storage and network are blocked), and has a link out.
 
 ## Debug server
 

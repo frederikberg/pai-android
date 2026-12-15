@@ -73,7 +73,7 @@ server's list of signed-in devices no longer shows the phone.
   with Google Play services starts receiving only once that is placed; on older Android it registers by
   itself after sign-in. The menu entry "Notification settings" leads to that page. An alert's Clear
   button is the owner's and the web's; here an alert row opens its body.
-- **Placeholders.** Todos, Usage and Reports open a placeholder screen. Settings holds
+- **Placeholders.** Todos and Usage open a placeholder screen. Settings holds
   the theme, the account and sign-out; its other pages and the list of signed-in devices are not built.
 - **Full-screen alarms need a permission.** Android 14 and later asks the person to allow full-screen
   alerts for the app; the Alarm screen offers a button to the system page.

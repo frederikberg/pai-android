@@ -3,10 +3,15 @@ package com.frederikberg.pai.kit.api
 import com.frederikberg.pai.contract.DynamicReport
 import com.frederikberg.pai.contract.DynamicReportResponse
 import com.frederikberg.pai.contract.DynamicReportsResponse
+import com.frederikberg.pai.contract.ReportItem
+import com.frederikberg.pai.contract.ReportItemResponse
 import com.frederikberg.pai.kit.net.ApiClient
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.net.URLEncoder
 
 /** Where a report and its open items can move: a session, the slot of the next new session, or nobody. */
 sealed interface ReportTransferTarget {
@@ -42,17 +47,69 @@ suspend fun ApiClient.listReports(
             ),
     )
 
-/** Read up to [version], which the server also counts as one open. */
+/** One report with its items and the fingerprints of the reader's last read. */
+suspend fun ApiClient.getReport(id: String): DynamicReport =
+    send(DynamicReportResponse.serializer(), "/dynamic-reports/$id").report
+
+/** The report's page as the server serves it; the app loads it as a string, so the token never reaches the page. */
+suspend fun ApiClient.getReportPage(id: String): String = sendRaw("/dynamic-reports/$id/page").data.decodeToString()
+
+/**
+ * Read up to [version], which the server also counts as one open. [blocks] are the page's block
+ * fingerprints, kept for the change marks of the next read.
+ */
 suspend fun ApiClient.markReportRead(
     id: String,
     version: Int,
+    blocks: List<String>? = null,
 ): DynamicReport =
     send(
         DynamicReportResponse.serializer(),
         "/dynamic-reports/$id/read",
         method = "POST",
-        body = encode(JsonObject.serializer(), buildJsonObject { put("version", version) }),
+        body =
+            encode(
+                JsonObject.serializer(),
+                buildJsonObject {
+                    put("version", version)
+                    blocks?.let { list -> put("blocks", JsonArray(list.map(::JsonPrimitive))) }
+                },
+            ),
     ).report
+
+/** One time the report was on screen on the phone: seconds, the version shown, how far down the page. */
+suspend fun ApiClient.recordReportViewed(
+    id: String,
+    seconds: Int,
+    version: Int?,
+    progress: Double?,
+) = sendNoContent(
+    "/dynamic-reports/$id/viewed",
+    "POST",
+    body =
+        encode(
+            JsonObject.serializer(),
+            buildJsonObject {
+                put("seconds", seconds)
+                put("device", "phone")
+                version?.let { put("version", it) }
+                progress?.let { put("progress", it) }
+            },
+        ),
+)
+
+/** A thumb on a votable topic: -1, 1, or 0 to clear it. */
+suspend fun ApiClient.putReportVote(
+    id: String,
+    key: String,
+    vote: Int,
+): ReportItem =
+    send(
+        ReportItemResponse.serializer(),
+        "/dynamic-reports/$id/items/${URLEncoder.encode(key, "UTF-8").replace("+", "%20")}",
+        method = "PUT",
+        body = encode(JsonObject.serializer(), buildJsonObject { put("vote", vote) }),
+    ).item
 
 suspend fun ApiClient.markReportUnread(id: String): DynamicReport = writeReport(id, "unread")
 

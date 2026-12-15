@@ -531,6 +531,63 @@ export interface SseNotificationReadEvent {
   unread_by_channel?: UnreadByChannel;
 }
 
+export interface DynamicReport {
+  id: string;
+  title: string;
+  session_id: string | null;
+  session_title: string | null;
+  owner: OpenItemOwner;
+  writer_session_id: string | null;
+  writer_session_title: string | null;
+  archived: boolean;
+  namespace: string | null;
+  url: string;
+  answers?: Record<string, unknown>;
+  decisions: { answered: number; total: number };
+  created_at: string;
+  updated_at: string;
+  kind: DynamicReportKind;
+  format: DynamicReportFormat;
+  slug: string | null;
+  family: string | null;
+  summary: string | null;
+  version: number;
+  unread: boolean;
+  read_at: string | null;
+  read_minutes: number;
+  open_items: { decisions: number; acts: number };
+  items?: ReportItem[];
+  seen?: string[] | null;
+}
+
+export type DynamicReportKind = 'session' | 'pai';
+
+export type DynamicReportFormat = 'page' | 'content' | 'markdown';
+
+export type ReportItemKind = 'decision' | 'act' | 'topic';
+
+export interface ReportItem {
+  key: string;
+  kind: ReportItemKind;
+  title: string;
+  detail: string;
+  item: OpenItem | null;
+  state: ReportItemState;
+  pick: string | null;
+  decision: Decision | null;
+  todo_id: string | null;
+  vote: -1 | 0 | 1;
+  present: boolean;
+  updated_at: string;
+}
+
+export interface ReportFacets {
+  unread: number;
+  archived: number;
+  kinds: { session: number; pai: number };
+  families: { family: string; total: number; unread: number }[];
+}
+
 export type OpenItemKind = 'decision' | 'act';
 
 export type OpenItemState =

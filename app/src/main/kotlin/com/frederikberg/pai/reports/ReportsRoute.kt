@@ -1,17 +1,6 @@
 package com.frederikberg.pai.reports
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,12 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
-import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.reports.ReportListStore
 import com.frederikberg.pai.kit.reports.ReportViewport
@@ -93,7 +77,10 @@ fun ReportListRoute(
     val callbacks =
         ReportListCallbacks(
             onBack = onBack,
-            onOpen = onOpen,
+            onOpen = {
+                store.armPath(it)
+                onOpen(it)
+            },
             onQuery = { next -> store.launch { setQuery(next) } },
             onRefresh = { store.launch { refresh() } },
             onLoadMore = { store.launch { loadMore() } },
@@ -135,38 +122,5 @@ fun ReportListRoute(
             },
             onDismiss = { deleting = null },
         )
-    }
-}
-
-/**
- * One report. The viewer that draws its page fills this in; until then it names the report the list
- * opened and goes back to the list.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ReportRoute(
-    graph: AppGraph,
-    connection: Connection,
-    id: String,
-    nav: AppNavigator,
-) {
-    val store = remember(graph, connection) { graph.reportList(connection) }
-    val state by store.state.collectAsState()
-    val title = state.reports.firstOrNull { it.id == id }?.title ?: stringResource(R.string.reports_report_title)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1) },
-                navigationIcon = {
-                    IconButton(onClick = nav::back) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.TopCenter) {
-            Text(stringResource(R.string.reports_viewer_soon))
-        }
     }
 }

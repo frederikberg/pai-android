@@ -8,6 +8,7 @@ import com.frederikberg.pai.kit.reports.ApiReportsRemote
 import com.frederikberg.pai.kit.reports.ReportListSettings
 import com.frederikberg.pai.kit.reports.ReportListStore
 import com.frederikberg.pai.kit.reports.ReportListView
+import com.frederikberg.pai.kit.reports.ReportPositions
 import com.frederikberg.pai.kit.session.Connection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -59,3 +60,7 @@ private class PreferencesReportListSettings(
         const val SEPARATOR = ","
     }
 }
+
+/** Where the reader was in each report of [connection], for as long as the sign-in lasts. */
+fun AppGraph.reportPositions(connection: Connection): ReportPositions =
+    connectionStores.get(connection, ReportPositions::class) { ReportPositions() }
