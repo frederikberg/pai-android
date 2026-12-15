@@ -34,6 +34,7 @@ import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.reports.ReportLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.SessionRows
+import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.kit.transcript.FeedbackWords
 import com.frederikberg.pai.kit.transcript.FullText
 import com.frederikberg.pai.kit.transcript.Jump
@@ -47,7 +48,6 @@ import com.frederikberg.pai.openitems.InlineItemSlot
 import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
 import com.frederikberg.pai.playback.PlaybackBar
-import com.frederikberg.pai.playback.VOICES_CATEGORY
 import com.frederikberg.pai.sessions.SessionDot
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
@@ -226,7 +226,7 @@ fun TranscriptRoute(
                             graph,
                             connection,
                             id,
-                            onOpenVoices = { nav.open(Route.SettingsPage(VOICES_CATEGORY)) },
+                            onOpenVoices = { nav.open(Route.SettingsPage(SettingsPage.Voices.id)) },
                         )
                         if (subagent != null) {
                             SubagentBar(

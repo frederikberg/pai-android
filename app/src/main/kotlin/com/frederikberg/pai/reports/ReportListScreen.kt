@@ -65,6 +65,7 @@ import com.frederikberg.pai.kit.reports.ReportListView
 import com.frederikberg.pai.kit.reports.ReportRow
 import com.frederikberg.pai.kit.reports.reportTypeName
 import com.frederikberg.pai.kit.sessions.SessionTime
+import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.theme.PaiColors
 import java.time.Instant
 import java.time.ZoneId
@@ -142,22 +143,29 @@ fun ReportListScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = { menuOpen = true },
-                        modifier = Modifier.testTag(ReportsTags.LIST_MENU),
-                    ) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.reports_more_actions))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reports_mark_all_read)) },
-                            onClick = {
-                                menuOpen = false
-                                callbacks.onMarkAllRead()
-                            },
-                            modifier = Modifier.testTag(ReportsTags.MARK_ALL),
-                        )
-                    }
+                    AppHeaderActions(
+                        after = {
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.testTag(ReportsTags.LIST_MENU),
+                            ) {
+                                Icon(
+                                    Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.reports_more_actions),
+                                )
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reports_mark_all_read)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        callbacks.onMarkAllRead()
+                                    },
+                                    modifier = Modifier.testTag(ReportsTags.MARK_ALL),
+                                )
+                            }
+                        },
+                    )
                 },
             )
         },

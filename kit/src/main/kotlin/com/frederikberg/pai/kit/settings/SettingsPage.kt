@@ -11,6 +11,7 @@ enum class SettingsPage(
 ) {
     Notifications("notifications"),
     Appearance("appearance"),
+    Voices("voices"),
     Location("location"),
     ;
 
@@ -19,6 +20,7 @@ enum class SettingsPage(
         when (this) {
             Notifications -> capabilities.canRegisterPush
             Appearance -> true
+            Voices -> capabilities.canOpenVoices
             Location -> capabilities.canOpenWeather
         }
 

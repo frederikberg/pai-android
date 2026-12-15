@@ -10,6 +10,7 @@ val SettingsPage.title: Int
         when (this) {
             SettingsPage.Notifications -> R.string.settings_notifications
             SettingsPage.Appearance -> R.string.settings_appearance
+            SettingsPage.Voices -> R.string.settings_voices
             SettingsPage.Location -> R.string.settings_location
         }
 
@@ -18,6 +19,7 @@ val SettingsPage.summary: Int
         when (this) {
             SettingsPage.Notifications -> R.string.settings_notifications_summary
             SettingsPage.Appearance -> R.string.settings_appearance_summary
+            SettingsPage.Voices -> R.string.settings_voices_summary
             SettingsPage.Location -> R.string.settings_location_summary
         }
 

@@ -14,6 +14,7 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.AppOrderEdit
 import com.frederikberg.pai.kit.settings.NotificationRows
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.playback.VoicesRoute
 import com.frederikberg.pai.push.PushSettingsSection
 import com.frederikberg.pai.weather.LocationSettingsRoute
 import kotlinx.coroutines.launch
@@ -32,6 +33,10 @@ fun SettingsPageRoute(
 ) {
     if (page == SettingsPage.Location) {
         LocationSettingsRoute(graph, connection, onBack)
+        return
+    }
+    if (page == SettingsPage.Voices) {
+        VoicesRoute(graph, connection, onBack)
         return
     }
     val store = remember(graph, connection) { graph.settingsStore(connection) }
@@ -74,7 +79,7 @@ fun SettingsPageRoute(
                     },
                 )
             }
-            SettingsPage.Location -> Unit
+            SettingsPage.Location, SettingsPage.Voices -> Unit
         }
     }
 }

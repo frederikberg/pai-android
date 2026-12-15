@@ -54,6 +54,7 @@ import com.frederikberg.pai.kit.weather.WeatherSummary
 import com.frederikberg.pai.kit.weather.WeatherTemperatureBar
 import com.frederikberg.pai.kit.weather.WeatherUiState
 import com.frederikberg.pai.kit.weather.WeatherUvPanel
+import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.theme.PaiColors
 import java.time.Instant
 import java.time.ZoneId
@@ -99,6 +100,7 @@ fun WeatherScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                actions = { AppHeaderActions() },
             )
         },
     ) { padding ->

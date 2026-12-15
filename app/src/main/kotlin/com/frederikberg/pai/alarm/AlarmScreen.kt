@@ -51,6 +51,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Alarm
 import com.frederikberg.pai.kit.alarm.AlarmTime
 import com.frederikberg.pai.kit.alarm.AlarmUiState
+import com.frederikberg.pai.ui.AppHeaderActions
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
@@ -108,9 +109,13 @@ fun AlarmScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { adding = true }, modifier = Modifier.testTag(AlarmTags.ADD)) {
-                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.places_alarm_new))
-                    }
+                    AppHeaderActions(
+                        before = {
+                            IconButton(onClick = { adding = true }, modifier = Modifier.testTag(AlarmTags.ADD)) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.places_alarm_new))
+                            }
+                        },
+                    )
                 },
             )
         },

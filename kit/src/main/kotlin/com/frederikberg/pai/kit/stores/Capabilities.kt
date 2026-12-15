@@ -31,6 +31,9 @@ data class Capabilities(
     /** Every person has an inbox: a guest's holds their namespaces' rows and their own todo rows. */
     val canOpenNotifications: Boolean get() = isPerson
 
+    /** Replies are read aloud for any person; the voice and speed are theirs to choose. */
+    val canOpenVoices: Boolean get() = isPerson
+
     val canOpenAlarm: Boolean get() = isPerson
 
     /** A guest's phone sends its latest position for the weather; nothing more is kept. */

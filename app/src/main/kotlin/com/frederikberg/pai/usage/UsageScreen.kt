@@ -49,6 +49,7 @@ import com.frederikberg.pai.kit.usage.GuestUsageView
 import com.frederikberg.pai.kit.usage.UsageRow
 import com.frederikberg.pai.kit.usage.UsageState
 import com.frederikberg.pai.settings.shortText
+import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.theme.PaiPalette
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -96,6 +97,7 @@ fun UsageScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
+                actions = { AppHeaderActions() },
             )
         },
     ) { padding ->

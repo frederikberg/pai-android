@@ -57,6 +57,7 @@ import com.frederikberg.pai.kit.notifications.NotificationFilter
 import com.frederikberg.pai.kit.notifications.NotificationsState
 import com.frederikberg.pai.kit.notifications.SourceChoice
 import com.frederikberg.pai.kit.notifications.channelIn
+import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.theme.PaiColors
 import java.time.Instant
 
@@ -127,36 +128,47 @@ fun NotificationsScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = callbacks.onMarkShownRead,
-                        enabled = state.shownUnread > 0,
-                        modifier = Modifier.testTag(NotificationsTags.MARK_SHOWN),
-                    ) {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription =
-                                stringResource(
-                                    if (state.filter.kindId == NotificationFilter.ALL) {
-                                        R.string.notifications_mark_all_read
-                                    } else {
-                                        R.string.notifications_mark_these_read
+                    AppHeaderActions(
+                        withBell = false,
+                        after = {
+                            IconButton(
+                                onClick = callbacks.onMarkShownRead,
+                                enabled = state.shownUnread > 0,
+                                modifier = Modifier.testTag(NotificationsTags.MARK_SHOWN),
+                            ) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription =
+                                        stringResource(
+                                            if (state.filter.kindId == NotificationFilter.ALL) {
+                                                R.string.notifications_mark_all_read
+                                            } else {
+                                                R.string.notifications_mark_these_read
+                                            },
+                                        ),
+                                )
+                            }
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.testTag(NotificationsTags.MORE),
+                            ) {
+                                Icon(
+                                    Icons.Filled.MoreVert,
+                                    contentDescription = stringResource(R.string.notifications_more),
+                                )
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.notifications_settings)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        callbacks.onOpenSettings()
                                     },
-                                ),
-                        )
-                    }
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag(NotificationsTags.MORE)) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.notifications_more))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.notifications_settings)) },
-                            onClick = {
-                                menuOpen = false
-                                callbacks.onOpenSettings()
-                            },
-                            modifier = Modifier.testTag(NotificationsTags.SETTINGS),
-                        )
-                    }
+                                    modifier = Modifier.testTag(NotificationsTags.SETTINGS),
+                                )
+                            }
+                        },
+                    )
                 },
             )
         },

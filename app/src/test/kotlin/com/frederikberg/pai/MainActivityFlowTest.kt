@@ -7,19 +7,27 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.frederikberg.pai.alarm.AlarmTags
 import com.frederikberg.pai.kit.fixtures.NotificationsFixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.notifications.NotificationsTags
+import com.frederikberg.pai.playback.PlaybackTags
+import com.frederikberg.pai.reports.ReportsTags
+import com.frederikberg.pai.sessions.SessionsTags
 import com.frederikberg.pai.settings.AppearanceTags
 import com.frederikberg.pai.settings.NotificationTags
 import com.frederikberg.pai.settings.SettingsTags
 import com.frederikberg.pai.signin.SignInTags
 import com.frederikberg.pai.start.AppTile
 import com.frederikberg.pai.start.StartTags
+import com.frederikberg.pai.ui.AppHeaderTags
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +102,10 @@ class MainActivityFlowTest {
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Appearance)).performClick()
             waitForTag(AppearanceTags.moveDown(AppRegistry.SESSIONS))
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Voices)).performClick()
+            waitForTag(PlaybackTags.VOICE_SPEED)
         }
     }
 
@@ -122,6 +134,77 @@ class MainActivityFlowTest {
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 waitForStart()
             }
+        }
+    }
+
+    /** The tags of the header buttons that are on screen, left to right. */
+    private fun leftToRight(vararg tags: String): List<String> =
+        tags
+            .filter { compose.onAllNodes(hasTestTag(it)).fetchSemanticsNodes().isNotEmpty() }
+            .sortedBy {
+                compose
+                    .onNodeWithTag(it)
+                    .fetchSemanticsNode()
+                    .boundsInRoot.left
+            }
+
+    @Test
+    fun everyAppsFirstScreenWearsTheSharedHeaderInOneOrder() {
+        val own =
+            mapOf(
+                AppRegistry.SESSIONS to listOf(SessionsTags.NEW, SessionsTags.SETTINGS),
+                AppRegistry.ALARM to listOf(AlarmTags.ADD),
+                AppRegistry.REPORTS to listOf(ReportsTags.LIST_MENU),
+            )
+        val shared = listOf(AppHeaderTags.APPS, NotificationsTags.BELL)
+        launchFixture().use { scenario ->
+            waitForStart()
+            listOf(
+                AppRegistry.SESSIONS to
+                    listOf(SessionsTags.NEW) + shared + listOf(SessionsTags.SETTINGS),
+                AppRegistry.ALARM to listOf(AlarmTags.ADD) + shared,
+                AppRegistry.WEATHER to shared,
+                AppRegistry.USAGE to shared,
+                AppRegistry.REPORTS to shared + listOf(ReportsTags.LIST_MENU),
+                AppRegistry.OPEN_ITEMS to shared,
+            ).forEach { (id, expected) ->
+                compose.onNodeWithTag(StartTags.tile(id)).performClick()
+                waitForAppOpened(id)
+                waitForTag(AppHeaderTags.APPS)
+                assertEquals(id, expected, leftToRight(*(shared + own[id].orEmpty()).toTypedArray()))
+                compose.onRoot().captureRoboImage("build/outputs/roborazzi/header_$id.png")
+
+                // The Apps button is the way back to the list of apps, from wherever the person is.
+                compose.onNodeWithTag(AppHeaderTags.APPS).performClick()
+                waitForStart()
+            }
+        }
+    }
+
+    @Test
+    fun theNotificationsAppHasTheAppsButtonAndNoBellOfItsOwn() {
+        launchFixture().use {
+            waitForStart()
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.NOTIFICATIONS)).performClick()
+            waitForTag(NotificationsTags.MORE)
+            compose.onNodeWithTag(AppHeaderTags.APPS).assertExists()
+            compose.onNodeWithTag(NotificationsTags.BELL).assertDoesNotExist()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/header_notifications.png")
+        }
+    }
+
+    @Test
+    fun theBellOfAnAppOpensNotificationsAndBackReturnsToTheApp() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performClick()
+            waitForTag(NotificationsTags.BELL)
+            compose.onNodeWithTag(NotificationsTags.BELL).performClick()
+            waitForTag(NotificationsTags.MORE)
+
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForTag(AppHeaderTags.APPS)
+            compose.onNodeWithTag(NotificationsTags.BELL).assertExists()
         }
     }
 

@@ -1,5 +1,7 @@
 package com.frederikberg.pai.start
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -63,6 +65,14 @@ class StartScreenTest {
         assertEquals(listOf("notifications"), bars)
         compose.onNodeWithTag(StartTags.SETTINGS).performClick()
         assertEquals(listOf("notifications", "settings"), bars)
+    }
+
+    @Test
+    fun theReportsTileCarriesTheUnreadReportsAndNoOtherTileDoes() {
+        show(StartUiState(guestTiles, unreadReports = 3))
+
+        compose.onNodeWithTag(StartTags.tile(AppRegistry.REPORTS)).assert(hasText("3"))
+        compose.onNodeWithTag(StartTags.tile(AppRegistry.SESSIONS)).assert(!hasText("3"))
     }
 
     @Test

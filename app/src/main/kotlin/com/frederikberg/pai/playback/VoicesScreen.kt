@@ -43,9 +43,6 @@ import com.frederikberg.pai.kit.playback.VoicesState
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.ui.theme.PaiColors
 
-/** The category of the settings pages this page answers to: the server's registry groups the read-aloud voice and speed under it. */
-const val VOICES_CATEGORY = "voices"
-
 /** The settings page for the voice and speed replies are read aloud with. */
 @Composable
 fun VoicesRoute(
