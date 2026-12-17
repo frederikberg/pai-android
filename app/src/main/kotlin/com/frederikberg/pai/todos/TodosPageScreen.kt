@@ -132,6 +132,8 @@ fun TodosPageScreen(
                                     canTick = canTick(row),
                                     onTick = { onTick(row) },
                                     onOpen = { onOpen(row) },
+                                    // When the tick grace ends, the ticked rows fade out and the rest move up.
+                                    modifier = Modifier.animateItem(),
                                 )
                             }
                         }

@@ -201,6 +201,12 @@ data class TodoChangeRequest(
     val summary: String? = null,
 )
 
+/** `POST /changes/{id}/undo`: the undo is itself a change, under its own id; the server's default mode refuses when anything changed since. */
+@Serializable
+data class TodoUndoRequest(
+    @SerialName("change_id") val changeId: String,
+)
+
 /** A refusal: every non-2xx Todos answer has this shape, never a `detail`. */
 @Serializable
 data class TodosErrorBody(

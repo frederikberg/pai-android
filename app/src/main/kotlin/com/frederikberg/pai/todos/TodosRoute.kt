@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -17,6 +19,7 @@ import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoParseToken
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.todos.TickPress
 import com.frederikberg.pai.kit.todos.TodoPage
 import com.frederikberg.pai.kit.todos.TodoRow
 import com.frederikberg.pai.kit.todos.TodoRows
@@ -44,7 +47,11 @@ fun TodosRoute(
     var openRef by rememberSaveable { mutableStateOf(todo?.toString()) }
     DisposableEffect(store, pageKey) {
         store.watch(pageKey, openRef)
-        onDispose { store.unwatch() }
+        onDispose {
+            // Leaving the page ends the tick grace: its ticked rows go at once.
+            store.endTickGrace()
+            store.unwatch()
+        }
     }
     LaunchedEffect(openRef) { store.showTodo(openRef) }
     LaunchedEffect(state.notice) {
@@ -57,14 +64,15 @@ fun TodosRoute(
     val doneWords = stringResource(R.string.todos_marked_done)
     val undoWords = stringResource(R.string.todos_undo)
 
-    fun tick(item: Todo) {
-        val row = TodoRows.rowOf(item, state)
-        if (row.done) {
-            store.reopen(item)
-        } else {
-            store.complete(item)
-            graph.notices.show(doneWords, undoWords) { store.reopen(item) }
+    val haptics = LocalHapticFeedback.current
+
+    fun tick(item: Todo): TickPress {
+        val press = store.pressTick(item)
+        if (press is TickPress.Done) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            graph.notices.show(doneWords, undoWords) { scope.launch { store.undo(press.changeId) } }
         }
+        return press
     }
 
     val me = state.me
@@ -139,7 +147,11 @@ fun TodosRoute(
                 scope.launch { store.add(subDraft, parent.listId, parent.id, null, subLine.reading) }
                 subDraft = ""
             },
-            onTick = { tick(it) },
+            onTick = { item ->
+                // A tick closes the todo's sheet, back to the page, where its row stays drawn done for the grace.
+                val ownTodo = state.details[ref]?.todo?.id == item.id
+                if (tick(item) is TickPress.Done && ownTodo) openRef = null
+            },
             onRename = store::rename,
             onOpenChild = { openRef = it.number?.toString() ?: it.id },
             onDismiss = { openRef = null },

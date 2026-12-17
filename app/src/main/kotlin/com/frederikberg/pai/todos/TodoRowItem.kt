@@ -1,5 +1,8 @@
 package com.frederikberg.pai.todos
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,8 +18,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -39,7 +45,7 @@ fun TodoRowItem(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val meta = TodoRows.meta(row.todo, today).joinToString(" · ")
+    val meta = TodoRows.meta(row.todo, today, next = row.movedOn).joinToString(" · ")
     Row(
         modifier.clickable(onClick = onOpen).padding(end = 16.dp).testTag(TodosTags.row(row.todo.id)),
         verticalAlignment = Alignment.CenterVertically,
@@ -88,7 +94,19 @@ fun Tick(
         modifier = Modifier.testTag(TodosTags.tick(row.todo.id)).semantics { contentDescription = label },
     ) {
         if (row.done) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = PaiColors.roles.dotDone)
+            // A tick springs the check in once; a row drawn done from the start stays still.
+            val scale = remember { Animatable(if (row.justTicked) 0.6f else 1f) }
+            LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+            Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = PaiColors.roles.dotDone,
+                modifier =
+                    Modifier.graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    },
+            )
         } else {
             Box(Modifier.size(22.dp).border(2.dp, MaterialTheme.colorScheme.outline, CircleShape))
         }

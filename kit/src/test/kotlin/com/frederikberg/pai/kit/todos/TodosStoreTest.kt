@@ -64,6 +64,16 @@ class TodosStoreTest {
             return TodoApplyResult(applied = change.ops.size)
         }
 
+        val undone = mutableListOf<String>()
+
+        override suspend fun undo(
+            changeId: String,
+            undoId: String,
+        ): TodoApplyResult {
+            undone += changeId
+            return TodoApplyResult(applied = 1)
+        }
+
         override suspend fun parse(
             text: String,
             list: String?,
@@ -131,6 +141,58 @@ class TodosStoreTest {
             assertEquals("todo.complete", (op["op"] as JsonPrimitive).content)
             assertEquals("t1", (op["todo"] as JsonPrimitive).content)
             assertEquals(0, rig.store.state.value.queued)
+            rig.job.cancel()
+        }
+
+    @Test
+    fun tickedRowsStayInPlaceUntilTheGraceAfterTheLastTickEnds() =
+        runTest {
+            val rig = rig()
+            val (a, b, c) = listOf("a", "b", "c").map { Todo(id = it, title = it.uppercase(), listId = "l1") }
+            rig.remote.todos = listOf(a, b, c)
+            rig.store.load("l/l1")
+
+            fun shown() =
+                TodoRows
+                    .sections(rig.store.state.value.pages["l/l1"]!!, rig.store.state.value, "l/l1")
+                    .flatMap { s -> s.rows.map { it.todo.id } }
+
+            assertTrue(rig.store.pressTick(a) is TickPress.Done)
+            runCurrent()
+            rig.remote.todos = listOf(b, c)
+            rig.store.load("l/l1")
+            advanceTimeBy(2_000)
+            assertTrue(rig.store.pressTick(b) is TickPress.Done)
+            runCurrent()
+            rig.remote.todos = listOf(c)
+            rig.store.load("l/l1")
+            advanceTimeBy(2_000)
+            assertEquals("nothing moves during the grace", listOf("a", "b", "c"), shown())
+            assertTrue(TodoRows.rowOf(a, rig.store.state.value).done)
+
+            advanceTimeBy(1_100)
+            runCurrent()
+            assertEquals("every ticked row leaves at once", listOf("c"), shown())
+            assertTrue(
+                rig.store.state.value.ticked
+                    .isEmpty(),
+            )
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aSecondPressOnARepeatingTodoUndoesItsTick() =
+        runTest {
+            val rig = rig()
+            val daily = bread.copy(repeat = buildJsonObject { put("mode", "schedule") })
+            rig.remote.todos = listOf(daily)
+            val tick = rig.store.pressTick(daily) as TickPress.Done
+            runCurrent()
+            // The server moved it to its next day: open again, drawn ticked for the grace.
+            assertEquals(TickPress.Undone, rig.store.pressTick(daily))
+            runCurrent()
+            assertEquals(listOf(tick.changeId), rig.remote.undone)
+            assertEquals("no second tick was sent", 1, rig.remote.sent.size)
             rig.job.cancel()
         }
 
