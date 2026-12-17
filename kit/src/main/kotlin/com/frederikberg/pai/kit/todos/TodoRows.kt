@@ -15,6 +15,10 @@ data class TodoRow(
     val done: Boolean,
     /** Added here and not yet seen coming back from the server. */
     val pending: Boolean = false,
+    /** Ticked by the person during the tick grace. */
+    val justTicked: Boolean = false,
+    /** A repeating todo the tick moved to its next day, which its day then says. */
+    val movedOn: Boolean = false,
 )
 
 /** A heading and its rows; the heading is null for an ungrouped page. */
@@ -61,7 +65,14 @@ object TodoRows {
         state: TodosState,
     ): TodoRow {
         val status = state.status[todo.id] ?: todo.status
-        return TodoRow(todo, state.titles[todo.id] ?: todo.title, done = status != TodoStatus.Open)
+        val ticked = state.ticked[todo.id]
+        return TodoRow(
+            todo,
+            state.titles[todo.id] ?: todo.title,
+            done = status != TodoStatus.Open || ticked != null,
+            justTicked = ticked != null,
+            movedOn = ticked != null && todo.repeat != null && todo.status.isOpen && todo.whenDay?.date != ticked.day,
+        )
     }
 
     private fun pendingTodo(
@@ -70,13 +81,20 @@ object TodoRows {
         listId: String?,
     ) = Todo(id = id, title = title, listId = listId.orEmpty())
 
-    /** The words under a title: the day, the deadline, the horizon, tags and what it belongs to. */
+    /**
+     * The words under a title: the day, the deadline, the horizon, tags and what it belongs to. [next]: the day
+     * is a repeating todo's next one, after a tick.
+     */
     fun meta(
         todo: Todo,
         today: LocalDate,
+        next: Boolean = false,
     ): List<String> =
         buildList {
-            todo.whenDay?.let { add(dayWords(it.date, today) + (it.time?.let { t -> " $t" } ?: "")) }
+            todo.whenDay?.let {
+                val day = dayWords(it.date, today) + (it.time?.let { t -> " $t" } ?: "")
+                add(if (next) "next: $day" else day)
+            }
             todo.deadline?.let { add("due " + dayWords(it.date, today)) }
             if (todo.someday) add("Someday")
             horizonWords(todo.horizon)?.let(::add)

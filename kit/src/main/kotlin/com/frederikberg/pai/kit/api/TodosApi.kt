@@ -8,6 +8,7 @@ import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoParseRequest
 import com.frederikberg.pai.contract.TodoQueryAnswer
 import com.frederikberg.pai.contract.TodoQueryRequest
+import com.frederikberg.pai.contract.TodoUndoRequest
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.net.ApiClient
 import java.net.URLEncoder
@@ -50,6 +51,18 @@ suspend fun ApiClient.applyTodoChange(change: TodoChangeRequest): TodoApplyResul
         "/todos/apply",
         method = "POST",
         body = encode(TodoChangeRequest.serializer(), change),
+    )
+
+/** Takes back the change [changeId] as the new change [undoId]; refused (409) when anything it touched changed since. */
+suspend fun ApiClient.undoTodoChange(
+    changeId: String,
+    undoId: String,
+): TodoApplyResult =
+    send(
+        TodoApplyResult.serializer(),
+        "/todos/changes/${encodePath(changeId)}/undo",
+        method = "POST",
+        body = encode(TodoUndoRequest.serializer(), TodoUndoRequest(undoId)),
     )
 
 /** Reads a typed line the way the server will create it. */

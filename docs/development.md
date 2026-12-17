@@ -204,6 +204,10 @@ rejected credential).
   runs `list:<id>` as a query, `v/<view id>` runs the saved view) and the todo sheet (`GET /todos/todos/<ref>`
   with its subtasks). What the person does is laid over the server's copy (`status`, `titles`, `pending`)
   until the change is accepted and the page read again; a refusal takes it back and sets `notice`.
+  `pressTick` is what every tick circle calls: for `TICK_GRACE_MS` after the last tick the ticked rows stay
+  drawn done in place (`ticked`), and a page or sheet read meanwhile only refreshes the rows it already shows;
+  its full answer is shown when the grace ends, or at once when the page is left (`endTickGrace`). Undo goes
+  through `POST /todos/changes/<id>/undo`, or takes a change that has not left the phone out of the queue.
 - **The queue** of changes is kept per server in the files store (`todos-outbox`), sent in order, resent
   with the same change id after a failure and cleared of a change the server refuses. An add is read by
   `POST /todos/parse` first (the chips on the add line are that answer); without an answer the todo is

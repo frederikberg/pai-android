@@ -18,6 +18,7 @@ object TodosRoutes : RouteArea {
             "applyTodoChange" to {
                 applyTodoChange(TodoChangeRequest("c1", listOf(buildJsonObject { put("op", "todo.complete") })))
             },
+            "undoTodoChange" to { undoTodoChange("c1", "c2") },
             "parseTodo" to { parseTodo(TodoParseRequest("buy milk")) },
             "getTodoEvents" to { getTodoEvents(0, 0) },
         )

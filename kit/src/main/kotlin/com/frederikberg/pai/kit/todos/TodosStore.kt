@@ -18,6 +18,7 @@ import com.frederikberg.pai.kit.api.getTodosMe
 import com.frederikberg.pai.kit.api.parseTodo
 import com.frederikberg.pai.kit.api.queryTodos
 import com.frederikberg.pai.kit.api.runTodoView
+import com.frederikberg.pai.kit.api.undoTodoChange
 import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
@@ -58,6 +59,12 @@ interface TodosRemote {
 
     suspend fun apply(change: TodoChangeRequest): TodoApplyResult
 
+    /** Takes back the applied change [changeId] as the new change [undoId]. */
+    suspend fun undo(
+        changeId: String,
+        undoId: String,
+    ): TodoApplyResult
+
     suspend fun parse(
         text: String,
         list: String?,
@@ -81,6 +88,11 @@ class ApiTodosRemote(
     override suspend fun detail(ref: String) = api.getTodo(ref)
 
     override suspend fun apply(change: TodoChangeRequest) = api.applyTodoChange(change)
+
+    override suspend fun undo(
+        changeId: String,
+        undoId: String,
+    ) = api.undoTodoChange(changeId, undoId)
 
     override suspend fun parse(
         text: String,
@@ -117,6 +129,25 @@ data class PendingTodo(
     val pageKey: String?,
 )
 
+/** A todo ticked during the tick grace: the change that ticked it, and the day it had then. */
+data class TickedRow(
+    val changeId: String,
+    val day: String?,
+)
+
+/** What a press on a todo's circle did ([TodosStore.pressTick]). */
+sealed interface TickPress {
+    /** Ticked: the change, which a notice offers to undo. */
+    data class Done(
+        val changeId: String,
+    ) : TickPress
+
+    data object Reopened : TickPress
+
+    /** A repeating todo's tick taken back during the grace, by undoing it. */
+    data object Undone : TickPress
+}
+
 /** A page's rows as the server last answered. */
 data class TodoPage(
     val todos: List<Todo> = emptyList(),
@@ -141,6 +172,10 @@ data class TodosState(
     val queued: Int = 0,
     /** A sentence for the person: a change the server refused. */
     val notice: String? = null,
+    /** The todos ticked during the running tick grace, drawn done in place until it ends. */
+    val ticked: Map<String, TickedRow> = emptyMap(),
+    /** Counts the graces that ended: the moment the ticked rows leave. */
+    val graceEnds: Int = 0,
 )
 
 /**
@@ -168,6 +203,10 @@ class TodosStore(
     private var retryAttempt = 0
     private var retryJob: Job? = null
     private var restored = false
+
+    /** Reads that arrived during the tick grace and would move rows on screen, the newest per source. */
+    private val heldReads = LinkedHashMap<String, () -> Unit>()
+    private var graceJob: Job? = null
 
     private val watching = MutableStateFlow(false)
     private var openPage: String? = null
@@ -242,7 +281,21 @@ class TodosStore(
         try {
             val answer = answerOf(key)
             val page = TodoPage(answer.todos, answer.groups, answer.total, answer.nextCursor != null, loaded = true)
-            _state.update { it.copy(pages = it.pages + (key to page)) }
+            val shown = _state.value.pages[key]?.takeIf { it.loaded }
+            if (shown != null && graceJob != null) {
+                // The rows stay where they are; their words and dates are the answer's already.
+                val fresh = answer.todos.associateBy { it.id }
+                _state.update {
+                    it.copy(
+                        pages =
+                            it.pages + (key to shown.copy(todos = shown.todos.map { t -> fresh[t.id] ?: t })),
+                    )
+                }
+                heldReads["page:$key"] = { _state.update { it.copy(pages = it.pages + (key to page)) } }
+            } else {
+                heldReads.remove("page:$key")
+                _state.update { it.copy(pages = it.pages + (key to page)) }
+            }
             withContext(io) { cache.write(pageDoc(key), TodoQueryAnswer.serializer(), answer) }
         } catch (e: ApiError) {
             _state.update { s ->
@@ -269,7 +322,17 @@ class TodosStore(
     suspend fun loadDetail(ref: String) {
         try {
             val detail = remote.detail(ref)
-            _state.update { it.copy(details = it.details + (ref to detail), detailFailed = it.detailFailed - ref) }
+            val shown = _state.value.details[ref]
+            if (shown != null && graceJob != null) {
+                // The subtasks are a list too: one ticked in the sheet keeps its place during the grace.
+                val fresh = detail.children.orEmpty().associateBy { it.id }
+                val inPlace = shown.copy(todo = detail.todo, children = shown.children?.map { fresh[it.id] ?: it })
+                _state.update { it.copy(details = it.details + (ref to inPlace), detailFailed = it.detailFailed - ref) }
+                heldReads["detail:$ref"] = { _state.update { it.copy(details = it.details + (ref to detail)) } }
+            } else {
+                heldReads.remove("detail:$ref")
+                _state.update { it.copy(details = it.details + (ref to detail), detailFailed = it.detailFailed - ref) }
+            }
         } catch (e: ApiError) {
             _state.update { it.copy(detailFailed = it.detailFailed + ref) }
         }
@@ -300,19 +363,98 @@ class TodosStore(
 
     // ---- writing
 
-    /** Ticks [todo] done. Returns false when the person may not change it. */
+    /** Ticks [todo] done; returns the change's id. */
     fun complete(todo: Todo) = change(todo.id, TodoStatus.Done, "todo.complete", "Done: ${todo.title}")
 
     fun reopen(todo: Todo) = change(todo.id, TodoStatus.Open, "todo.reopen", "Reopened: ${todo.title}")
+
+    /**
+     * What a press on a todo's circle does, wherever the circle is (a row, the sheet, a subtask), as in the
+     * web and iPhone apps: an open todo is ticked and stays drawn done where it is for the tick grace, a closed
+     * one is reopened. A second press during the grace takes the tick back: a reopen, or for a repeating todo,
+     * which the tick moved to its next day, the tick's undo.
+     */
+    fun pressTick(todo: Todo): TickPress {
+        val held = _state.value.ticked[todo.id]
+        if (held != null) {
+            _state.update { it.copy(ticked = it.ticked - todo.id) }
+            restartGrace()
+            if (todo.repeat != null && todo.status.isOpen) {
+                scope.launch { undo(held.changeId) }
+                return TickPress.Undone
+            }
+        }
+        if (TodoRows.rowOf(todo, _state.value).done) {
+            reopen(todo)
+            return TickPress.Reopened
+        }
+        val changeId = complete(todo)
+        _state.update { it.copy(ticked = it.ticked + (todo.id to TickedRow(changeId, todo.whenDay?.date))) }
+        restartGrace()
+        return TickPress.Done(changeId)
+    }
+
+    /**
+     * Takes back the change [changeId]: one still waiting on the phone leaves the queue, one the server applied
+     * is undone there. A refusal (something changed since) is said as a notice.
+     */
+    suspend fun undo(changeId: String) {
+        if (withdraw(changeId)) return
+        // Being sent right now: wait for that send to end, then decide again.
+        sending.withLock { }
+        if (withdraw(changeId)) return
+        try {
+            remote.undo(changeId, newId())
+            readAgain()
+        } catch (e: ApiError) {
+            _state.update { it.copy(notice = e.userMessage) }
+        }
+    }
+
+    /** Takes a change that has not reached the server out of the queue; false when it is not waiting there. */
+    private suspend fun withdraw(changeId: String): Boolean {
+        val change = outbox.firstOrNull { it.changeId == changeId } ?: return false
+        if (sending.isLocked && outbox.first() == change) return false
+        outbox.remove(change)
+        val ids = change.ops.mapNotNull { (it["todo"] as? JsonPrimitive)?.content }.toSet()
+        _state.update { it.copy(queued = outbox.size, status = it.status - ids) }
+        persist()
+        return true
+    }
+
+    private fun restartGrace() {
+        graceJob?.cancel()
+        graceJob =
+            scope.launch {
+                delay(TICK_GRACE_MS)
+                graceJob = null
+                showHeld()
+            }
+    }
+
+    /** Ends the tick grace at once: the page it was on is left. */
+    fun endTickGrace() {
+        if (graceJob == null) return
+        graceJob?.cancel()
+        graceJob = null
+        showHeld()
+    }
+
+    private fun showHeld() {
+        val reads = heldReads.values.toList()
+        heldReads.clear()
+        reads.forEach { it() }
+        _state.update { it.copy(ticked = emptyMap(), graceEnds = it.graceEnds + 1) }
+    }
 
     private fun change(
         id: String,
         status: TodoStatus,
         op: String,
         summary: String,
-    ) {
+    ): String {
         _state.update { it.copy(status = it.status + (id to status)) }
-        enqueue(
+        return enqueue(
             listOf(
                 buildJsonObject {
                     put("op", op)
@@ -393,13 +535,15 @@ class TodosStore(
     private fun enqueue(
         ops: List<JsonObject>,
         summary: String,
-    ) {
-        outbox.addLast(QueuedChange(newId(), ops, summary))
+    ): String {
+        val change = QueuedChange(newId(), ops, summary)
+        outbox.addLast(change)
         _state.update { it.copy(queued = outbox.size) }
         scope.launch {
             persist()
             drain()
         }
+        return change.changeId
     }
 
     private suspend fun restore() {
@@ -487,6 +631,7 @@ class TodosStore(
                 status = it.status - ids,
                 titles = it.titles - ids,
                 pending = it.pending.filterNot { p -> p.id in ids },
+                ticked = it.ticked - ids,
                 notice = words,
             )
         }
@@ -505,6 +650,11 @@ class TodosStore(
     }
 
     companion object {
+        /**
+         * How long the rows on screen hold still after the last tick: a ticked todo stays where it was, drawn
+         * done, so the next tap lands on the row it was aimed at. Every further press starts the wait again.
+         */
+        const val TICK_GRACE_MS = 3_000L
         private const val OUTBOX_DOC = "todos-outbox"
         private const val ME_DOC = "todos-me"
         private const val FEED_WAIT_SECONDS = 25

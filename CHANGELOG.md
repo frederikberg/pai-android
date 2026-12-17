@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Ticking todos one after another no longer moves the list under the thumb: a ticked todo stays where it is,
+  drawn done, until three seconds after the last tick, then the ticked rows leave together, as on the web
+  and the iPhone. A second tap meanwhile takes the tick back. A repeating todo shows its tick at once and
+  then its next day (`next: Tomorrow`) before it moves on, and a tick on a todo's sheet closes the sheet,
+  with a haptic for every tick.
+
+### Fixed
+
+- Undo after ticking a repeating todo takes the tick back; it used to send a reopen, which changed nothing
+  on a todo the tick had already moved to its next day.
+
 ## [0.2.2] - 2026-12-15
 
 ### Added
