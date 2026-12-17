@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Changed
 
 - Ticking todos one after another no longer moves the list under the thumb: a ticked todo stays where it is,
