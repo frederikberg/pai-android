@@ -97,7 +97,7 @@ class TranscriptScreenTest {
                             source = source,
                             onToggle = { calls += "toggle:$it" },
                             onShowMore = { calls += "more:$it" },
-                            onOpenFile = { calls += "file:$it" },
+                            onOpenFile = { path, _ -> calls += "file:$path" },
                             onLink = { calls += "link:$it" },
                             onFork = { calls += "fork:$it" },
                             onPullBack = {},

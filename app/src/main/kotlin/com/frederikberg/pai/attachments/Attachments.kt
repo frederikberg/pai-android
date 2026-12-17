@@ -70,6 +70,13 @@ object PictureCache {
             ): Int = value.width * value.height * 4
         }
 
+    /** Where a picture of [path] at [version] is kept: the same path at a newer version is another entry. */
+    fun key(
+        sessionId: String,
+        path: String,
+        version: Long?,
+    ): String = "$sessionId|$path|${version ?: ""}"
+
     fun cached(key: String): ImageBitmap? = cache.get(key)
 
     suspend fun load(
@@ -112,17 +119,19 @@ private sealed interface PictureLoad {
 
 /**
  * A picture inside a row: a box of one fixed height whether it is loading, drawn or failed, so a fetch
- * never changes the row's height under the reader. A tap opens the viewer.
+ * never changes the row's height under the reader. A tap opens the viewer. Cached under [version]
+ * (`TranscriptPictures.versions`), so a file offered again under the same path is fetched anew.
  */
 @Composable
 fun AttachmentPicture(
     sessionId: String,
     path: String,
     source: AttachmentSource,
+    version: Long?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val key = "$sessionId|$path"
+    val key = PictureCache.key(sessionId, path, version)
     var load by remember(key) {
         mutableStateOf(
             PictureCache.cached(key)?.let { PictureLoad.Ready(it) } ?: PictureLoad.Loading,

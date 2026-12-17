@@ -57,7 +57,8 @@ private fun FileViewerRoute(
     FileViewerScreen(
         sessionId = route.sessionId,
         path = route.path,
-        pictures = remember(route.sessionId) { store.picturePaths() },
+        messageId = route.messageId,
+        pictures = remember(route.sessionId) { store.pictures() },
         source = source,
         onOpenWith = { handOff(it, send = false) },
         onShare = { handOff(it, send = true) },

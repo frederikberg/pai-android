@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Undo after ticking a repeating todo takes the tick back; it used to send a reopen, which changed nothing
   on a todo the tick had already moved to its next day.
+- The file viewer opens on the picture that was tapped when a later message offers the same file again, so
+  swiping shows the pictures beside it rather than those beside the file's first appearance.
+- A picture rebuilt and offered again under the same path shows its new bytes in every message instead of
+  the copy decoded earlier.
 
 ## [0.2.2] - 2026-12-15
 

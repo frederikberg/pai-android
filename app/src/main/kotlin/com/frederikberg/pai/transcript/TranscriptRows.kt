@@ -65,7 +65,8 @@ class RowContext(
     val source: AttachmentSource,
     val onToggle: (String) -> Unit,
     val onShowMore: (String) -> Unit,
-    val onOpenFile: (String) -> Unit,
+    /** Opens a file the transcript names, with the id of the message it was tapped in. */
+    val onOpenFile: (String, Long?) -> Unit,
     val onLink: (String) -> Unit,
     /** Opens "From this message" for a message; null when this session offers no such thing. */
     val onFork: ((Long) -> Unit)?,
@@ -73,6 +74,8 @@ class RowContext(
     /** Draws an open item a reply embeds; the second argument is the reply's message id. */
     val item: @Composable (ItemMarker, Long?) -> Unit,
     val listen: @Composable (Long) -> Unit,
+    /** The version a picture of this path is cached under (`TranscriptPictures.versions`). */
+    val pictureVersion: (String) -> Long? = { null },
 )
 
 @Composable
@@ -186,10 +189,11 @@ private fun Bubble(
                         context.sessionId,
                         attachment.path,
                         context.source,
-                        { context.onOpenFile(attachment.path) },
+                        context.pictureVersion(attachment.path),
+                        { context.onOpenFile(attachment.path, messageId) },
                     )
                 } else {
-                    FileChip(attachment.path, { context.onOpenFile(attachment.path) })
+                    FileChip(attachment.path, { context.onOpenFile(attachment.path, messageId) })
                 }
             }
         }
@@ -233,9 +237,11 @@ private fun Prose(
                                 context.sessionId,
                                 segment.path,
                                 context.source,
-                                { context.onOpenFile(segment.path) },
+                                context.pictureVersion(segment.path),
+                                { context.onOpenFile(segment.path, messageId) },
                             )
-                        is ReplySegment.FileChip -> FileChip(segment.path, { context.onOpenFile(segment.path) })
+                        is ReplySegment.FileChip ->
+                            FileChip(segment.path, { context.onOpenFile(segment.path, messageId) })
                         is ReplySegment.Item -> context.item(segment.marker, messageId)
                     }
                 }

@@ -44,6 +44,8 @@ import com.frederikberg.pai.kit.transcript.MovedMarker
 import com.frederikberg.pai.kit.transcript.ReadAnchor
 import com.frederikberg.pai.kit.transcript.SessionHeader
 import com.frederikberg.pai.kit.transcript.SessionModelSwitch
+import com.frederikberg.pai.kit.transcript.TranscriptPictures
+import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.InlineItemSlot
@@ -72,6 +74,7 @@ fun TranscriptRoute(
     val pending = remember { graph.pendingSends(connection) }
     val session by remember(id) { directory.session(id) }.collectAsState()
     val state by store.state.collectAsState()
+    val pictureVersions = remember(state.rows) { TranscriptPictures.versions(TranscriptPictures.of(state.rows)) }
     val me by connection.me.me.collectAsState()
     val context = LocalContext.current
     val uri = LocalUriHandler.current
@@ -113,6 +116,7 @@ fun TranscriptRoute(
     if (listState == null && landing != null) listState = LazyListState(initialIndex(state, landing))
 
     var fullText by remember { mutableStateOf<FullText?>(null) }
+    var fullTextMessage by remember { mutableStateOf<Long?>(null) }
     var forkTarget by remember { mutableStateOf<Long?>(null) }
     var forkBusy by remember { mutableStateOf<ForkAction?>(null) }
     var forkError by remember { mutableStateOf<String?>(null) }
@@ -125,11 +129,11 @@ fun TranscriptRoute(
     var feedbackError by remember { mutableStateOf<String?>(null) }
 
     val source = remember(id) { AttachmentSource { store.attachment(it) } }
-    val openFile: (String) -> Unit = { path -> nav.open(Route.FileViewer(id, path)) }
+    val openFile: (String, Long?) -> Unit = { path, messageId -> nav.open(Route.FileViewer(id, path, messageId)) }
     val onLink: (String) -> Unit = { link ->
         val report = ReportLink.reportId(link, connection.serverUrl)
         if (link.startsWith("pai-file:")) {
-            openFile(link.removePrefix("pai-file:"))
+            openFile(link.removePrefix("pai-file:"), null)
         } else if (report != null) {
             nav.open(Route.Report(report))
         } else {
@@ -165,8 +169,12 @@ fun TranscriptRoute(
                 marked = state.marked,
                 source = source,
                 onToggle = store::toggleExpanded,
-                onShowMore = { key -> fullText = store.fullText(key) },
+                onShowMore = { key ->
+                    fullText = store.fullText(key)
+                    fullTextMessage = TranscriptRow.messageIdOf(key)
+                },
                 onOpenFile = openFile,
+                pictureVersion = { pictureVersions[it] },
                 onLink = onLink,
                 onFork =
                     if (MessageFork.isOffered(session)) {
@@ -249,7 +257,10 @@ fun TranscriptRoute(
     )
 
     fullText?.let { full ->
-        FullTextDialog(id, full, source, openFile, onLink) { fullText = null }
+        FullTextDialog(id, full, source, { pictureVersions[it] }, { openFile(it, fullTextMessage) }, onLink) {
+            fullText =
+                null
+        }
     }
     forkTarget?.let { messageId ->
         ForkDialog(

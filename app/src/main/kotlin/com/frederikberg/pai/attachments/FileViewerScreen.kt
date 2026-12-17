@@ -43,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
+import com.frederikberg.pai.kit.transcript.TranscriptPicture
+import com.frederikberg.pai.kit.transcript.TranscriptPictures
 import kotlinx.coroutines.CancellationException
 
 object FileViewerTags {
@@ -53,24 +55,32 @@ object FileViewerTags {
 
 /**
  * One file a session's transcript names. A picture is shown whole, pinch to zoom, and swiping steps
- * through every picture the transcript holds in its order; any other file is offered to the apps that
- * can open or receive it.
+ * through every picture the transcript holds in its order, starting at the one tapped in message
+ * [messageId]; any other file is offered to the apps that can open or receive it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileViewerScreen(
     sessionId: String,
     path: String,
-    pictures: List<String>,
+    messageId: Long?,
+    pictures: List<TranscriptPicture>,
     source: AttachmentSource,
     onOpenWith: (String) -> Unit,
     onShare: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val isPicture = AttachmentPaths.isPicture(path)
-    val steps = if (isPicture) pictures.takeIf { path in it } ?: listOf(path) else emptyList()
-    val pager = rememberPagerState(initialPage = steps.indexOf(path).coerceAtLeast(0)) { steps.size }
-    val shown = if (isPicture) steps.getOrElse(pager.currentPage) { path } else path
+    val start = TranscriptPictures.indexOf(pictures, messageId, path)
+    val steps =
+        when {
+            !isPicture -> emptyList()
+            start >= 0 -> pictures
+            else -> listOf(TranscriptPicture(messageId, path))
+        }
+    val versions = remember(pictures) { TranscriptPictures.versions(pictures) }
+    val pager = rememberPagerState(initialPage = start.coerceAtLeast(0)) { steps.size }
+    val shown = if (isPicture) steps.getOrNull(pager.currentPage)?.path ?: path else path
     Scaffold(
         topBar = {
             TopAppBar(
@@ -100,7 +110,7 @@ fun FileViewerScreen(
     ) { padding ->
         if (isPicture) {
             HorizontalPager(pager, Modifier.fillMaxSize().padding(padding).testTag(FileViewerTags.PAGER)) { page ->
-                ZoomablePicture(sessionId, steps[page], source)
+                ZoomablePicture(sessionId, steps[page].path, versions[steps[page].path], source)
             }
         } else {
             Column(
@@ -129,9 +139,10 @@ fun FileViewerScreen(
 private fun ZoomablePicture(
     sessionId: String,
     path: String,
+    version: Long?,
     source: AttachmentSource,
 ) {
-    val key = "$sessionId|$path"
+    val key = PictureCache.key(sessionId, path, version)
     var image by remember(key) { mutableStateOf<ImageBitmap?>(PictureCache.cached(key)) }
     var failed by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) {

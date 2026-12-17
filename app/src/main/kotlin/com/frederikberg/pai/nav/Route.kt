@@ -26,11 +26,12 @@ sealed interface Route {
         val notificationId: String? = null,
     ) : Route
 
-    /** A file a session's transcript names, [path] as the transcript gives it. */
+    /** A file a session's transcript names, [path] as the transcript gives it, tapped in message [messageId] when known. */
     @Serializable
     data class FileViewer(
         val sessionId: String,
         val path: String,
+        val messageId: Long? = null,
     ) : Route
 
     @Serializable

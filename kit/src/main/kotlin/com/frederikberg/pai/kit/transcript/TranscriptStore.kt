@@ -805,14 +805,7 @@ class TranscriptStore(
     }
 
     /** Every picture the window shows, in transcript order, for the viewer to step through. */
-    fun picturePaths(): List<String> =
-        _state.value.rows.flatMap { row ->
-            when (row) {
-                is TranscriptRow.Bubble -> row.attachments.filter { it.isImage }.map { it.path }
-                is TranscriptRow.Prose -> row.segments.filterIsInstance<ReplySegment.Picture>().map { it.path }
-                else -> emptyList()
-            }
-        }
+    fun pictures(): List<TranscriptPicture> = TranscriptPictures.of(_state.value.rows)
 
     fun noticeShown() = publish(rebuild = false) { it.copy(notice = null) }
 
