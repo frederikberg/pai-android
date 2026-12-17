@@ -189,6 +189,7 @@ fun FullTextDialog(
     sessionId: String,
     full: FullText,
     source: AttachmentSource,
+    pictureVersion: (String) -> Long?,
     onOpenFile: (String) -> Unit,
     onLink: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -217,6 +218,7 @@ fun FullTextDialog(
                                         sessionId,
                                         item.path,
                                         source,
+                                        pictureVersion(item.path),
                                         { onOpenFile(item.path) },
                                     )
                                 is FullTextItem.FileChip -> FileChip(item.path, { onOpenFile(item.path) })
