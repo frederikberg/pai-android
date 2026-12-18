@@ -174,12 +174,12 @@ internal fun ComposerPanel(
                     sessionId == null -> emptyList()
                     processActions ->
                         listOf(
-                            ComposerAction.Interrupt,
+                            ComposerAction.Stop,
                             ComposerAction.UndoSend,
                             ComposerAction.SendNow,
                             ComposerAction.MoveToBackground,
                         )
-                    else -> listOf(ComposerAction.Interrupt, ComposerAction.UndoSend)
+                    else -> listOf(ComposerAction.Stop, ComposerAction.UndoSend)
                 },
         canSend = (text.isNotBlank() || chips.isNotEmpty()) && !dictation.ownsDraft,
         onSend = {
@@ -197,8 +197,8 @@ internal fun ComposerPanel(
                         cameraUri = it
                         camera.launch(it)
                     }
-                ComposerAction.Interrupt ->
-                    sessionId?.let { act(graph, scope, R.string.compose_interrupted) { hub.interrupt(it) } }
+                ComposerAction.Stop ->
+                    sessionId?.let { act(graph, scope, R.string.compose_stopped) { hub.interrupt(it) } }
                 ComposerAction.UndoSend -> sessionId?.let(hub::undoSend)
                 ComposerAction.SendNow ->
                     sessionId?.let { act(graph, scope, R.string.compose_sent_now) { hub.sendQueuedNow(it) } }
