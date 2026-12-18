@@ -279,9 +279,14 @@ private fun SearchField(
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // The field owns its text while it is typed into: a value read back through the store's flow lags the keys.
+    var text by remember { mutableStateOf(search.text) }
     TextField(
-        value = search.text,
-        onValueChange = callbacks.onSearchText,
+        value = text,
+        onValueChange = {
+            text = it
+            callbacks.onSearchText(it)
+        },
         placeholder = {
             Text(stringResource(if (search.semantic) R.string.sessions_hint_meaning else R.string.sessions_hint_text))
         },

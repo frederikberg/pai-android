@@ -145,7 +145,8 @@ class SubagentControlsStore(
         scope.launch {
             try {
                 remote.nudge(sessionId, message)
-                mutableState.update { it.copy(text = "") }
+                // Words typed while it was on its way were not sent and stay.
+                mutableState.update { if (it.typedMessage == message) it.copy(text = "") else it }
                 refresh()
             } catch (error: CancellationException) {
                 throw error
@@ -171,7 +172,19 @@ class SubagentControlsStore(
         scope.launch {
             try {
                 remote.interrupt(sessionId, message)
-                mutableState.update { it.copy(text = if (takesText) "" else it.text, isConfirmingEnd = false) }
+                mutableState.update {
+                    it.copy(
+                        text =
+                            if (takesText &&
+                                it.typedMessage == message
+                            ) {
+                                ""
+                            } else {
+                                it.text
+                            },
+                        isConfirmingEnd = false,
+                    )
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ApiError) {
