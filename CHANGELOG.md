@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
 ### Added
 
 - Settings, Help: what every part of PAI is and what its signs and words mean, worded by the server so the
@@ -21,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   changed; ticking, moving and dates work as for any todo.
 - Help draws the lock sign. The encrypt switch is refused while a todo's description is not in hand, so it
   is never stored empty, and the welcome guide waits for a later start when a link opened the app.
+
+### Changed
+
+- The session's stop action reads Stop, as on the web and the iPhone, and its confirmation reads Stopped.
 
 ### Fixed
 
