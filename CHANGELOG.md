@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   store says so instead of closing the app.
 - Text shared into the app is no longer added to a draft without its files, or twice, when the phone turns
   while the files are read.
+- "All as recommended" on a session's open items says how many picks the server refused instead of letting
+  them vanish without a word.
+- A busy server (it answers 408, 425 or 429) no longer makes a draft count as refused for good or a reply from
+  a notification give up at once: both are tried again, like a message.
 - A phone is registered for Google's push service once, also when several checks start at the same moment;
   two registrations at once used to show every notification a second time as an unreadable one.
 
