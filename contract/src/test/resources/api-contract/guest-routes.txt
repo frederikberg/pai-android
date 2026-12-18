@@ -10,6 +10,7 @@ GET /api/decisions
 GET /api/drafts
 GET /api/drafts/{key}/attachments/{attachment_id}
 GET /api/favorites
+GET /api/help
 GET /api/me
 GET /api/notifications
 GET /api/notifications/stream

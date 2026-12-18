@@ -8,6 +8,7 @@ object SettingsRoutes : RouteArea {
     override val calls: Map<String, suspend ApiClient.() -> Unit> =
         mapOf(
             "getSettings" to { getSettings() },
+            "getHelp" to { getHelp() },
             "patchPersonSettings" to { patchPersonSettings(JsonObject(emptyMap())) },
             "listSignIns" to { listSignIns() },
             "signOutCurrentSignIn" to { signOutCurrentSignIn() },

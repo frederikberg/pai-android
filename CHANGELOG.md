@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings, Help: what every part of PAI is and what its signs and words mean, worded by the server so the
+  web, the iPhone and Android say the same. A short welcome guide opens once after a person first signs in
+  on the phone, and Help opens it again.
+
 ### Fixed
 
 - Turning the phone, switching between light and dark or resizing the window no longer counts as leaving the

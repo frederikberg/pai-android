@@ -95,4 +95,15 @@
     <string name="settings_pause_3_h">3 h</string>
     <string name="settings_pause_until_morning">Until 07:00</string>
     <string name="settings_devices_load_failed">Could not load: %1$s</string>
+    <string name="settings_help">Help</string>
+    <string name="settings_help_summary">What each part of PAI is, and what its signs and words mean.</string>
+    <string name="settings_help_guide">Welcome guide</string>
+    <string name="settings_help_guide_text">The short tour PAI shows the first time you sign in on this phone.</string>
+    <string name="settings_help_show_guide">Show the welcome guide</string>
+    <string name="settings_help_load_failed">Help could not be loaded: %1$s</string>
+    <string name="settings_guide_skip">Skip</string>
+    <string name="settings_guide_next">Next</string>
+    <string name="settings_guide_back">Back</string>
+    <string name="settings_guide_done">Got it</string>
+    <string name="settings_guide_progress">Card %1$d of %2$d</string>
 </resources>

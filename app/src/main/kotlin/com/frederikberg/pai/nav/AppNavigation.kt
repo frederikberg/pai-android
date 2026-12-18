@@ -20,6 +20,7 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.notifications.ArrivalBannerOverlay
 import com.frederikberg.pai.notifications.unreadNotifications
+import com.frederikberg.pai.settings.WelcomeGuideHost
 import com.frederikberg.pai.start.StartRoute
 import com.frederikberg.pai.ui.AppHeaderControls
 import com.frederikberg.pai.ui.LocalAppHeader
@@ -74,6 +75,7 @@ fun AppNavigation(
             nav,
             Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing),
         )
+        WelcomeGuideHost(graph, connection)
         NoticeHost(
             graph.notices,
             Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
