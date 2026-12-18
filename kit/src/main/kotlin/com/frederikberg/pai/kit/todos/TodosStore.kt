@@ -616,19 +616,19 @@ class TodosStore(
     }
 
     /**
-     * Encrypts [todo] ([on]) or stores its words back in the clear; [body] is its description as the sheet shows
-     * it. Returns the change, which a notice offers to undo, or null when this phone cannot do it (no key, or a
-     * todo whose words it cannot open).
+     * Encrypts [todo] ([on]) or stores its words back in the clear, carrying the description along. Returns the
+     * change, which a notice offers to undo, or null when this phone cannot do it: no key, or a title or
+     * description it does not have in hand, which the server would store as empty.
      */
     fun setEncrypted(
         todo: Todo,
-        body: String?,
         on: Boolean,
     ): String? {
         val row = TodoRows.rowOf(todo, _state.value)
         val held = key.value ?: return null
         if (row.encrypted == on || row.locked) return null
-        val text = body?.takeIf { it.isNotBlank() }
+        val body = TodoRows.bodyOf(todo, _state.value) ?: return null
+        val text = body.takeIf { it.isNotBlank() }
         val op =
             buildJsonObject {
                 put("todo", todo.id)

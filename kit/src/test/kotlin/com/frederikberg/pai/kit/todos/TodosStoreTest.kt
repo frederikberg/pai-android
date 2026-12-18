@@ -454,7 +454,23 @@ class TodosStoreTest {
             rig.remote.todos = listOf(secret)
             rig.store.load("l/l1")
             rig.store.rename(secret, "Something else")
-            assertNull(rig.store.setEncrypted(secret, null, on = false))
+            assertNull(rig.store.setEncrypted(secret, on = false))
+            runCurrent()
+            assertTrue(rig.remote.sent.isEmpty())
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aDescriptionThePhoneDoesNotHoldIsNeverSentBackEmpty() =
+        runTest {
+            val rig = rig(key = MutableStateFlow(personKey))
+            val unreadable = sealed("Call the dentist", "Ask about the crown")
+            val damaged = unreadable.copy(sealedBody = E2EKey.create().sealField("body", "Ask about the crown"))
+            val listRow = bread.copy(bodyPreview = "Wholemeal")
+            rig.remote.todos = listOf(damaged, listRow)
+            rig.store.load("l/l1")
+            assertNull("title opens, description does not", rig.store.setEncrypted(damaged, on = false))
+            assertNull("a list row carries only a preview", rig.store.setEncrypted(listRow, on = true))
             runCurrent()
             assertTrue(rig.remote.sent.isEmpty())
             rig.job.cancel()
@@ -466,7 +482,7 @@ class TodosStoreTest {
             val rig = rig(key = MutableStateFlow(personKey))
             rig.remote.todos = listOf(bread)
             rig.store.load("l/l1")
-            assertNotNull(rig.store.setEncrypted(bread, "Wholemeal", on = true))
+            assertNotNull(rig.store.setEncrypted(bread.copy(body = "Wholemeal"), on = true))
             assertTrue("drawn encrypted at once", TodoRows.rowOf(bread, rig.store.state.value).encrypted)
             runCurrent()
             val encrypt = rig.remote.sent.single()
@@ -478,7 +494,7 @@ class TodosStoreTest {
             val secret = sealed("Buy bread", "Wholemeal")
             rig.remote.todos = listOf(secret)
             rig.store.load("l/l1")
-            rig.store.setEncrypted(secret, TodoRows.bodyOf(secret, rig.store.state.value), on = false)
+            rig.store.setEncrypted(secret, on = false)
             runCurrent()
             val decrypt =
                 rig.remote.sent
@@ -516,7 +532,7 @@ class TodosStoreTest {
         runTest {
             val rig = rig(key = MutableStateFlow(personKey))
             rig.remote.todos = listOf(bread)
-            rig.store.setEncrypted(bread, null, on = true)
+            rig.store.setEncrypted(bread, on = true)
             rig.store.complete(bread)
             runCurrent()
             assertTrue(rig.remote.sent.none { it.summary.orEmpty().contains("bread") })

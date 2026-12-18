@@ -59,6 +59,20 @@ class HelpStoreTest {
         }
 
     @Test
+    fun aGuideDeferredForALinkIsOfferedAgainOnALaterStart() =
+        runTest {
+            server.script("/api/help", TestServer.json(SettingsFixtures.HELP))
+            val marks = InMemoryGuideMarks()
+            val first = store(marks)
+            first.offerGuide("alex") { true }
+            assertFalse(first.state.value.guideShowing)
+
+            val later = store(marks)
+            later.offerGuide("alex")
+            assertTrue(later.state.value.guideShowing)
+        }
+
+    @Test
     fun aFailedReadShowsNothingAndRemembersNothing() =
         runTest {
             server.script("/api/help", TestServer.jsonError(404, "Not Found"), TestServer.json(SettingsFixtures.HELP))

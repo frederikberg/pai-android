@@ -68,10 +68,18 @@ class HelpStore(
             }
         }
 
-    /** Shows the guide to [identity] unless they dismissed it on this phone. */
-    suspend fun offerGuide(identity: String) {
+    /**
+     * Shows the guide to [identity] unless they dismissed it on this phone, or [deferred] says they are on their
+     * way somewhere else (asked after the words loaded). A deferred guide is not remembered as seen: it is offered
+     * on a later start.
+     */
+    suspend fun offerGuide(
+        identity: String,
+        deferred: () -> Boolean = { false },
+    ) {
         if (marks.seen(identity)) return
         val read = load() ?: return
+        if (deferred()) return
         if (read.guide.isNotEmpty()) _state.update { it.copy(guideShowing = true) }
     }
 

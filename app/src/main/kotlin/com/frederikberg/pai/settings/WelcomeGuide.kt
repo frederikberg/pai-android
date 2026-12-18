@@ -53,7 +53,7 @@ object WelcomeGuideTags {
 
 /**
  * Opens the welcome guide once for each person signing in on this phone, and whenever Help asks for
- * it. Drawn over every screen of the signed-in app. A fixture run opens it only from Help, so it never
+ * it, unless a link opened the app on a place of its own. Drawn over every screen of the signed-in app. A fixture run opens it only from Help, so it never
  * stands over a screen a test or a screenshot is after.
  */
 @Composable
@@ -66,7 +66,9 @@ fun WelcomeGuideHost(
     val me by connection.me.me.collectAsState()
     val capabilities by connection.me.capabilities.collectAsState()
     val identity = me?.identity
-    LaunchedEffect(store, identity) { if (!graph.fixtureMode) identity?.let { store.offerGuide(it) } }
+    LaunchedEffect(store, identity) {
+        if (!graph.fixtureMode) identity?.let { store.offerGuide(it) { graph.deepLinks.linked } }
+    }
     val steps = state.document?.guide.orEmpty()
     if (!state.guideShowing || steps.isEmpty()) return
     WelcomeGuide(

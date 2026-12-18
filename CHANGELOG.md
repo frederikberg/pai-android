@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   lock beside the add line adds new todos encrypted, without the line ever reaching the server in the
   clear. Without the key, an encrypted todo reads as "Encrypted todo" with a lock and its words cannot be
   changed; ticking, moving and dates work as for any todo.
+- Help draws the lock sign. The encrypt switch is refused while a todo's description is not in hand, so it
+  is never stored empty, and the welcome guide waits for a later start when a link opened the app.
 
 ### Fixed
 
