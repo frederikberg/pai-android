@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Turning the phone, switching between light and dark or resizing the window no longer counts as leaving the
+  app: the live updates stay connected and nothing is sent to the server as if the app had closed.
+- A todo added just before leaving its page is no longer lost while the server reads its line, and Undo on a
+  tick works after leaving Todos.
+- Deleting an alarm says "Deleted" only when the server deleted it, and its Undo works after leaving the Alarm
+  app.
+- Characters typed quickly into the session search and a subagent's message box are no longer dropped, and
+  words typed while a message to a subagent is on its way stay in the box.
+- Opening or sharing a large file from a session no longer freezes the screen, and a file the phone cannot
+  store says so instead of closing the app.
+- Text shared into the app is no longer added to a draft without its files, or twice, when the phone turns
+  while the files are read.
+- A phone is registered for Google's push service once, also when several checks start at the same moment;
+  two registrations at once used to show every notification a second time as an unreadable one.
+
 ## [0.3.0] - 2026-12-17
 
 ### Changed
