@@ -45,6 +45,8 @@ data class Session(
     @SerialName("ultrafast_model") val ultrafastModel: String? = null,
     val thinking: String? = null,
     @SerialName("no_memory") val noMemory: Boolean = false,
+    /** The session reads pictures as text (`images_as_text`), set at launch. */
+    @SerialName("images_as_text") val imagesAsText: Boolean = false,
     @SerialName("closed_unexpectedly") val closedUnexpectedly: Boolean = false,
     /** When the session last closed and why; `close_reason` is a plain string, a value this app does not know is still a close. Null while open and for a close nobody recorded. */
     @SerialName("closed_at") val closedAt: String? = null,
@@ -95,6 +97,8 @@ data class Session(
     @SerialName("transferred_to_session_id") val transferredToSessionId: String? = null,
     @SerialName("transferred_at") val transferredAt: String? = null,
     val namespace: String? = null,
+    /** The app a session belongs to (the Trainer's sessions), null for an ordinary session. */
+    val app: String? = null,
 )
 
 /**

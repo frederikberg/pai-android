@@ -39,6 +39,8 @@ data class WebPushPayload(
     val url: String? = null,
     val tag: String? = null,
     val channel: String? = null,
+    /** Sent while the person was using the app; the web shows such a push in the foreground. */
+    @SerialName("pushed_in_use") val pushedInUse: Boolean = false,
     @SerialName("notification_id") val notificationId: String? = null,
     @SerialName("session_id") val sessionId: String? = null,
     val unread: Int? = null,
