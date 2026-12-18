@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -273,11 +274,23 @@ class OpenItemsStore(
         item: OpenItem,
         text: String?,
     ) {
+        val save = beginPick(item, text)
+        scope.launch { save() }
+    }
+
+    /**
+     * Draws the pick at once, on the caller's thread so two picks keep their order, and answers the save to
+     * run: true once the server has the pick, false when it refused it.
+     */
+    private fun beginPick(
+        item: OpenItem,
+        text: String?,
+    ): suspend () -> Boolean {
         val stored = text?.trim()?.takeIf { it.isNotEmpty() }
         val sequence = pickSequences.merge(item.id, 1, Int::plus)!!
         val current = { pickSequences[item.id] == sequence }
         replace(item.id) { it.copy(pick = stored) }
-        scope.launch {
+        return {
             try {
                 val saved =
                     saver.save(item.id, stored) {
@@ -288,6 +301,7 @@ class OpenItemsStore(
                     replace(item.id) { saved }
                     setError(null)
                 }
+                true
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ApiError) {
@@ -295,6 +309,7 @@ class OpenItemsStore(
                     setError(message(error, "That pick could not be saved."))
                     refresh()
                 }
+                false
             }
         }
     }
@@ -306,11 +321,14 @@ class OpenItemsStore(
     ) = pick(item, if (item.isPicked(option)) null else option)
 
     /** The recommendation as the pick of every open decision in [items] that has none. */
-    fun pickAllRecommended(items: List<OpenItem>) {
-        items
-            .filter { it.isOpen && it.kind == OpenItemKind.Decision && it.pick == null }
-            .filter { it.recommendation.isNotEmpty() }
-            .forEach { pick(it, it.recommendation) }
+    fun pickAllRecommended(items: List<OpenItem>): Deferred<Int> {
+        val saves =
+            items
+                .filter { it.isOpen && it.kind == OpenItemKind.Decision && it.pick == null }
+                .filter { it.recommendation.isNotEmpty() }
+                .map { beginPick(it, it.recommendation) }
+        // Answers how many the server refused, so one sentence can say so for all of them.
+        return scope.async { saves.map { async { it() } }.awaitAll().count { saved -> !saved } }
     }
 
     enum class Closing { Dismissed, Todo }

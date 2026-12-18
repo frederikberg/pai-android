@@ -609,6 +609,20 @@ class OpenItemsStoreTest {
         }
 
     @Test
+    fun pickAllRecommendedAnswersHowManyTheServerRefused() =
+        runTest {
+            remote.open = listOf(decision(1), decision(2))
+            remote.failPick = ApiError.Detail("Not open", 409)
+            val store = store()
+            store.refresh()
+
+            val refused = store.pickAllRecommended(store.state.value.items)
+            runCurrent()
+
+            assertEquals(2, refused.await())
+        }
+
+    @Test
     fun aWatchedSessionIsReadOnceForTheFirstWatcherAndAgainOnEveryRefresh() =
         runTest {
             remote.bySession[SESSION_A] = listOf(decision(1), decision(2, state = OpenItemState.Answered))
