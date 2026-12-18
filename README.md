@@ -65,8 +65,10 @@ read: the parts underneath are worth reusing (below).
   title, a tick that marks one done (with Undo) or takes it back, a todo sheet with its description and
   subtasks, and an add line that shows what the server read from the words (a day, a tag) before it is
   sent. Changes are drawn at once and queued on the phone, so a tick or an add made offline goes out
-  later, in order; a todo notification or a Todos link opens that todo. Days, the desk, search, the
-  logbook, settings and editing anything but the title are not built.
+  later, in order; a todo notification or a Todos link opens that todo. Encrypted todos are read and
+  written on the phone once the person's key is entered in Settings > Encryption: a switch on a todo of
+  a personal list encrypts it, and the lock beside the add line adds new todos encrypted. Days, the desk,
+  search, the logbook, settings and editing anything but the title are not built.
 - **Notifications app.** One list for the agent replies, todo nudges and reports waiting for you, with a
   bell on the start screen that counts every unread one. A filter bar has an Unread toggle and one chip
   per kind (each with its unread count); the last choice is remembered on this phone. Swiping a row to

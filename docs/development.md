@@ -216,6 +216,33 @@ rejected credential).
   and todo again when something was written, whoever wrote it.
 - A todo is opened by `Route.Todos(todo = <number>)` or `Route.TodosPage(key, todo)`; the sheet shows over
   the page. `TodosTopBar` is the one bar every Todos screen shares.
+- **Encrypted todos** carry `sealed_title` (and on the sheet `sealed_body`) while the server's `title` is the
+  placeholder `Encrypted todo`. `TodosStore` opens every envelope it is shown with the person's key into
+  `opened`, held in memory only, so the cached pages and the queue keep envelopes and never the words.
+  Renaming an encrypted todo sends `sealed_title`; the switch on the sheet sends `todo.encrypt` or
+  `todo.decrypt`; an encrypted add sends the placeholder with `sealed_title` and skips `POST /todos/parse`.
+  A change summary never names an encrypted title. Only a todo in a personal list the person writes is
+  offered the switch; the server refuses the rest (422 `encrypted`).
+
+## Encryption
+
+The person's key and the envelope are the server's contract (`docs/architecture/e2e.md` in the backend
+repository), implemented in `:kit` `e2e/` with the platform's own AES-GCM, ECDH P-256 and HMAC (HKDF is
+written out). `E2EVectorsTest` runs the server's shared test vectors, a byte-identical copy in the kit's
+test resources: every envelope opens, every fixed-nonce envelope is reproduced byte for byte, every
+malformed one fails at its stage. A change to the vectors there is copied here in the same piece of work.
+
+- **`E2EStore`** (one per sign-in) asks `GET /api/e2e/key` whether the account has a key, makes one
+  (`PUT /api/e2e/key`), takes a typed key once the server's `kid` matches it, and removes it from the phone.
+  Its `key` is what the Todos store opens and seals with; it is null until the server confirmed the key as
+  the account's.
+- **On the phone** the key lives in `SealedE2EVault`: one document of the sign-in's files store, sealed under
+  the AndroidKeyStore key like the credential, so a chosen sign-out or a sign-in as someone else removes it
+  with the rest. A key made here is written before it is uploaded, so an upload whose answer was lost is
+  finished with the same key and its text is still shown once.
+- **Settings > Encryption** (`app/e2e/`) shows the key once at creation behind "I saved the key", takes a
+  pasted key (a password field, so a password manager offers it), shows it again on request, and copies it
+  marked sensitive.
 
 ## Checks
 

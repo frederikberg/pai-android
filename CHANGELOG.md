@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Settings, Help: what every part of PAI is and what its signs and words mean, worded by the server so the
   web, the iPhone and Android say the same. A short welcome guide opens once after a person first signs in
   on the phone, and Help opens it again.
+- Encrypted todos. Settings > Encryption makes the person's encryption key (shown once, to be kept in a
+  password manager) or takes one made on another device, and can show it again or remove it from this
+  phone. With the key here, an encrypted todo shows its real title and description, its title can be
+  edited, one switch on a todo of a personal list encrypts it or turns encryption off (with Undo), and the
+  lock beside the add line adds new todos encrypted, without the line ever reaching the server in the
+  clear. Without the key, an encrypted todo reads as "Encrypted todo" with a lock and its words cannot be
+  changed; ticking, moving and dates work as for any todo.
 
 ### Fixed
 
@@ -33,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   a notification give up at once: both are tried again, like a message.
 - A phone is registered for Google's push service once, also when several checks start at the same moment;
   two registrations at once used to show every notification a second time as an unreadable one.
+- Several changes to todos made at once, on the screen and in the background, could lose one from the
+  queue of changes waiting to be sent.
+- A busy server (408, 425 or 429) no longer makes a change to a todo count as refused: it stays queued and is
+  sent again, like a draft or a message.
 
 ## [0.3.0] - 2026-12-17
 
