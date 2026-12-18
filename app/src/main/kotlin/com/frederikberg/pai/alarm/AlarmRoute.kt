@@ -66,9 +66,10 @@ fun AlarmRoute(
         onSaveAt = store::addAt,
         onSaveIn = store::addIn,
         onDelete = { alarm ->
-            scope.launch {
-                store.delete(alarm)
-                graph.notices.show(deleted, undo) { scope.launch { store.restore(alarm) } }
+            // The notice outlives this screen, so its Undo runs on the app's scope; a refused delete says so instead.
+            graph.appScope.launch {
+                if (!store.delete(alarm)) return@launch
+                graph.notices.show(deleted, undo) { graph.appScope.launch { store.restore(alarm) } }
             }
         },
         onStop = { scope.launch { store.dismissRinging() } },
