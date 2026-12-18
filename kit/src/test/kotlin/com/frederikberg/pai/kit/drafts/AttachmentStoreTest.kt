@@ -32,7 +32,7 @@ class AttachmentStoreTest {
                 file.bytes.size.toLong(),
                 file.contentType,
                 DraftAttachmentState.Stored,
-                "t",
+                createdAt = "t",
             )
         }
 
