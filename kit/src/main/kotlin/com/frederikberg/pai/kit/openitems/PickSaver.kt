@@ -205,13 +205,8 @@ class PickSaver(
         fun isTransient(error: Throwable): Boolean =
             when (error) {
                 is CancellationException -> false
-                is ApiError.Transport -> true
-                is ApiError.Detail -> error.statusCode.isRetryable()
-                is ApiError.Http -> error.statusCode.isRetryable()
-                is ApiError -> false
+                is ApiError -> error.isTransient
                 else -> true
             }
-
-        private fun Int.isRetryable(): Boolean = this >= 500 || this == 408 || this == 429
     }
 }

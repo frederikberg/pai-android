@@ -80,6 +80,13 @@ sealed class ApiError(
      */
     val isDeviceRevoked: Boolean get() = this is Detail && detail in DEVICE_REMOVED_DETAILS
 
+    /**
+     * The link or a busy server failed, not the server's verdict on the request: the same request sent again can
+     * succeed. Every write the app retries asks this, so they agree on what is worth another try.
+     */
+    val isTransient: Boolean
+        get() = this is Transport || statusCode?.let { it >= 500 || it in TRANSIENT_STATUSES } == true
+
     /** Whether a refused request is worth sending again under a renewed token. */
     val canBeRenewed: Boolean get() = isAuthenticationFailure && !isDeviceRevoked
 
@@ -97,6 +104,9 @@ sealed class ApiError(
         const val DEVICE_UNRECOGNISED_DETAIL = "device_unrecognised"
 
         private val DEVICE_REMOVED_DETAILS = setOf(DEVICE_REVOKED_DETAIL, DEVICE_UNRECOGNISED_DETAIL)
+
+        /** Request Timeout, Too Early, Too Many Requests: refusals that say "not now" rather than "no". */
+        private val TRANSIENT_STATUSES = setOf(408, 425, 429)
 
         /** Classifies a non-2xx answer the transport already has in hand. */
         fun from(

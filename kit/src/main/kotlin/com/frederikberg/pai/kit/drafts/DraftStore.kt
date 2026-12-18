@@ -502,7 +502,8 @@ class DraftStore(
     }
 
     /** A refusal the server repeats (a text over its ceiling): retrying forever would hide that nothing is saved. */
-    private fun refusedForGood(error: ApiError): Boolean = error.statusCode?.let { it in 400..499 } == true
+    private fun refusedForGood(error: ApiError): Boolean =
+        error.statusCode?.let { it in 400..499 } == true && !error.isTransient
 
     private fun armRetry(key: String) {
         synchronized(lock) {

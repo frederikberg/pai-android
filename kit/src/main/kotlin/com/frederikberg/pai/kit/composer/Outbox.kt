@@ -474,7 +474,7 @@ class Outbox(
             when (error) {
                 is ApiError.Transport, is ApiError.Decoding -> true
                 is ApiError.ProxyRequiresBrowserLogin -> false
-                else -> error.statusCode?.let { it >= 500 || it == 408 || it == 425 || it == 429 } ?: true
+                else -> error.statusCode == null || error.isTransient
             }
 
         /** Every entry the session's strip draws a bubble for, including one that created the session, which carries its id only in its result. */
