@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,24 +46,27 @@ fun TodoRowItem(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val meta = TodoRows.meta(row.todo, today, next = row.movedOn).joinToString(" · ")
+    val meta = TodoRows.meta(row.todo, today, next = row.movedOn, parentTitle = row.parentTitle).joinToString(" · ")
     Row(
         modifier.clickable(onClick = onOpen).padding(end = 16.dp).testTag(TodosTags.row(row.todo.id)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Tick(row, canTick, onTick)
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(
-                row.title,
-                style = MaterialTheme.typography.bodyLarge,
-                textDecoration = if (row.done) TextDecoration.LineThrough else null,
-                color =
-                    if (row.done) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (row.encrypted) EncryptedMark(Modifier.padding(end = 6.dp))
+                Text(
+                    row.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textDecoration = if (row.done) TextDecoration.LineThrough else null,
+                    color =
+                        if (row.done || row.locked) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                )
+            }
             val line = if (row.pending) stringResource(R.string.todos_sending) else meta
             if (line.isNotEmpty()) {
                 Text(
@@ -73,6 +77,17 @@ fun TodoRowItem(
             }
         }
     }
+}
+
+/** The lock in front of an encrypted todo's title; read out as "Encrypted". */
+@Composable
+fun EncryptedMark(modifier: Modifier = Modifier) {
+    Icon(
+        Icons.Filled.Lock,
+        contentDescription = stringResource(R.string.e2e_encrypted),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.size(14.dp),
+    )
 }
 
 /** The round control that ticks a todo done or takes the tick back; 48 dp to press, drawn smaller. */

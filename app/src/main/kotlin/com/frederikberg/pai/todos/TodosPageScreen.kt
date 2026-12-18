@@ -19,10 +19,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -34,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
@@ -53,6 +57,8 @@ data class TodosPageUi(
     /** Whether an add line is offered; false for a list the person may only read. */
     val canAdd: Boolean,
     val readOnlyList: Boolean,
+    /** Whether new todos are added encrypted; null when the add line offers no choice. */
+    val encryptNew: Boolean? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,12 +75,30 @@ fun TodosPageScreen(
     onOpen: (TodoRow) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    onEncryptNew: () -> Unit = {},
 ) {
     Scaffold(
         topBar = { TodosTopBar(ui.title, onBack) },
         bottomBar = {
             if (ui.canAdd) {
-                AddLine(stringResource(R.string.todos_add_hint), draft, chips, onDraft, onAdd, TodosTags.ADD_FIELD)
+                AddLine(
+                    stringResource(
+                        if (ui.encryptNew ==
+                            true
+                        ) {
+                            R.string.e2e_add_encrypted_hint
+                        } else {
+                            R.string.todos_add_hint
+                        },
+                    ),
+                    draft,
+                    chips,
+                    onDraft,
+                    onAdd,
+                    TodosTags.ADD_FIELD,
+                    encrypt = ui.encryptNew,
+                    onEncrypt = onEncryptNew,
+                )
             }
         },
     ) { padding ->
@@ -154,7 +178,10 @@ fun TodosPageScreen(
     }
 }
 
-/** The line a todo is typed into, with the words the server recognised shown before it is sent. */
+/**
+ * The line a todo is typed into, with the words the server recognised shown before it is sent. [encrypt] adds a
+ * lock that switches between adding encrypted todos and plain ones; null leaves it out.
+ */
 @Composable
 fun AddLine(
     hint: String,
@@ -163,6 +190,8 @@ fun AddLine(
     onDraft: (String) -> Unit,
     onAdd: () -> Unit,
     tag: String,
+    encrypt: Boolean? = null,
+    onEncrypt: () -> Unit = {},
 ) {
     // Above the keyboard when it is up, else above the navigation bar: a bottom bar is not inset by its Scaffold.
     Column(
@@ -185,6 +214,22 @@ fun AddLine(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (encrypt != null) {
+                val label =
+                    stringResource(if (encrypt) R.string.e2e_add_encrypted_on else R.string.e2e_add_encrypted_off)
+                IconToggleButton(
+                    checked = encrypt,
+                    onCheckedChange = { onEncrypt() },
+                    modifier = Modifier.testTag(TodosTags.ENCRYPT_NEW).semantics { contentDescription = label },
+                ) {
+                    Icon(
+                        Icons.Filled.Lock,
+                        contentDescription = null,
+                        tint =
+                            if (encrypt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
             OutlinedTextField(
                 value = draft,
                 onValueChange = onDraft,

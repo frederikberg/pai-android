@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.e2e.EncryptionRoute
 import com.frederikberg.pai.kit.nav.AppOrder
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.push.PushStatus
@@ -48,6 +49,10 @@ fun SettingsPageRoute(
     }
     if (page == SettingsPage.Devices) {
         DevicesRoute(graph, connection, onBack)
+        return
+    }
+    if (page == SettingsPage.Encryption) {
+        EncryptionRoute(graph, connection, onBack)
         return
     }
     if (page == SettingsPage.Help) {
@@ -136,7 +141,7 @@ fun SettingsPageRoute(
                     },
                 )
             }
-            SettingsPage.Location, SettingsPage.Voices, SettingsPage.Devices, SettingsPage.Help -> Unit
+            SettingsPage.Location, SettingsPage.Voices, SettingsPage.Devices, SettingsPage.Encryption, SettingsPage.Help -> Unit
         }
     }
 }

@@ -14,6 +14,7 @@ enum class SettingsPage(
     Voices("voices"),
     Location("location"),
     Devices("devices"),
+    Encryption("encryption"),
     Help("help"),
     ;
 
@@ -25,6 +26,7 @@ enum class SettingsPage(
             Voices -> capabilities.canOpenVoices
             Location -> capabilities.canOpenWeather
             Devices -> true
+            Encryption -> capabilities.canOpenTodos
             Help -> true
         }
 

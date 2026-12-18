@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="e2e_title">Encryption</string>
+    <string name="e2e_summary">Todos only your own devices can read</string>
+    <string name="e2e_intro">Encryption is optional. When you encrypt a todo, its title and description are locked with a key only your own devices have. Nobody else can read them, not even whoever runs the server. Dates, tags, lists and reminders keep working.</string>
+    <string name="e2e_checking">Checking your key…</string>
+    <string name="e2e_check_failed">Your key could not be checked. The server did not answer.</string>
+    <string name="e2e_retry">Try again</string>
+
+    <string name="e2e_none_title">No key yet</string>
+    <string name="e2e_none_text">To encrypt todos, you first make a key. This phone makes it and shows it to you once, for your password manager.</string>
+    <string name="e2e_create">Create encryption key</string>
+    <string name="e2e_unfinished">Making your key did not finish: the server did not answer. Try again to finish it.</string>
+    <string name="e2e_finish">Finish creating the key</string>
+
+    <string name="e2e_saved_title">Save your key now</string>
+    <string name="e2e_saved_text">This is your encryption key. Save it in your password manager (for example 1Password, Bitwarden or your phone\'s own) before you go on. You need it to read your encrypted todos on another device, or here after signing in again.</string>
+    <string name="e2e_lose_warning">If you lose this key, your encrypted todos are gone for good. Nobody can bring them back.</string>
+    <string name="e2e_copy">Copy key</string>
+    <string name="e2e_copied">Key copied. Paste it into your password manager.</string>
+    <string name="e2e_saved_check">I saved it in my password manager</string>
+    <string name="e2e_done">Done</string>
+
+    <string name="e2e_enter_title">Enter your key</string>
+    <string name="e2e_enter_text">You already have an encryption key. Enter it to read and write your encrypted todos on this phone. You find it in your password manager; it starts with pai-key-v1.</string>
+    <string name="e2e_key_field">Your key</string>
+    <string name="e2e_show_typed">Show the key as typed</string>
+    <string name="e2e_hide_typed">Hide the key</string>
+    <string name="e2e_paste">Paste</string>
+    <string name="e2e_use_key">Use this key</string>
+
+    <string name="e2e_on_phone_title">This phone has your key</string>
+    <string name="e2e_on_phone_text">To encrypt a todo, open it and turn on Encrypt. To add one encrypted, tap the lock beside Add a todo.</string>
+    <string name="e2e_created">Created %1$s</string>
+    <string name="e2e_reveal">Show key</string>
+    <string name="e2e_hide">Hide key</string>
+    <string name="e2e_forget">Remove from this phone</string>
+    <string name="e2e_forget_title">Remove the key from this phone?</string>
+    <string name="e2e_forget_text">Encrypted todos will show as Encrypted todo on this phone until you enter the key again. Your key stays the same on your other devices. Only remove it if you have it saved.</string>
+    <string name="e2e_sign_out_note">Signing out removes the key from this phone too.</string>
+    <string name="e2e_cancel">Cancel</string>
+
+    <string name="e2e_problem_not_a_key">That is not an encryption key. Your key starts with pai-key-v1.</string>
+    <string name="e2e_problem_incomplete">Part of the key is missing. Copy the whole key again from your password manager.</string>
+    <string name="e2e_problem_wrong_character">One character of the key is wrong. Copy it from your password manager instead of typing it.</string>
+    <string name="e2e_problem_not_yours">This key belongs to another account. Use the key you saved for this account.</string>
+    <string name="e2e_problem_no_key_yet">Your account has no key yet. Create one instead.</string>
+    <string name="e2e_problem_already_exists">Another of your devices made your key a moment ago. Enter that key here.</string>
+    <string name="e2e_problem_damaged">The key is right, but what the server keeps of it is damaged. Encrypted todos cannot be opened on this phone.</string>
+    <string name="e2e_problem_unreachable">The server could not be reached. Nothing changed; try again.</string>
+    <string name="e2e_problem_refused">The server refused. Nothing changed; try again later.</string>
+
+    <!-- Todos -->
+    <string name="e2e_encrypted">Encrypted</string>
+    <string name="e2e_encrypt">Encrypt</string>
+    <string name="e2e_encrypt_note">Encrypt first, then write. What was here before stays in history and backups.</string>
+    <string name="e2e_encrypt_needs_key">To encrypt todos, this phone needs your key.</string>
+    <string name="e2e_open_settings">Open Encryption settings</string>
+    <string name="e2e_locked_text">This todo is encrypted. Enter your key on this phone to read and change its title and description.</string>
+    <string name="e2e_decrypt_title">Turn off encryption?</string>
+    <string name="e2e_decrypt_text">The title and description will be stored readable again, for the server and anyone who runs it.</string>
+    <string name="e2e_decrypt">Turn off</string>
+    <string name="e2e_encrypted_notice">Encrypted</string>
+    <string name="e2e_decrypted_notice">Encryption turned off</string>
+    <string name="e2e_add_encrypted_hint">Add an encrypted todo</string>
+    <string name="e2e_add_encrypted_on">New todos are encrypted. Tap to stop.</string>
+    <string name="e2e_add_encrypted_off">Encrypt new todos</string>
+</resources>
