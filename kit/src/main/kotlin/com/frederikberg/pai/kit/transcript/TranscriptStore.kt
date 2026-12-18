@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.transcript
 
 import com.frederikberg.pai.contract.AnswerBlockerStatus
 import com.frederikberg.pai.contract.ForkResponse
+import com.frederikberg.pai.contract.ImageText
 import com.frederikberg.pai.contract.Message
 import com.frederikberg.pai.contract.MessageType
 import com.frederikberg.pai.contract.PendingSend
@@ -796,6 +797,15 @@ class TranscriptStore(
 
     /** A file the session's machine holds, for the pictures and chips in rows. */
     suspend fun attachment(path: String): RawBody = remote.attachment(sessionId, path)
+
+    /** The text of a picture the session names, read now: for one that was not sent as text. */
+    suspend fun attachmentText(path: String): ImageText = remote.attachmentText(sessionId, path)
+
+    /** What became of the picture [path] of message [messageId] when it was to go as text, from the rows as they stand. */
+    fun readingOf(
+        messageId: Long?,
+        path: String,
+    ): ImageText? = TranscriptPictures.readingOf(_state.value.rows, messageId, path)
 
     /** The whole body behind a row's "show more", or null once its message has left the window. */
     fun fullText(rowKey: String): FullText? {

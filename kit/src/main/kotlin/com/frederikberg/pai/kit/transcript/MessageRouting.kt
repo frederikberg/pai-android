@@ -90,7 +90,9 @@ object MessageRouting {
         label: String?,
         content: String,
     ): List<TranscriptRow> {
-        val (text, paths) = AttachmentPaths.extract(content).let { it.text to it.paths }
+        val parsed = AttachmentPaths.extract(content)
+        val text = parsed.text
+        val paths = parsed.paths
         if (text.isEmpty() && paths.isEmpty() && label == null) return emptyList()
         return listOf(
             TranscriptRow.Bubble(
@@ -99,7 +101,7 @@ object MessageRouting {
                 kind,
                 label,
                 Bounded.of(text, RowBounds.USER_LINES),
-                paths.map(AttachmentPaths::ref),
+                paths.map { AttachmentPaths.ref(it, parsed.imageTexts[it]) },
             ),
         )
     }

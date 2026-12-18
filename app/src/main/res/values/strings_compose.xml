@@ -10,6 +10,16 @@
     <string name="compose_remove_attachment">Remove %1$s</string>
     <string name="compose_chip_uploading">%1$s, uploading</string>
     <string name="compose_chip_failed">%1$s, not uploaded: goes with the message</string>
+    <string name="compose_chip_reading">%1$s · Reading…</string>
+    <string name="compose_chip_text">%1$s · Text</string>
+    <string name="compose_chip_no_text">%1$s · No text</string>
+    <string name="compose_chip_not_read">%1$s · Not read</string>
+    <string name="compose_chip_no_text_problem">No text found — it goes as a picture</string>
+    <string name="compose_chip_not_read_problem">Could not be read as text — it goes as a picture</string>
+    <string name="compose_as_text_switch">Send as text only</string>
+    <string name="compose_as_text_off">The model gets the picture itself.</string>
+    <string name="compose_as_text_on">The model gets this text instead of the picture, and opens the picture only when exact characters matter.</string>
+    <string name="compose_as_text_reading">Reading the text…</string>
 
     <string name="compose_action_photo">Photo or video</string>
     <string name="compose_action_file">File</string>

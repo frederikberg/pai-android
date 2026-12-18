@@ -105,6 +105,7 @@ object SessionRows {
             ultrafastModel = status.ultrafastModel ?: session.ultrafastModel,
             thinking = status.thinking ?: session.thinking,
             noMemory = status.noMemory,
+            imagesAsText = status.imagesAsText,
             closedUnexpectedly = status.closedUnexpectedly,
             closedAt = status.closedAt ?: session.closedAt,
             closeReason = status.closeReason ?: session.closeReason,

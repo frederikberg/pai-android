@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -27,6 +28,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.drafts.PictureReading
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
 import com.frederikberg.pai.kit.transcript.TranscriptPicture
 import com.frederikberg.pai.kit.transcript.TranscriptPictures
@@ -69,6 +72,8 @@ fun FileViewerScreen(
     onOpenWith: (String) -> Unit,
     onShare: (String) -> Unit,
     onBack: () -> Unit,
+    /** What the viewer says of a picture's text; null leaves the pictures as they are. */
+    texts: PictureTexts? = null,
 ) {
     val isPicture = AttachmentPaths.isPicture(path)
     val start = TranscriptPictures.indexOf(pictures, messageId, path)
@@ -109,8 +114,14 @@ fun FileViewerScreen(
         },
     ) { padding ->
         if (isPicture) {
-            HorizontalPager(pager, Modifier.fillMaxSize().padding(padding).testTag(FileViewerTags.PAGER)) { page ->
-                ZoomablePicture(sessionId, steps[page].path, versions[steps[page].path], source)
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag(FileViewerTags.PAGER)) { page ->
+                    ZoomablePicture(sessionId, steps[page].path, versions[steps[page].path], source)
+                }
+                if (texts != null && PictureReading.isReadable(shown)) {
+                    val shownMessage = steps.getOrNull(pager.currentPage)?.messageId ?: messageId
+                    key(pager.currentPage) { SentPictureText(texts, shownMessage, shown) }
+                }
             }
         } else {
             Column(

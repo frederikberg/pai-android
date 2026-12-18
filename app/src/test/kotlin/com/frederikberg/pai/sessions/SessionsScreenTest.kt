@@ -92,6 +92,7 @@ class SessionsScreenTest {
                                     onTogglePin = { calls += "pin:${it.id}" },
                                     onClose = { calls += "close:${it.id}" },
                                     onDelete = { calls += "delete:${it.id}" },
+                                    onImagesAsText = { session, on -> calls += "pictures:${session.id}:$on" },
                                 ),
                             onOpenSession = { calls += "open:$it" },
                             onScope = { calls += "scope:${it.wire}" },
@@ -115,6 +116,17 @@ class SessionsScreenTest {
 
         compose.onNodeWithTag(SessionsTags.row("venue")).performClick()
         assertEquals(listOf("open:venue"), calls)
+    }
+
+    @Test
+    fun theMenuSaysWhetherPicturesGoAsTextAndSwitchesIt() {
+        show(rows = listOf(garden.copy(imagesAsText = true), venue))
+
+        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { longClick() }
+        compose.onNodeWithText("Send pictures as text: on").assertIsDisplayed()
+        compose.onNodeWithTag(SessionsTags.ACTION_PICTURES_AS_TEXT).performClick()
+
+        assertEquals(listOf("pictures:garden:false"), calls)
     }
 
     @Test

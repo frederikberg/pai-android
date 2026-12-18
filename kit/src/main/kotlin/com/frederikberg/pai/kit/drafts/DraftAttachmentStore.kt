@@ -3,9 +3,13 @@ package com.frederikberg.pai.kit.drafts
 import com.frederikberg.pai.contract.Draft
 import com.frederikberg.pai.contract.DraftAttachment
 import com.frederikberg.pai.contract.DraftAttachmentState
+import com.frederikberg.pai.contract.ReadAs
+import com.frederikberg.pai.kit.api.DraftAttachmentText
 import com.frederikberg.pai.kit.api.addDraftAttachment
 import com.frederikberg.pai.kit.api.getDraftAttachmentBytes
+import com.frederikberg.pai.kit.api.getDraftAttachmentText
 import com.frederikberg.pai.kit.api.removeDraftAttachment
+import com.frederikberg.pai.kit.api.setDraftAttachmentReadAs
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.net.RawBody
@@ -46,17 +50,25 @@ class StagedAttachment(
     val remoteId: String?,
     /** When that upload landed; a server list fetched before this moment cannot know the row. */
     val uploadedAtMs: Long?,
-)
+    /** The server's row of this file as last heard (the upload's answer, then every draft read): how it will be sent. */
+    val row: DraftAttachment? = null,
+) {
+    fun withRow(row: DraftAttachment) = StagedAttachment(id, file, state, remoteId, uploadedAtMs, row)
+}
 
 /** What the composer draws: a chip per entry, whichever half it came from. */
 sealed interface ComposerAttachment {
     val id: String
+
+    /** The server's row of the file, which says how it goes to the model; null while a file picked here is still uploading. */
+    val serverRow: DraftAttachment?
 
     /** Picked on this phone. */
     class Staged(
         val staged: StagedAttachment,
     ) : ComposerAttachment {
         override val id: String get() = staged.id
+        override val serverRow: DraftAttachment? get() = staged.row
     }
 
     /** Another device put it on this draft; no bytes here until fetched. */
@@ -64,6 +76,7 @@ sealed interface ComposerAttachment {
         val row: DraftAttachment,
     ) : ComposerAttachment {
         override val id: String get() = row.id
+        override val serverRow: DraftAttachment? get() = row
     }
 }
 
@@ -99,6 +112,17 @@ interface AttachmentGateway {
         key: String,
         id: String,
     ): RawBody
+
+    suspend fun setReadAs(
+        key: String,
+        id: String,
+        readAs: ReadAs,
+    ): DraftAttachment
+
+    suspend fun text(
+        key: String,
+        id: String,
+    ): DraftAttachmentText
 }
 
 class ApiAttachmentGateway(
@@ -119,6 +143,17 @@ class ApiAttachmentGateway(
         key: String,
         id: String,
     ) = api.getDraftAttachmentBytes(key, id)
+
+    override suspend fun setReadAs(
+        key: String,
+        id: String,
+        readAs: ReadAs,
+    ) = api.setDraftAttachmentReadAs(key, id, readAs)
+
+    override suspend fun text(
+        key: String,
+        id: String,
+    ) = api.getDraftAttachmentText(key, id)
 }
 
 /**
@@ -175,7 +210,7 @@ class AttachmentStore(
         // Removed or sent while the upload was in the air: leave it gone.
         replace(key, item.id) {
             if (uploaded != null) {
-                StagedAttachment(it.id, it.file, StagedState.Uploaded, uploaded.id, clock())
+                StagedAttachment(it.id, it.file, StagedState.Uploaded, uploaded.id, clock(), uploaded)
             } else {
                 StagedAttachment(it.id, it.file, StagedState.Failed, null, null)
             }
@@ -207,6 +242,78 @@ class AttachmentStore(
         }
         _state.update { it.copy(remote = it.remote + (key to it.remote[key].orEmpty().filter { row -> row.id != id })) }
         scope.launch { ignoringRefusal { gateway.remove(key, id) } }
+    }
+
+    /**
+     * Sends the file of chip [chipId] as the text read from it, or as the file it is. Shown at once; the reading follows
+     * through the draft sync. A refusal puts the row back and answers the server's own words, null otherwise. A chip with no
+     * server row yet (still uploading) has nothing to switch.
+     */
+    suspend fun setReadAs(
+        key: String,
+        chipId: String,
+        readAs: ReadAs,
+    ): String? {
+        val before =
+            _state.value
+                .chips(key)
+                .firstOrNull { it.id == chipId }
+                ?.serverRow ?: return null
+        if (before.readAs == readAs.raw) return null
+        putRow(key, before.copy(readAs = readAs.raw))
+        return try {
+            putRow(key, gateway.setReadAs(key, before.id, readAs))
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            putRow(key, before)
+            e.userMessage
+        }
+    }
+
+    /** The text read from the file of chip [chipId], or null when it cannot be fetched. */
+    suspend fun textOf(
+        key: String,
+        chipId: String,
+    ): DraftAttachmentText? {
+        val row =
+            _state.value
+                .chips(key)
+                .firstOrNull { it.id == chipId }
+                ?.serverRow ?: return null
+        return try {
+            gateway.text(key, row.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            null
+        }
+    }
+
+    /** [row] in place of the row of its id, wherever this store holds it; a row no longer held (sent, removed) stays gone. */
+    private fun putRow(
+        key: String,
+        row: DraftAttachment,
+    ) = _state.update { state ->
+        val staged = state.staged[key]
+        val remote = state.remote[key]
+        state.copy(
+            staged =
+                if (staged == null) {
+                    state.staged
+                } else {
+                    state.staged + (key to staged.map { if (it.remoteId == row.id) it.withRow(row) else it })
+                },
+            remote =
+                if (remote ==
+                    null
+                ) {
+                    state.remote
+                } else {
+                    state.remote + (key to remote.map { if (it.id == row.id) row else it })
+                },
+        )
     }
 
     /** The draft became a message: nothing of it stays in the composer. */
@@ -249,14 +356,20 @@ class AttachmentStore(
         val staged = state.staged.toMutableMap()
         for (draft in drafts) {
             val list = staged[draft.key] ?: continue
-            val live = draft.attachments.map { it.id }.toSet()
+            val listedRows = draft.attachments.associateBy { it.id }
             val kept =
-                list.filter {
-                    it.remoteId == null ||
-                        it.remoteId in live ||
-                        (it.uploadedAtMs ?: 0) >= requestedAtMs
-                }
-            if (kept.size == list.size) continue
+                list
+                    .filter {
+                        it.remoteId == null ||
+                            it.remoteId in listedRows ||
+                            (it.uploadedAtMs ?: 0) >= requestedAtMs
+                    }
+                    // What the server lists is how the file is read now, a reading that has finished included.
+                    .map { item ->
+                        val listed = item.remoteId?.let(listedRows::get)
+                        if (listed != null && listed != item.row) item.withRow(listed) else item
+                    }
+            if (kept.size == list.size && kept.indices.all { kept[it] === list[it] }) continue
             if (kept.isEmpty()) staged.remove(draft.key) else staged[draft.key] = kept
         }
         val remote = HashMap<String, List<DraftAttachment>>()

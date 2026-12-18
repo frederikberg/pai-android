@@ -31,6 +31,7 @@ fun session(
     pinnedAt: String? = null,
     taskId: String? = null,
     noMemory: Boolean = false,
+    imagesAsText: Boolean = false,
     status: SessionStatus = SessionStatus.Active,
 ) = Session(
     id = id,
@@ -45,6 +46,7 @@ fun session(
     pinnedAt = pinnedAt,
     taskId = taskId,
     noMemory = noMemory,
+    imagesAsText = imagesAsText,
 )
 
 /** A server that answers from what the test put in it and records what it was asked. */
@@ -59,6 +61,7 @@ class FakeSessionsRemote : SessionsRemote {
         { id, pin -> session(id, pinnedAt = if (pin) "2026-11-21T00:00:00+00:00" else null) }
     var renamed: suspend (String, String) -> Session = { id, title -> session(id, title = title) }
     var onLock: suspend (String, Boolean) -> Session = { id, _ -> session(id) }
+    var onImagesAsText: suspend (String, Boolean) -> Session = { id, on -> session(id, imagesAsText = on) }
     var closed: suspend (String) -> CloseResponse = { CloseResponse(CloseStatus.Closed) }
     var compacted: suspend (String) -> String = { "started" }
     var resumed: suspend (String) -> ResumeResponse = { ResumeResponse(ResumeStatus.Resumed) }
@@ -111,6 +114,11 @@ class FakeSessionsRemote : SessionsRemote {
         id: String,
         locked: Boolean,
     ) = onLock(id, locked).also { calls += "lock:$id:$locked" }
+
+    override suspend fun setImagesAsText(
+        id: String,
+        on: Boolean,
+    ) = onImagesAsText(id, on).also { calls += "imagesAsText:$id:$on" }
 
     override suspend fun close(id: String) = closed(id).also { calls += "close:$id" }
 

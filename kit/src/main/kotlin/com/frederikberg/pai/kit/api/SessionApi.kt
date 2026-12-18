@@ -147,6 +147,12 @@ suspend fun ApiClient.setSessionTitleLocked(
     locked: Boolean,
 ): Session = patchSession(sessionId, buildJsonObject { put("title_locked", locked) })
 
+/** Whether pictures added to the session's composer go as the text OCR reads from them by default. */
+suspend fun ApiClient.setSessionImagesAsText(
+    sessionId: String,
+    on: Boolean,
+): Session = patchSession(sessionId, buildJsonObject { put("images_as_text", on) })
+
 /** The answer to [compactAndCloseSession] when a run for the session is already in flight. */
 const val COMPACT_ALREADY_RUNNING = "already_running"
 

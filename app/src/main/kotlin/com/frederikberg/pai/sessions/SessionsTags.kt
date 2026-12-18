@@ -23,6 +23,7 @@ object SessionsTags {
     const val ACTION_RENAME = "sessions-action-rename"
     const val ACTION_PIN = "sessions-action-pin"
     const val ACTION_RESUME = "sessions-action-resume"
+    const val ACTION_PICTURES_AS_TEXT = "sessions-action-pictures-as-text"
     const val ACTION_COMPACT = "sessions-action-compact"
     const val ACTION_CLOSE = "sessions-action-close"
     const val ACTION_DELETE = "sessions-action-delete"

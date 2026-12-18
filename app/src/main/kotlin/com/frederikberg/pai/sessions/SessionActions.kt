@@ -40,6 +40,8 @@ class SessionActionCallbacks(
     val onCompactAndClose: (Session) -> Unit = {},
     val onDelete: (Session) -> Unit = {},
     val onResume: (Session) -> Unit = {},
+    /** Sets whether the session's new pictures go as the text OCR reads from them. */
+    val onImagesAsText: (Session, Boolean) -> Unit = { _, _ -> },
     /** Saves a name; answers null when saved, or the message to show beside the field. */
     val onRename: suspend (Session, String, Boolean) -> String? = { _, _, _ -> null },
 )
@@ -85,6 +87,17 @@ fun SessionActionsSheet(
             ) {
                 onDismiss()
                 callbacks.onTogglePin(session)
+            }
+            Entry(
+                if (session.imagesAsText) {
+                    R.string.sessions_action_pictures_as_text_on
+                } else {
+                    R.string.sessions_action_pictures_as_text_off
+                },
+                SessionsTags.ACTION_PICTURES_AS_TEXT,
+            ) {
+                onDismiss()
+                callbacks.onImagesAsText(session, !session.imagesAsText)
             }
             if (SessionActionRules.canResume(session)) {
                 Entry(R.string.sessions_action_resume, SessionsTags.ACTION_RESUME) {

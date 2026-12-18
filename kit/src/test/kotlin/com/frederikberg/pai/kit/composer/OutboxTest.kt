@@ -80,6 +80,17 @@ class OutboxTest {
             key: String,
             id: String,
         ) = throw ApiError.Transport("offline", IOException())
+
+        override suspend fun setReadAs(
+            key: String,
+            id: String,
+            readAs: com.frederikberg.pai.contract.ReadAs,
+        ) = throw ApiError.Transport("offline", IOException())
+
+        override suspend fun text(
+            key: String,
+            id: String,
+        ) = throw ApiError.Transport("offline", IOException())
     }
 
     private fun TestScope.outbox(

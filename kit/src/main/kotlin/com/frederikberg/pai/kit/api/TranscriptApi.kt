@@ -1,6 +1,7 @@
 package com.frederikberg.pai.kit.api
 
 import com.frederikberg.pai.contract.ForkResponse
+import com.frederikberg.pai.contract.ImageText
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.MultipartForm
 import com.frederikberg.pai.kit.net.RawBody
@@ -15,6 +16,12 @@ suspend fun ApiClient.getSessionAttachment(
     sessionId: String,
     path: String,
 ): RawBody = sendRaw("/session/$sessionId/attachment", listOf("path" to path))
+
+/** `GET /api/session/{id}/attachment/text?path=`: reads the text of a picture the session names, now. */
+suspend fun ApiClient.getSessionAttachmentText(
+    sessionId: String,
+    path: String,
+): ImageText = send(ImageText.serializer(), "/session/$sessionId/attachment/text", query = listOf("path" to path))
 
 /**
  * Stores where the reader stopped. [atBottom] says the position was taken at the live edge, and then

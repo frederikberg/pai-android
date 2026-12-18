@@ -82,6 +82,7 @@ fun SessionsRoute(
                         onCompactAndClose = { store.compactAndClose(it.id) },
                         onDelete = { store.delete(it.id) },
                         onResume = { store.resume(it.id) },
+                        onImagesAsText = { session, on -> store.setImagesAsText(session.id, on) },
                         onRename = { session, title, follow -> store.saveRename(session.id, title, follow) },
                     ),
                 onBack = nav::back,
@@ -114,6 +115,11 @@ private fun retry(
 ) {
     when (event.action) {
         SessionAction.Pin -> store.togglePinned(event.sessionId)
+        // A refused change left the row as it was, so asking for the opposite of what it shows repeats it.
+        SessionAction.ImagesAsText ->
+            store.state.value.rows
+                .firstOrNull { it.id == event.sessionId }
+                ?.let { store.setImagesAsText(it.id, !it.imagesAsText) }
         SessionAction.Close -> store.close(event.sessionId)
         SessionAction.CompactAndClose -> store.compactAndClose(event.sessionId)
         SessionAction.Delete -> store.delete(event.sessionId)

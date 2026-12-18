@@ -69,6 +69,8 @@
     <string name="sessions_action_close_delete">Close &amp; delete</string>
     <string name="sessions_action_delete">Delete session</string>
     <string name="sessions_action_resume">Resume session</string>
+    <string name="sessions_action_pictures_as_text_on">Send pictures as text: on</string>
+    <string name="sessions_action_pictures_as_text_off">Send pictures as text: off</string>
 
     <string name="sessions_close_title">Close this session?</string>
     <string name="sessions_close_text">Its process stops. You can resume it later.</string>

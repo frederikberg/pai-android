@@ -323,6 +323,36 @@ class SessionListStoreTest {
         }
 
     @Test
+    fun theDefaultForPicturesAsTextReachesTheRowAndARefusalSaysSo() =
+        runTest {
+            remote.first = { _, _ -> SessionsPage(listOf(a), null) }
+            val store = store()
+            runCurrent()
+            val events = mutableListOf<SessionListEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.events.toList(events) }
+
+            store.setImagesAsText("a", true)
+            runCurrent()
+            assertTrue(
+                store.state.value.rows
+                    .single()
+                    .imagesAsText,
+            )
+            assertTrue("imagesAsText:a:true" in remote.calls)
+
+            remote.onImagesAsText = { _, _ -> throw refused(500, "no") }
+            store.setImagesAsText("a", false)
+            runCurrent()
+            assertTrue(
+                "the refused change left the row as it was",
+                store.state.value.rows
+                    .single()
+                    .imagesAsText,
+            )
+            assertEquals(SessionListEvent.Failed(SessionAction.ImagesAsText, "a", "no"), events.single())
+        }
+
+    @Test
     fun aRowReadsClosedOnlyOnceTheServerConfirmsTheClose() =
         runTest {
             remote.first = { _, _ -> SessionsPage(listOf(a.copy(displayState = DisplayState.Working)), null) }

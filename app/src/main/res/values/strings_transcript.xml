@@ -63,6 +63,18 @@
         <item quantity="other">%d files attached</item>
     </plurals>
     <string name="transcript_picture_failed">%s could not be loaded</string>
+    <string name="transcript_sent_as_text">Sent as text</string>
+    <string name="transcript_sent_no_text">No text found — sent as a picture</string>
+    <string name="transcript_sent_not_read">Not read as text — sent as a picture</string>
+    <string name="transcript_text_not_sent_empty">No text was found in this picture, so it went as a picture.</string>
+    <string name="transcript_text_not_sent_failed">This picture could not be read as text, so it went as a picture.</string>
+    <string name="transcript_text_show">Show text</string>
+    <string name="transcript_text_reading">Reading the text…</string>
+    <string name="transcript_text_none">No text found in this picture.</string>
+    <string name="transcript_text_unavailable">The text could not be read right now.</string>
+    <string name="transcript_text_error">Could not read the text.</string>
+    <string name="transcript_text_copy">Copy text</string>
+    <string name="transcript_text_copied">Copied</string>
     <string name="transcript_picture_step">%1$d of %2$d</string>
     <string name="transcript_file_open">Open with…</string>
     <string name="transcript_file_share">Share</string>
