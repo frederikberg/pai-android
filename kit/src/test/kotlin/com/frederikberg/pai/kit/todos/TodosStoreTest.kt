@@ -360,6 +360,29 @@ class TodosStoreTest {
         assertTrue(TodoRows.rowOf(bread, state).done)
     }
 
+    @Test
+    fun aBusyServerKeepsTheChangeQueuedAndItIsSentAgain() =
+        runTest {
+            val rig = rig()
+            rig.remote.failApply = ApiError.Detail("Too many requests", 429)
+            rig.store.complete(bread)
+            runCurrent()
+            assertEquals("kept for another try", 1, rig.store.state.value.queued)
+            assertNull("no refusal is told", rig.store.state.value.notice)
+            rig.remote.failApply = null
+            advanceTimeBy(3_100)
+            runCurrent()
+            assertEquals(0, rig.store.state.value.queued)
+            assertEquals(
+                "todo.complete",
+                rig.remote.sent
+                    .single()
+                    .op()
+                    .text("op"),
+            )
+            rig.job.cancel()
+        }
+
     // ---- encrypted todos
 
     private val personKey = E2EKey.create()

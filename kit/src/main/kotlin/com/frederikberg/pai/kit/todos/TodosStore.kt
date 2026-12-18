@@ -734,7 +734,7 @@ class TodosStore(
                     sent = true
                 } catch (e: ApiError) {
                     when {
-                        e is ApiError.Transport || (e.statusCode ?: 0) >= 500 -> {
+                        e.isTransient -> {
                             scheduleRetry()
                             return
                         }
