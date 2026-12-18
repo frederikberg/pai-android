@@ -14,11 +14,13 @@ import com.frederikberg.pai.contract.TodoQueryRequest
 import com.frederikberg.pai.contract.TodoStatus
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.cache.InMemoryDiskStore
+import com.frederikberg.pai.kit.e2e.E2EKey
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -44,6 +46,7 @@ class TodosStoreTest {
         var refuseTodo: String? = null
         var failParse = false
         var applies = 0
+        var parses = 0
 
         override suspend fun me() =
             TodosMe(lists = listOf(TodoList("l1", "Personal", role = "owner")), seq = 5)
@@ -78,6 +81,7 @@ class TodosStoreTest {
             text: String,
             list: String?,
         ): TodoParseAnswer {
+            parses++
             if (failParse) throw ApiError.Transport("offline")
             return TodoParseAnswer(
                 title = text.substringBefore(" #"),
@@ -106,6 +110,7 @@ class TodosStoreTest {
     private fun TestScope.rig(
         remote: FakeRemote = FakeRemote(),
         files: InMemoryDiskStore = InMemoryDiskStore(),
+        key: StateFlow<E2EKey?> = MutableStateFlow(null),
     ): Rig {
         val job = Job()
         val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + job)
@@ -119,6 +124,7 @@ class TodosStoreTest {
                 MutableStateFlow(true),
                 io = StandardTestDispatcher(testScheduler),
                 newId = { "id${++n}" },
+                key = key,
             )
         runCurrent()
         return Rig(remote, files, store, job)
@@ -353,4 +359,144 @@ class TodosStoreTest {
         val state = TodosState(status = mapOf("t1" to TodoStatus.Done))
         assertTrue(TodoRows.rowOf(bread, state).done)
     }
+
+    // ---- encrypted todos
+
+    private val personKey = E2EKey.create()
+
+    private fun sealed(
+        title: String,
+        body: String? = null,
+    ) = bread.copy(
+        title = TodosStore.ENCRYPTED_TITLE,
+        body = "",
+        sealedTitle = personKey.sealField("title", title),
+        sealedBody = body?.let { personKey.sealField("body", it) },
+    )
+
+    private fun TodoChangeRequest.op() = ops.single()
+
+    private fun kotlinx.serialization.json.JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.content
+
+    @Test
+    fun anEncryptedTodoReadsItsWordsOnlyWithTheKey() =
+        runTest {
+            val key = MutableStateFlow<E2EKey?>(null)
+            val rig = rig(key = key)
+            val secret = sealed("Call the dentist", "Ask about the crown")
+            rig.remote.todos = listOf(secret)
+            rig.store.load("l/l1")
+            rig.store.loadDetail("12")
+            val locked = TodoRows.rowOf(secret, rig.store.state.value)
+            assertTrue(locked.locked)
+            assertEquals(TodosStore.ENCRYPTED_TITLE, locked.title)
+
+            key.value = personKey
+            runCurrent()
+            val state = rig.store.state.value
+            val row = TodoRows.rowOf(secret, state)
+            assertFalse(row.locked)
+            assertTrue(row.encrypted)
+            assertEquals("Call the dentist", row.title)
+            assertEquals("Ask about the crown", TodoRows.bodyOf(secret, state))
+
+            key.value = null
+            runCurrent()
+            assertTrue("removing the key closes what it opened", TodoRows.rowOf(secret, rig.store.state.value).locked)
+            rig.job.cancel()
+        }
+
+    @Test
+    fun renamingAnEncryptedTodoSendsOnlyTheSealedTitle() =
+        runTest {
+            val rig = rig(key = MutableStateFlow(personKey))
+            val secret = sealed("Call the dentist")
+            rig.remote.todos = listOf(secret)
+            rig.store.load("l/l1")
+            rig.store.rename(secret, "Call the dentist on Monday")
+            runCurrent()
+            val change = rig.remote.sent.single()
+            val set = change.op()["set"] as kotlinx.serialization.json.JsonObject
+            assertNull("the new title never travels in the clear", set["title"])
+            assertEquals("Call the dentist on Monday", personKey.openField("title", set.text("sealed_title")!!))
+            assertFalse(change.summary.orEmpty().contains("dentist"))
+            rig.job.cancel()
+        }
+
+    @Test
+    fun aTodoThisPhoneCannotOpenIsNeitherRenamedNorDecrypted() =
+        runTest {
+            val rig = rig(key = MutableStateFlow(E2EKey.create()))
+            val secret = sealed("Call the dentist")
+            rig.remote.todos = listOf(secret)
+            rig.store.load("l/l1")
+            rig.store.rename(secret, "Something else")
+            assertNull(rig.store.setEncrypted(secret, null, on = false))
+            runCurrent()
+            assertTrue(rig.remote.sent.isEmpty())
+            rig.job.cancel()
+        }
+
+    @Test
+    fun encryptingSealsTitleAndDescriptionAndDecryptingSendsThemBack() =
+        runTest {
+            val rig = rig(key = MutableStateFlow(personKey))
+            rig.remote.todos = listOf(bread)
+            rig.store.load("l/l1")
+            assertNotNull(rig.store.setEncrypted(bread, "Wholemeal", on = true))
+            assertTrue("drawn encrypted at once", TodoRows.rowOf(bread, rig.store.state.value).encrypted)
+            runCurrent()
+            val encrypt = rig.remote.sent.single()
+            assertEquals("todo.encrypt", encrypt.op().text("op"))
+            assertEquals("Buy bread", personKey.openField("title", encrypt.op().text("sealed_title")!!))
+            assertEquals("Wholemeal", personKey.openField("body", encrypt.op().text("sealed_body")!!))
+            assertFalse(encrypt.summary.orEmpty().contains("bread"))
+
+            val secret = sealed("Buy bread", "Wholemeal")
+            rig.remote.todos = listOf(secret)
+            rig.store.load("l/l1")
+            rig.store.setEncrypted(secret, TodoRows.bodyOf(secret, rig.store.state.value), on = false)
+            runCurrent()
+            val decrypt =
+                rig.remote.sent
+                    .last()
+                    .op()
+            assertEquals("todo.decrypt", decrypt.text("op"))
+            assertEquals("Buy bread", decrypt.text("title"))
+            assertEquals("Wholemeal", decrypt.text("body"))
+            rig.job.cancel()
+        }
+
+    @Test
+    fun anEncryptedAddNeverShowsItsLineToTheServer() =
+        runTest {
+            val rig = rig(key = MutableStateFlow(personKey))
+            rig.store.add("Surprise party for Sam #private", "l1", null, "l/l1", encrypt = true)
+            assertEquals(
+                "Surprise party for Sam #private",
+                rig.store.state.value.pending
+                    .single()
+                    .title,
+            )
+            runCurrent()
+            assertEquals("the line was not sent to be read", 0, rig.remote.parses)
+            val change = rig.remote.sent.single()
+            val op = change.op()
+            assertEquals(TodosStore.ENCRYPTED_TITLE, op.text("title"))
+            assertEquals("Surprise party for Sam #private", personKey.openField("title", op.text("sealed_title")!!))
+            assertFalse(change.toString().contains("Sam"))
+            rig.job.cancel()
+        }
+
+    @Test
+    fun tickingAnEncryptedTodoNamesItByThePlaceholder() =
+        runTest {
+            val rig = rig(key = MutableStateFlow(personKey))
+            rig.remote.todos = listOf(bread)
+            rig.store.setEncrypted(bread, null, on = true)
+            rig.store.complete(bread)
+            runCurrent()
+            assertTrue(rig.remote.sent.none { it.summary.orEmpty().contains("bread") })
+            rig.job.cancel()
+        }
 }

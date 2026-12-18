@@ -8,6 +8,7 @@ object TodosFixtures {
     const val TODO_BREAD = "00000000-0000-4000-8000-0000000000f5"
     const val TODO_PLANTS = "00000000-0000-4000-8000-0000000000f6"
     const val TODO_SUB = "00000000-0000-4000-8000-0000000000f7"
+    const val TODO_SEALED = "00000000-0000-4000-8000-0000000000f9"
 
     private fun list(
         id: String,
@@ -38,7 +39,9 @@ object TodosFixtures {
         children: Int = 0,
         parentId: String? = null,
         body: String = "",
+        sealedTitle: String? = null,
     ) = """{"id":"$id","number":$number,"title":"$title","status":"open","list_id":"$listId",
+            "sealed_title":${sealedTitle?.let { "\"$it\"" }},
             "parent_id":${parentId?.let { "\"$it\"" }},"depth":${if (parentId == null) 0 else 1},"rank":"m",
             "horizon":"${if (whenDate == null) "whenever" else "now"}",
             "when":${whenDate?.let { """{"date":"$it","time":null}""" }},"deadline":null,"someday":false,
@@ -48,7 +51,18 @@ object TodosFixtures {
     private val bread = todo(TODO_BREAD, 12, "Buy bread", PERSONAL, whenDate = "2026-12-12", tags = """["errands"]""")
     private val plants = todo(TODO_PLANTS, 13, "Water the plants", HOUSEHOLD, children = 1, body = "Balcony first.")
     private val sub = todo(TODO_SUB, 14, "Fern", HOUSEHOLD, parentId = TODO_PLANTS)
-    private val answer = """{"todos":[$bread,$plants],"groups":[],"total":2,"next_cursor":null,"seq":7}"""
+
+    // Sealed under the shared test vectors' key, which a fixture run does not hold: it shows as locked.
+    private val sealed =
+        todo(
+            TODO_SEALED,
+            15,
+            "Encrypted todo",
+            PERSONAL,
+            sealedTitle =
+                "pe1.s.2_f4NpDKr7U.i0GRRqgUOhZaZmEX.82GbGZ_jXkYORNyKYHIjcxx0oJjKrCoecARHNR9KwUIzqlKCbk7TViXEpE0",
+        )
+    private val answer = """{"todos":[$bread,$plants,$sealed],"groups":[],"total":3,"next_cursor":null,"seq":7}"""
 
     val routes: Map<String, String> =
         mapOf(

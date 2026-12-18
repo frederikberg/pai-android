@@ -65,6 +65,8 @@ data class TodoDeadline(
 data class TodoParent(
     val number: Int? = null,
     val title: String,
+    /** The parent's title as an envelope when it is encrypted; [title] is then the placeholder. */
+    @SerialName("sealed_title") val sealedTitle: String? = null,
 )
 
 @Serializable
@@ -86,6 +88,13 @@ data class Todo(
     val tags: List<String> = emptyList(),
     val body: String? = null,
     @SerialName("body_preview") val bodyPreview: String = "",
+    /**
+     * Set while the todo is encrypted: the envelope of `{"title"}`. [title] is then the placeholder `Encrypted
+     * todo`, [body] and [bodyPreview] empty, and only a device with the person's key reads the words.
+     */
+    @SerialName("sealed_title") val sealedTitle: String? = null,
+    /** The envelope of `{"body"}` of an encrypted todo with a description, sent when [body] is. */
+    @SerialName("sealed_body") val sealedBody: String? = null,
     @SerialName("children_open") val childrenOpen: Int = 0,
     @SerialName("children_total") val childrenTotal: Int = 0,
     @SerialName("completed_at") val completedAt: String? = null,
