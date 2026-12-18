@@ -4,6 +4,10 @@ import com.frederikberg.pai.kit.TestServer
 import com.frederikberg.pai.kit.auth.AuthMode
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.RequestFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -34,7 +38,13 @@ class NativePushControllerTest {
         var token: String? = "fcm-token-1"
         var forgotten = 0
 
-        override suspend fun token() = token
+        /** How long Google takes to answer, so two callers can be caught in the middle of a registration. */
+        var answerMs = 0L
+
+        override suspend fun token(): String? {
+            delay(answerMs)
+            return token
+        }
 
         override fun forgetToken() {
             forgotten++
@@ -120,6 +130,21 @@ class NativePushControllerTest {
         cipher.updateAAD("pai-push-v1:${record.installationId}".toByteArray())
         return Base64.getEncoder().encodeToString(byteArrayOf(1) + nonce + cipher.doFinal(plaintext.toByteArray()))
     }
+
+    @Test
+    fun checksThatRunAtOnceRegisterThePhoneOnce() =
+        runBlocking {
+            serve()
+            fcm.answerMs = 200
+            val controller = controller()
+
+            listOf(
+                async(Dispatchers.Default) { controller.refresh() },
+                async(Dispatchers.Default) { controller.refresh() },
+            ).awaitAll()
+
+            assertEquals(1, server.requestsTo("/api/push/native").size)
+        }
 
     @Test
     fun aPhoneThatAllowsNotificationsRegistersByItselfThroughTheRelayTheServerNames() =

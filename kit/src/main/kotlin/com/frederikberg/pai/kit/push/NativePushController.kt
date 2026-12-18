@@ -5,6 +5,8 @@ import com.frederikberg.pai.kit.api.listPushSubscriptions
 import com.frederikberg.pai.kit.api.registerNativePush
 import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
@@ -37,7 +39,16 @@ class NativePushController(
 
     override val subscriptionId: String? get() = records.read()?.subscriptionId
 
-    override suspend fun refresh() {
+    /**
+     * One check or registration at a time. The start of the app, the daily check and a new token can ask at once,
+     * and two first registrations would each mint an installation id: the server would keep both rows and the
+     * phone, holding only one key, would show the other's every push as unreadable.
+     */
+    private val registering = Mutex()
+
+    override suspend fun refresh() = registering.withLock { check() }
+
+    private suspend fun check() {
         val current = session() ?: return
         try {
             val moved = helperApp.remove(current.api)
@@ -66,28 +77,31 @@ class NativePushController(
         }
     }
 
-    override suspend fun enable() {
-        val current = session() ?: return
-        optOut.turnedOff = false
-        register(current, records.read()?.takeIf { it.serverUrl == current.serverUrl }, silent = false)
-    }
+    override suspend fun enable() =
+        registering.withLock {
+            val current = session() ?: return@withLock
+            optOut.turnedOff = false
+            register(current, records.read()?.takeIf { it.serverUrl == current.serverUrl }, silent = false)
+        }
 
     /** Google's service issued this install a new token: the relay's ticket belongs to the old one. */
-    suspend fun onTokenChanged() {
-        val current = session() ?: return
-        val record = records.read()?.takeIf { it.serverUrl == current.serverUrl } ?: return
-        register(current, record, silent = true)
-    }
+    suspend fun onTokenChanged() =
+        registering.withLock {
+            val current = session() ?: return@withLock
+            val record = records.read()?.takeIf { it.serverUrl == current.serverUrl } ?: return@withLock
+            register(current, record, silent = true)
+        }
 
-    override suspend fun disable() {
-        optOut.turnedOff = true
-        val record = records.read()
-        records.clear()
-        val api = session()?.api
-        if (record != null && api != null) deleteQuietly(api, record.subscriptionId)
-        fcm.forgetToken()
-        mutableStatus.value = PushStatus.Off
-    }
+    override suspend fun disable() =
+        registering.withLock {
+            optOut.turnedOff = true
+            val record = records.read()
+            records.clear()
+            val api = session()?.api
+            if (record != null && api != null) deleteQuietly(api, record.subscriptionId)
+            fcm.forgetToken()
+            mutableStatus.value = PushStatus.Off
+        }
 
     override fun onSignedOut() {
         records.clear()
