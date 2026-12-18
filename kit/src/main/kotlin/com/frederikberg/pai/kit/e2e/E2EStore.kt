@@ -334,7 +334,7 @@ class E2EStore(
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
-            val unreachable = e is ApiError.Transport || (e.statusCode ?: 0) >= 500
+            val unreachable = e.isTransient
             _state.update { it.copy(problem = if (unreachable) E2EProblem.Unreachable else E2EProblem.Refused) }
         } finally {
             _state.update { it.copy(busy = false) }
