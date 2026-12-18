@@ -55,7 +55,7 @@ class TrayActions(
             } catch (e: ApiError) {
                 last = e
                 // Only a request that may not have arrived is worth sending again; a refusal stays one.
-                if (e !is ApiError.Transport && (e.statusCode ?: 0) < 500) return ReplyOutcome.NotSent(e.userMessage)
+                if (!e.isTransient) return ReplyOutcome.NotSent(e.userMessage)
             }
         }
         return ReplyOutcome.NotSent(last?.userMessage ?: NOT_SENT)

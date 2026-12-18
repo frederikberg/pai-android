@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.Draft
 import com.frederikberg.pai.contract.DraftWriteResult
 import com.frederikberg.pai.kit.cache.FileDiskStore
 import com.frederikberg.pai.kit.composer.settle
+import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -24,6 +25,7 @@ class DraftStoreTest {
     private class FakeDrafts : DraftGateway {
         val written = mutableListOf<Pair<String, String>>()
         var version = 10L
+        val refusals = ArrayDeque<ApiError>()
 
         override suspend fun list() = emptyList<Draft>()
 
@@ -32,6 +34,7 @@ class DraftStoreTest {
             entry: DraftEntry,
             deviceId: String,
         ): DraftWriteResult {
+            refusals.removeFirstOrNull()?.let { throw it }
             written += key to entry.text
             return DraftWriteResult(key, ++version)
         }
@@ -49,6 +52,23 @@ class DraftStoreTest {
             assertEquals("newest words", store.get("s1").text)
             store.adopt(listOf(Draft("s1", "from the laptop", version = 50)))
             assertEquals("from the laptop", store.get("s1").text)
+        }
+
+    @Test
+    fun aBusyServerIsAskedAgainAndATextItRefusesIsNot() =
+        runTest {
+            val gateway = FakeDrafts()
+            val store = DraftStore(backgroundScope, gateway, "phone")
+            store.adopt(emptyList())
+            gateway.refusals += ApiError.Detail("Too many requests", 429)
+            store.setText("s1", "busy now")
+            settle()
+            assertEquals(listOf("s1" to "busy now"), gateway.written)
+
+            gateway.refusals += ApiError.Detail("Too long", 413)
+            store.setText("s1", "far too long")
+            settle()
+            assertEquals(setOf("s1"), store.flushFailing.value)
         }
 
     @Test

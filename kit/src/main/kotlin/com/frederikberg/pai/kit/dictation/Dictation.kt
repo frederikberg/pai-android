@@ -341,8 +341,7 @@ class Dictation(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
-                val status = e.statusCode
-                val transient = status == null || status >= 500 || status == 408 || status == 429
+                val transient = e.statusCode == null || e.isTransient
                 if (!transient || attempt == RETRY_DELAYS_MS.lastIndex) return null
             } catch (e: Exception) {
                 if (attempt == RETRY_DELAYS_MS.lastIndex) return null
