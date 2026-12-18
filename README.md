@@ -43,7 +43,7 @@ read: the parts underneath are worth reusing (below).
   and feedback sent.
 - **The composer.** Text is kept as a server draft shared with your other devices. Messages go through
   an outbox on the phone that survives the app being closed or killed, with undo send, send now, move to
-  background and interrupt. Photos, camera pictures, files and pasted images attach as soon as they are
+  background and stop. Photos, camera pictures, files and pasted images attach as soon as they are
   picked. Another app can share text and files into a session or a new one.
 - **Dictation.** The microphone beside the field dictates into it: the words appear as they are spoken,
   marked as dictated, and recording goes on with the screen off or the app in the background, with a

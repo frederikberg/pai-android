@@ -86,7 +86,7 @@ enum class ComposerAction {
     Photo,
     File,
     Camera,
-    Interrupt,
+    Stop,
     UndoSend,
     SendNow,
     MoveToBackground,
@@ -140,7 +140,7 @@ fun ComposerBar(
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.compose_more))
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         actions.forEachIndexed { index, action ->
-                            if (index > 0 && action == ComposerAction.Interrupt) HorizontalDivider()
+                            if (index > 0 && action == ComposerAction.Stop) HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(stringResource(action.label())) },
                                 onClick = {
@@ -213,7 +213,7 @@ private fun ComposerAction.label(): Int =
         ComposerAction.Photo -> R.string.compose_action_photo
         ComposerAction.File -> R.string.compose_action_file
         ComposerAction.Camera -> R.string.compose_action_camera
-        ComposerAction.Interrupt -> R.string.compose_action_interrupt
+        ComposerAction.Stop -> R.string.compose_action_stop
         ComposerAction.UndoSend -> R.string.compose_action_undo_send
         ComposerAction.SendNow -> R.string.compose_action_send_now
         ComposerAction.MoveToBackground -> R.string.compose_action_background

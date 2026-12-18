@@ -14,7 +14,7 @@
     <string name="compose_action_photo">Photo or video</string>
     <string name="compose_action_file">File</string>
     <string name="compose_action_camera">Take a photo</string>
-    <string name="compose_action_interrupt">Interrupt</string>
+    <string name="compose_action_stop">Stop</string>
     <string name="compose_action_undo_send">Undo send</string>
     <string name="compose_action_send_now">Send now</string>
     <string name="compose_action_background">Move to background</string>
@@ -25,7 +25,7 @@
     <string name="compose_mark_fix">Replace %1$s with %2$s</string>
     <string name="compose_mark_keyword">Keyword Claude Code acts on in this prompt</string>
 
-    <string name="compose_interrupted">Interrupted</string>
+    <string name="compose_stopped">Stopped</string>
     <string name="compose_sent_now">Sent now</string>
     <string name="compose_moved_to_background">Moved to background</string>
     <string name="compose_resumed">Resumed here</string>
