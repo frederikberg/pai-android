@@ -32,6 +32,10 @@ object TodosTags {
     const val RETRY = "todos-retry"
     const val SHEET = "todos-sheet"
     const val SUBTASK_FIELD = "todos-subtask-field"
+    const val ENCRYPT_NEW = "todos-encrypt-new"
+    const val ENCRYPT_ROW = "todos-encrypt-row"
+    const val ENCRYPT_SWITCH = "todos-encrypt-switch"
+    const val DECRYPT_CONFIRM = "todos-decrypt-confirm"
 
     fun page(key: String) = "todos-open-$key"
 

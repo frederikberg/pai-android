@@ -41,6 +41,7 @@ fun TodosRoute(
     todo: Int?,
     onOpenPage: (String) -> Unit,
     onBack: () -> Unit,
+    onOpenEncryption: () -> Unit = {},
 ) {
     val store = remember(graph, connection) { graph.todosStore(connection) }
     val state by store.state.collectAsState()
@@ -65,6 +66,8 @@ fun TodosRoute(
     // leaves, and the notice's Undo is tapped after leaving. Both run on the app's scope so neither is lost.
     val doneWords = stringResource(R.string.todos_marked_done)
     val undoWords = stringResource(R.string.todos_undo)
+    val encryptedWords = stringResource(R.string.e2e_encrypted_notice)
+    val decryptedWords = stringResource(R.string.e2e_decrypted_notice)
 
     val haptics = LocalHapticFeedback.current
 
@@ -92,8 +95,23 @@ fun TodosRoute(
     var draft by rememberSaveable { mutableStateOf("") }
     var subDraft by rememberSaveable(openRef) { mutableStateOf("") }
     val addList = list?.id ?: me?.prefs?.defaultListId
-    val line = Preview(store, draft, addList)
-    val subLine = Preview(store, subDraft, null)
+
+    // Encrypted todos live only in the person's own personal lists, written with the key this phone holds.
+    fun encryptable(listId: String?) =
+        state.keyOnPhone && listsById[listId]?.let { it.kind == "personal" && it.canWrite } == true
+    val prefs = remember(graph) { graph.prefs("todos") }
+    var encryptChoice by remember { mutableStateOf(prefs.getBoolean(ENCRYPT_NEW_PREF, false)) }
+
+    fun toggleEncryptNew() {
+        encryptChoice = !encryptChoice
+        prefs.edit().putBoolean(ENCRYPT_NEW_PREF, encryptChoice).apply()
+    }
+    val encryptNew = if (encryptable(addList)) encryptChoice else null
+    val sheetParent = openRef?.let { state.details[it]?.todo }
+    val encryptSub = if (sheetParent != null && encryptable(sheetParent.listId)) encryptChoice else null
+    // An encrypted line is never sent to the server's reader.
+    val line = Preview(store, if (encryptNew == true) "" else draft, addList)
+    val subLine = Preview(store, if (encryptSub == true) "" else subDraft, null)
 
     if (pageKey == null) {
         TodosBrowseScreen(state, onOpenPage, onRetry = { scope.launch { store.loadMe() } }, onBack = onBack)
@@ -117,6 +135,7 @@ fun TodosRoute(
                     queued = state.queued,
                     canAdd = if (list != null) list.canWrite else writable && me != null,
                     readOnlyList = list != null && !list.canWrite,
+                    encryptNew = encryptNew,
                 ),
             today = today,
             draft = draft,
@@ -124,13 +143,15 @@ fun TodosRoute(
             canTick = { row: TodoRow -> listsById[row.todo.listId]?.canChange == true },
             onDraft = { draft = it },
             onAdd = {
-                graph.appScope.launch { store.add(draft, list?.id, null, pageKey, line.reading) }
+                val encrypt = encryptNew == true
+                graph.appScope.launch { store.add(draft, list?.id, null, pageKey, line.reading, encrypt) }
                 draft = ""
             },
             onTick = { tick(it.todo) },
             onOpen = { openRef = it.todo.number?.toString() ?: it.todo.id },
             onRetry = { scope.launch { store.load(pageKey) } },
             onBack = onBack,
+            onEncryptNew = ::toggleEncryptNew,
         )
     }
 
@@ -146,7 +167,8 @@ fun TodosRoute(
             chips = subLine.chips,
             onDraft = { subDraft = it },
             onAddSubtask = { parent ->
-                graph.appScope.launch { store.add(subDraft, parent.listId, parent.id, null, subLine.reading) }
+                val encrypt = encryptSub == true
+                graph.appScope.launch { store.add(subDraft, parent.listId, parent.id, null, subLine.reading, encrypt) }
                 subDraft = ""
             },
             onTick = { item ->
@@ -157,6 +179,17 @@ fun TodosRoute(
             onRename = store::rename,
             onOpenChild = { openRef = it.number?.toString() ?: it.id },
             onDismiss = { openRef = null },
+            encryptable = { listsById[it.listId]?.let { l -> l.kind == "personal" && l.canWrite } == true },
+            encryptNew = encryptSub,
+            onEncryptNew = ::toggleEncryptNew,
+            onSetEncrypted = { item, on ->
+                store.setEncrypted(item, TodoRows.bodyOf(item, state), on)?.let { changeId ->
+                    graph.notices.show(if (on) encryptedWords else decryptedWords, undoWords) {
+                        graph.appScope.launch { store.undo(changeId) }
+                    }
+                }
+            },
+            onOpenEncryption = onOpenEncryption,
         )
     }
 }
@@ -191,3 +224,6 @@ private fun Preview(
 }
 
 private const val PREVIEW_DELAY_MS = 400L
+
+/** The device's choice, on the todos preferences, whether new todos in a personal list are added encrypted. */
+private const val ENCRYPT_NEW_PREF = "encrypt_new"

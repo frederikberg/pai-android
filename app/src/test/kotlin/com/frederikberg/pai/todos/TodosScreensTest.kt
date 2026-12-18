@@ -3,12 +3,16 @@ package com.frederikberg.pai.todos
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.contract.ContractJson
+import com.frederikberg.pai.contract.Todo
+import com.frederikberg.pai.contract.TodoDetail
 import com.frederikberg.pai.contract.TodoQueryAnswer
 import com.frederikberg.pai.contract.TodosMe
+import com.frederikberg.pai.kit.e2e.E2EKey
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
 import com.frederikberg.pai.kit.todos.TodoPage
 import com.frederikberg.pai.kit.todos.TodoRow
@@ -130,5 +134,136 @@ class TodosScreensTest {
         compose.onNodeWithTag(TodosTags.page("v/${TodosFixtures.VIEW_TODAY}")).performClick()
         assertEquals(listOf("l/${TodosFixtures.HOUSEHOLD}", "v/${TodosFixtures.VIEW_TODAY}"), calls)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-browse.png")
+    }
+
+    // ---- encrypted todos
+
+    private val key = E2EKey.create()
+    private val bread = page.todos.first { it.id == TodosFixtures.TODO_BREAD }
+    private val secret =
+        bread.copy(
+            title = "Encrypted todo",
+            body = "",
+            sealedTitle = key.sealField("title", "Call the dentist"),
+            sealedBody = key.sealField("body", "Ask about the crown."),
+        )
+
+    private fun opened(vararg todos: Todo) =
+        todos
+            .flatMap {
+                listOfNotNull(
+                    it.sealedTitle?.let { e ->
+                        e to "title"
+                    },
+                    it.sealedBody?.let { e -> e to "body" },
+                )
+            }.associate { (envelope, field) -> envelope to key.openField(field, envelope)!! }
+
+    private fun showSheet(state: TodosState) {
+        compose.setContent {
+            PaiTheme(dynamicColor = false) {
+                TodoSheet(
+                    state = state,
+                    ref = "12",
+                    listName = { "Personal" },
+                    canWrite = { true },
+                    canChange = { true },
+                    today = today,
+                    draft = "",
+                    chips = emptyList(),
+                    onDraft = {},
+                    onAddSubtask = {},
+                    onTick = {},
+                    onRename = { _, title -> calls += "rename:$title" },
+                    onOpenChild = {},
+                    onDismiss = {},
+                    encryptable = { true },
+                    encryptNew = false,
+                    onSetEncrypted = { _, on -> calls += "encrypt:$on" },
+                    onOpenEncryption = { calls += "settings" },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun anEncryptedTodoOpenedWithTheKeyReadsItsWordsAndAsksBeforeTurningEncryptionOff() {
+        showSheet(
+            TodosState(
+                me = me,
+                details = mapOf("12" to TodoDetail(secret)),
+                keyOnPhone = true,
+                opened = opened(secret),
+            ),
+        )
+        compose.onNodeWithText("Call the dentist").assertExists()
+        compose.onNodeWithText("Ask about the crown.").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-sheet-encrypted.png")
+        compose.onNodeWithTag(TodosTags.ENCRYPT_SWITCH, useUnmergedTree = true).performClick()
+        assertEquals("turning it off asks first", emptyList<String>(), calls)
+        compose.onNodeWithTag(TodosTags.DECRYPT_CONFIRM).performClick()
+        assertEquals(listOf("encrypt:false"), calls)
+    }
+
+    @Test
+    fun anEncryptedTodoWithoutTheKeyCannotBeEditedAndSaysWhereTheKeyGoes() {
+        showSheet(TodosState(me = me, details = mapOf("12" to TodoDetail(secret))))
+        compose.onNodeWithText("Encrypted todo").assertExists()
+        compose.onNodeWithText("Edit the title").assertDoesNotExist()
+        compose.onNodeWithTag(TodosTags.ENCRYPT_ROW).assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-sheet-locked.png")
+        compose.onNodeWithText("Open Encryption settings").performClick()
+        assertEquals(listOf("settings"), calls)
+    }
+
+    @Test
+    fun encryptingATodoInTheClearIsOneSwitch() {
+        showSheet(TodosState(me = me, details = mapOf("12" to TodoDetail(bread)), keyOnPhone = true))
+        compose.onNodeWithTag(TodosTags.ENCRYPT_SWITCH, useUnmergedTree = true).performClick()
+        assertEquals(listOf("encrypt:true"), calls)
+    }
+
+    @Test
+    fun encryptedRowsShowTheirLockAndTheAddLineSaysItEncrypts() {
+        val encryptedPage = TodoPage(page.todos + secret.copy(id = "s1", number = 20), loaded = true)
+        compose.setContent {
+            PaiTheme(dynamicColor = false) {
+                TodosPageScreen(
+                    ui =
+                        TodosPageUi(
+                            title = "Personal",
+                            sections =
+                                TodoRows.sections(
+                                    encryptedPage,
+                                    TodosState(me = me, keyOnPhone = true, opened = opened(secret)),
+                                    "l/1",
+                                ),
+                            loaded = true,
+                            failed = false,
+                            hidden = 0,
+                            queued = 0,
+                            canAdd = true,
+                            readOnlyList = false,
+                            encryptNew = true,
+                        ),
+                    today = today,
+                    draft = "",
+                    chips = emptyList(),
+                    canTick = { true },
+                    onDraft = {},
+                    onAdd = {},
+                    onTick = {},
+                    onOpen = {},
+                    onRetry = {},
+                    onBack = {},
+                    onEncryptNew = { calls += "toggle" },
+                )
+            }
+        }
+        compose.onNodeWithText("Call the dentist").assertExists()
+        compose.onNodeWithText("Add an encrypted todo").assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-page-encrypted.png")
+        compose.onNodeWithTag(TodosTags.ENCRYPT_NEW).performClick()
+        assertEquals(listOf("toggle"), calls)
     }
 }

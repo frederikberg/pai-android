@@ -5,6 +5,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.todos.TodosRoute
 
 /** The Todos app: its home and one view or list. */
@@ -15,10 +16,14 @@ fun NavGraphBuilder.todosDestinations(
 ) {
     composable<Route.Todos> { entry ->
         val route = entry.toRoute<Route.Todos>()
-        TodosRoute(graph, connection, null, route.todo, { nav.open(Route.TodosPage(it)) }, nav::back)
+        TodosRoute(graph, connection, null, route.todo, { nav.open(Route.TodosPage(it)) }, nav::back, {
+            nav.open(Route.SettingsPage(SettingsPage.Encryption.id))
+        })
     }
     composable<Route.TodosPage> { entry ->
         val route = entry.toRoute<Route.TodosPage>()
-        TodosRoute(graph, connection, route.key, route.todo, { nav.open(Route.TodosPage(it)) }, nav::back)
+        TodosRoute(graph, connection, route.key, route.todo, { nav.open(Route.TodosPage(it)) }, nav::back, {
+            nav.open(Route.SettingsPage(SettingsPage.Encryption.id))
+        })
     }
 }
