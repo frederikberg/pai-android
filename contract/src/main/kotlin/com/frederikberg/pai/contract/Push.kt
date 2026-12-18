@@ -39,7 +39,7 @@ data class WebPushPayload(
     val url: String? = null,
     val tag: String? = null,
     val channel: String? = null,
-    /** Sent while the person was using the app; the web shows such a push in the foreground. */
+    /** The kind's `pushed_in_use`: the server sends it even while one of the person's devices is in use. */
     @SerialName("pushed_in_use") val pushedInUse: Boolean = false,
     @SerialName("notification_id") val notificationId: String? = null,
     @SerialName("session_id") val sessionId: String? = null,
