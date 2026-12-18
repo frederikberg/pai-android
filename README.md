@@ -44,7 +44,9 @@ read: the parts underneath are worth reusing (below).
 - **The composer.** Text is kept as a server draft shared with your other devices. Messages go through
   an outbox on the phone that survives the app being closed or killed, with undo send, send now, move to
   background and stop. Photos, camera pictures, files and pasted images attach as soon as they are
-  picked. Another app can share text and files into a session or a new one.
+  picked. A picture can go to the model as the text read from it instead (tap its chip: "Send as text
+  only"; "Send pictures as text" in a session's menu makes it the session's default), which costs
+  characters rather than image tokens. Another app can share text and files into a session or a new one.
 - **Dictation.** The microphone beside the field dictates into it: the words appear as they are spoken,
   marked as dictated, and recording goes on with the screen off or the app in the background, with a
   notification to stop it. Quiet stretches are not sent, and a stretch the connection missed is
@@ -122,7 +124,9 @@ server's list of signed-in devices no longer shows the phone.
 - **Pulling back a pending message** withdraws every message of that session the server has not
   delivered yet, not only the one pulled.
 - **Sessions.** The list has no machine filter. A new session starts on the server's own machine only.
-- **Attachments.** The chips on a draft show file names, not thumbnails.
+- **Attachments.** The chips on a draft show file names, not thumbnails; a picture can still be sent as
+  text from its chip, but the switch shows no picture beside the text, and the session menu that holds the
+  default is the list's, not the transcript's.
 - The app is not in Google Play.
 
 ## What is worth taking from here

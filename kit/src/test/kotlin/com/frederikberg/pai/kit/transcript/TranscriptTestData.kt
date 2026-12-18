@@ -3,6 +3,8 @@ package com.frederikberg.pai.kit.transcript
 import com.frederikberg.pai.contract.AnswerBlockerResponse
 import com.frederikberg.pai.contract.AnswerBlockerStatus
 import com.frederikberg.pai.contract.ForkResponse
+import com.frederikberg.pai.contract.ImageText
+import com.frederikberg.pai.contract.ImageTextState
 import com.frederikberg.pai.contract.Message
 import com.frederikberg.pai.contract.MessageFindResult
 import com.frederikberg.pai.contract.MessageType
@@ -88,6 +90,11 @@ class FakeTranscriptRemote(
         sessionId: String,
         path: String,
     ) = RawBody(ByteArray(0), "image/png", null)
+
+    override suspend fun attachmentText(
+        sessionId: String,
+        path: String,
+    ) = ImageText(ImageTextState.Ready, "text of $path")
 
     override suspend fun find(
         sessionId: String,

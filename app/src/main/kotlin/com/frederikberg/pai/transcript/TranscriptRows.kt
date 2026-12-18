@@ -34,6 +34,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.attachments.AttachmentPicture
 import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.attachments.FileChip
+import com.frederikberg.pai.attachments.sentAsLabel
 import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.openitems.ItemMarker
 import com.frederikberg.pai.kit.transcript.BubbleKind
@@ -55,6 +56,7 @@ object TranscriptRowTags {
     const val PENDING = "transcript-pending"
     const val SHOW_MORE = "transcript-show-more"
     const val MARKED = "transcript-marked"
+    const val SENT_AS = "transcript-sent-as"
 }
 
 /** What a row can ask of the screen, and the pieces other areas draw inside a reply. */
@@ -192,6 +194,14 @@ private fun Bubble(
                         context.pictureVersion(attachment.path),
                         { context.onOpenFile(attachment.path, messageId) },
                     )
+                    sentAsLabel(attachment.reading)?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = onBubble.copy(alpha = 0.7f),
+                            modifier = Modifier.testTag(TranscriptRowTags.SENT_AS),
+                        )
+                    }
                 } else {
                     FileChip(attachment.path, { context.onOpenFile(attachment.path, messageId) })
                 }

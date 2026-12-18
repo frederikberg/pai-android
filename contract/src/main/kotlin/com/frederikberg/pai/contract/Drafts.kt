@@ -20,6 +20,13 @@ data class DraftAttachment(
     @SerialName("created_at") val createdAt: String,
 )
 
+/** What a reading of a picture came to: its text when [state] is `ready`. */
+@Serializable
+data class ImageText(
+    val state: ImageTextState,
+    val text: String,
+)
+
 /**
  * Composer text not yet sent, kept on the server so every client shows the same half-written
  * message. [version] is the only field a client orders by; [key] is a session id, or `new` for the

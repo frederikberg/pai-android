@@ -241,6 +241,54 @@ value class DraftAttachmentState(
     }
 }
 
+/** How a draft attachment goes to the model: as the file it is, or (a picture) as the text OCR reads from it. */
+@Serializable
+@JvmInline
+value class ReadAs(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val Image = ReadAs("image")
+        val Text = ReadAs("text")
+        val known: Set<String> = setOf(Image, Text).map { it.raw }.toSet()
+    }
+}
+
+/** Where the reading of a draft attachment has got to; `empty` and `failed` send the picture as a picture. */
+@Serializable
+@JvmInline
+value class TextState(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val Reading = TextState("reading")
+        val Ready = TextState("ready")
+        val Empty = TextState("empty")
+        val Failed = TextState("failed")
+        val known: Set<String> = setOf(Reading, Ready, Empty, Failed).map { it.raw }.toSet()
+    }
+}
+
+/** What a finished reading of a picture came to. */
+@Serializable
+@JvmInline
+value class ImageTextState(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val Ready = ImageTextState("ready")
+        val Empty = ImageTextState("empty")
+        val Failed = ImageTextState("failed")
+        val known: Set<String> = setOf(Ready, Empty, Failed).map { it.raw }.toSet()
+    }
+}
+
 @Serializable
 @JvmInline
 value class VoiceSttMode(

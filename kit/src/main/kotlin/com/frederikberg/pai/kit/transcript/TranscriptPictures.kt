@@ -1,5 +1,7 @@
 package com.frederikberg.pai.kit.transcript
 
+import com.frederikberg.pai.contract.ImageText
+
 /** One picture where the transcript draws it: a path in the rows of one message ([messageId] null for a send not yet in the transcript). */
 data class TranscriptPicture(
     val messageId: Long?,
@@ -25,6 +27,20 @@ object TranscriptPictures {
         }
         return pictures.toList()
     }
+
+    /** What became of the picture [path] drawn by the rows of message [messageId] when it was to go as text; null when it was not. */
+    fun readingOf(
+        rows: List<TranscriptRow>,
+        messageId: Long?,
+        path: String,
+    ): ImageText? =
+        rows
+            .asSequence()
+            .filterIsInstance<TranscriptRow.Bubble>()
+            .filter { TranscriptRow.messageIdOf(it.key) == messageId }
+            .flatMap { it.attachments.asSequence() }
+            .firstOrNull { it.path == path }
+            ?.reading
 
     /**
      * Per path, the id of the latest message showing it: the version of the file every picture of that path is cached under. A

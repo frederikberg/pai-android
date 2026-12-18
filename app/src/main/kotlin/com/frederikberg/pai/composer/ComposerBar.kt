@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.dictation.ComposerDictation
 import com.frederikberg.pai.kit.composer.SkillMentions
+import com.frederikberg.pai.kit.drafts.ReadingMark
 import com.frederikberg.pai.ui.theme.PaiColors
 
 object ComposerTags {
@@ -68,6 +70,10 @@ data class AttachmentChip(
     val id: String,
     val name: String,
     val state: ChipState,
+    /** How a picture going to the model as text stands; null for a file that goes as the file it is. */
+    val reading: ReadingMark? = null,
+    /** A tap opens the switch for how the picture is sent: its row is on the server and OCR reads it. */
+    val canSwitch: Boolean = false,
 )
 
 enum class ChipState {
@@ -123,6 +129,8 @@ fun ComposerBar(
     onComplete: (String) -> Unit,
     onPasteImages: (List<android.net.Uri>) -> Unit,
     modifier: Modifier = Modifier,
+    /** A chip of a picture whose switch can be pressed was tapped. */
+    onOpenChip: (String) -> Unit = {},
     placeholder: String = stringResource(R.string.compose_placeholder),
     dictation: ComposerDictation? = null,
     /** Whether the session's replies are read aloud; null where the menu does not offer the switch (no session to switch it for). */
@@ -132,7 +140,7 @@ fun ComposerBar(
     Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 3.dp) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             if (!marks.isEmpty) MarksRow(marks, onFixMention, onComplete)
-            if (chips.isNotEmpty()) ChipsRow(chips, onRemoveChip, onRetryChip)
+            if (chips.isNotEmpty()) ChipsRow(chips, onRemoveChip, onRetryChip, onOpenChip)
             dictation?.status?.invoke()
             Row(verticalAlignment = Alignment.Bottom) {
                 var menuOpen by remember { mutableStateOf(false) }
@@ -291,6 +299,7 @@ private fun ChipsRow(
     chips: List<AttachmentChip>,
     onRemove: (String) -> Unit,
     onRetry: (String) -> Unit,
+    onOpen: (String) -> Unit,
 ) {
     Row(
         Modifier
@@ -304,28 +313,56 @@ private fun ChipsRow(
             val label =
                 when (chip.state) {
                     ChipState.Uploading -> stringResource(R.string.compose_chip_uploading, chip.name)
-                    ChipState.Ready -> chip.name
+                    ChipState.Ready ->
+                        when (chip.reading) {
+                            null -> chip.name
+                            ReadingMark.Text -> stringResource(R.string.compose_chip_text, chip.name)
+                            ReadingMark.Reading -> stringResource(R.string.compose_chip_reading, chip.name)
+                            ReadingMark.NoText -> stringResource(R.string.compose_chip_no_text, chip.name)
+                            ReadingMark.NotRead -> stringResource(R.string.compose_chip_not_read, chip.name)
+                        }
                     ChipState.Failed -> stringResource(R.string.compose_chip_failed, chip.name)
                 }
-            InputChip(
-                selected = false,
-                onClick = { if (chip.state == ChipState.Failed) onRetry(chip.id) },
-                label = { Text(label, maxLines = 1) },
-                leadingIcon =
-                    if (chip.state == ChipState.Failed) {
-                        { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.compose_retry)) }
-                    } else {
-                        null
+            Column(Modifier.widthIn(max = 220.dp)) {
+                InputChip(
+                    selected = false,
+                    onClick = {
+                        if (chip.state == ChipState.Failed) {
+                            onRetry(chip.id)
+                        } else if (chip.canSwitch) {
+                            onOpen(chip.id)
+                        }
                     },
-                trailingIcon = {
-                    IconButton(onClick = { onRemove(chip.id) }) {
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.compose_remove_attachment, chip.name),
-                        )
-                    }
-                },
-            )
+                    label = { Text(label, maxLines = 1) },
+                    leadingIcon =
+                        if (chip.state == ChipState.Failed) {
+                            { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.compose_retry)) }
+                        } else {
+                            null
+                        },
+                    trailingIcon = {
+                        IconButton(onClick = { onRemove(chip.id) }) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.compose_remove_attachment, chip.name),
+                            )
+                        }
+                    },
+                )
+                if (chip.reading?.goesAsPicture == true) {
+                    Text(
+                        stringResource(
+                            if (chip.reading == ReadingMark.NoText) {
+                                R.string.compose_chip_no_text_problem
+                            } else {
+                                R.string.compose_chip_not_read_problem
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+            }
         }
     }
 }

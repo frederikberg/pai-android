@@ -205,6 +205,11 @@ export interface DraftAttachment {
   created_at: string;
 }
 
+export interface ImageText {
+  state: 'ready' | 'empty' | 'failed';
+  text: string;
+}
+
 export interface Draft {
   key: string;
   text: string;

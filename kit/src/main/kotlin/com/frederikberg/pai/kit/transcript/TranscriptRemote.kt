@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.transcript
 
 import com.frederikberg.pai.contract.AnswerBlockerResponse
 import com.frederikberg.pai.contract.ForkResponse
+import com.frederikberg.pai.contract.ImageText
 import com.frederikberg.pai.contract.Message
 import com.frederikberg.pai.contract.MessageFindResult
 import com.frederikberg.pai.contract.ResumeResponse
@@ -14,6 +15,7 @@ import com.frederikberg.pai.kit.api.findMessages
 import com.frederikberg.pai.kit.api.forkSession
 import com.frederikberg.pai.kit.api.getNotification
 import com.frederikberg.pai.kit.api.getSessionAttachment
+import com.frederikberg.pai.kit.api.getSessionAttachmentText
 import com.frederikberg.pai.kit.api.listMessages
 import com.frederikberg.pai.kit.api.postFeedback
 import com.frederikberg.pai.kit.api.putReadPosition
@@ -76,6 +78,12 @@ interface TranscriptRemote {
         sessionId: String,
         path: String,
     ): RawBody
+
+    /** The text of a picture the session names, read now. */
+    suspend fun attachmentText(
+        sessionId: String,
+        path: String,
+    ): ImageText
 
     suspend fun find(
         sessionId: String,
@@ -154,6 +162,11 @@ class ApiTranscriptRemote(
         sessionId: String,
         path: String,
     ) = api.getSessionAttachment(sessionId, path)
+
+    override suspend fun attachmentText(
+        sessionId: String,
+        path: String,
+    ) = api.getSessionAttachmentText(sessionId, path)
 
     override suspend fun find(
         sessionId: String,

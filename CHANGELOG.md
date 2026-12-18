@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Pictures can go to the model as the text read from them instead of as the picture, so a screenshot of plain text
+  costs characters, not image tokens. A tap on a picture's chip in the composer opens "Send as text only"
+  with the text that will be sent; "Send pictures as text" in a session's menu makes it the default for the
+  pictures added to that session. A picture sent as text says so under itself in the transcript, and its viewer
+  shows the text that was sent or reads it on request.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added

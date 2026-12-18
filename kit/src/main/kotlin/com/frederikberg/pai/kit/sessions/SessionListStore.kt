@@ -77,7 +77,7 @@ data class SessionViewport(
     val offsetPx: Int,
 )
 
-enum class SessionAction { Pin, Close, CompactAndClose, Delete, Resume }
+enum class SessionAction { Pin, ImagesAsText, Close, CompactAndClose, Delete, Resume }
 
 /** What an action says back that the person must hear; a success needs no word beyond the row changing. */
 sealed interface SessionListEvent {
@@ -420,6 +420,22 @@ class SessionListStore(
                 false
             } finally {
                 settleNow()
+            }
+        }
+    }
+
+    /** Whether pictures added to the session's composer go as the text OCR reads from them; the row takes the server's answer. */
+    fun setImagesAsText(
+        id: String,
+        on: Boolean,
+    ) {
+        scope.launch {
+            try {
+                adopt(remote.setImagesAsText(id, on))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                _events.tryEmit(SessionListEvent.Failed(SessionAction.ImagesAsText, id, e.userMessage))
             }
         }
     }

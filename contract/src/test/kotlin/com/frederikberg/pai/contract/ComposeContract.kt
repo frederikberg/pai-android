@@ -19,6 +19,7 @@ object ComposeContract : ContractArea {
             "DraftSseEvent" to DraftSseEvent.serializer(),
             "DraftWriteResult" to DraftWriteResult.serializer(),
             "FolderFavorite" to FolderFavorite.serializer(),
+            "ImageText" to ImageText.serializer(),
             "PendingSend" to PendingSend.serializer(),
             "PostMessageResponse" to PostMessageResponse.serializer(),
             "SessionModelInfo" to SessionModelInfo.serializer(),
@@ -33,5 +34,8 @@ object ComposeContract : ContractArea {
             "ClaudeLoginState" to ClaudeLoginState.known,
             "CredentialHealth" to CredentialHealth.known,
             "DraftAttachment.state" to DraftAttachmentState.known,
+            "DraftAttachment.read_as" to ReadAs.known,
+            "DraftAttachment.text_state" to TextState.known,
+            "ImageText.state" to ImageTextState.known,
         )
 }

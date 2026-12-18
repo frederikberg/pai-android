@@ -13,6 +13,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.attachments.AttachmentHandoff
 import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.attachments.FileViewerScreen
+import com.frederikberg.pai.attachments.PictureTexts
 import com.frederikberg.pai.attachments.fetchForHandoff
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
@@ -65,5 +66,6 @@ private fun FileViewerRoute(
         onOpenWith = { handOff(it, send = false) },
         onShare = { handOff(it, send = true) },
         onBack = nav::back,
+        texts = PictureTexts(sent = store::readingOf, readNow = store::attachmentText),
     )
 }

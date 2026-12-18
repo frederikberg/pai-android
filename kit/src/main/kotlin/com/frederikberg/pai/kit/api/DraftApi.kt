@@ -4,12 +4,16 @@ import com.frederikberg.pai.contract.Draft
 import com.frederikberg.pai.contract.DraftAttachment
 import com.frederikberg.pai.contract.DraftDiscardResult
 import com.frederikberg.pai.contract.DraftWriteResult
+import com.frederikberg.pai.contract.ReadAs
+import com.frederikberg.pai.contract.TextState
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.MultipartForm
 import com.frederikberg.pai.kit.net.RawBody
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.net.URLEncoder
 
@@ -93,3 +97,37 @@ suspend fun ApiClient.getDraftAttachmentBytes(
     key: String,
     attachmentId: String,
 ): RawBody = sendRaw(draftPath(key) + "/attachments/" + attachmentId)
+
+/** What a draft attachment's reading found: the draft itself carries only its length. */
+class DraftAttachmentText(
+    val textState: TextState?,
+    val text: String,
+)
+
+/**
+ * Sends a draft file as the picture it is or as the text OCR reads from it. Answers the row as it then stands;
+ * the reading itself arrives through the draft sync. A file that is no JPEG, PNG, GIF or WebP is refused.
+ */
+suspend fun ApiClient.setDraftAttachmentReadAs(
+    key: String,
+    attachmentId: String,
+    readAs: ReadAs,
+): DraftAttachment =
+    send(
+        DraftAttachment.serializer(),
+        draftPath(key) + "/attachments/" + attachmentId,
+        method = "PATCH",
+        body = encode(JsonObject.serializer(), buildJsonObject { put("read_as", readAs.raw) }),
+    )
+
+/** The text read from a draft attachment. */
+suspend fun ApiClient.getDraftAttachmentText(
+    key: String,
+    attachmentId: String,
+): DraftAttachmentText {
+    val answer = send(JsonObject.serializer(), draftPath(key) + "/attachments/" + attachmentId + "/text")
+    return DraftAttachmentText(
+        textState = (answer["text_state"] as? JsonPrimitive)?.contentOrNull?.let(::TextState),
+        text = (answer["text"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+    )
+}

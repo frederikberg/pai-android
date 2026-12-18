@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.ReadAs
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.dictation.composerDictation
@@ -40,6 +41,7 @@ import com.frederikberg.pai.kit.composer.SkillMentions
 import com.frederikberg.pai.kit.drafts.ComposerAttachment
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.drafts.PickedFile
+import com.frederikberg.pai.kit.drafts.PictureReading
 import com.frederikberg.pai.kit.drafts.StagedState
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.playback.playback
@@ -134,6 +136,10 @@ internal fun ComposerPanel(
     }
 
     val chips by remember(key) { hub.attachments.state.map { it.chips(key).map(::chipOf) } }.collectAsState(emptyList())
+    // The picture whose switch is open, by chip id; its row is read from the store so the sheet follows the reading.
+    var switching by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    val attachmentState by hub.attachments.state.collectAsState()
+    val switchingRow = switching?.let { id -> attachmentState.chips(key).firstOrNull { it.id == id }?.serverRow }
     val text = field.text.toString()
     val caret = field.selection.end
     // The token the caret is completing is offered as completions only, never also as a mention or typo.
@@ -210,6 +216,7 @@ internal fun ComposerPanel(
         },
         onRemoveChip = { hub.attachments.remove(key, it) },
         onRetryChip = { hub.attachments.retryUpload(key, it) },
+        onOpenChip = { switching = it },
         onFixMention = { mention ->
             val (fixed, at) = SkillMentions.replace(text, mention.start, mention.end, mention.name)
             field.edit {
@@ -257,6 +264,25 @@ internal fun ComposerPanel(
             }
         },
     )
+    val chipId = switching
+    if (chipId != null && switchingRow != null) {
+        PictureTextSheet(
+            name = switchingRow.filename,
+            row = switchingRow,
+            textOf = { hub.attachments.textOf(key, chipId) },
+            onSwitch = { on ->
+                scope.launch {
+                    hub.attachments
+                        .setReadAs(
+                            key,
+                            chipId,
+                            if (on) ReadAs.Text else ReadAs.Image,
+                        )?.let { graph.notices.show(it) }
+                }
+            },
+            onDismiss = { switching = null },
+        )
+    }
 }
 
 private fun skillCompletion(
@@ -276,8 +302,17 @@ private fun chipOf(attachment: ComposerAttachment): AttachmentChip =
                     StagedState.Uploaded -> ChipState.Ready
                     StagedState.Failed -> ChipState.Failed
                 },
+                PictureReading.markOf(attachment.serverRow),
+                PictureReading.canSwitch(attachment.serverRow),
             )
-        is ComposerAttachment.Remote -> AttachmentChip(attachment.id, attachment.row.filename, ChipState.Ready)
+        is ComposerAttachment.Remote ->
+            AttachmentChip(
+                attachment.id,
+                attachment.row.filename,
+                ChipState.Ready,
+                PictureReading.markOf(attachment.row),
+                PictureReading.canSwitch(attachment.row),
+            )
     }
 
 private fun nameOf(attachment: ComposerAttachment): String =

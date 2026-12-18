@@ -11,6 +11,7 @@ DraftDiscardResult
 DraftSseEvent
 DraftWriteResult
 FolderFavorite
+ImageText
 PendingSend
 PostMessageResponse
 SessionModelInfo
