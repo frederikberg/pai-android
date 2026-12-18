@@ -62,6 +62,9 @@ class ShareActivity : ComponentActivity() {
                         scope.launch {
                             val hub = graph.composerHub(signedIn)
                             val key = target?.id ?: NEW_DRAFT_KEY
+                            // Everything that waits comes first, so an activity torn down meanwhile (a rotation)
+                            // leaves the draft untouched rather than holding the text without the files.
+                            val files = PickedFiles.read(this@ShareActivity, uris)
                             // A draft write replaces the server's text whole: read what is there first, so the
                             // shared text goes below it instead of over it.
                             hub.sync()
@@ -69,7 +72,7 @@ class ShareActivity : ComponentActivity() {
                                 hub.drafts.appendLines(key, listOf(it.trim()))
                                 hub.drafts.flush(key)
                             }
-                            hub.attachments.addFiles(key, PickedFiles.read(this@ShareActivity, uris))
+                            hub.attachments.addFiles(key, files)
                             open(if (target == null) "pai://createsession" else "pai://session/${target.id}")
                         }
                     },
