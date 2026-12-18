@@ -61,6 +61,8 @@ fun TodosRoute(
         }
     }
     val scope = rememberCoroutineScope()
+    // A write outlives the screen: an add still waits for the server's reading of its line when the person
+    // leaves, and the notice's Undo is tapped after leaving. Both run on the app's scope so neither is lost.
     val doneWords = stringResource(R.string.todos_marked_done)
     val undoWords = stringResource(R.string.todos_undo)
 
@@ -70,7 +72,7 @@ fun TodosRoute(
         val press = store.pressTick(item)
         if (press is TickPress.Done) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            graph.notices.show(doneWords, undoWords) { scope.launch { store.undo(press.changeId) } }
+            graph.notices.show(doneWords, undoWords) { graph.appScope.launch { store.undo(press.changeId) } }
         }
         return press
     }
@@ -122,7 +124,7 @@ fun TodosRoute(
             canTick = { row: TodoRow -> listsById[row.todo.listId]?.canChange == true },
             onDraft = { draft = it },
             onAdd = {
-                scope.launch { store.add(draft, list?.id, null, pageKey, line.reading) }
+                graph.appScope.launch { store.add(draft, list?.id, null, pageKey, line.reading) }
                 draft = ""
             },
             onTick = { tick(it.todo) },
@@ -144,7 +146,7 @@ fun TodosRoute(
             chips = subLine.chips,
             onDraft = { subDraft = it },
             onAddSubtask = { parent ->
-                scope.launch { store.add(subDraft, parent.listId, parent.id, null, subLine.reading) }
+                graph.appScope.launch { store.add(subDraft, parent.listId, parent.id, null, subLine.reading) }
                 subDraft = ""
             },
             onTick = { item ->
