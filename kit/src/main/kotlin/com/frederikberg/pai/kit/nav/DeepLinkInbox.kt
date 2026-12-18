@@ -16,7 +16,13 @@ class DeepLinkInbox {
     private val _pending = MutableStateFlow<DeepLink?>(null)
     val pending: StateFlow<DeepLink?> = _pending.asStateFlow()
 
+    /** True once any link was posted in this process: the person came here for a place, not for the start screen. */
+    @Volatile
+    var linked = false
+        private set
+
     fun post(link: DeepLink) {
+        linked = true
         _pending.value = link
     }
 

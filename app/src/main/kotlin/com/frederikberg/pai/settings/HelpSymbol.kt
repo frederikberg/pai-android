@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -45,6 +46,7 @@ private fun icon(name: String): ImageVector? =
         "apps" -> AppsGrid
         "settings" -> Icons.Filled.Settings
         "feedback" -> Icons.Filled.FavoriteBorder
+        "lock" -> Icons.Filled.Lock
         else -> null
     }
 

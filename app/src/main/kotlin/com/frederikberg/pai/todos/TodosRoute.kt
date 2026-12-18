@@ -183,7 +183,7 @@ fun TodosRoute(
             encryptNew = encryptSub,
             onEncryptNew = ::toggleEncryptNew,
             onSetEncrypted = { item, on ->
-                store.setEncrypted(item, TodoRows.bodyOf(item, state), on)?.let { changeId ->
+                store.setEncrypted(item, on)?.let { changeId ->
                     graph.notices.show(if (on) encryptedWords else decryptedWords, undoWords) {
                         graph.appScope.launch { store.undo(changeId) }
                     }

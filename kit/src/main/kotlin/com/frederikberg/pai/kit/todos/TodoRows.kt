@@ -95,7 +95,10 @@ object TodoRows {
         )
     }
 
-    /** The description of [todo] as this phone reads it: opened when encrypted, null when it cannot be. */
+    /**
+     * The description of [todo] as this phone reads it: opened when encrypted, null when it cannot be, and null
+     * for a todo whose description this read did not carry (a list row has only [Todo.bodyPreview]).
+     */
     fun bodyOf(
         todo: Todo,
         state: TodosState,
@@ -103,7 +106,8 @@ object TodoRows {
         when {
             todo.sealedBody != null -> state.opened[todo.sealedBody]
             todo.sealedTitle != null -> ""
-            else -> todo.body
+            todo.body == null && todo.bodyPreview.isNotEmpty() -> null
+            else -> todo.body.orEmpty()
         }
 
     private fun pendingTodo(
