@@ -263,7 +263,7 @@ class TranscriptStore(
         val target = jump?.let { resolve(it) }
         val found = target != null && locate(target)
         val landing =
-            if (found && target != null) {
+            if (found) {
                 LandingTarget.Target(target)
             } else {
                 val anchor = positions.seed(sessionId, persisted)
@@ -583,7 +583,7 @@ class TranscriptStore(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: ApiError) {
-                Unit
+                // A failed read leaves the window as it was.
             }
         }
     }
