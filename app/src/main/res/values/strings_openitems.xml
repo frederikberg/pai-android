@@ -72,6 +72,10 @@
     <string name="openitems_pin_show">Show</string>
     <string name="openitems_pin_hide">Hide</string>
     <string name="openitems_pin_all_recommended">All as recommended</string>
+    <plurals name="openitems_pin_all_recommended_refused">
+        <item quantity="one">The server refused %1$d recommended pick.</item>
+        <item quantity="other">The server refused %1$d recommended picks.</item>
+    </plurals>
     <string name="openitems_pin_filter_all">All</string>
     <string name="openitems_pin_filter_decisions">Decisions</string>
     <string name="openitems_pin_filter_suggestions">Suggestions</string>

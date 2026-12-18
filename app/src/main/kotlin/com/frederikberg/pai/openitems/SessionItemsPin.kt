@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import com.frederikberg.pai.kit.openitems.hasLiveComposer
 import com.frederikberg.pai.kit.openitems.isOpen
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.ui.theme.PaiColors
+import kotlinx.coroutines.launch
 
 object PinTags {
     const val PIN = "items-pin"
@@ -117,6 +119,7 @@ private fun ItemsPin(
             PinOwner.Slot -> state.slotItems
         }
     val prefs = remember(graph) { graph.prefs("openitems") }
+    val resources = LocalResources.current
     var isOpen by remember(owner.key) { mutableStateOf(prefs.getBoolean("pin_open_${owner.key}", false)) }
     var filter by rememberSaveable(owner.key) { mutableStateOf(OpenItemPinFilter.All) }
     var expandedId by rememberSaveable(owner.key) { mutableStateOf<String?>(null) }
@@ -141,7 +144,17 @@ private fun ItemsPin(
         onFilter = { filter = it },
         expandedId = expandedId,
         onExpand = { expandedId = if (expandedId == it) null else it },
-        onAllRecommended = { store.pickAllRecommended(items) },
+        onAllRecommended = {
+            val picks = store.pickAllRecommended(items)
+            graph.appScope.launch {
+                val refused = picks.await()
+                if (refused > 0) {
+                    graph.notices.show(
+                        resources.getQuantityString(R.plurals.openitems_pin_all_recommended_refused, refused, refused),
+                    )
+                }
+            }
+        },
         onOpenReport = { graph.deepLinks.post(DeepLink.Reports(it.id)) },
         card = { OpenItemCardRoute(graph, connection, it) },
         modifier = modifier,
