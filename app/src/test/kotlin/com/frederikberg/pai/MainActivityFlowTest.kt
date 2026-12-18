@@ -31,6 +31,9 @@ import com.frederikberg.pai.start.AppTile
 import com.frederikberg.pai.start.StartTags
 import com.frederikberg.pai.ui.AppHeaderTags
 import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -135,6 +138,22 @@ class MainActivityFlowTest {
             // Back from the device returns to the Notifications page, not to the list.
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitForTag(NotificationTags.everywhere("sessions"))
+        }
+    }
+
+    @Test
+    fun turningThePhoneKeepsTheAppOnScreen() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            val lifecycle = ApplicationProvider.getApplicationContext<PaiApp>().currentGraph().lifecycle
+            val seen = mutableListOf<Boolean>()
+            val watch = CoroutineScope(Dispatchers.Unconfined).launch { lifecycle.inFront.collect { seen += it } }
+
+            scenario.recreate()
+            waitForStart()
+
+            watch.cancel()
+            assertEquals(listOf(true), seen)
         }
     }
 

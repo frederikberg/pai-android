@@ -63,9 +63,16 @@ class MainActivity : ComponentActivity() {
         graph.lifecycle.enteredForeground()
     }
 
+    /**
+     * A rotation, a theme switch or a window resize stops this activity and starts its replacement at once: the
+     * app stays on screen, so nothing is paused, flushed or reported as gone. The replacement's [onStart] finds
+     * everything still running and leaves it so.
+     */
     override fun onStop() {
-        graph.lifecycle.enteredBackground()
-        graph.session.onBackground()
+        if (!isChangingConfigurations) {
+            graph.lifecycle.enteredBackground()
+            graph.session.onBackground()
+        }
         super.onStop()
     }
 
