@@ -214,10 +214,14 @@ fun TranscriptRoute(
                         try {
                             val body = store.export()
                             val file = AttachmentHandoff.write(context, body, "session-$id.json")
-                            startHandoff(
-                                context,
-                                AttachmentHandoff.intent(context, file, body.contentType, send = true),
-                            )
+                            if (file == null) {
+                                graph.notices.show(failedExport)
+                            } else {
+                                startHandoff(
+                                    context,
+                                    AttachmentHandoff.intent(context, file, body.contentType, send = true),
+                                )
+                            }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: ApiError) {

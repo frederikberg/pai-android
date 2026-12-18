@@ -45,6 +45,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 object AttachmentTags {
     const val PICTURE = "attachment-picture"
@@ -214,15 +215,25 @@ fun FileChip(
 
 /** Writes a fetched file where the app's file provider serves it and hands it to another app: to open, or to send on. */
 object AttachmentHandoff {
-    fun write(
+    /** Off the main thread, since a file can be large; null when the phone could not store it (full, say). */
+    suspend fun write(
         context: Context,
         body: RawBody,
         fallbackName: String,
-    ): File {
-        val directory = File(context.cacheDir, "outgoing").apply { mkdirs() }
-        val name = (body.suggestedFilename ?: fallbackName).replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "file" }
-        return File(directory, name).apply { writeBytes(body.data) }
-    }
+    ): File? =
+        withContext(Dispatchers.IO) {
+            val directory = File(context.cacheDir, "outgoing").apply { mkdirs() }
+            // A name of dots alone would point at a directory, not a file in this one.
+            val name =
+                (body.suggestedFilename ?: fallbackName)
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                    .takeUnless { it.all { c -> c == '.' } } ?: "file"
+            try {
+                File(directory, name).apply { writeBytes(body.data) }
+            } catch (_: IOException) {
+                null
+            }
+        }
 
     fun intent(
         context: Context,

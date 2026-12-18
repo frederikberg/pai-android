@@ -49,7 +49,9 @@ private fun FileViewerRoute(
     ) {
         scope.launch {
             val body = fetchForHandoff(source, path) ?: return@launch graph.notices.show(failed)
-            val file = AttachmentHandoff.write(context, body, AttachmentPaths.filename(path))
+            val file =
+                AttachmentHandoff.write(context, body, AttachmentPaths.filename(path))
+                    ?: return@launch graph.notices.show(failed)
             runCatching { context.startActivity(AttachmentHandoff.intent(context, file, body.contentType, send)) }
                 .onFailure { graph.notices.show(failed) }
         }
