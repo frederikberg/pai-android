@@ -10,6 +10,10 @@ object SettingsContract : ContractArea {
         mapOf(
             "GuestShare" to GuestShare.serializer(),
             "GuestUsage" to GuestUsage.serializer(),
+            "HelpDocument" to HelpDocument.serializer(),
+            "HelpEntry" to HelpEntry.serializer(),
+            "HelpGuideStep" to HelpGuideStep.serializer(),
+            "HelpSection" to HelpSection.serializer(),
             "PersonSettingValues" to PersonSettingValues.serializer(),
             "ScopedUsageWindow" to ScopedUsageWindow.serializer(),
             "SettingRefusal" to SettingRefusal.serializer(),

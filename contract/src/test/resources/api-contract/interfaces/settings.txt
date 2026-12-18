@@ -1,5 +1,9 @@
 GuestShare
 GuestUsage
+HelpDocument
+HelpEntry
+HelpGuideStep
+HelpSection
 PersonSettingValues
 ScopedUsageWindow
 SettingKind

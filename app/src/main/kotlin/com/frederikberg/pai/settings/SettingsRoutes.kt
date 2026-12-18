@@ -50,6 +50,10 @@ fun SettingsPageRoute(
         DevicesRoute(graph, connection, onBack)
         return
     }
+    if (page == SettingsPage.Help) {
+        HelpRoute(graph, connection, onBack)
+        return
+    }
     val store = remember(graph, connection) { graph.settingsStore(connection) }
     val state by store.state.collectAsState()
     LaunchedEffect(page) { store.load() }
@@ -132,7 +136,7 @@ fun SettingsPageRoute(
                     },
                 )
             }
-            SettingsPage.Location, SettingsPage.Voices, SettingsPage.Devices -> Unit
+            SettingsPage.Location, SettingsPage.Voices, SettingsPage.Devices, SettingsPage.Help -> Unit
         }
     }
 }

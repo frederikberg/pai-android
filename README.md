@@ -27,6 +27,11 @@ read: the parts underneath are worth reusing (below).
   tick the kinds that reach it. Devices and sign-ins lists where you are signed in, signs one device
   out or all of them, and manages the keys a Garmin watch sets alarms with. **Usage** shows the plan's
   windows against a steady pace, and a guest's share of the week.
+- **Help and the welcome guide.** Settings, Help explains every part of PAI, its signs and its words,
+  each with the symbol this app draws for it; the words come from the server, the same on the web and
+  the iPhone. The first time a person signs in on this phone a short welcome guide opens, a few cards to
+  swipe through with Skip on each; once dismissed it stays away for that person here, and Help opens it
+  again.
 - **Sessions.** A live list: rows follow the server, and the order holds still while the list is
   touched or scrolled away from its top. Search by meaning or by text, Manual / Scheduled / Both views,
   hiding closed sessions, and pin, close, rename, compact and close, delete and resume by swipe or

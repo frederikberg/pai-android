@@ -771,6 +771,34 @@ export interface MeResponse {
   namespaces: NamespaceSummary[];
 }
 
+export interface HelpEntry {
+  id: string;
+  name: string;
+  text: string;
+  symbol: string | null;
+  app: string | null;
+}
+
+export interface HelpGuideStep {
+  id: string;
+  title: string;
+  text: string;
+  symbol: string | null;
+  entries: HelpEntry[];
+}
+
+export interface HelpSection {
+  id: string;
+  title: string;
+  lead: string;
+  entries: HelpEntry[];
+}
+
+export interface HelpDocument {
+  guide: HelpGuideStep[];
+  sections: HelpSection[];
+}
+
 export type SettingScope = 'person' | 'instance';
 
 export type SettingKind = 'bool' | 'int' | 'float' | 'enum' | 'string' | 'string_list' | 'json' | 'uuid';

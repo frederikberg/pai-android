@@ -58,7 +58,7 @@ fun RowScope.AppHeaderActions(
 }
 
 /** Four squares, the usual picture of an app list; the core icon set has none. */
-private val AppsGrid: ImageVector =
+internal val AppsGrid: ImageVector =
     ImageVector
         .Builder("AppsGrid", 24.dp, 24.dp, 24f, 24f)
         .path(fill = SolidColor(Color.Black)) {

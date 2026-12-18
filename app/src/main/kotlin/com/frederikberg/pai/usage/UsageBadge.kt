@@ -102,7 +102,7 @@ fun UsageBadgeContent(
     )
 }
 
-private const val HOURGLASS = "⏳"
+internal const val HOURGLASS = "⏳"
 
 private fun percent(window: UsageWindow?): String = window?.let { "${it.utilization.roundToInt()}%" } ?: "–"
 
