@@ -19,6 +19,12 @@ data class TodoRow(
     val justTicked: Boolean = false,
     /** A repeating todo the tick moved to its next day, which its day then says. */
     val movedOn: Boolean = false,
+    /** Its title and description are encrypted; [title] is the real one when this phone opened it. */
+    val encrypted: Boolean = false,
+    /** Encrypted and not opened here (no key, or another key): [title] is the placeholder. */
+    val locked: Boolean = false,
+    /** The parent's title as this phone reads it, for a subtask shown away from its parent. */
+    val parentTitle: String? = null,
 )
 
 /** A heading and its rows; the heading is null for an ungrouped page. */
@@ -56,7 +62,15 @@ object TodoRows {
         val added =
             state.pending
                 .filter { it.pageKey == pageKey && it.parentId == null }
-                .map { TodoRow(pendingTodo(it.id, it.title, it.listId), it.title, done = false, pending = true) }
+                .map {
+                    TodoRow(
+                        pendingTodo(it.id, it.title, it.listId),
+                        it.title,
+                        done = false,
+                        pending = true,
+                        encrypted = it.encrypted,
+                    )
+                }
         return if (added.isEmpty()) sections else listOf(TodoSection(null, added)) + sections
     }
 
@@ -66,14 +80,31 @@ object TodoRows {
     ): TodoRow {
         val status = state.status[todo.id] ?: todo.status
         val ticked = state.ticked[todo.id]
+        val opened = todo.sealedTitle?.let { state.opened[it] }
+        val title = state.titles[todo.id] ?: opened ?: todo.title
+        val encrypted = state.sealing[todo.id] ?: (todo.sealedTitle != null)
         return TodoRow(
             todo,
-            state.titles[todo.id] ?: todo.title,
+            title,
             done = status != TodoStatus.Open || ticked != null,
             justTicked = ticked != null,
             movedOn = ticked != null && todo.repeat != null && todo.status.isOpen && todo.whenDay?.date != ticked.day,
+            encrypted = encrypted,
+            locked = encrypted && todo.sealedTitle != null && opened == null && state.titles[todo.id] == null,
+            parentTitle = todo.parent?.let { p -> p.sealedTitle?.let { state.opened[it] } ?: p.title },
         )
     }
+
+    /** The description of [todo] as this phone reads it: opened when encrypted, null when it cannot be. */
+    fun bodyOf(
+        todo: Todo,
+        state: TodosState,
+    ): String? =
+        when {
+            todo.sealedBody != null -> state.opened[todo.sealedBody]
+            todo.sealedTitle != null -> ""
+            else -> todo.body
+        }
 
     private fun pendingTodo(
         id: String,
@@ -89,6 +120,7 @@ object TodoRows {
         todo: Todo,
         today: LocalDate,
         next: Boolean = false,
+        parentTitle: String? = todo.parent?.title,
     ): List<String> =
         buildList {
             todo.whenDay?.let {
@@ -104,7 +136,7 @@ object TodoRows {
             ) {
                 add("${todo.childrenTotal - todo.childrenOpen} of ${todo.childrenTotal} subtasks")
             }
-            todo.parent?.let { add("in ${it.title}") }
+            parentTitle?.let { add("in $it") }
         }
 
     fun horizonWords(horizon: TodoHorizon): String? =
