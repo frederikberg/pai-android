@@ -23,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -174,10 +176,17 @@ private fun MessageField(
     onText: (String) -> Unit,
     onSend: () -> Unit,
 ) {
+    // The field owns its text while it is typed into: a value read back through the store's flow lags the keys
+    // and drops some. The store's text is taken in when a send or a stop ends, which may have emptied it.
+    var text by remember { mutableStateOf(state.text) }
+    LaunchedEffect(state.isBusy) { if (!state.isBusy) text = state.text }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         OutlinedTextField(
-            value = state.text,
-            onValueChange = onText,
+            value = text,
+            onValueChange = {
+                text = it
+                onText(it)
+            },
             placeholder = { Text(stringResource(R.string.openitems_bar_message_field, label)) },
             maxLines = 5,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(SubagentBarTags.FIELD),

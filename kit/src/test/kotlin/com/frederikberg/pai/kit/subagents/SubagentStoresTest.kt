@@ -42,6 +42,7 @@ private class FakeSubagents : SubagentRemote {
         )
     var readCalls = 0
     var readGate: CompletableDeferred<Unit>? = null
+    var nudgeGate: CompletableDeferred<Unit>? = null
     val nudges = mutableListOf<String>()
     val interrupts = mutableListOf<String>()
     var fail: ApiError? = null
@@ -57,6 +58,7 @@ private class FakeSubagents : SubagentRemote {
         sessionId: String,
         text: String,
     ): SubagentNudgeResponse {
+        nudgeGate?.await()
         fail?.let { throw it }
         nudges += text
         return SubagentNudgeResponse(sampleNudge(text, SubagentNudgeState.Queued))
@@ -150,6 +152,23 @@ class SubagentControlsStoreTest {
             assertEquals("", store.state.value.text)
             assertEquals(2, remote.readCalls)
             assertFalse(store.state.value.isSending)
+        }
+
+    @Test
+    fun wordsTypedWhileASendIsOnItsWayStay() =
+        runTest {
+            val store = controlsStore(backgroundScope)
+            store.setText("first")
+            remote.nudgeGate = CompletableDeferred()
+
+            store.send()
+            runCurrent()
+            store.setText("first and more")
+            remote.nudgeGate?.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf("first"), remote.nudges)
+            assertEquals("first and more", store.state.value.text)
         }
 
     @Test
