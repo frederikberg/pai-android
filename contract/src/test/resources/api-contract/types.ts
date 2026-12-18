@@ -38,6 +38,7 @@ export interface Session {
   ultrafast_model?: string | null;
   thinking?: string | null;
   no_memory?: boolean;
+  images_as_text?: boolean;
   closed_unexpectedly?: boolean;
   closed_at?: string | null;
   close_reason?: string | null;
@@ -87,6 +88,7 @@ export interface Session {
   transferred_to_session_id?: string | null;
   transferred_at?: string | null;
   namespace?: string | null;
+  app?: string | null;
 }
 
 export interface SessionSearchResult extends Session {
@@ -197,6 +199,9 @@ export interface DraftAttachment {
   size: number;
   content_type: string | null;
   state: 'uploading' | 'stored' | 'failed' | 'unclaimed';
+  read_as: 'image' | 'text';
+  text_state: 'reading' | 'ready' | 'empty' | 'failed' | null;
+  text_chars: number;
   created_at: string;
 }
 
@@ -360,6 +365,7 @@ export interface SseStatusEvent {
   ultrafast_model?: string | null;
   thinking?: string | null;
   no_memory?: boolean;
+  images_as_text?: boolean;
   closed_unexpectedly?: boolean;
   closed_at?: string | null;
   close_reason?: string | null;
@@ -715,6 +721,7 @@ export interface WebPushPayload {
   url: string;
   tag: string;
   channel: string;
+  pushed_in_use: boolean;
   notification_id?: string;
   session_id?: string | null;
   unread?: number;

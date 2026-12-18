@@ -45,6 +45,8 @@ data class SseStatusEvent(
     @SerialName("ultrafast_model") val ultrafastModel: String? = null,
     val thinking: String? = null,
     @SerialName("no_memory") val noMemory: Boolean = false,
+    /** The session reads pictures as text (`images_as_text`), set at launch. */
+    @SerialName("images_as_text") val imagesAsText: Boolean = false,
     @SerialName("closed_unexpectedly") val closedUnexpectedly: Boolean = false,
     @SerialName("closed_at") val closedAt: String? = null,
     @SerialName("close_reason") val closeReason: String? = null,

@@ -9,6 +9,8 @@ GET /api/browse
 GET /api/decisions
 GET /api/drafts
 GET /api/drafts/{key}/attachments/{attachment_id}
+GET /api/drafts/{key}/attachments/{attachment_id}/text
+GET /api/e2e/key
 GET /api/favorites
 GET /api/help
 GET /api/me
@@ -25,6 +27,7 @@ GET /api/push/vapid-key
 GET /api/session-models
 GET /api/session-types
 GET /api/session/{session_id}/attachment
+GET /api/session/{session_id}/attachment/text
 GET /api/session/{session_id}/decisions
 GET /api/session/{session_id}/export
 GET /api/session/{session_id}/messages
@@ -44,6 +47,7 @@ GET /api/skills
 GET /api/usage
 GET /api/voice/auth-token
 GET /api/voice/takes/{take_id}
+PATCH /api/drafts/{key}/attachments/{attachment_id}
 PATCH /api/push/devices/{device_id}
 PATCH /api/session/{session_id}
 PATCH /api/session/{session_id}/decisions/{number}
@@ -89,6 +93,7 @@ POST /api/voice/takes/{take_id}/audio
 POST /api/voice/takes/{take_id}/retry
 POST /api/voice/takes/{take_id}/seal
 PUT /api/drafts/{key}
+PUT /api/e2e/key
 PUT /api/session/{session_id}/read-position
 PUT /api/settings/notes-panel
 PREFIX /api/alarm

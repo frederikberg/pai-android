@@ -12,6 +12,11 @@ data class DraftAttachment(
     val size: Long,
     @SerialName("content_type") val contentType: String? = null,
     val state: DraftAttachmentState,
+    /** `image` or `text`: whether a picture goes to the session as itself or as the text read from it. */
+    @SerialName("read_as") val readAs: String = "image",
+    /** `reading`, `ready`, `empty` or `failed` while a picture is read as text; null otherwise. */
+    @SerialName("text_state") val textState: String? = null,
+    @SerialName("text_chars") val textChars: Int = 0,
     @SerialName("created_at") val createdAt: String,
 )
 
