@@ -141,7 +141,12 @@ fun SettingsPageRoute(
                     },
                 )
             }
-            SettingsPage.Location, SettingsPage.Voices, SettingsPage.Devices, SettingsPage.Encryption, SettingsPage.Help -> Unit
+            SettingsPage.Location,
+            SettingsPage.Voices,
+            SettingsPage.Devices,
+            SettingsPage.Encryption,
+            SettingsPage.Help,
+            -> Unit
         }
     }
 }
