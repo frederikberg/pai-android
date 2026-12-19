@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-19
+
+### Changed
+
+- Built with Kotlin 2.5.0, the Compose BOM 2026.12.00 and activity-compose 1.13.1.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added
