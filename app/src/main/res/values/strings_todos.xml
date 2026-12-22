@@ -46,7 +46,7 @@
     <string name="todos_cal_scope">Todos from %1$s</string>
     <string name="todos_cal_scope_tag">Todos from %1$s tagged #%2$s</string>
     <string name="todos_cal_account_line">Account %1$s</string>
-    <string name="todos_cal_in_step">In step, checked %1$s ago</string>
+    <string name="todos_cal_in_step">Up to date, checked %1$s ago</string>
     <string name="todos_cal_never_checked">Not checked yet</string>
     <string name="todos_cal_check_failed">The latest check failed: %1$s</string>
     <string name="todos_cal_last_ok">Last successful check %1$s ago</string>
@@ -114,12 +114,12 @@
     <string name="todos_cal_left_not_open">Events of todos that are done or deleted</string>
     <string name="todos_cal_left_invisible">Events of todos you can no longer see</string>
     <string name="todos_cal_left_import_off">New events (not turned into todos)</string>
-    <string name="todos_cal_why_repeat">Events that repeat are never read or changed.</string>
-    <string name="todos_cal_why_guests">Events with guests or an organiser are never read or changed.</string>
+    <string name="todos_cal_why_repeat">Events that repeat are never changed or turned into todos.</string>
+    <string name="todos_cal_why_guests">Events with guests or an organiser are never changed or turned into todos.</string>
     <string name="todos_cal_why_no_title">There is nothing to name a todo after.</string>
     <string name="todos_cal_why_zone">The time cannot be read safely, so the event stays as it is.</string>
     <string name="todos_cal_why_unreadable">The sync could not make sense of these events.</string>
-    <string name="todos_cal_why_existing">These events were there before the sync started and were left alone, as chosen. Make a todo from one if you want it.</string>
+    <string name="todos_cal_why_existing">These events were there before the sync started, so they were not made into todos. Make a todo from one if you want it.</string>
     <string name="todos_cal_why_capture_undone">You undid the todo; the event stays and is not turned into a todo again.</string>
     <string name="todos_cal_why_other">Another connection of todos writes these; they are not touched.</string>
     <string name="todos_cal_why_not_open">Their todo is closed, so the event stays as it is.</string>
@@ -305,8 +305,8 @@
         <item quantity="other">Took back %1$d changes.</item>
     </plurals>
     <plurals name="todos_cal_apply_day_off">
-        <item quantity="one">Take the day off %1$d todo</item>
-        <item quantity="other">Take the day off %1$d todos</item>
+        <item quantity="one">Remove the day from %1$d todo</item>
+        <item quantity="other">Remove the day from %1$d todos</item>
     </plurals>
     <plurals name="todos_cal_apply_delete">
         <item quantity="one">Delete %1$d todo</item>
@@ -328,4 +328,8 @@
     <string name="todos_cal_pv_happens">What happens to your todos</string>
     <string name="todos_cal_left_heading">Left alone</string>
     <string name="todos_cal_err_generic_refused">The server refused the connection.</string>
+    <plurals name="todos_cal_pv_imports">
+        <item quantity="one">%1$d todo will be made from an event already in the calendar.</item>
+        <item quantity="other">%1$d todos will be made from events already in the calendar.</item>
+    </plurals>
 </resources>
