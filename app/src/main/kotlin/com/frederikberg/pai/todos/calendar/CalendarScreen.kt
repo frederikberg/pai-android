@@ -1,5 +1,6 @@
 package com.frederikberg.pai.todos.calendar
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,10 +11,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -23,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarAccount
@@ -42,6 +52,8 @@ import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.CalendarState
 import com.frederikberg.pai.todos.TodosTopBar
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 object CalendarTags {
     const val SCREEN = "todos-calendar"
@@ -64,6 +76,13 @@ object CalendarTags {
     const val DISCARD = "todos-calendar-discard"
     const val EXISTING_LEAVE = "todos-calendar-existing-leave"
     const val EXISTING_FROM_TODAY = "todos-calendar-existing-from-today"
+    const val UNDO_SINCE_LIST = "todos-calendar-undo-since-list"
+    const val UNDO_SINCE_COUNTS = "todos-calendar-undo-since-counts"
+    const val REMOVE_CONFIRM = "todos-calendar-remove-confirm"
+    const val LEAVE_CONFIRM = "todos-calendar-leave-confirm"
+    const val PASSWORD_TOGGLE = "todos-calendar-password-toggle"
+    const val CARD_PASSWORD = "todos-calendar-card-password"
+    const val STALLED = "todos-calendar-stalled"
 
     fun account(id: String) = "todos-calendar-account-$id"
 
@@ -108,6 +127,8 @@ class CalendarActions(
     val onNewPassword: (CalendarAccount) -> Unit,
     val onRemoveAccount: (CalendarAccount) -> Unit,
     val onDismissFailure: (String) -> Unit,
+    /** The link's Recent changes were unfolded because todos were just changed in bulk. */
+    val onRevealed: () -> Unit = {},
 )
 
 /** The Calendar section of Todos: the person's accounts and links, and what each link is doing. */
@@ -151,6 +172,7 @@ fun CalendarScreen(
                 }
             else -> {
                 val usedAccounts = overview.links.map { it.accountId }.toSet()
+                val zone = remember(overview.timezone) { CalendarRows.zoneOf(overview.timezone) }
                 LazyColumn(
                     Modifier.fillMaxSize().padding(padding).testTag(CalendarTags.SCREEN),
                     contentPadding = PaddingValues(16.dp),
@@ -160,6 +182,11 @@ fun CalendarScreen(
                         item(key = "empty") { EmptyState(actions.onConnect) }
                     }
                     val unused = overview.accounts.filter { it.id !in usedAccounts }
+                    items(overview.links, key = { "l-${it.id}" }) { link ->
+                        val account = overview.accounts.firstOrNull { it.id == link.accountId }
+                        LinkCard(link, account, listNames[link.listId], state, now, zone, actions)
+                    }
+                    // Below the running connections: an idle account must not push them off the first screen.
                     if (unused.isNotEmpty()) {
                         item(key = "unused") {
                             Text(
@@ -169,10 +196,6 @@ fun CalendarScreen(
                         }
                     }
                     items(unused, key = { "a-${it.id}" }) { UnusedAccount(it, state, actions) }
-                    items(overview.links, key = { "l-${it.id}" }) { link ->
-                        val account = overview.accounts.firstOrNull { it.id == link.accountId }
-                        LinkCard(link, account, listNames[link.listId], state, now, actions)
-                    }
                     if (overview.links.isNotEmpty()) {
                         item(key = "help") {
                             Text(
@@ -201,14 +224,19 @@ private fun EmptyState(onConnect: () -> Unit) {
     Column(Modifier.fillMaxWidth().testTag(CalendarTags.EMPTY), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.todos_cal_empty_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.todos_cal_empty_body))
+        Button(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.CONNECT)) {
+            Text(stringResource(R.string.todos_cal_connect))
+        }
+        Text(
+            stringResource(R.string.todos_cal_empty_providers),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             stringResource(R.string.todos_cal_help),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.CONNECT)) {
-            Text(stringResource(R.string.todos_cal_connect))
-        }
     }
 }
 
@@ -278,6 +306,7 @@ private fun LinkCard(
     listName: String?,
     state: CalendarState,
     now: Instant,
+    zone: ZoneId,
     actions: CalendarActions,
 ) {
     val busy = link.id in state.busy
@@ -286,7 +315,14 @@ private fun LinkCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(link.calendarName, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.todos_cal_card_title, link.calendarName),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                StateWord(link)
+            }
             val tag = link.tag
             val scope =
                 if (tag != null) {
@@ -306,7 +342,7 @@ private fun LinkCard(
             Standing(link, account, state, now, actions, busy)
             state.failures[link.id]?.let { Failure(link.id, it, actions) }
             if (link.state != CalendarLinkState.Preview) Counts(link)
-            LinkActions(link, busy, actions)
+            LinkActions(link, account, busy, actions)
             if (link.state != CalendarLinkState.Preview) {
                 HeldPairs(link)
                 LeftAloneGroups(
@@ -315,10 +351,30 @@ private fun LinkCard(
                     busy = busy || link.state != CalendarLinkState.Active,
                     onMake = { actions.onMakeTodo(link, it) },
                 )
-                Activity(link, state.activity[link.id], actions)
+                Activity(link, state.activity[link.id], zone, state.reveal == link.id, actions)
             }
+            DisconnectButton(link, busy, actions)
         }
     }
+}
+
+/** The state of a connection as one word beside its name, coloured when it needs the person. */
+@Composable
+private fun StateWord(link: CalendarLink) {
+    val (res, needsYou) =
+        when {
+            CalendarRows.stalled(link) -> R.string.todos_cal_stalled_word to true
+            link.state == CalendarLinkState.Active -> R.string.todos_cal_state_syncing to false
+            link.state == CalendarLinkState.Paused -> R.string.todos_cal_state_paused to false
+            link.state == CalendarLinkState.Preview -> R.string.todos_cal_state_not_started to false
+            link.state == CalendarLinkState.Closing -> R.string.todos_cal_state_removing to false
+            else -> R.string.todos_cal_state_stopped to true
+        }
+    Text(
+        stringResource(res),
+        style = MaterialTheme.typography.labelLarge,
+        color = if (needsYou) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** What the link is doing now, and for a stopped one why and what the person can do. */
@@ -334,17 +390,34 @@ private fun Standing(
     when (link.state) {
         CalendarLinkState.Active -> {
             val ago = CalendarRows.checkedAgo(link, now)
+            val stalled = CalendarRows.stalled(link)
             val failing = CalendarRows.failing(link)
+            val problem = failing || stalled
+            // "Up to date" claims nothing is owed either way: with writes waiting it says only when the last check ran.
             Text(
                 when {
-                    ago == null && failing -> stringResource(R.string.todos_cal_never_ok)
-                    ago == null -> stringResource(R.string.todos_cal_never_checked)
-                    failing -> stringResource(R.string.todos_cal_last_ok, ago)
+                    ago == null ->
+                        stringResource(
+                            if (problem) R.string.todos_cal_never_ok else R.string.todos_cal_never_checked,
+                        )
+                    problem -> stringResource(R.string.todos_cal_last_ok, ago)
+                    link.counts.waiting > 0 ->
+                        pluralStringResource(
+                            R.plurals.todos_cal_waiting_checked,
+                            link.counts.waiting,
+                            link.counts.waiting,
+                            ago,
+                        )
                     else -> stringResource(R.string.todos_cal_in_step, ago)
                 },
             )
-            if (failing) Banner(stringResource(R.string.todos_cal_check_failed, link.lastError.orEmpty()), true)
-            if (link.counts.waiting > 0) {
+            if (stalled) {
+                Stalled(link)
+            } else if (failing) {
+                Banner(stringResource(R.string.todos_cal_check_failed, link.lastError.orEmpty()), true)
+            }
+            // Without a failure the waiting count is already in the first line.
+            if (link.counts.waiting > 0 && problem) {
                 Text(
                     pluralStringResource(R.plurals.todos_cal_waiting, link.counts.waiting, link.counts.waiting),
                     style = MaterialTheme.typography.bodySmall,
@@ -372,6 +445,27 @@ private fun Standing(
     }
 }
 
+/** A link that finished no sync for hours: what it means and what to do, by whether the last try failed. */
+@Composable
+private fun Stalled(link: CalendarLink) {
+    val error = link.lastError?.takeIf { it.isNotBlank() }
+    Column(Modifier.testTag(CalendarTags.STALLED), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.todos_cal_stalled_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Banner(
+            if (error != null) {
+                stringResource(R.string.todos_cal_stalled_next, error)
+            } else {
+                stringResource(R.string.todos_cal_stalled_idle)
+            },
+            error = true,
+        )
+    }
+}
+
 /**
  * A stopped link: the server's sentence, what the stop needs from the person, and for a guard or a taken calendar the
  * stopped plan with the ways out. Keeping the todos is the safe choice and comes first; the other button says what it
@@ -393,13 +487,17 @@ private fun Held(
     )
     hold?.let { holdNextWords(it.reason) }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     val plan = fresh ?: hold?.preview
-    if (plan != null) PreviewBody(plan, held = true, scope = link.id)
+    if (plan != null) PreviewBody(plan, held = true, scope = link.id, withLeftAlone = false)
     if (hold?.reason == "principal_changed" && account != null) {
         Button(onClick = { actions.onNewPassword(account) }, modifier = Modifier.testTag(CalendarTags.NEW_PASSWORD)) {
             Text(stringResource(R.string.todos_cal_update_password))
         }
     }
-    if (!CalendarRows.resolvable(hold?.reason)) return
+    if (!CalendarRows.resolvable(hold?.reason)) {
+        plan?.let { PreviewLeftAlone(it, link.id, held = true) }
+        return
+    }
+    appliedKindsWords(plan)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     Button(
         onClick = { actions.onSettle(link, false) },
         enabled = !busy,
@@ -415,6 +513,7 @@ private fun Held(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    plan?.let { PreviewLeftAlone(it, link.id, held = true) }
 }
 
 /** What "Apply it" does to the person's todos, in the words of its effect and with the count where the button is. */
@@ -477,10 +576,19 @@ private fun HeldPairs(link: CalendarLink) {
 private fun Activity(
     link: CalendarLink,
     lines: List<CalendarActivityLine>?,
+    zone: ZoneId,
+    reveal: Boolean,
     actions: CalendarActions,
 ) {
     var open by rememberSaveable(link.id, "activity") { mutableStateOf(false) }
     var all by rememberSaveable(link.id, "activity-all") { mutableStateOf(false) }
+    val today = remember { LocalDate.now(zone) }
+    LaunchedEffect(reveal) {
+        if (reveal) {
+            open = true
+            actions.onRevealed()
+        }
+    }
     LaunchedEffect(open, link.lastPassAt) { if (open) actions.onLoadActivity(link) }
     Fold(stringResource(R.string.todos_cal_activity), open) { open = !open }
     if (!open) return
@@ -491,10 +599,21 @@ private fun Activity(
             modifier = Modifier.padding(start = 8.dp),
         )
     }
-    val shown = lines.orEmpty().let { if (all) it else it.take(FOLDED_LINES) }
+    // What can be taken back comes first: those are the lines a person opens this list for.
+    val ordered = CalendarRows.activityOrder(lines.orEmpty())
+    val shown = ordered.let { if (all) it else it.take(FOLDED_LINES) }
     shown.forEach { line ->
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(line.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(line.text, style = MaterialTheme.typography.bodyMedium)
+                CalendarRows.timeWords(line.at, zone, today)?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (line.changeId != null && line.undone) {
                 Text(
                     stringResource(R.string.todos_cal_undone),
@@ -529,21 +648,22 @@ private fun Activity(
 @Composable
 private fun LinkActions(
     link: CalendarLink,
+    account: CalendarAccount?,
     busy: Boolean,
     actions: CalendarActions,
 ) {
     val running = link.state == CalendarLinkState.Active || link.state == CalendarLinkState.Paused
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (link.state == CalendarLinkState.Active) {
-            TextButton(
-                onClick = { actions.onSync(link) },
-                enabled = !busy,
-                modifier = Modifier.testTag(CalendarTags.sync(link.id)),
-            ) { Text(stringResource(if (busy) R.string.todos_cal_syncing else R.string.todos_cal_sync_now)) }
-        }
-        if (running) {
+    if (running) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (link.state == CalendarLinkState.Active) {
+                Button(
+                    onClick = { actions.onSync(link) },
+                    enabled = !busy,
+                    modifier = Modifier.testTag(CalendarTags.sync(link.id)),
+                ) { Text(stringResource(if (busy) R.string.todos_cal_syncing else R.string.todos_cal_sync_now)) }
+            }
             val paused = link.state == CalendarLinkState.Paused
-            TextButton(
+            OutlinedButton(
                 onClick = { actions.onPause(link, !paused) },
                 enabled = !busy,
                 modifier = Modifier.testTag(CalendarTags.pause(link.id)),
@@ -556,12 +676,34 @@ private fun LinkActions(
                 Text(stringResource(R.string.todos_cal_undo_since))
             }
         }
-        TextButton(
-            onClick = { actions.onDisconnect(link) },
-            enabled = !busy && link.state != CalendarLinkState.Closing,
-            modifier = Modifier.testTag(CalendarTags.disconnect(link.id)),
-        ) { Text(stringResource(R.string.todos_cal_disconnect)) }
+        // A refused sign-in is one failed check among others: the new password is offered as soon as one failed
+        // (an account already known to be refused has its own button).
+        if (account != null &&
+            account.state.raw != "sign_in_refused" &&
+            CalendarRows.failing(link) &&
+            link.state == CalendarLinkState.Active
+        ) {
+            TextButton(
+                onClick = { actions.onNewPassword(account) },
+                modifier = Modifier.testTag(CalendarTags.CARD_PASSWORD),
+            ) { Text(stringResource(R.string.todos_cal_update_password)) }
+        }
     }
+}
+
+/** Disconnect stands alone at the end of the card, away from the two buttons used every day. */
+@Composable
+private fun DisconnectButton(
+    link: CalendarLink,
+    busy: Boolean,
+    actions: CalendarActions,
+) {
+    TextButton(
+        onClick = { actions.onDisconnect(link) },
+        enabled = !busy && link.state != CalendarLinkState.Closing,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.testTag(CalendarTags.disconnect(link.id)),
+    ) { Text(stringResource(R.string.todos_cal_disconnect)) }
 }
 
 /** The failure of the last press on a card or account, with its dismissal. */
@@ -597,15 +739,28 @@ internal fun Banner(
     )
 }
 
-/** A heading that unfolds what is under it. */
+/** A heading that unfolds what is under it: a full-width row with its chevron at the right edge, announced as expanded or collapsed. */
 @Composable
 internal fun Fold(
     text: String,
     open: Boolean,
     onToggle: () -> Unit,
 ) {
-    TextButton(onClick = onToggle) {
-        Text((if (open) "\u25BE " else "\u25B8 ") + text, style = MaterialTheme.typography.labelLarge)
+    val state = stringResource(if (open) R.string.todos_cal_fold_open else R.string.todos_cal_fold_closed)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = state },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Icon(
+            if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

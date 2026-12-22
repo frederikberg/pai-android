@@ -81,5 +81,7 @@ class DeepLinkTest {
         )
         assertEquals(DeepLink.Todos(null, 4), DeepLink.parse("/apps/todos/search?t=4"))
         assertEquals(DeepLink.Todos(), DeepLink.parse("/apps/todos/t/zero"))
+        assertEquals(DeepLink.Todos(TodoPage.Calendar), DeepLink.parse("/apps/todos/settings/calendar"))
+        assertEquals(DeepLink.Todos(), DeepLink.parse("/apps/todos/settings/lists"))
     }
 }

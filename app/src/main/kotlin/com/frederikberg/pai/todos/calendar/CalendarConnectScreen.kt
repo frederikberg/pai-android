@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -17,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -47,8 +49,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarAccount
@@ -56,6 +60,7 @@ import com.frederikberg.pai.contract.CalendarInfo
 import com.frederikberg.pai.contract.CalendarOverview
 import com.frederikberg.pai.contract.TodoList
 import com.frederikberg.pai.contract.TodoTag
+import com.frederikberg.pai.kit.todos.CalendarFailure
 import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.ConnectForm
 import com.frederikberg.pai.kit.todos.ConnectStep
@@ -97,9 +102,42 @@ fun CalendarConnectScreen(
     actions: ConnectActions,
 ) {
     var password by remember { mutableStateOf("") }
+    var asking by remember { mutableStateOf(false) }
     LaunchedEffect(form.account) { if (form.account != null) password = "" }
     val leaves = form.step == ConnectStep.Account || (form.step == ConnectStep.Calendar && form.fromAccount)
-    BackHandler { if (leaves) actions.onLeave() else actions.onBack() }
+    // Leaving the sign-in step throws away what was typed, so it asks once when anything was.
+    val typed =
+        form.step == ConnectStep.Account &&
+            (password.isNotEmpty() || form.url.isNotBlank() || form.username.isNotBlank())
+    val back = {
+        if (typed) {
+            asking = true
+        } else if (leaves) {
+            actions.onLeave()
+        } else {
+            actions.onBack()
+        }
+    }
+    BackHandler(onBack = back)
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.todos_cal_leave_title)) },
+            text = { Text(stringResource(R.string.todos_cal_leave_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        actions.onLeave()
+                    },
+                    modifier = Modifier.testTag(CalendarTags.LEAVE_CONFIRM),
+                ) { Text(stringResource(R.string.todos_cal_leave_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.todos_cal_leave_stay)) }
+            },
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -113,7 +151,7 @@ fun CalendarConnectScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { if (leaves) actions.onLeave() else actions.onBack() }) {
+                    IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
@@ -124,6 +162,7 @@ fun CalendarConnectScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -133,14 +172,7 @@ fun CalendarConnectScreen(
                     AccountStep(form, context.overview, password, { password = it }, actions)
                 ConnectStep.Calendar -> CalendarStep(form, actions)
                 ConnectStep.Scope -> ScopeStep(form, context, actions)
-                ConnectStep.Review -> ReviewStep(form, actions)
-            }
-            form.failure?.let {
-                Text(
-                    failureWords(it),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag(CalendarTags.ERROR),
-                )
+                ConnectStep.Review -> ReviewStep(form, context, actions)
             }
         }
     }
@@ -163,10 +195,16 @@ private fun AccountStep(
     val passwordFocus = remember { FocusRequester() }
     // Focus follows what is wrong: the password after a refused sign-in (emptied, the one case where it was wrong),
     // the address after any other refusal; on first showing, the address.
-    LaunchedEffect(full) { if (!full) runCatching { addressFocus.requestFocus() } }
+    LaunchedEffect(full, usable.isEmpty()) {
+        if (!full &&
+            usable.isEmpty()
+        ) {
+            runCatching { addressFocus.requestFocus() }
+        }
+    }
     LaunchedEffect(form.failure) {
         val failure = form.failure ?: return@LaunchedEffect
-        if (failure.code == "calendar_sign_in") {
+        if (failure.code == SIGN_IN_REFUSED) {
             onPassword("")
             runCatching { passwordFocus.requestFocus() }
         } else {
@@ -206,9 +244,12 @@ private fun AccountStep(
         label = { Text(stringResource(R.string.todos_cal_address)) },
         placeholder = { Text(stringResource(R.string.todos_cal_address_hint)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+        keyboardOptions = asTyped(KeyboardType.Uri),
         modifier = Modifier.fillMaxWidth().focusRequester(addressFocus).testTag(CalendarTags.ADDRESS),
     )
+    // The reason sits under the field it is about, where the keyboard does not cover it.
+    val failure = form.failure
+    if (failure != null && failure.code != SIGN_IN_REFUSED) Problem(failure)
     val suggested = overview?.suggestedHosts.orEmpty()
     if (suggested.isNotEmpty()) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -227,10 +268,11 @@ private fun AccountStep(
         { v -> actions.onEdit { it.copy(username = v) } },
         label = { Text(stringResource(R.string.todos_cal_user)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        keyboardOptions = asTyped(KeyboardType.Email),
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.USER),
     )
     PasswordField(password, onPassword, ready, focus = passwordFocus) { actions.onSignIn(password) }
+    if (failure != null && failure.code == SIGN_IN_REFUSED) Problem(failure)
     Text(
         stringResource(R.string.todos_cal_password_help),
         style = MaterialTheme.typography.bodySmall,
@@ -243,7 +285,10 @@ private fun AccountStep(
     ) { Text(stringResource(if (form.busy) R.string.todos_cal_signing_in else R.string.todos_cal_sign_in)) }
 }
 
-/** A password field that is write-only: masked, no suggestions, never read back from anywhere. */
+/**
+ * A password field that is write-only: masked, no suggestions, never read back from anywhere. Show reveals it for as
+ * long as the person asks, because the typing is the only moment a typo can be seen.
+ */
 @Composable
 internal fun PasswordField(
     value: String,
@@ -253,20 +298,48 @@ internal fun PasswordField(
     focus: FocusRequester? = null,
     onSubmit: () -> Unit,
 ) {
-    OutlinedTextField(
-        value,
-        onValue,
-        label = { Text(stringResource(R.string.todos_cal_password)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions =
-            KeyboardOptions(
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done,
-            ),
-        keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
-        modifier = Modifier.fillMaxWidth().let { if (focus != null) it.focusRequester(focus) else it }.testTag(tag),
+    var shown by remember { mutableStateOf(false) }
+    Column(horizontalAlignment = Alignment.End) {
+        OutlinedTextField(
+            value,
+            onValue,
+            label = { Text(stringResource(R.string.todos_cal_password)) },
+            singleLine = true,
+            visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+            keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
+            modifier = Modifier.fillMaxWidth().let { if (focus != null) it.focusRequester(focus) else it }.testTag(tag),
+        )
+        TextButton(onClick = { shown = !shown }, modifier = Modifier.testTag(CalendarTags.PASSWORD_TOGGLE)) {
+            Text(stringResource(if (shown) R.string.todos_cal_password_hide else R.string.todos_cal_password_show))
+        }
+    }
+}
+
+/** A value sent as typed: no capital letter at its start, no correction to a word. */
+private fun asTyped(type: KeyboardType) =
+    KeyboardOptions(
+        capitalization = KeyboardCapitalization.None,
+        autoCorrectEnabled = false,
+        keyboardType = type,
+        imeAction = ImeAction.Next,
+    )
+
+/** The refusal of the last press, in words, in the colour of an error. */
+@Composable
+private fun Problem(
+    failure: CalendarFailure,
+    passwordOnly: Boolean = false,
+) {
+    Text(
+        failureWords(failure, passwordOnly),
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.testTag(CalendarTags.ERROR),
     )
 }
 
@@ -283,15 +356,21 @@ private fun CalendarStep(
         )
     }
     // A stored password the server now refuses is asked for here, in place, and the list is read again.
-    if (account != null && form.failure?.code == "calendar_sign_in" && form.calendars.isEmpty()) {
+    if (account != null && form.failure?.code == SIGN_IN_REFUSED && form.calendars.isEmpty()) {
         RenewPassword(account, form, actions)
         return
     }
     Text(stringResource(R.string.todos_cal_which), style = MaterialTheme.typography.titleMedium)
     val newChosen = form.chosen == null
+    val recommended = CalendarRows.recommended(form.calendars)
     if (form.created == null) {
         Choice(newChosen, onClick = { actions.onEdit { it.copy(chosen = null) } }, tag = CalendarTags.calendar("new")) {
-            Text(stringResource(R.string.todos_cal_new_calendar))
+            Column {
+                Text(stringResource(R.string.todos_cal_new_calendar))
+                val empty = stringResource(R.string.todos_cal_new_empty)
+                val sub = if (recommended == null) "$empty ${stringResource(R.string.todos_cal_recommended)}" else empty
+                Text(sub, style = MaterialTheme.typography.bodySmall)
+            }
         }
         if (newChosen) {
             OutlinedTextField(
@@ -340,12 +419,42 @@ private fun CalendarStep(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                if (form.chosen == calendar.url && calendar.url != form.created?.url && (calendar.items ?: 0) > 0) {
-                    Text(stringResource(R.string.todos_cal_nonempty), style = MaterialTheme.typography.bodySmall)
+                if (calendar.todoEvents > 0) {
+                    val earlier =
+                        pluralStringResource(R.plurals.todos_cal_earlier, calendar.todoEvents, calendar.todoEvents)
+                    val sub =
+                        if (calendar.url ==
+                            recommended?.url
+                        ) {
+                            "$earlier ${stringResource(R.string.todos_cal_recommended)}"
+                        } else {
+                            earlier
+                        }
+                    Text(sub, style = MaterialTheme.typography.bodySmall)
+                }
+                val items = calendar.items ?: 0
+                if (form.chosen == calendar.url && calendar.url != form.created?.url && items > calendar.todoEvents) {
+                    Text(
+                        pluralStringResource(R.plurals.todos_cal_holds_title, items, calendar.name, items),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        stringResource(
+                            if (calendar.todoEvents >
+                                0
+                            ) {
+                                R.string.todos_cal_holds_body_earlier
+                            } else {
+                                R.string.todos_cal_holds_body
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }
     }
+    form.failure?.let { Problem(it) }
     if (form.calendars.isEmpty() && form.failure != null) {
         TextButton(onClick = actions.onReloadCalendars) { Text(stringResource(R.string.todos_retry)) }
     }
@@ -378,6 +487,7 @@ private fun RenewPassword(
     PasswordField(password, {
         password = it
     }, ready, CalendarTags.NEW_PASSWORD, focus) { actions.onRenewPassword(password) }
+    form.failure?.let { Problem(it, passwordOnly = true) }
     Button(
         onClick = { actions.onRenewPassword(password) },
         enabled = ready,
@@ -437,7 +547,9 @@ private fun ScopeStep(
     if (inList.isEmpty()) {
         Text(stringResource(R.string.todos_cal_tag_none), style = MaterialTheme.typography.bodySmall)
     }
-    val suggestions = inList.filter { it.name.lowercase().let { n -> key in n && n != key } }.take(TAG_SUGGESTIONS)
+    val matching = inList.filter { it.name.lowercase().let { n -> key in n && n != key } }
+    // A word the list has no tag for still leaves its tags to pick from.
+    val suggestions = (matching.ifEmpty { if (unknownTag) inList else emptyList() }).take(TAG_SUGGESTIONS)
     if (suggestions.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             suggestions.forEach { tag ->
@@ -464,6 +576,7 @@ private fun ScopeStep(
         form.options.onDeleted == "delete",
         onClick = { actions.onEdit { it.copy(options = it.options.copy(onDeleted = "delete")) } },
     ) { Text(stringResource(R.string.todos_cal_opt_delete)) }
+    form.failure?.let { Problem(it) }
     Button(
         onClick = actions.onChooseScope,
         enabled = !form.busy && form.listId != null && !unknownTag,
@@ -475,12 +588,30 @@ private fun ScopeStep(
 @Composable
 private fun ReviewStep(
     form: ConnectForm,
+    context: ConnectContext,
     actions: ConnectActions,
 ) {
     val preview = form.preview
     Banner(stringResource(R.string.todos_cal_review_title), error = false)
+    val calendar = form.link?.calendarName?.takeIf { it.isNotBlank() } ?: form.chosenCalendar?.name
+    val list = context.lists.firstOrNull { it.id == form.listId }?.name
+    if (calendar != null && list != null) {
+        val tag =
+            form.tag
+                .trim()
+                .trimStart('#', '@')
+                .trim()
+        Text(
+            if (tag.isEmpty()) {
+                stringResource(R.string.todos_cal_pv_scope, calendar, list)
+            } else {
+                stringResource(R.string.todos_cal_pv_scope_tag, calendar, list, tag)
+            },
+        )
+    }
     if (preview == null) {
         Text(stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_review_missing))
+        form.failure?.let { Problem(it) }
         if (!form.busy) {
             OutlinedButton(onClick = actions.onRefreshPreview) { Text(stringResource(R.string.todos_retry)) }
         }
@@ -511,6 +642,7 @@ private fun ReviewStep(
         }
     }
     val blockedByOther = (preview.otherConnection?.count ?: 0) > 0 && !form.besideOther
+    form.failure?.let { Problem(it) }
     Button(
         onClick = actions.onStart,
         enabled = !form.busy && !blockedByOther,
@@ -546,7 +678,10 @@ private fun ExistingChoice(
     actions: ConnectActions,
 ) {
     if (form.offered <= 0) {
-        Text(stringResource(R.string.todos_cal_pv_left_alone))
+        // A calendar made a moment ago holds nothing, so there is nothing to leave alone.
+        if (form.created?.url != form.chosen) {
+            Text(stringResource(R.string.todos_cal_pv_left_alone))
+        }
         return
     }
     Text(stringResource(R.string.todos_cal_pv_existing), style = MaterialTheme.typography.titleSmall)
@@ -599,5 +734,6 @@ private fun SwitchRow(
     }
 }
 
+private const val SIGN_IN_REFUSED = "calendar_sign_in"
 private const val SUGGESTIONS_SHOWN = 3
 private const val TAG_SUGGESTIONS = 8

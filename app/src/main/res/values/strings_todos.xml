@@ -39,7 +39,8 @@
     <string name="todos_cal_loading">Loading your calendar settings.</string>
     <string name="todos_cal_load_failed">Your calendar settings could not be loaded.</string>
     <string name="todos_cal_empty_title">Connect a calendar</string>
-    <string name="todos_cal_empty_body">Todos with a day appear as events in a calendar you already look at. Moving, resizing or renaming an event changes the todo, and a new event in that calendar becomes a todo. Works with any CalDAV calendar: Nextcloud (your server\'s address), iCloud (enter caldav.icloud.com and an app-specific password from appleid.apple.com) or Fastmail (enter caldav.fastmail.com and an app password).</string>
+    <string name="todos_cal_empty_body">Todos with a day appear as events in a calendar you already look at. Moving, resizing or renaming an event changes the todo, and a new event in that calendar becomes a todo.</string>
+    <string name="todos_cal_empty_providers">Works with any CalDAV calendar: Nextcloud (your server\'s address), iCloud (enter caldav.icloud.com and an app-specific password from appleid.apple.com) or Fastmail (enter caldav.fastmail.com and an app password).</string>
     <string name="todos_cal_help">Changes reach Todos within about a minute. Your phone shows them when it next syncs its calendars.</string>
     <string name="todos_cal_connect">Connect a calendar</string>
     <string name="todos_cal_connect_another">Connect another calendar</string>
@@ -47,8 +48,20 @@
     <string name="todos_cal_scope_tag">Todos from %1$s tagged #%2$s</string>
     <string name="todos_cal_account_line">Account %1$s</string>
     <string name="todos_cal_in_step">Up to date, checked %1$s ago</string>
+    <string name="todos_cal_fold_open">Expanded</string>
+    <string name="todos_cal_fold_closed">Collapsed</string>
+    <string name="todos_cal_card_title">Calendar “%1$s”</string>
+    <string name="todos_cal_state_syncing">Syncing</string>
+    <string name="todos_cal_state_paused">Paused</string>
+    <string name="todos_cal_state_stopped">Stopped</string>
+    <string name="todos_cal_state_not_started">Not started</string>
+    <string name="todos_cal_state_removing">Disconnecting</string>
+    <string name="todos_cal_stalled_title">This calendar has stopped syncing</string>
+    <string name="todos_cal_stalled_word">Not syncing</string>
+    <string name="todos_cal_stalled_next">Every try since then failed; the last one said: %1$s The sync tries again every hour by itself, and nothing is lost meanwhile. Check that your calendar server is up, then press Sync now.</string>
+    <string name="todos_cal_stalled_idle">No sync has finished for hours, and none failed: the sync itself is not running. Nothing is lost. Press Sync now; if it stays like this, PAI’s server needs a look.</string>
     <string name="todos_cal_never_checked">Not checked yet</string>
-    <string name="todos_cal_check_failed">The latest check failed: %1$s</string>
+    <string name="todos_cal_check_failed">The latest check failed: %1$s (the sync tries again by itself)</string>
     <string name="todos_cal_last_ok">Last successful check %1$s ago</string>
     <string name="todos_cal_never_ok">No check has succeeded yet</string>
     <string name="todos_cal_not_started">Not started. Nothing has been written to the calendar yet.</string>
@@ -57,9 +70,9 @@
     <string name="todos_cal_held">Stopped. Nothing syncs until this is settled.</string>
     <string name="todos_cal_held_title">Stopped: %1$s</string>
     <string name="todos_cal_apply_stopped">Apply the stopped changes</string>
-    <string name="todos_cal_closing">Removing the events this link made.</string>
-    <string name="todos_cal_closing_left">Removing the events this link made: %1$d left.</string>
-    <string name="todos_cal_unknown_state">This link is in a state this app does not know (%1$s).</string>
+    <string name="todos_cal_closing">Removing the events this connection made.</string>
+    <string name="todos_cal_closing_left">Removing the events this connection made: %1$d left.</string>
+    <string name="todos_cal_unknown_state">This connection is in a state this app does not know (%1$s).</string>
     <string name="todos_cal_keep_todos">Keep my todos and put the calendar back</string>
     <string name="todos_cal_keep_todos_hint">Putting the calendar back keeps every todo as it is. Events people made in the calendar stay and are left alone.</string>
     <string name="todos_cal_hold_guard">The sync stopped before writing anything because the change below is unusually large. Nothing was written on either side.</string>
@@ -79,12 +92,19 @@
     <string name="todos_cal_pause">Pause</string>
     <string name="todos_cal_resume">Resume</string>
     <string name="todos_cal_undo_since">Undo since…</string>
-    <string name="todos_cal_undo_since_pick">Choose the first change to take back. Everything after it is taken back too.</string>
+    <string name="todos_cal_undo_since_pick">Takes back what the calendar “%1$s” changed in your todos, from one point on. Choose the oldest change to take back; it and every change above it are taken back.</string>
     <string name="todos_cal_disconnect">Disconnect</string>
     <string name="todos_cal_cancel">Cancel</string>
     <string name="todos_cal_remove_account">Remove this account</string>
     <string name="todos_cal_choose_calendar">Choose a calendar</string>
     <string name="todos_cal_unused_heading">Accounts without a calendar</string>
+    <string name="todos_cal_remove_title">Remove %1$s?</string>
+    <string name="todos_cal_remove_body">Its password is forgotten. Your todos and the calendar are not touched. To use the account again you enter an app password again.</string>
+    <string name="todos_cal_remove_confirm">Remove</string>
+    <string name="todos_cal_leave_title">Leave without signing in?</string>
+    <string name="todos_cal_leave_body">What you typed is not kept.</string>
+    <string name="todos_cal_leave_confirm">Leave</string>
+    <string name="todos_cal_leave_stay">Keep typing</string>
     <string name="todos_cal_remove_note">Removing an account forgets its password.</string>
     <string name="todos_cal_update_password">Update password</string>
     <string name="todos_cal_account_sign_in">The server refused the sign-in for %1$s. Syncing has stopped. Nothing was lost; your todos and the calendar are as they were. Enter the password again to continue.</string>
@@ -102,7 +122,7 @@
     <string name="todos_cal_broken_gone_next">Disconnect and connect again with the calendar as it is now.</string>
     <string name="todos_cal_broken_large_next">Disconnect and pick a smaller calendar.</string>
     <string name="todos_cal_broken_tail">%1$s %2$s The sync checks by itself and continues once the cause is gone. Your todos and the calendar are untouched.</string>
-    <string name="todos_cal_broken_other">The link is stopped (%1$s).</string>
+    <string name="todos_cal_broken_other">The connection is stopped (%1$s).</string>
     <string name="todos_cal_left_repeat">Repeating events</string>
     <string name="todos_cal_left_guests">Events with guests</string>
     <string name="todos_cal_left_no_title">Events without a title</string>
@@ -120,11 +140,12 @@
     <string name="todos_cal_why_zone">The time cannot be read safely, so the event stays as it is.</string>
     <string name="todos_cal_why_unreadable">The sync could not make sense of these events.</string>
     <string name="todos_cal_why_existing">These events were there before the sync started, so they were not made into todos. Make a todo from one if you want it.</string>
-    <string name="todos_cal_why_capture_undone">You undid the todo; the event stays and is not turned into a todo again.</string>
+    <string name="todos_cal_why_capture_undone">You undid the todo made from these events. They stay in the calendar and are not turned into todos again by themselves; make a todo from one if the Undo was a mistake.</string>
     <string name="todos_cal_why_other">Another connection of todos writes these; they are not touched.</string>
     <string name="todos_cal_why_not_open">Their todo is closed, so the event stays as it is.</string>
     <string name="todos_cal_why_invisible">The todo left your view, so the event stays as it is.</string>
-    <string name="todos_cal_why_import_off">This connection does not turn new events into todos.</string>
+    <string name="todos_cal_why_import_off">This connection does not turn new events into todos. Make a todo from one if you want it.</string>
+    <string name="todos_cal_why_existing_preview">These events are in the calendar already and are not made into todos. Once syncing runs you can make a todo from one.</string>
     <string name="todos_cal_untitled_event">Untitled event</string>
     <string name="todos_cal_untitled">Untitled</string>
     <string name="todos_cal_held_note">These are not synced until what holds them is gone.</string>
@@ -133,13 +154,13 @@
     <string name="todos_cal_held_other_calendar">The event was found in another calendar of yours.</string>
     <string name="todos_cal_held_gone_undecided">The server could not confirm whether the event is gone.</string>
     <string name="todos_cal_held_flips">Both sides kept overwriting each other.</string>
-    <string name="todos_cal_effect_import">New todo</string>
-    <string name="todos_cal_effect_move">Moved</string>
-    <string name="todos_cal_effect_rename">Renamed</string>
-    <string name="todos_cal_effect_unschedule">Day taken off</string>
-    <string name="todos_cal_effect_skip">Occurrence skipped</string>
-    <string name="todos_cal_effect_delete">Deleted</string>
-    <string name="todos_cal_effect_day_back">Day given back</string>
+    <string name="todos_cal_effect_import">Will become a todo</string>
+    <string name="todos_cal_effect_move">Will move</string>
+    <string name="todos_cal_effect_rename">Will be renamed</string>
+    <string name="todos_cal_effect_unschedule">Will lose its day</string>
+    <string name="todos_cal_effect_skip">Will skip a day</string>
+    <string name="todos_cal_effect_delete">Will be deleted</string>
+    <string name="todos_cal_effect_day_back">Will get its day back</string>
     <string name="todos_cal_err_address">That address is not allowed. Use the https address of your calendar server, without a port.</string>
     <string name="todos_cal_err_sign_in">The server refused that user name or password. Check the user name, and use an app password if the account has two-step sign-in. The password field is empty again; the rest is kept.</string>
     <string name="todos_cal_err_unreachable">The server could not be reached. Check the address and try again.</string>
@@ -161,6 +182,9 @@
     <string name="todos_cal_address_note">A host name is enough. The server must be reachable from the internet over https; one that only your home network can see cannot be used. iCloud: caldav.icloud.com with an app-specific password from appleid.apple.com. Fastmail: caldav.fastmail.com with a Fastmail app password.</string>
     <string name="todos_cal_user">User name</string>
     <string name="todos_cal_password">App password</string>
+    <string name="todos_cal_password_show">Show</string>
+    <string name="todos_cal_password_hide">Hide</string>
+    <string name="todos_cal_err_password">The server refused that password. Use an app password if the account has two-step sign-in. The field is empty again.</string>
     <string name="todos_cal_password_help">Use an app password, made in your calendar provider\'s security settings, so you can revoke it on its own. It is sent to this server and the hosts it points to, kept encrypted, and never shown again.</string>
     <string name="todos_cal_sign_in">Sign in</string>
     <string name="todos_cal_signing_in">Signing in…</string>
@@ -177,7 +201,22 @@
     <string name="todos_cal_new_note">It is created empty, only for your todos. Do not make it your phone\'s default calendar, or every new appointment becomes a todo.</string>
     <string name="todos_cal_made_before">Made a moment ago, empty.</string>
     <string name="todos_cal_created_note">An empty calendar “%1$s” was created in your account. It stays there even if you stop now.</string>
-    <string name="todos_cal_nonempty">It already holds events. Nothing is changed until you have read the preview; its events are left alone unless you choose otherwise.</string>
+    <plurals name="todos_cal_holds_title">
+        <item quantity="one">The calendar “%1$s” already holds %2$d item</item>
+        <item quantity="other">The calendar “%1$s” already holds %2$d items</item>
+    </plurals>
+    <string name="todos_cal_holds_body">Nothing is changed until you have read the preview. Its events are left alone unless you choose otherwise.</string>
+    <string name="todos_cal_holds_body_earlier">Nothing is changed until you have read the preview. Events of your todos are paired with their todos again; the other events are left alone unless you choose otherwise.</string>
+    <plurals name="todos_cal_earlier">
+        <item quantity="one">Holds %1$d event of your todos from an earlier connection. Connecting it again pairs them with their todos, so none appears twice.</item>
+        <item quantity="other">Holds %1$d events of your todos from an earlier connection. Connecting it again pairs them with their todos, so none appears twice.</item>
+    </plurals>
+    <string name="todos_cal_recommended">Recommended.</string>
+    <string name="todos_cal_new_empty">Empty, and never shown as busy.</string>
+    <plurals name="todos_cal_waiting_checked">
+        <item quantity="one">%1$d change is waiting for the calendar, checked %2$s ago</item>
+        <item quantity="other">%1$d changes are waiting for the calendar, checked %2$s ago</item>
+    </plurals>
     <string name="todos_cal_unusable_linked">Already synced</string>
     <string name="todos_cal_unusable_large">Too large to sync (%1$d items)</string>
     <string name="todos_cal_unusable_read_only">Cannot be written to</string>
@@ -187,7 +226,7 @@
     <string name="todos_cal_what_goes_in">What goes in?</string>
     <string name="todos_cal_no_lists">You have no list you can add todos to.</string>
     <string name="todos_cal_tag">Only todos with this tag (optional)</string>
-    <string name="todos_cal_tag_unknown">This list has no tag “%1$s”. Pick one below or empty the field.</string>
+    <string name="todos_cal_tag_unknown">This list has no tag “%1$s”. Pick one of its tags below or empty the field.</string>
     <string name="todos_cal_tag_none">This list has no tags yet, so every open todo with a day of the list goes in.</string>
     <string name="todos_cal_opt_keep_done">Keep done todos as ✓ events</string>
     <string name="todos_cal_opt_import">A new event in this calendar becomes a todo</string>
@@ -203,7 +242,7 @@
     <string name="todos_cal_pv_from_today">Events from today on become todos (%1$d). Past events are always left alone.</string>
     <string name="todos_cal_pv_left_alone">Events already in the calendar are left alone.</string>
     <string name="todos_cal_pv_chosen_title">Here is what your choice does</string>
-    <string name="todos_cal_pv_chosen_body">Nothing has started. Read the list below, then press Start syncing.</string>
+    <string name="todos_cal_pv_chosen_body">Nothing has started. Open “Todos that will change” above to read what it does, then press Start syncing.</string>
     <string name="todos_cal_pv_moved_title">This changed while you were reading</string>
     <string name="todos_cal_pv_zone">Times are read in %1$s.</string>
     <string name="todos_cal_pv_other">Another connection already writes todo events into this calendar: %1$d events (newest change %2$s).</string>
@@ -214,7 +253,7 @@
     <string name="todos_cal_back_scope">Back: change the list or options</string>
     <string name="todos_cal_discard">Discard</string>
     <string name="todos_cal_discard_note">Discarding removes this connection before it started. Nothing is written to your todos or the calendar, and the calendar stays in your account.</string>
-    <string name="todos_cal_disconnect_title">Disconnect %1$s?</string>
+    <string name="todos_cal_disconnect_title">Disconnect the calendar “%1$s”?</string>
     <string name="todos_cal_disconnect_todos">Your todos stay as they are.</string>
     <string name="todos_cal_disconnect_leave">Leave the events in the calendar</string>
     <string name="todos_cal_disconnect_background">They are removed in the background, 50 at a time.</string>
@@ -285,8 +324,8 @@
         <item quantity="other">This calendar is shared with %1$d people: they will see these titles.</item>
     </plurals>
     <plurals name="todos_cal_disconnect_remove">
-        <item quantity="one">Remove the %1$d event this link made</item>
-        <item quantity="other">Remove the %1$d events this link made</item>
+        <item quantity="one">Remove the %1$d event this connection made</item>
+        <item quantity="other">Remove the %1$d events this connection made</item>
     </plurals>
     <plurals name="todos_cal_undo_counts">
         <item quantity="one">This takes back %1$d change in %2$d todos.</item>
@@ -323,6 +362,41 @@
     <plurals name="todos_cal_count_frozen">
         <item quantity="one">%1$d done todo kept</item>
         <item quantity="other">%1$d done todos kept</item>
+    </plurals>
+    <string name="todos_cal_pv_scope">Calendar “%1$s”, with the todos of the list %2$s.</string>
+    <string name="todos_cal_pv_scope_tag">Calendar “%1$s”, with the todos of the list %2$s tagged #%3$s.</string>
+    <string name="todos_cal_apply_kinds">Applying it: %1$s.</string>
+    <plurals name="todos_cal_note_resolved_changed">
+        <item quantity="one">Changed %1$d todo as the calendar says. It is listed under Recent changes, with Undo.</item>
+        <item quantity="other">Changed %1$d todos as the calendar says. They are listed under Recent changes, each with Undo.</item>
+    </plurals>
+    <plurals name="todos_cal_kind_unschedule">
+        <item quantity="one">%1$d loses its day</item>
+        <item quantity="other">%1$d lose their day</item>
+    </plurals>
+    <plurals name="todos_cal_kind_skip">
+        <item quantity="one">%1$d skips a day</item>
+        <item quantity="other">%1$d skip a day</item>
+    </plurals>
+    <plurals name="todos_cal_kind_delete">
+        <item quantity="one">%1$d is deleted</item>
+        <item quantity="other">%1$d are deleted</item>
+    </plurals>
+    <plurals name="todos_cal_kind_move">
+        <item quantity="one">%1$d moves</item>
+        <item quantity="other">%1$d move</item>
+    </plurals>
+    <plurals name="todos_cal_kind_rename">
+        <item quantity="one">%1$d is renamed</item>
+        <item quantity="other">%1$d are renamed</item>
+    </plurals>
+    <plurals name="todos_cal_kind_import">
+        <item quantity="one">%1$d becomes a todo</item>
+        <item quantity="other">%1$d become todos</item>
+    </plurals>
+    <plurals name="todos_cal_kind_day_back">
+        <item quantity="one">%1$d gets its day back</item>
+        <item quantity="other">%1$d get their day back</item>
     </plurals>
     <string name="todos_cal_pv_none">No todo will appear in the calendar yet: none has a day.</string>
     <string name="todos_cal_pv_happens">What happens to your todos</string>

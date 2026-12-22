@@ -238,7 +238,10 @@ rejected credential).
   refused as `preview_stale` reads the preview again for the same choice and stays on the preview step. A stopped
   link's buttons keep the todos first and name what applying would do; "Make a todo" is offered only where the
   server marks an event `importable`, and its result is read from the answer's own link. The list's tags for the
-  tag filter come from `GET /todos/me`.
+  tag filter come from `GET /todos/me`. `CalendarLink.stalled_since` (a link that should run and has finished no
+  sync for hours) is drawn as an alert and the "Not syncing" state word; `CalendarInfo.todo_events` (optional,
+  default 0) preselects the calendar an earlier connection left events in. A calendar notice's link
+  `/apps/todos/settings/calendar` opens the section (`TodoPage.Calendar`).
 
 ## Encryption
 

@@ -28,13 +28,15 @@ import java.time.LocalDate
 /**
  * What a pass would do, nothing written: counts first, then every kind of effect on the person's todos, then what is
  * left alone and why. Shared by the first preview and by a stopped pass's banner, where [held] leaves out what only
- * belongs to starting: the "will appear" fallback and the time zone line.
+ * belongs to starting: the "will appear" fallback and the time zone line. A stopped pass draws its left-alone groups
+ * itself ([withLeftAlone] false, then [PreviewLeftAlone]), so the buttons that settle it come before them.
  */
 @Composable
 internal fun PreviewBody(
     preview: CalendarPreview,
     held: Boolean,
     scope: String,
+    withLeftAlone: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (preview.creates > 0) {
@@ -55,11 +57,8 @@ internal fun PreviewBody(
         if (preview.paired > 0) {
             Text(pluralStringResource(R.plurals.todos_cal_pv_paired, preview.paired, preview.paired))
         }
-        Effects(preview, open = !held, scope)
-        if (preview.leftAlone.any { it.count > 0 }) {
-            Text(stringResource(R.string.todos_cal_left_heading), style = MaterialTheme.typography.titleSmall)
-            LeftAloneGroups(preview.leftAlone, scope = "$scope-preview", busy = true, onMake = null)
-        }
+        Effects(preview, open = !held && preview.effectsTotal <= EFFECTS_OPEN_MAX, scope)
+        if (withLeftAlone) PreviewLeftAlone(preview, scope)
         if (!held) Text(stringResource(R.string.todos_cal_pv_zone, preview.timezone))
         preview.zoneWarning?.let { Banner(it, error = true) }
         if (preview.sharedWith > 0) {
@@ -76,6 +75,20 @@ internal fun PreviewBody(
             Text(stringResource(R.string.todos_cal_pv_guard_title), style = MaterialTheme.typography.titleSmall)
             Banner(it, error = true)
         }
+    }
+}
+
+/** The events a pass leaves alone, one fold per reason. */
+@Composable
+internal fun PreviewLeftAlone(
+    preview: CalendarPreview,
+    scope: String,
+    held: Boolean = false,
+) {
+    if (preview.leftAlone.none { it.count > 0 }) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.todos_cal_left_heading), style = MaterialTheme.typography.titleSmall)
+        LeftAloneGroups(preview.leftAlone, scope = "$scope-preview", busy = true, onMake = null, beforeStart = !held)
     }
 }
 
@@ -125,6 +138,7 @@ internal fun LeftAloneGroups(
     scope: String,
     busy: Boolean,
     onMake: ((String) -> Unit)?,
+    beforeStart: Boolean = false,
 ) {
     val today = remember { LocalDate.now() }
     groups.filter { it.count > 0 }.forEach { group ->
@@ -134,7 +148,7 @@ internal fun LeftAloneGroups(
                 !open
         }
         if (!open) return@forEach
-        leftAloneWhy(group.reason)?.let {
+        leftAloneWhy(group.reason, beforeStart)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
         }
         group.items.forEach { item ->
@@ -166,3 +180,6 @@ internal fun LeftAloneGroups(
 }
 
 private const val EFFECTS_SHOWN = 20
+
+/** A list longer than this arrives folded, so a long one never pushes the choice that brought it off the screen. */
+private const val EFFECTS_OPEN_MAX = 5

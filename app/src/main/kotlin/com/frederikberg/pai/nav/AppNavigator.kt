@@ -49,6 +49,7 @@ fun DeepLink.routes(): List<Route> =
                 null -> listOf(Route.Todos(todo))
                 is TodoPage.View -> listOf(Route.Todos(), Route.TodosPage("v/${page.id}", todo))
                 is TodoPage.List -> listOf(Route.Todos(), Route.TodosPage("l/${page.id}", todo))
+                TodoPage.Calendar -> listOf(Route.Todos(), Route.TodosCalendar)
             }
     }
 

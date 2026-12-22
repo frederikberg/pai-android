@@ -12,6 +12,9 @@ sealed interface TodoPage {
     data class List(
         val id: String,
     ) : TodoPage
+
+    /** Todos > Settings > Calendar, where a calendar notice leads. */
+    data object Calendar : TodoPage
 }
 
 /**
@@ -74,7 +77,7 @@ sealed interface DeepLink {
          *
          * The paths are `/session/<id>` (with `?m=<message id>` to jump, or `?n=<notification id>`),
          * `/apps/notifications[?a=<notification id>]`, `/apps/reports[/<id>]`, `/apps/alarm`,
-         * `/apps/weather`, and `/apps/todos` with `/v/<view>`, `/l/<list>`, `/t/<number>` and `?t=<number>`.
+         * `/apps/weather`, and `/apps/todos` with `/v/<view>`, `/l/<list>`, `/t/<number>`, `/settings/calendar` and `?t=<number>`.
          */
         fun parse(link: String): DeepLink? {
             val uri =
@@ -168,6 +171,7 @@ sealed interface DeepLink {
                 kind == "v" && arg != null -> Todos(TodoPage.View(arg), number)
                 kind == "l" && arg != null -> Todos(TodoPage.List(arg), number)
                 kind == "t" -> Todos(null, positive(arg) ?: number)
+                kind == "settings" && segments.getOrNull(1) == "calendar" -> Todos(TodoPage.Calendar, number)
                 else -> Todos(null, number)
             }
         }
