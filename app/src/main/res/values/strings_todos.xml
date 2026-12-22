@@ -209,8 +209,6 @@
     <string name="todos_cal_pv_other">Another connection already writes todo events into this calendar: %1$d events (newest change %2$s).</string>
     <string name="todos_cal_pv_beside">They are left alone; start anyway. A connection started this way does not turn new events into todos.</string>
     <string name="todos_cal_pv_guard_title">This is an unusually large change</string>
-    <string name="todos_cal_pv_guard">%1$s. Starting would stop the sync again and ask you.</string>
-    <string name="todos_cal_pv_guard_held">%1$s.</string>
     <string name="todos_cal_start">Start syncing</string>
     <string name="todos_cal_read_again">Read again</string>
     <string name="todos_cal_back_scope">Back: change the list or options</string>
