@@ -119,14 +119,15 @@ fun TodosBrowseScreen(
                     }
                     item(key = "settings-heading") { Heading(stringResource(R.string.todos_settings)) }
                     item(key = "calendar") {
+                        val attention = me.calendarAttention
                         ListItem(
                             headlineContent = { Text(stringResource(R.string.todos_cal_title)) },
                             supportingContent = {
+                                val words =
+                                    if (attention) R.string.todos_cal_entry_attention else R.string.todos_cal_entry_hint
                                 Text(
-                                    stringResource(
-                                        if (me.calendarAttention) R.string.todos_cal_entry_attention else R.string.todos_cal_entry_hint,
-                                    ),
-                                    color = if (me.calendarAttention) MaterialTheme.colorScheme.error else Color.Unspecified,
+                                    stringResource(words),
+                                    color = if (attention) MaterialTheme.colorScheme.error else Color.Unspecified,
                                 )
                             },
                             modifier = Modifier.clickable(onClick = onOpenCalendar).testTag(TodosTags.CALENDAR),

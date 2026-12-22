@@ -88,7 +88,11 @@ fun CalendarRoute(
             CalendarActions(
                 onBack = onBack,
                 onRetry = { scope.launch { store.load() } },
-                onConnect = { store.openConnect(me?.prefs?.defaultListId?.takeIf { id -> lists.any { it.id == id } } ?: lists.firstOrNull()?.id) },
+                onConnect = {
+                    store.openConnect(
+                        me?.prefs?.defaultListId?.takeIf { id -> lists.any { it.id == id } } ?: lists.firstOrNull()?.id,
+                    )
+                },
                 onResume = { scope.launch { store.resume(it) } },
                 onSync = { scope.launch { store.syncNow(it) } },
                 onPause = { link, paused -> scope.launch { store.setPaused(link, paused) } },
@@ -109,7 +113,11 @@ fun CalendarRoute(
 
     when (val dialog = state.dialog) {
         is CalendarDialog.Disconnect ->
-            DisconnectDialog(dialog, { remove -> scope.launch { store.confirmDisconnect(remove) } }, store::dismissDialog)
+            DisconnectDialog(
+                dialog,
+                { remove -> scope.launch { store.confirmDisconnect(remove) } },
+                store::dismissDialog,
+            )
         is CalendarDialog.UndoSince ->
             UndoSinceDialog(
                 dialog,

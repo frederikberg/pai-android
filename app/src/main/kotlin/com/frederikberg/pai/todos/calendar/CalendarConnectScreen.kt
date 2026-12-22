@@ -102,7 +102,11 @@ fun CalendarConnectScreen(
         },
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (form.step) {
@@ -185,7 +189,11 @@ internal fun PasswordField(
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions =
-            KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            KeyboardOptions(
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
         keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
         modifier = Modifier.fillMaxWidth().testTag(tag),
     )
@@ -240,7 +248,13 @@ private fun CalendarStep(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                why?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                why?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (calendar.sharedWith > 0) {
                     Text(
                         pluralStringResource(R.plurals.todos_cal_shared, calendar.sharedWith, calendar.sharedWith),
@@ -257,7 +271,8 @@ private fun CalendarStep(
         TextButton(onClick = actions.onReloadCalendars) { Text(stringResource(R.string.todos_retry)) }
     }
     val canContinue =
-        !form.busy && (if (newChosen) form.newName.isNotBlank() else form.chosenCalendar?.let { unusable(it) == null } == true)
+        !form.busy &&
+            (if (newChosen) form.newName.isNotBlank() else form.chosenCalendar?.let { unusable(it) == null } == true)
     Button(
         onClick = actions.onChooseCalendar,
         enabled = canContinue,
@@ -334,7 +349,11 @@ private fun ReviewStep(
     Text(stringResource(R.string.todos_cal_review_title), style = MaterialTheme.typography.titleMedium)
     if (preview == null) {
         Text(stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_review_missing))
-        if (!form.busy) OutlinedButton(onClick = actions.onRefreshPreview) { Text(stringResource(R.string.todos_retry)) }
+        if (!form.busy) {
+            OutlinedButton(
+                onClick = actions.onRefreshPreview,
+            ) { Text(stringResource(R.string.todos_retry)) }
+        }
         return
     }
     if (form.previewChanged) Banner(stringResource(R.string.todos_cal_preview_changed), error = true)
@@ -374,7 +393,10 @@ private fun PreviewBody(
     if (preview.effects.isNotEmpty()) {
         Text(stringResource(R.string.todos_cal_pv_effects), style = MaterialTheme.typography.titleSmall)
         preview.effects.take(EFFECTS_SHOWN).forEach {
-            Text("${effectKindWords(it.kind)}: ${it.text.ifBlank { it.title }}", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "${effectKindWords(it.kind)}: ${it.text.ifBlank { it.title }}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
         if (preview.effectsTotal > EFFECTS_SHOWN) {
             Text(stringResource(R.string.todos_cal_more, preview.effectsTotal - EFFECTS_SHOWN))
@@ -383,7 +405,11 @@ private fun PreviewBody(
     preview.leftAlone.filter { it.count > 0 }.forEach { group ->
         Text(stringResource(R.string.todos_cal_left_group, leftAloneWords(group.reason), group.count))
         group.items.take(LEFT_ITEMS_SHOWN).forEach {
-            Text(it.title.ifBlank { it.uid }, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            Text(
+                it.title.ifBlank { it.uid },
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
     }
     if (preview.importable > 0) {
@@ -398,7 +424,10 @@ private fun PreviewBody(
     Text(stringResource(R.string.todos_cal_pv_zone, preview.timezone))
     preview.zoneWarning?.let { Banner(it, error = true) }
     if (preview.sharedWith > 0) {
-        Banner(pluralStringResource(R.plurals.todos_cal_pv_shared, preview.sharedWith, preview.sharedWith), error = true)
+        Banner(
+            pluralStringResource(R.plurals.todos_cal_pv_shared, preview.sharedWith, preview.sharedWith),
+            error = true,
+        )
     }
     preview.otherConnection?.takeIf { it.count > 0 }?.let { other ->
         Banner(stringResource(R.string.todos_cal_pv_other, other.count, other.newest.orEmpty()), error = true)

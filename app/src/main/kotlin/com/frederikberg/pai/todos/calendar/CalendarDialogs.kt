@@ -43,7 +43,11 @@ fun DisconnectDialog(
         text = {
             Column {
                 Text(stringResource(R.string.todos_cal_disconnect_todos))
-                Option(!remove, { remove = false }, enabled = true) { Text(stringResource(R.string.todos_cal_disconnect_leave)) }
+                Option(
+                    !remove,
+                    { remove = false },
+                    enabled = true,
+                ) { Text(stringResource(R.string.todos_cal_disconnect_leave)) }
                 Option(remove, { remove = true }, enabled = events != null && events > 0) {
                     Column {
                         Text(
@@ -53,7 +57,12 @@ fun DisconnectDialog(
                                 pluralStringResource(R.plurals.todos_cal_disconnect_remove, events, events)
                             },
                         )
-                        if (remove) Text(stringResource(R.string.todos_cal_disconnect_background), style = MaterialTheme.typography.bodySmall)
+                        if (remove) {
+                            Text(
+                                stringResource(R.string.todos_cal_disconnect_background),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
                 dialog.failure?.let { Problem(it) }
@@ -98,9 +107,19 @@ fun UndoSinceDialog(
                 }
                 if (counts != null) {
                     Text(
-                        pluralStringResource(R.plurals.todos_cal_undo_counts, counts.changes, counts.changes, counts.todos) +
+                        pluralStringResource(
+                            R.plurals.todos_cal_undo_counts,
+                            counts.changes,
+                            counts.changes,
+                            counts.todos,
+                        ) +
                             if (counts.removesTodos > 0) {
-                                " " + pluralStringResource(R.plurals.todos_cal_undo_removes, counts.removesTodos, counts.removesTodos)
+                                " " +
+                                    pluralStringResource(
+                                        R.plurals.todos_cal_undo_removes,
+                                        counts.removesTodos,
+                                        counts.removesTodos,
+                                    )
                             } else {
                                 ""
                             },
@@ -142,7 +161,12 @@ fun PasswordDialog(
         title = { Text(stringResource(R.string.todos_cal_new_password_title, account.username)) },
         text = {
             Column {
-                PasswordField(password, { password = it }, canSubmit = password.isNotEmpty() && !busy, CalendarTags.NEW_PASSWORD) {
+                PasswordField(
+                    password,
+                    { password = it },
+                    canSubmit = password.isNotEmpty() && !busy,
+                    CalendarTags.NEW_PASSWORD,
+                ) {
                     onSend(password)
                 }
                 Text(
