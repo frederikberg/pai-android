@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The Calendar section says when a connection has stopped syncing ("Not syncing"), with what to do next.
+- A calendar notice opens Todos > Settings > Calendar.
+- Reconnecting offers first the calendar that still holds the events of your todos.
+- "Make a todo" is offered on every event the server says can become one, a taken-back one included.
+- Removing an account asks first; leaving the sign-in with something typed asks once; the app password can be shown.
+
+### Changed
+
+- Undo since lists every change, scrolls, and keeps its count in view; lines show when they happened and what can be
+  taken back comes first. Applying a stopped plan says how many todos it changed and opens Recent changes.
+- A refused sign-in is explained under the field it is about, above the keyboard. User name and address are sent as typed.
+- A connection is named as a calendar ("Calendar “Todos”", "Disconnect the calendar “Todos”?"); its state is one word
+  beside the name, folds are rows with a chevron, and Disconnect stands apart from the daily buttons.
+- The first line says "N changes are waiting for the calendar, checked …" instead of "Up to date" while writes wait.
+- Preview and stopped-plan wording is in the future tense, the preview names calendar, list and tag, and long lists of
+  todos to be made arrive folded.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

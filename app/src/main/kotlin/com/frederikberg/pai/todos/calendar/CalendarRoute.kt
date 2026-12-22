@@ -14,6 +14,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.todos.CalendarDialog
 import com.frederikberg.pai.kit.todos.CalendarNotice
+import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.todos.calendarStore
 import com.frederikberg.pai.todos.todosStore
 import kotlinx.coroutines.delay
@@ -55,11 +56,25 @@ fun CalendarRoute(
     }
 
     var passwordFor by remember { mutableStateOf<String?>(null) }
+    var removing by remember { mutableStateOf<String?>(null) }
     val now = remember(state.overview) { Instant.now() }
     val me = todosState.me
     val lists = me?.lists.orEmpty().filter { it.canChange && !it.archived }
     val defaultList = me?.prefs?.defaultListId?.takeIf { id -> lists.any { it.id == id } } ?: lists.firstOrNull()?.id
     val form = state.connect
+    state.overview
+        ?.accounts
+        ?.firstOrNull { it.id == removing }
+        ?.let { account ->
+            RemoveAccountDialog(
+                account,
+                onConfirm = {
+                    removing = null
+                    scope.launch { store.removeAccount(account) }
+                },
+                onDismiss = { removing = null },
+            )
+        }
     if (form != null) {
         CalendarConnectScreen(
             form = form,
@@ -69,7 +84,7 @@ fun CalendarRoute(
                     onEdit = store::edit,
                     onSignIn = { password -> scope.launch { store.connectAccount(password) } },
                     onUseAccount = { account -> scope.launch { store.continueWith(account) } },
-                    onRemoveAccount = { account -> scope.launch { store.removeAccount(account) } },
+                    onRemoveAccount = { account -> removing = account.id },
                     onRenewPassword = { password -> scope.launch { store.renewPassword(password) } },
                     onReloadCalendars = { scope.launch { store.reloadCalendars() } },
                     onChooseCalendar = { scope.launch { store.chooseCalendar() } },
@@ -110,8 +125,9 @@ fun CalendarRoute(
                     store.dismissFailure(it.id)
                     passwordFor = it.id
                 },
-                onRemoveAccount = { scope.launch { store.removeAccount(it) } },
+                onRemoveAccount = { removing = it.id },
                 onDismissFailure = store::dismissFailure,
+                onRevealed = store::revealed,
             ),
     )
 
@@ -125,6 +141,7 @@ fun CalendarRoute(
         is CalendarDialog.UndoSince ->
             UndoSinceDialog(
                 dialog,
+                zone = CalendarRows.zoneOf(state.overview?.timezone.orEmpty()),
                 onPick = { scope.launch { store.countUndoSince(it) } },
                 onConfirm = { scope.launch { store.confirmUndoSince() } },
                 onDismiss = store::dismissDialog,
@@ -175,7 +192,12 @@ private fun noticeWords(notice: CalendarNotice): String =
                 R.string.todos_cal_note_no_todo,
                 notice.title ?: stringResource(R.string.todos_cal_that_event),
             )
-        CalendarNotice.Resolved -> stringResource(R.string.todos_cal_note_resolved)
+        is CalendarNotice.Resolved ->
+            if (notice.changed > 0) {
+                pluralStringResource(R.plurals.todos_cal_note_resolved_changed, notice.changed, notice.changed)
+            } else {
+                stringResource(R.string.todos_cal_note_resolved)
+            }
         CalendarNotice.PasswordUpdated -> stringResource(R.string.todos_cal_note_password)
         CalendarNotice.AccountRemoved -> stringResource(R.string.todos_cal_note_account_removed)
     }

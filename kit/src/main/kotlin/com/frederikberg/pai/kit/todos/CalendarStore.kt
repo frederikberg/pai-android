@@ -302,7 +302,10 @@ sealed interface CalendarNotice {
         val title: String?,
     ) : CalendarNotice
 
-    data object Resolved : CalendarNotice
+    /** A stopped pass was settled; [changed] is how many todos it changed (0 when the todos were kept). */
+    data class Resolved(
+        val changed: Int,
+    ) : CalendarNotice
 
     data object PasswordUpdated : CalendarNotice
 
@@ -324,6 +327,8 @@ data class CalendarState(
     val notice: CalendarNotice? = null,
     /** The stopped pass of a held link as the server last drew it, after a settle was refused as out of date. */
     val holdPreviews: Map<String, CalendarPreview> = emptyMap(),
+    /** The link whose Recent changes should unfold by themselves: its todos were just changed in bulk. */
+    val reveal: String? = null,
 ) {
     fun link(id: String): CalendarLink? = overview?.links?.firstOrNull { it.id == id }
 }
@@ -378,6 +383,8 @@ class CalendarStore(
     }
 
     fun noticeShown() = _state.update { it.copy(notice = null) }
+
+    fun revealed() = _state.update { it.copy(reveal = null) }
 
     fun dismissFailure(id: String) = _state.update { it.copy(failures = it.failures - id) }
 
@@ -447,7 +454,7 @@ class CalendarStore(
                 account = account,
                 calendars = calendars,
                 newName = CalendarRows.newCalendarName(calendars.map { c -> c.name }),
-                chosen = null,
+                chosen = CalendarRows.recommended(calendars)?.url,
                 step = ConnectStep.Calendar,
                 failure = failure,
             )
@@ -504,6 +511,7 @@ class CalendarStore(
                 busy = false,
                 calendars = calendars,
                 newName = CalendarRows.newCalendarName(calendars.map { c -> c.name }),
+                chosen = it.chosen ?: CalendarRows.recommended(calendars)?.url,
                 failure = failure,
             )
         }
@@ -733,7 +741,14 @@ class CalendarStore(
             }
             throw e
         }
-        _state.update { it.copy(holdPreviews = it.holdPreviews - link.id, notice = CalendarNotice.Resolved) }
+        val changed = if (apply) stopped.effectsTotal else 0
+        _state.update {
+            it.copy(
+                holdPreviews = it.holdPreviews - link.id,
+                notice = CalendarNotice.Resolved(changed),
+                reveal = if (changed > 0) link.id else it.reveal,
+            )
+        }
     }
 
     /** Turns one left-alone event into a todo, and says whether it did: the answer's own link tells. */

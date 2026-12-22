@@ -1,17 +1,26 @@
 package com.frederikberg.pai.todos.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.CalendarPreview
 import com.frederikberg.pai.kit.todos.CalendarFailure
+import com.frederikberg.pai.kit.todos.CalendarRows
 
-/** What went wrong, worded for the person, with the next step where the refusal code names one. */
+/**
+ * What went wrong, worded for the person, with the next step where the refusal code names one. [passwordOnly] is a
+ * form that has a password and nothing else to check.
+ */
 @Composable
-fun failureWords(failure: CalendarFailure): String {
+fun failureWords(
+    failure: CalendarFailure,
+    passwordOnly: Boolean = false,
+): String {
     val res =
         when (failure.code) {
             "calendar_address" -> R.string.todos_cal_err_address
-            "calendar_sign_in" -> R.string.todos_cal_err_sign_in
+            "calendar_sign_in" -> if (passwordOnly) R.string.todos_cal_err_password else R.string.todos_cal_err_sign_in
             "calendar_unreachable" -> R.string.todos_cal_err_unreachable
             "calendar_not_caldav" -> R.string.todos_cal_err_not_caldav
             "calendar_taken" -> R.string.todos_cal_err_taken
@@ -50,16 +59,22 @@ fun leftAloneWords(reason: String): String =
         else -> reason.replace('_', ' ')
     }
 
-/** Why an event is left alone, in one sentence under its heading. */
+/** Why an event is left alone, in one sentence under its heading; [beforeStart] is a preview, where nothing has run. */
 @Composable
-fun leftAloneWhy(reason: String): String? =
+fun leftAloneWhy(
+    reason: String,
+    beforeStart: Boolean = false,
+): String? =
     when (reason) {
+        "existing_at_start" ->
+            stringResource(
+                if (beforeStart) R.string.todos_cal_why_existing_preview else R.string.todos_cal_why_existing,
+            )
         "repeat" -> stringResource(R.string.todos_cal_why_repeat)
         "guests" -> stringResource(R.string.todos_cal_why_guests)
         "no_title" -> stringResource(R.string.todos_cal_why_no_title)
         "zone" -> stringResource(R.string.todos_cal_why_zone)
         "unreadable" -> stringResource(R.string.todos_cal_why_unreadable)
-        "existing_at_start" -> stringResource(R.string.todos_cal_why_existing)
         "capture_undone" -> stringResource(R.string.todos_cal_why_capture_undone)
         "other_connection" -> stringResource(R.string.todos_cal_why_other)
         "todo_not_open" -> stringResource(R.string.todos_cal_why_not_open)
@@ -119,3 +134,24 @@ fun effectKindWords(kind: String): String =
         "day_back" -> stringResource(R.string.todos_cal_effect_day_back)
         else -> kind.replace('_', ' ')
     }
+
+/** What applying a stopped plan does, by kind ("6 lose their day, 1 skips a day"); null when the plan lists too few effects to count. */
+@Composable
+fun appliedKindsWords(plan: CalendarPreview?): String? {
+    val parts =
+        CalendarRows.kindCounts(plan).mapNotNull { (kind, n) ->
+            val res =
+                when (kind) {
+                    "import" -> R.plurals.todos_cal_kind_import
+                    "move" -> R.plurals.todos_cal_kind_move
+                    "rename" -> R.plurals.todos_cal_kind_rename
+                    "unschedule" -> R.plurals.todos_cal_kind_unschedule
+                    "skip" -> R.plurals.todos_cal_kind_skip
+                    "delete" -> R.plurals.todos_cal_kind_delete
+                    "day_back" -> R.plurals.todos_cal_kind_day_back
+                    else -> null
+                }
+            res?.let { pluralStringResource(it, n, n) }
+        }
+    return if (parts.size > 1) stringResource(R.string.todos_cal_apply_kinds, parts.joinToString(", ")) else null
+}

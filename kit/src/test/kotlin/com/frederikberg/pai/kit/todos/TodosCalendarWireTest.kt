@@ -4,7 +4,9 @@ import com.frederikberg.pai.contract.CalendarAccount
 import com.frederikberg.pai.contract.CalendarAccountCreate
 import com.frederikberg.pai.contract.CalendarActivityAnswer
 import com.frederikberg.pai.contract.CalendarActivityLine
+import com.frederikberg.pai.contract.CalendarInfo
 import com.frederikberg.pai.contract.CalendarLeftAloneItem
+import com.frederikberg.pai.contract.CalendarLink
 import com.frederikberg.pai.contract.CalendarLinkCreate
 import com.frederikberg.pai.contract.CalendarLinkOptionsRequest
 import com.frederikberg.pai.contract.CalendarLinkState
@@ -51,6 +53,22 @@ class TodosCalendarWireTest {
                 .items.size,
         )
         assertEquals("Europe/Berlin", overview.timezone)
+        assertNull(link.stalledSince)
+        // A server that does not send todo_events still parses.
+        assertEquals(
+            0,
+            ContractJson
+                .decodeFromString(
+                    CalendarInfo.serializer(),
+                    """{"url":"u","name":"n"}""",
+                ).todoEvents,
+        )
+        val stalled =
+            ContractJson.decodeFromString(
+                CalendarLink.serializer(),
+                """{"id":"k1","account_id":"a1","state":"active","stalled_since":"2026-12-22T01:00:00+00:00"}""",
+            )
+        assertEquals("2026-12-22T01:00:00+00:00", stalled.stalledSince)
         assertTrue(
             overview.accounts
                 .single()

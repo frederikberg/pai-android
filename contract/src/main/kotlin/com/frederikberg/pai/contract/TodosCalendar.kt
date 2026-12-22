@@ -73,6 +73,8 @@ data class CalendarInfo(
     val linked: Boolean = false,
     /** More than the sync takes: it cannot be linked. */
     @SerialName("too_large") val tooLarge: Boolean = false,
+    /** Objects in it named like this app's events of the person's todos: a floor, 0 when unknown or not offered yet. */
+    @SerialName("todo_events") val todoEvents: Int = 0,
 )
 
 @Serializable
@@ -209,6 +211,8 @@ data class CalendarLink(
     @SerialName("last_pass_at") val lastPassAt: String? = null,
     @SerialName("last_ok_at") val lastOkAt: String? = null,
     @SerialName("last_error") val lastError: String? = null,
+    /** Since when a link that should be running has finished no sync; null while it runs or is not meant to. */
+    @SerialName("stalled_since") val stalledSince: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
 )
 

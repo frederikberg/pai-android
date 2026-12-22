@@ -29,6 +29,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class CalendarStoreTest {
     private val account = CalendarAccount("a1", "Example", "https://cloud.example.com", "alex")
@@ -772,4 +774,88 @@ class CalendarStoreTest {
         assertTrue(CalendarRows.resolvable("guard"))
         assertFalse(CalendarRows.resolvable("list_locked"))
     }
+
+    @Test
+    fun applyingAStoppedPlanSaysHowManyTodosItChangedAndOpensTheRecentChanges() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            val plan =
+                CalendarPreview(
+                    "stopped-1",
+                    "k1",
+                    effects = List(7) { CalendarEffect("unschedule", "t$it") },
+                    effectsTotal = 7,
+                )
+            val guard = link(CalendarLinkState.Held, CalendarHold("guard", "Too many removals.", preview = plan))
+            store.settleHold(guard, apply = true)
+            assertEquals(CalendarNotice.Resolved(7), store.state.value.notice)
+            assertEquals("k1", store.state.value.reveal)
+            store.revealed()
+            assertNull(store.state.value.reveal)
+            // Keeping the todos changes none and has nothing to reveal.
+            store.settleHold(guard, apply = false)
+            assertEquals(CalendarNotice.Resolved(0), store.state.value.notice)
+            assertNull(store.state.value.reveal)
+        }
+
+    @Test
+    fun aLinkIsStalledOnlyWhileItShouldBeRunningAndTheServerSaysSo() {
+        val since = "2026-12-22T01:00:00+00:00"
+        assertTrue(CalendarRows.stalled(link().copy(stalledSince = since)))
+        assertFalse(CalendarRows.stalled(link()))
+        assertFalse(CalendarRows.stalled(link(CalendarLinkState.Paused).copy(stalledSince = since)))
+    }
+
+    @Test
+    fun anActivityLineHasItsTimeInThePersonsZoneAndWhatCanBeTakenBackComesFirst() {
+        val zone = ZoneId.of("Europe/Berlin")
+        val today = LocalDate.of(2026, 12, 22)
+        assertEquals("Tue 22 Dec, 09:00", CalendarRows.timeWords("2026-12-22T08:00:00+00:00", zone, today))
+        assertEquals("Sun 21 Dec 2025, 00:30", CalendarRows.timeWords("2025-12-20T23:30:00+00:00", zone, today))
+        assertNull(CalendarRows.timeWords(null, zone, today))
+        val written = CalendarActivityLine("w1", text = "Wrote 2 events")
+        val changed = CalendarActivityLine("c1", text = "Moved", changeId = "x")
+        val older = CalendarActivityLine("c2", text = "Renamed", changeId = "y")
+        assertEquals(
+            listOf("c1", "c2", "w1"),
+            CalendarRows.activityOrder(listOf(written, changed, older)).map { it.id },
+        )
+        assertEquals(zone, CalendarRows.zoneOf("Europe/Berlin"))
+    }
+
+    @Test
+    fun theKindsOfAStoppedPlanAreCountedOnlyWhenEveryEffectIsListed() {
+        fun plan(
+            total: Int,
+            vararg kinds: String,
+        ) = CalendarPreview("p", effects = kinds.map { CalendarEffect(it, "t") }, effectsTotal = total)
+        assertEquals(
+            listOf("unschedule" to 2, "skip" to 1),
+            CalendarRows.kindCounts(plan(3, "unschedule", "skip", "unschedule")),
+        )
+        assertTrue(CalendarRows.kindCounts(plan(9, "unschedule")).isEmpty())
+        assertTrue(CalendarRows.kindCounts(null).isEmpty())
+    }
+
+    @Test
+    fun theCalendarHoldingMostOfTheTodosEventsIsPreselectedUntilThePersonPicks() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            val old = CalendarInfo("https://c/old/", "Todos", items = 4, todoEvents = 3)
+            val linked = CalendarInfo("https://c/linked/", "Linked", items = 9, todoEvents = 9, linked = true)
+            fake.calendars = listOf(linked, personal, old)
+            store.openConnect("l1")
+            store.edit { it.copy(url = "cloud.example.com", username = "alex") }
+            store.connectAccount("pw-not-real")
+            assertEquals(
+                "https://c/old/",
+                store.state.value.connect
+                    ?.chosen,
+            )
+            assertEquals(old, CalendarRows.recommended(fake.calendars))
+            // None holds the todos' events: a new calendar stays the default.
+            assertNull(CalendarRows.recommended(listOf(personal, linked)))
+        }
 }
