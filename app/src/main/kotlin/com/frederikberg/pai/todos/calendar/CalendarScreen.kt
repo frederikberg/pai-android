@@ -105,8 +105,9 @@ fun CalendarScreen(
 ) {
     Scaffold(topBar = { TodosTopBar(stringResource(R.string.todos_cal_title), actions.onBack) }) { padding ->
         val overview = state.overview
+        val failed = state.failed
         when {
-            overview == null && state.failed != null ->
+            overview == null && failed != null ->
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -117,7 +118,7 @@ fun CalendarScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(stringResource(R.string.todos_cal_load_failed))
-                    Text(failureWords(state.failed), style = MaterialTheme.typography.bodySmall)
+                    Text(failureWords(failed), style = MaterialTheme.typography.bodySmall)
                     Button(onClick = actions.onRetry, modifier = Modifier.testTag(CalendarTags.RETRY)) {
                         Text(stringResource(R.string.todos_retry))
                     }
