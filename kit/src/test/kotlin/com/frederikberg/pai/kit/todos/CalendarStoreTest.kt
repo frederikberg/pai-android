@@ -23,7 +23,6 @@ import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -91,7 +90,14 @@ class CalendarStoreTest {
 
         override suspend fun createLink(request: CalendarLinkCreate): CalendarLink {
             linkCreates++
-            return CalendarLink("k1", request.accountId, request.calendarUrl, "Todos", listId = request.list, state = CalendarLinkState.Preview)
+            return CalendarLink(
+                "k1",
+                request.accountId,
+                request.calendarUrl,
+                "Todos",
+                listId = request.list,
+                state = CalendarLinkState.Preview,
+            )
         }
 
         override suspend fun updateLink(
@@ -157,7 +163,11 @@ class CalendarStoreTest {
 
     private fun store(fake: Fake) = CalendarStore(fake, newId = { "new-id" })
 
-    private fun overviewOf(vararg links: CalendarLink) = CalendarOverview(accounts = listOf(account), links = links.toList())
+    private fun overviewOf(vararg links: CalendarLink) =
+        CalendarOverview(
+            accounts = listOf(account),
+            links = links.toList(),
+        )
 
     private suspend fun CalendarStore.signedIn(fake: Fake): Boolean {
         fake.calendars = listOf(todosCalendar, personal)
@@ -173,12 +183,20 @@ class CalendarStoreTest {
             fake.failOverview = ApiError.Transport("offline")
             val store = store(fake)
             store.load()
-            assertTrue(store.state.value.failed?.unreachable == true)
+            assertTrue(
+                store.state.value.failed
+                    ?.unreachable == true,
+            )
             assertNull(store.state.value.overview)
             fake.failOverview = null
             store.load()
             assertNull(store.state.value.failed)
-            assertEquals(1, store.state.value.overview?.links?.size)
+            assertEquals(
+                1,
+                store.state.value.overview
+                    ?.links
+                    ?.size,
+            )
         }
 
     @Test
@@ -189,7 +207,12 @@ class CalendarStoreTest {
             store.load()
             fake.failOverview = ApiError.Transport("offline")
             store.load()
-            assertEquals(1, store.state.value.overview?.links?.size)
+            assertEquals(
+                1,
+                store.state.value.overview
+                    ?.links
+                    ?.size,
+            )
             assertNull(store.state.value.failed)
         }
 
@@ -204,7 +227,11 @@ class CalendarStoreTest {
             assertEquals(2, form.calendars.size)
             assertEquals("pw-not-real", fake.connects.single().password)
             // Nothing the store holds, in any form, carries the password.
-            assertFalse(store.state.value.toString().contains("pw-not-real"))
+            assertFalse(
+                store.state.value
+                    .toString()
+                    .contains("pw-not-real"),
+            )
         }
 
     @Test
@@ -222,7 +249,11 @@ class CalendarStoreTest {
             // What was typed stays for the next try; only the password is the screen's.
             assertEquals("cloud.example.com", form.url)
             assertFalse(form.busy)
-            assertFalse(store.state.value.toString().contains("wrong"))
+            assertFalse(
+                store.state.value
+                    .toString()
+                    .contains("wrong"),
+            )
         }
 
     private fun edit(
@@ -238,12 +269,20 @@ class CalendarStoreTest {
             val store = store(fake)
             store.signedIn(fake)
             store.chooseCalendar()
-            assertEquals(ConnectStep.Scope, store.state.value.connect?.step)
+            assertEquals(
+                ConnectStep.Scope,
+                store.state.value.connect
+                    ?.step,
+            )
             assertEquals(CalendarNotice.CalendarCreated("Todos"), store.state.value.notice)
             store.back()
             store.chooseCalendar()
             assertEquals(1, fake.calendarCreates)
-            assertEquals("https://c/todos/", store.state.value.connect?.chosen)
+            assertEquals(
+                "https://c/todos/",
+                store.state.value.connect
+                    ?.chosen,
+            )
         }
 
     @Test
@@ -255,7 +294,11 @@ class CalendarStoreTest {
             store.edit { it.copy(chosen = personal.url) }
             store.chooseCalendar()
             assertEquals(0, fake.calendarCreates)
-            assertEquals(ConnectStep.Scope, store.state.value.connect?.step)
+            assertEquals(
+                ConnectStep.Scope,
+                store.state.value.connect
+                    ?.step,
+            )
         }
 
     @Test
@@ -325,8 +368,16 @@ class CalendarStoreTest {
             store.chooseScope()
             fake.failStart = ApiError.Detail("Taken.", 409, "calendar_taken")
             store.start()
-            assertEquals("calendar_taken", store.state.value.connect?.failure?.code)
-            assertFalse(store.state.value.connect!!.previewChanged)
+            assertEquals(
+                "calendar_taken",
+                store.state.value.connect
+                    ?.failure
+                    ?.code,
+            )
+            assertFalse(
+                store.state.value.connect!!
+                    .previewChanged,
+            )
         }
 
     @Test
@@ -453,11 +504,21 @@ class CalendarStoreTest {
             val store = store(fake)
             fake.failSync = ApiError.Detail("Another check is running.", 409, "busy")
             store.syncNow(link())
-            assertEquals("busy", store.state.value.failures["k1"]?.code)
-            assertTrue(store.state.value.busy.isEmpty())
+            assertEquals(
+                "busy",
+                store.state.value.failures["k1"]
+                    ?.code,
+            )
+            assertTrue(
+                store.state.value.busy
+                    .isEmpty(),
+            )
             fake.failSync = null
             store.syncNow(link())
-            assertTrue(store.state.value.failures.isEmpty())
+            assertTrue(
+                store.state.value.failures
+                    .isEmpty(),
+            )
             assertEquals(CalendarNotice.Synced, store.state.value.notice)
         }
 
@@ -468,6 +529,10 @@ class CalendarStoreTest {
             val store = store(fake)
             assertTrue(store.updatePassword(account, "fresh-not-real"))
             assertEquals(CalendarNotice.PasswordUpdated, store.state.value.notice)
-            assertFalse(store.state.value.toString().contains("fresh-not-real"))
+            assertFalse(
+                store.state.value
+                    .toString()
+                    .contains("fresh-not-real"),
+            )
         }
 }
