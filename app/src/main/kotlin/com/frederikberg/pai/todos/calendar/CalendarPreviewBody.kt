@@ -65,12 +65,8 @@ internal fun PreviewBody(
             Banner(stringResource(R.string.todos_cal_pv_other, other.count, other.newest.orEmpty()), error = true)
         }
         preview.guard?.let {
-            val text = it.trimEnd('.', ' ')
             Text(stringResource(R.string.todos_cal_pv_guard_title), style = MaterialTheme.typography.titleSmall)
-            Banner(
-                stringResource(if (held) R.string.todos_cal_pv_guard_held else R.string.todos_cal_pv_guard, text),
-                error = true,
-            )
+            Banner(it, error = true)
         }
     }
 }
