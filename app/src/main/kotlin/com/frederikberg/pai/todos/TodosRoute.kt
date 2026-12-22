@@ -42,6 +42,7 @@ fun TodosRoute(
     onOpenPage: (String) -> Unit,
     onBack: () -> Unit,
     onOpenEncryption: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
 ) {
     val store = remember(graph, connection) { graph.todosStore(connection) }
     val state by store.state.collectAsState()
@@ -114,7 +115,13 @@ fun TodosRoute(
     val subLine = Preview(store, if (encryptSub == true) "" else subDraft, null)
 
     if (pageKey == null) {
-        TodosBrowseScreen(state, onOpenPage, onRetry = { scope.launch { store.loadMe() } }, onBack = onBack)
+        TodosBrowseScreen(
+            state,
+            onOpenPage,
+            onRetry = { scope.launch { store.loadMe() } },
+            onBack = onBack,
+            onOpenCalendar = onOpenCalendar,
+        )
     } else if (me != null &&
         list == null &&
         pageKey.startsWith("l/") ||

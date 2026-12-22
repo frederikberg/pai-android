@@ -10,6 +10,19 @@ object TodosFixtures {
     const val TODO_SUB = "00000000-0000-4000-8000-0000000000f7"
     const val TODO_SEALED = "00000000-0000-4000-8000-0000000000f9"
 
+    const val ACCOUNT = "00000000-0000-4000-8000-0000000000c1"
+    const val LINK = "00000000-0000-4000-8000-0000000000c2"
+    const val LINK_SESSION = "00000000-0000-4000-8000-0000000000c3"
+    const val CALENDAR_URL = "https://cloud.example.com/remote.php/dav/calendars/alex/todos/"
+
+    /** A timed todo with a length, as the server sends one: `when.minutes` rides beside `time`. */
+    const val TIMED =
+        """{"id":"00000000-0000-4000-8000-0000000000fa","number":16,"title":"Review the draft",
+            "status":"open","list_id":"$PERSONAL","parent_id":null,"depth":0,"rank":"m","horizon":"now",
+            "when":{"date":"2026-12-12","time":"17:00","minutes":90},"deadline":null,"someday":false,
+            "asleep":false,"tags":[],"body":"","body_preview":"","children_open":0,"children_total":0,
+            "completed_at":null,"version":1}"""
+
     private fun list(
         id: String,
         name: String,
@@ -64,15 +77,54 @@ object TodosFixtures {
         )
     private val answer = """{"todos":[$bread,$plants,$sealed],"groups":[],"total":3,"next_cursor":null,"seq":7}"""
 
+    private const val ACCOUNT_JSON =
+        """{"id":"$ACCOUNT","label":"Example Cloud","server_url":"https://cloud.example.com","username":"alex",
+            "state":"ok","last_error":null,"hosts":["cloud.example.com"],"created_at":"2026-12-20T08:00:00.000000+00:00"}"""
+
+    private fun link(
+        state: String,
+        hold: String = "null",
+    ) = """{"id":"$LINK","account_id":"$ACCOUNT","calendar_url":"$CALENDAR_URL","calendar_name":"Todos",
+            "list_id":"$PERSONAL","tag":null,"options":{"keep_done":true,"on_deleted":"unschedule","import_new":true},
+            "state":"$state","hold":$hold,"broken":null,
+            "counts":{"synced":40,"held":1,"left_alone":2,"frozen":3,"waiting":0},
+            "held_pairs":[{"uid":"pai-todos-1","todo_id":"$TODO_BREAD","todo_number":12,"title":"Buy bread",
+              "reason":"repeat","lift":"Remove the repeat in the calendar.","since":"2026-12-21T09:00:00.000000+00:00"}],
+            "left_alone":[{"reason":"repeat","count":2,"items":[
+              {"uid":"abc-1","title":"Team stand-up","day":"2026-12-23"},
+              {"uid":"abc-2","title":"Rent","day":"2026-12-31"}]}],
+            "closing_left":null,"session_id":"$LINK_SESSION","last_pass_at":"2026-12-22T08:00:00.000000+00:00",
+            "last_ok_at":"2026-12-22T08:00:00.000000+00:00","last_error":null,
+            "created_at":"2026-12-20T08:05:00.000000+00:00"}"""
+
+    private const val CALENDARS_JSON =
+        """{"calendars":[{"url":"$CALENDAR_URL","name":"Todos","color":null,"items":0,"shared_with":0,
+            "writable":true,"holds_events":true,"linked":false,"too_large":false},
+            {"url":"https://cloud.example.com/remote.php/dav/calendars/alex/personal/","name":"Personal","color":"#0082c9",
+            "items":123,"shared_with":2,"writable":true,"holds_events":true,"linked":false,"too_large":false}]}"""
+
+    private const val PREVIEW_JSON =
+        """{"id":"pv-1","link_id":"$LINK","creates":40,"updates":0,"removes":0,"paired":0,"effects":[],
+            "effects_total":0,"importable":0,"left_alone":[],"other_connection":null,"timezone":"Europe/Berlin",
+            "zone_warning":null,"shared_with":0,"guard":null}"""
+
+    private fun synced(state: String) = """{"status":"ran","link":${link(state)}}"""
+
     val routes: Map<String, String> =
         mapOf(
+            "GET /api/todos/calendar" to
+                """{"accounts":[$ACCOUNT_JSON],"links":[${link("active")}],
+                   "limits":{"accounts":3,"links":10,"calendar_items":5000},"suggested_hosts":[],
+                   "timezone":"Europe/Berlin"}""",
+            "POST /api/todos/calendar/accounts" to ACCOUNT_JSON,
+            "POST /api/todos/calendar/links" to link("preview"),
             "GET /api/todos/me" to
                 """{"principal":"user:1","display_name":"Alex Example","seq":7,"actor_kind":"human","user_id":null,
                    "lists":[${list(PERSONAL, "Personal", "personal", "owner", 1)},
                             ${list(HOUSEHOLD, "Household", "shared", "editor", 1)}],
                    "views":[${view(VIEW_TODAY, "Today", "today", "today", "is:today", "a")},
                             ${view("00000000-0000-4000-8000-0000000000f4", "Upcoming", "upcoming", "agenda", "", "b")}],
-                   "tags":[],"prefs":{"timezone":"Europe/Berlin","day_rollover":"03:30","default_list_id":"$PERSONAL"}}""",
+                   "tags":[],"calendar_attention":false,"prefs":{"timezone":"Europe/Berlin","day_rollover":"03:30","default_list_id":"$PERSONAL"}}""",
             "POST /api/todos/query" to answer,
             "POST /api/todos/parse" to
                 """{"title":"Buy milk","tokens":[],"fields":{},"clears":[],
@@ -83,6 +135,23 @@ object TodosFixtures {
 
     val patterns: Map<String, String> =
         mapOf(
+            "GET /api/todos/calendar/accounts/{id}/calendars" to CALENDARS_JSON,
+            "POST /api/todos/calendar/accounts/{id}/calendars" to
+                """{"url":"$CALENDAR_URL","name":"Todos","color":null,"items":0,"shared_with":0,"writable":true,
+                   "holds_events":true,"linked":false,"too_large":false}""",
+            "PATCH /api/todos/calendar/accounts/{id}" to ACCOUNT_JSON,
+            "DELETE /api/todos/calendar/accounts/{id}" to ACCOUNT_JSON,
+            "PATCH /api/todos/calendar/links/{id}" to link("active"),
+            "DELETE /api/todos/calendar/links/{id}" to """{"removed":true,"events":40,"link":null}""",
+            "POST /api/todos/calendar/links/{id}/preview" to PREVIEW_JSON,
+            "POST /api/todos/calendar/links/{id}/start" to synced("active"),
+            "POST /api/todos/calendar/links/{id}/resolve" to synced("active"),
+            "POST /api/todos/calendar/links/{id}/sync" to synced("active"),
+            "GET /api/todos/calendar/links/{id}/activity" to
+                """{"lines":[{"id":"$LINK_SESSION","at":"2026-12-22T07:58:00.000000+00:00","kind":"move",
+                   "todo_number":12,"text":"Moved Buy bread to Fri 25 Dec 17:00","change_id":"$LINK_SESSION",
+                   "seq_before":6}]}""",
+            "POST /api/todos/calendar/links/{id}/undo" to """{"changes":1,"todos":1,"removes_todos":0,"result":null}""",
             "GET /api/todos/views/{id}/run" to answer,
             "GET /api/todos/todos/{ref}" to """{"todo":$plants,"children":[$sub],"nudges":[]}""",
         )

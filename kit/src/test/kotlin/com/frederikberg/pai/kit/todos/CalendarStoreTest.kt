@@ -1,0 +1,473 @@
+package com.frederikberg.pai.kit.todos
+
+import com.frederikberg.pai.contract.CalendarAccount
+import com.frederikberg.pai.contract.CalendarAccountCreate
+import com.frederikberg.pai.contract.CalendarAccountUpdate
+import com.frederikberg.pai.contract.CalendarActivityLine
+import com.frederikberg.pai.contract.CalendarDisconnectAnswer
+import com.frederikberg.pai.contract.CalendarHold
+import com.frederikberg.pai.contract.CalendarInfo
+import com.frederikberg.pai.contract.CalendarLink
+import com.frederikberg.pai.contract.CalendarLinkCreate
+import com.frederikberg.pai.contract.CalendarLinkState
+import com.frederikberg.pai.contract.CalendarLinkUpdate
+import com.frederikberg.pai.contract.CalendarOverview
+import com.frederikberg.pai.contract.CalendarPreview
+import com.frederikberg.pai.contract.CalendarResolveRequest
+import com.frederikberg.pai.contract.CalendarStartRequest
+import com.frederikberg.pai.contract.CalendarSyncAnswer
+import com.frederikberg.pai.contract.CalendarUndoAnswer
+import com.frederikberg.pai.contract.CalendarUndoRequest
+import com.frederikberg.pai.contract.TodoApplyResult
+import com.frederikberg.pai.kit.net.ApiError
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CalendarStoreTest {
+    private val account = CalendarAccount("a1", "Example", "https://cloud.example.com", "alex")
+    private val todosCalendar = CalendarInfo("https://c/todos/", "Todos", items = 0)
+    private val personal = CalendarInfo("https://c/personal/", "Personal", items = 123, sharedWith = 2)
+
+    private fun link(
+        state: CalendarLinkState = CalendarLinkState.Active,
+        hold: CalendarHold? = null,
+    ) = CalendarLink("k1", "a1", "https://c/todos/", "Todos", listId = "l1", state = state, hold = hold)
+
+    private class Fake(
+        var overview: CalendarOverview,
+        var calendars: List<CalendarInfo> = emptyList(),
+    ) : CalendarRemote {
+        val calls = mutableListOf<String>()
+        val connects = mutableListOf<CalendarAccountCreate>()
+        val starts = mutableListOf<CalendarStartRequest>()
+        val resolves = mutableListOf<CalendarResolveRequest>()
+        val undos = mutableListOf<CalendarUndoRequest>()
+        val disconnects = mutableListOf<Triple<String, Boolean, Boolean>>()
+        var failConnect: ApiError? = null
+        var failOverview: ApiError? = null
+        var failStart: ApiError? = null
+        var failSync: ApiError? = null
+        var previews = 0
+        var previewId = "pv-1"
+        var linkCreates = 0
+        var calendarCreates = 0
+        var syncStatus = "ran"
+        var removable = 40
+        var lines = listOf<CalendarActivityLine>()
+        var undone = mutableListOf<Pair<String, String>>()
+
+        override suspend fun overview(): CalendarOverview {
+            failOverview?.let { throw it }
+            return overview
+        }
+
+        override suspend fun connect(request: CalendarAccountCreate): CalendarAccount {
+            connects += request
+            failConnect?.let { throw it }
+            return CalendarAccount("a1", "Example", "https://cloud.example.com", request.username)
+        }
+
+        override suspend fun updateAccount(
+            id: String,
+            request: CalendarAccountUpdate,
+        ) = CalendarAccount(id)
+
+        override suspend fun deleteAccount(id: String) = CalendarAccount(id)
+
+        override suspend fun calendars(accountId: String) = calendars
+
+        override suspend fun createCalendar(
+            accountId: String,
+            name: String,
+        ): CalendarInfo {
+            calendarCreates++
+            return CalendarInfo("https://c/${name.lowercase()}/", name, items = 0)
+        }
+
+        override suspend fun createLink(request: CalendarLinkCreate): CalendarLink {
+            linkCreates++
+            return CalendarLink("k1", request.accountId, request.calendarUrl, "Todos", listId = request.list, state = CalendarLinkState.Preview)
+        }
+
+        override suspend fun updateLink(
+            id: String,
+            request: CalendarLinkUpdate,
+        ) = CalendarLink(id, "a1")
+
+        override suspend fun disconnect(
+            id: String,
+            removeEvents: Boolean,
+            dryRun: Boolean,
+        ): CalendarDisconnectAnswer {
+            disconnects += Triple(id, removeEvents, dryRun)
+            return CalendarDisconnectAnswer(removed = !dryRun, events = removable)
+        }
+
+        override suspend fun preview(linkId: String): CalendarPreview {
+            previews++
+            return CalendarPreview(previewId, linkId, creates = 40)
+        }
+
+        override suspend fun start(
+            linkId: String,
+            request: CalendarStartRequest,
+        ): CalendarSyncAnswer {
+            starts += request
+            failStart?.let { throw it }
+            return CalendarSyncAnswer(syncStatus, CalendarLink(linkId, "a1"))
+        }
+
+        override suspend fun resolve(
+            linkId: String,
+            request: CalendarResolveRequest,
+        ): CalendarSyncAnswer {
+            resolves += request
+            return CalendarSyncAnswer("ran", CalendarLink(linkId, "a1"))
+        }
+
+        override suspend fun sync(linkId: String): CalendarSyncAnswer {
+            calls += "sync"
+            failSync?.let { throw it }
+            return CalendarSyncAnswer(syncStatus, CalendarLink(linkId, "a1"))
+        }
+
+        override suspend fun activity(linkId: String) = lines
+
+        override suspend fun undoSince(
+            linkId: String,
+            request: CalendarUndoRequest,
+        ): CalendarUndoAnswer {
+            undos += request
+            return CalendarUndoAnswer(changes = 3, todos = 2, removesTodos = 1)
+        }
+
+        override suspend fun undoChange(
+            changeId: String,
+            undoId: String,
+        ): TodoApplyResult {
+            undone += changeId to undoId
+            return TodoApplyResult(applied = 1)
+        }
+    }
+
+    private fun store(fake: Fake) = CalendarStore(fake, newId = { "new-id" })
+
+    private fun overviewOf(vararg links: CalendarLink) = CalendarOverview(accounts = listOf(account), links = links.toList())
+
+    private suspend fun CalendarStore.signedIn(fake: Fake): Boolean {
+        fake.calendars = listOf(todosCalendar, personal)
+        openConnect("l1")
+        edit { it.copy(url = "cloud.example.com", username = "alex") }
+        return connectAccount("pw-not-real")
+    }
+
+    @Test
+    fun aFailedFirstReadIsShownWithRetryAndALaterReadRecovers() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            fake.failOverview = ApiError.Transport("offline")
+            val store = store(fake)
+            store.load()
+            assertTrue(store.state.value.failed?.unreachable == true)
+            assertNull(store.state.value.overview)
+            fake.failOverview = null
+            store.load()
+            assertNull(store.state.value.failed)
+            assertEquals(1, store.state.value.overview?.links?.size)
+        }
+
+    @Test
+    fun aFailedReadKeepsWhatWasShown() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.load()
+            fake.failOverview = ApiError.Transport("offline")
+            store.load()
+            assertEquals(1, store.state.value.overview?.links?.size)
+            assertNull(store.state.value.failed)
+        }
+
+    @Test
+    fun signingInMovesOnWithoutKeepingThePassword() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            assertTrue(store.signedIn(fake))
+            val form = store.state.value.connect!!
+            assertEquals(ConnectStep.Calendar, form.step)
+            assertEquals(2, form.calendars.size)
+            assertEquals("pw-not-real", fake.connects.single().password)
+            // Nothing the store holds, in any form, carries the password.
+            assertFalse(store.state.value.toString().contains("pw-not-real"))
+        }
+
+    @Test
+    fun aRefusedSignInStaysOnTheFirstStepWithTheServersReason() =
+        runTest {
+            val fake = Fake(overviewOf())
+            fake.failConnect = ApiError.Detail("Sign-in refused.", 400, "calendar_sign_in")
+            val store = store(fake)
+            store.openConnect("l1")
+            edit(store, "cloud.example.com", "alex")
+            assertFalse(store.connectAccount("wrong"))
+            val form = store.state.value.connect!!
+            assertEquals(ConnectStep.Account, form.step)
+            assertEquals("calendar_sign_in", form.failure?.code)
+            // What was typed stays for the next try; only the password is the screen's.
+            assertEquals("cloud.example.com", form.url)
+            assertFalse(form.busy)
+            assertFalse(store.state.value.toString().contains("wrong"))
+        }
+
+    private fun edit(
+        store: CalendarStore,
+        url: String,
+        user: String,
+    ) = store.edit { it.copy(url = url, username = user) }
+
+    @Test
+    fun aNewCalendarIsCreatedOnceEvenWhenTheStepIsPassedTwice() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            assertEquals(ConnectStep.Scope, store.state.value.connect?.step)
+            assertEquals(CalendarNotice.CalendarCreated("Todos"), store.state.value.notice)
+            store.back()
+            store.chooseCalendar()
+            assertEquals(1, fake.calendarCreates)
+            assertEquals("https://c/todos/", store.state.value.connect?.chosen)
+        }
+
+    @Test
+    fun anExistingCalendarIsUsedAsItIsAndNothingIsCreated() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            store.signedIn(fake)
+            store.edit { it.copy(chosen = personal.url) }
+            store.chooseCalendar()
+            assertEquals(0, fake.calendarCreates)
+            assertEquals(ConnectStep.Scope, store.state.value.connect?.step)
+        }
+
+    @Test
+    fun theScopeStepMakesTheLinkOnceAndAlwaysEndsOnAPreviewToRead() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            val form = store.state.value.connect!!
+            assertEquals(ConnectStep.Review, form.step)
+            assertEquals("pv-1", form.preview?.id)
+            // Back and forward again reads again but never makes a second link.
+            store.back()
+            store.chooseScope()
+            assertEquals(1, fake.linkCreates)
+            assertEquals(2, fake.previews)
+            assertTrue(fake.starts.isEmpty())
+        }
+
+    @Test
+    fun startingSendsTheReadPreviewAndTheChoicesAndClosesTheFlow() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            store.edit { it.copy(existing = "from_today") }
+            store.start()
+            assertEquals(CalendarStartRequest("pv-1", "from_today", false), fake.starts.single())
+            assertNull(store.state.value.connect)
+            assertEquals(CalendarNotice.Started, store.state.value.notice)
+        }
+
+    @Test
+    fun aStalePreviewIsReadAgainAndStaysForThePersonToReadBeforeStarting() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            fake.failStart = ApiError.Detail("The preview changed.", 409, "preview_stale")
+            fake.previewId = "pv-2"
+            store.start()
+            val form = store.state.value.connect!!
+            assertEquals(ConnectStep.Review, form.step)
+            assertEquals("pv-2", form.preview?.id)
+            assertTrue(form.previewChanged)
+            assertNull(form.failure)
+            // The next start names the new reading.
+            fake.failStart = null
+            store.start()
+            assertEquals("pv-2", fake.starts.last().previewId)
+            assertNull(store.state.value.connect)
+        }
+
+    @Test
+    fun anotherRefusalOfTheStartKeepsTheFlowAndShowsTheCode() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            fake.failStart = ApiError.Detail("Taken.", 409, "calendar_taken")
+            store.start()
+            assertEquals("calendar_taken", store.state.value.connect?.failure?.code)
+            assertFalse(store.state.value.connect!!.previewChanged)
+        }
+
+    @Test
+    fun leavingTheFlowTakesDownALinkThatNeverStarted() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            store.cancelConnect()
+            assertEquals(Triple("k1", false, false), fake.disconnects.single())
+            assertNull(store.state.value.connect)
+        }
+
+    @Test
+    fun disconnectingShowsTheServersCountBeforeAnythingIsRemoved() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.load()
+            store.askDisconnect(link())
+            val dialog = store.state.value.dialog as CalendarDialog.Disconnect
+            assertEquals(40, dialog.events)
+            // Only the counting dry run has gone out so far.
+            assertEquals(listOf(Triple("k1", true, true)), fake.disconnects)
+            store.confirmDisconnect(removeEvents = true)
+            assertEquals(Triple("k1", true, false), fake.disconnects.last())
+            assertNull(store.state.value.dialog)
+            assertEquals(CalendarNotice.Disconnected(true), store.state.value.notice)
+        }
+
+    @Test
+    fun aLinkThatNeverStartedNeedsNoCountToBeDisconnected() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            store.askDisconnect(link(CalendarLinkState.Preview))
+            assertEquals(0, (store.state.value.dialog as CalendarDialog.Disconnect).events)
+            assertTrue(fake.disconnects.isEmpty())
+        }
+
+    @Test
+    fun undoSinceCountsFirstAndConfirmingNamesTheChosenPointAndOneChangeId() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            fake.lines =
+                listOf(
+                    CalendarActivityLine("x1", text = "Moved A", changeId = "c1", seqBefore = 4),
+                    CalendarActivityLine("x2", text = "Calendar only", seqBefore = null),
+                    CalendarActivityLine("x3", text = "Moved B", changeId = "c3", seqBefore = 9),
+                )
+            val store = store(fake)
+            store.askUndoSince(link())
+            val dialog = store.state.value.dialog as CalendarDialog.UndoSince
+            assertEquals(listOf("x1", "x3"), dialog.lines.map { it.id })
+            // Confirming before the counts are in does nothing.
+            store.confirmUndoSince()
+            assertTrue(fake.undos.isEmpty())
+            store.countUndoSince(dialog.lines.last())
+            assertEquals(CalendarUndoRequest(9, dryRun = true), fake.undos.single())
+            assertEquals(3, (store.state.value.dialog as CalendarDialog.UndoSince).counts?.changes)
+            store.confirmUndoSince()
+            assertEquals(CalendarUndoRequest(9, dryRun = false, changeId = "new-id"), fake.undos.last())
+            assertNull(store.state.value.dialog)
+            assertEquals(CalendarNotice.SinceUndone(3), store.state.value.notice)
+        }
+
+    @Test
+    fun undoingOneLineTakesBackThatChangeUnderANewId() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.undoLine(link(), CalendarActivityLine("x1", text = "Moved A", changeId = "c1", seqBefore = 4))
+            assertEquals("c1" to "new-id", fake.undone.single())
+            assertEquals(CalendarNotice.LineUndone, store.state.value.notice)
+            // A line the calendar made alone has no change to take back.
+            store.undoLine(link(), CalendarActivityLine("x2", text = "Calendar only"))
+            assertEquals(1, fake.undone.size)
+        }
+
+    @Test
+    fun aStoppedLinkIsSettledWithTheStoppedPlanOrAFreshOneWhenThereIsNone() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            val stopped = CalendarPreview("stopped-1", "k1", removes = 90)
+            val guard = link(CalendarLinkState.Held, CalendarHold("guard", "Too many removals.", preview = stopped))
+            store.settleHold(guard, apply = false)
+            assertEquals(CalendarResolveRequest("stopped-1", "keep_todos", null), fake.resolves.last())
+            val locked = link(CalendarLinkState.Held, CalendarHold("list_locked", "The list is locked."))
+            store.settleHold(locked, apply = true)
+            assertEquals(CalendarResolveRequest("pv-1", "apply", null), fake.resolves.last())
+        }
+
+    @Test
+    fun makingATodoFromAnEventNamesThatEventOnAFreshPlan() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.makeTodo(link(), "uid-7")
+            assertEquals(CalendarResolveRequest("pv-1", "apply", listOf("uid-7")), fake.resolves.single())
+            assertEquals(CalendarNotice.MadeTodo, store.state.value.notice)
+        }
+
+    @Test
+    fun aSyncThatFindsOneRunningSaysSoAndAFailureCarriesItsError() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            fake.syncStatus = "busy"
+            store.syncNow(link())
+            assertEquals(CalendarNotice.SyncBusy, store.state.value.notice)
+            store.noticeShown()
+            fake.syncStatus = "failed"
+            store.syncNow(link())
+            assertTrue(store.state.value.notice is CalendarNotice.SyncFailed)
+        }
+
+    @Test
+    fun aRefusedActionIsKeptOnTheLinkItBelongsToAndClearsOnTheNextTry() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            fake.failSync = ApiError.Detail("Another check is running.", 409, "busy")
+            store.syncNow(link())
+            assertEquals("busy", store.state.value.failures["k1"]?.code)
+            assertTrue(store.state.value.busy.isEmpty())
+            fake.failSync = null
+            store.syncNow(link())
+            assertTrue(store.state.value.failures.isEmpty())
+            assertEquals(CalendarNotice.Synced, store.state.value.notice)
+        }
+
+    @Test
+    fun aNewPasswordIsSentAndNotKept() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            assertTrue(store.updatePassword(account, "fresh-not-real"))
+            assertEquals(CalendarNotice.PasswordUpdated, store.state.value.notice)
+            assertFalse(store.state.value.toString().contains("fresh-not-real"))
+        }
+}

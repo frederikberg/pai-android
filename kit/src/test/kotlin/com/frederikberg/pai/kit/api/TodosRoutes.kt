@@ -1,5 +1,13 @@
 package com.frederikberg.pai.kit.api
 
+import com.frederikberg.pai.contract.CalendarAccountCreate
+import com.frederikberg.pai.contract.CalendarAccountUpdate
+import com.frederikberg.pai.contract.CalendarLinkCreate
+import com.frederikberg.pai.contract.CalendarLinkUpdate
+import com.frederikberg.pai.contract.CalendarResolveRequest
+import com.frederikberg.pai.contract.CalendarStartRequest
+import com.frederikberg.pai.contract.CalendarUndoRequest
+import com.frederikberg.pai.contract.CalendarCreate
 import com.frederikberg.pai.contract.E2EKeyUpload
 import com.frederikberg.pai.contract.TodoChangeRequest
 import com.frederikberg.pai.contract.TodoParseRequest
@@ -22,6 +30,22 @@ object TodosRoutes : RouteArea {
             "undoTodoChange" to { undoTodoChange("c1", "c2") },
             "parseTodo" to { parseTodo(TodoParseRequest("buy milk")) },
             "getTodoEvents" to { getTodoEvents(0, 0) },
+            // The Calendar section: accounts, calendars, links and everything a link does.
+            "getTodoCalendar" to { getTodoCalendar() },
+            "connectCalendarAccount" to { connectCalendarAccount(CalendarAccountCreate("cloud.example.com", "alex", "x")) },
+            "updateCalendarAccount" to { updateCalendarAccount("a1", CalendarAccountUpdate(password = "x")) },
+            "deleteCalendarAccount" to { deleteCalendarAccount("a1") },
+            "getCalendarCalendars" to { getCalendarCalendars("a1") },
+            "createCalendarCalendar" to { createCalendarCalendar("a1", CalendarCreate("Todos")) },
+            "createCalendarLink" to { createCalendarLink(CalendarLinkCreate("a1", "https://x/", "l1")) },
+            "updateCalendarLink" to { updateCalendarLink("k1", CalendarLinkUpdate(paused = true)) },
+            "disconnectCalendarLink" to { disconnectCalendarLink("k1", removeEvents = true, dryRun = true) },
+            "previewCalendarLink" to { previewCalendarLink("k1") },
+            "startCalendarLink" to { startCalendarLink("k1", CalendarStartRequest("p1", "leave", false)) },
+            "resolveCalendarLink" to { resolveCalendarLink("k1", CalendarResolveRequest("p1", "apply")) },
+            "syncCalendarLink" to { syncCalendarLink("k1") },
+            "getCalendarActivity" to { getCalendarActivity("k1") },
+            "undoCalendarLink" to { undoCalendarLink("k1", CalendarUndoRequest(5, dryRun = true)) },
             // The encryption key is the Todos app's on this phone: it is what opens encrypted todos.
             "getE2EKey" to { getE2EKey() },
             "putE2EKey" to { putE2EKey(E2EKeyUpload("k", "p", "w")) },

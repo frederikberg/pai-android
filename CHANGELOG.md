@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A timed todo shows how long it lasts after its time (`17:00–18:30`).
+- Todos has a Calendar section, reached from the Todos home: connect a CalDAV calendar (Nextcloud, iCloud,
+  Fastmail and others), read what will happen before anything is written, and keep an eye on it afterwards
+  (sync now, pause, undo a change or everything since a point, disconnect, settle a link that stopped itself).
+
 ## [0.5.1] - 2026-12-19
 
 ### Changed
