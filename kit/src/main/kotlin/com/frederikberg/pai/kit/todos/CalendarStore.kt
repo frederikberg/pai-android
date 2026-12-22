@@ -79,7 +79,12 @@ interface CalendarRemote {
         dryRun: Boolean,
     ): CalendarDisconnectAnswer
 
-    suspend fun preview(linkId: String): CalendarPreview
+    /** What a pass would do now: as a start with [existing] would run it, or as a resolve naming [pairs] would. */
+    suspend fun preview(
+        linkId: String,
+        existing: String? = null,
+        pairs: List<String>? = null,
+    ): CalendarPreview
 
     suspend fun start(
         linkId: String,
@@ -141,7 +146,11 @@ class ApiCalendarRemote(
         dryRun: Boolean,
     ) = api.disconnectCalendarLink(id, removeEvents, dryRun)
 
-    override suspend fun preview(linkId: String) = api.previewCalendarLink(linkId)
+    override suspend fun preview(
+        linkId: String,
+        existing: String?,
+        pairs: List<String>?,
+    ) = api.previewCalendarLink(linkId, existing, pairs)
 
     override suspend fun start(
         linkId: String,
@@ -215,8 +224,12 @@ data class ConnectForm(
     val besideOther: Boolean = false,
     val busy: Boolean = false,
     val failure: CalendarFailure? = null,
-    /** A start was refused because the calendar or todos moved; [preview] is the new reading to look at. */
-    val previewChanged: Boolean = false,
+    /** A start was refused and [preview] is the new reading to look at: why, so the screen can say it. */
+    val stale: PreviewStale? = null,
+    /** Events the person was offered to turn into todos; the choice stays on screen once offered. */
+    val offered: Int = 0,
+    /** The flow carries on with an account that was stored already, so Back from its calendars leaves. */
+    val fromAccount: Boolean = false,
 ) {
     val chosenCalendar: CalendarInfo? get() = calendars.firstOrNull { it.url == chosen }
 
@@ -224,6 +237,9 @@ data class ConnectForm(
         const val DEFAULT_CALENDAR_NAME = "Todos"
     }
 }
+
+/** Why a start was refused: the calendar or todos moved, or the person's own choice brought todos in. */
+enum class PreviewStale { Moved, Chosen }
 
 /** A confirmation that needs the server's counts first. */
 sealed interface CalendarDialog {
@@ -276,7 +292,15 @@ sealed interface CalendarNotice {
         val changes: Int,
     ) : CalendarNotice
 
-    data object MadeTodo : CalendarNotice
+    /** A todo was made from the event titled [title] (null when it has none). */
+    data class MadeTodo(
+        val title: String?,
+    ) : CalendarNotice
+
+    /** The server ran but the event stayed as it was. */
+    data class NoTodoMade(
+        val title: String?,
+    ) : CalendarNotice
 
     data object Resolved : CalendarNotice
 
@@ -298,6 +322,8 @@ data class CalendarState(
     val activity: Map<String, List<CalendarActivityLine>> = emptyMap(),
     val dialog: CalendarDialog? = null,
     val notice: CalendarNotice? = null,
+    /** The stopped pass of a held link as the server last drew it, after a settle was refused as out of date. */
+    val holdPreviews: Map<String, CalendarPreview> = emptyMap(),
 ) {
     fun link(id: String): CalendarLink? = overview?.links?.firstOrNull { it.id == id }
 }
@@ -320,7 +346,19 @@ class CalendarStore(
     suspend fun load() {
         try {
             val overview = remote.overview()
-            _state.update { it.copy(overview = overview, loaded = true, failed = null) }
+            _state.update { s ->
+                val held =
+                    overview.links
+                        .filter { it.state == CalendarLinkState.Held }
+                        .map { it.id }
+                        .toSet()
+                s.copy(
+                    overview = overview,
+                    loaded = true,
+                    failed = null,
+                    holdPreviews = s.holdPreviews.filterKeys { it in held },
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
@@ -366,7 +404,7 @@ class CalendarStore(
                     ),
             )
         }
-        readPreview(link.id)
+        readPreview(link.id, "leave")
     }
 
     fun edit(change: (ConnectForm) -> ConnectForm) =
@@ -381,7 +419,7 @@ class CalendarStore(
                         ConnectStep.Scope -> ConnectStep.Calendar
                         else -> ConnectStep.Account
                     },
-                previewChanged = false,
+                stale = null,
             )
         }
 
@@ -408,6 +446,7 @@ class CalendarStore(
                 busy = false,
                 account = account,
                 calendars = calendars,
+                newName = CalendarRows.newCalendarName(calendars.map { c -> c.name }),
                 chosen = null,
                 step = ConnectStep.Calendar,
                 failure = failure,
@@ -417,11 +456,57 @@ class CalendarStore(
         return true
     }
 
+    /** Carries on connecting with an account that is stored already (step 2). */
+    suspend fun continueWith(account: CalendarAccount) {
+        if (_state.value.connect?.busy != false) return
+        setForm {
+            it.copy(
+                account = account,
+                step = ConnectStep.Calendar,
+                chosen = null,
+                created = null,
+                fromAccount = true,
+                busy = true,
+                failure = null,
+            )
+        }
+        reloadCalendars()
+    }
+
+    /**
+     * A new password for the flow's account, asked for in place when step 2 finds the stored one refused. True when
+     * the server took it; the calendars are then read again.
+     */
+    suspend fun renewPassword(password: String): Boolean {
+        val form = _state.value.connect ?: return false
+        val account = form.account ?: return false
+        if (form.busy) return false
+        setForm { it.copy(busy = true, failure = null) }
+        try {
+            remote.updateAccount(account.id, CalendarAccountUpdate(password = password))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            setForm { it.copy(busy = false, failure = e.toFailure()) }
+            return false
+        }
+        reloadCalendars()
+        load()
+        return true
+    }
+
     suspend fun reloadCalendars() {
         val account = _state.value.connect?.account ?: return
         setForm { it.copy(busy = true, failure = null) }
         val (calendars, failure) = readCalendars(account.id)
-        setForm { it.copy(busy = false, calendars = calendars, failure = failure) }
+        setForm {
+            it.copy(
+                busy = false,
+                calendars = calendars,
+                newName = CalendarRows.newCalendarName(calendars.map { c -> c.name }),
+                failure = failure,
+            )
+        }
     }
 
     private suspend fun readCalendars(accountId: String): Pair<List<CalendarInfo>, CalendarFailure?> =
@@ -462,34 +547,47 @@ class CalendarStore(
         }
     }
 
-    /** Step 3: makes the link (nothing is written yet), or keeps the one made, then reads the preview. */
+    /**
+     * Step 3: makes the link (nothing is written yet), or keeps the one made, then reads the preview. Back from the
+     * preview with another list or tag takes the unstarted link down and makes a new one; the same list and tag only
+     * change the options.
+     */
     suspend fun chooseScope() {
         val form = _state.value.connect ?: return
         val account = form.account ?: return
         val calendar = form.chosen ?: return
         val list = form.listId ?: return
         if (form.busy) return
+        val tag =
+            form.tag
+                .trim()
+                .trimStart('#', '@')
+                .trim()
+                .ifEmpty { null }
         setForm { it.copy(busy = true, failure = null) }
         try {
+            var held = form.link
+            if (held != null && (held.listId != list || held.tag.orEmpty().lowercase() != tag.orEmpty().lowercase())) {
+                remote.disconnect(held.id, removeEvents = false, dryRun = false)
+                setForm { it.copy(link = null, preview = null) }
+                held = null
+            }
             val link =
-                form.link?.also { held ->
-                    if (held.options != form.options) {
-                        remote.updateLink(
-                            held.id,
-                            CalendarLinkUpdate(options = form.options.asRequest(), paused = null),
-                        )
+                held?.also {
+                    if (it.options != form.options) {
+                        remote.updateLink(it.id, CalendarLinkUpdate(options = form.options.asRequest(), paused = null))
                     }
                 } ?: remote.createLink(
                     CalendarLinkCreate(
                         accountId = account.id,
                         calendarUrl = calendar,
                         list = list,
-                        tag = form.tag.trim().ifEmpty { null },
+                        tag = tag,
                         options = form.options.asRequest(),
                     ),
                 )
             setForm { it.copy(link = link.copy(options = form.options), step = ConnectStep.Review) }
-            readPreview(link.id)
+            readPreview(link.id, form.existing)
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
@@ -498,19 +596,58 @@ class CalendarStore(
     }
 
     suspend fun refreshPreview() {
-        val link = _state.value.connect?.link ?: return
-        setForm { it.copy(busy = true, failure = null, previewChanged = false) }
-        readPreview(link.id)
+        val form = _state.value.connect ?: return
+        val link = form.link ?: return
+        setForm { it.copy(busy = true, failure = null, stale = null) }
+        readPreview(link.id, form.existing)
     }
 
-    private suspend fun readPreview(linkId: String, changed: Boolean = false) {
+    /** The person chose what happens to the events already there: the preview is read again for that choice. */
+    suspend fun chooseExisting(existing: String) {
+        val form = _state.value.connect ?: return
+        val link = form.link ?: return
+        if (form.busy || form.existing == existing) return
+        setForm { it.copy(existing = existing, busy = true, failure = null, stale = null) }
+        readPreview(link.id, existing)
+    }
+
+    private suspend fun readPreview(
+        linkId: String,
+        existing: String,
+        afterRefusal: Boolean = false,
+    ) {
+        val before = _state.value.connect?.preview
         try {
-            val preview = remote.preview(linkId)
-            setForm { it.copy(busy = false, preview = preview, previewChanged = changed) }
+            val preview = remote.preview(linkId, existing)
+            setForm {
+                it.copy(
+                    busy = false,
+                    preview = preview,
+                    offered = maxOf(it.offered, preview.importable),
+                    stale = if (afterRefusal) staleKind(existing, before, preview) else null,
+                    besideOther = it.besideOther && !afterRefusal,
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
             setForm { it.copy(busy = false, failure = e.toFailure()) }
+        }
+    }
+
+    /** A refusal that only brings in the todos the person's own choice makes is not the calendar moving. */
+    private fun staleKind(
+        existing: String,
+        before: CalendarPreview?,
+        now: CalendarPreview,
+    ): PreviewStale {
+        fun imports(p: CalendarPreview?) = p?.effects?.count { it.kind == "import" } ?: 0
+        return if (existing == "from_today" &&
+            imports(now) > imports(before)
+        ) {
+            PreviewStale.Chosen
+        } else {
+            PreviewStale.Moved
         }
     }
 
@@ -533,7 +670,7 @@ class CalendarStore(
             throw e
         } catch (e: ApiError) {
             if (e is ApiError.Detail && e.code == PREVIEW_STALE) {
-                readPreview(link.id, changed = true)
+                readPreview(link.id, form.existing, afterRefusal = true)
             } else {
                 setForm { it.copy(busy = false, failure = e.toFailure()) }
             }
@@ -580,25 +717,44 @@ class CalendarStore(
 
     /**
      * Settles a held link with the pass it stopped: [apply] puts it through as planned now, otherwise the todos
-     * are kept and the calendar is put back.
+     * are kept and the calendar is put back. A settle refused as out of date draws the pass the server has now.
      */
     suspend fun settleHold(
         link: CalendarLink,
         apply: Boolean,
     ) = act(link.id) {
-        val stopped = link.hold?.preview ?: remote.preview(link.id)
-        remote.resolve(link.id, CalendarResolveRequest(stopped.id, if (apply) "apply" else "keep_todos", null))
-        _state.update { it.copy(notice = CalendarNotice.Resolved) }
+        val stopped = _state.value.holdPreviews[link.id] ?: link.hold?.preview ?: remote.preview(link.id)
+        try {
+            remote.resolve(link.id, CalendarResolveRequest(stopped.id, if (apply) "apply" else "keep_todos", null))
+        } catch (e: ApiError.Detail) {
+            if (e.code == PREVIEW_STALE) {
+                val fresh = remote.preview(link.id)
+                _state.update { it.copy(holdPreviews = it.holdPreviews + (link.id to fresh)) }
+            }
+            throw e
+        }
+        _state.update { it.copy(holdPreviews = it.holdPreviews - link.id, notice = CalendarNotice.Resolved) }
     }
 
-    /** Turns one left-alone event into a todo. */
+    /** Turns one left-alone event into a todo, and says whether it did: the answer's own link tells. */
     suspend fun makeTodo(
         link: CalendarLink,
         uid: String,
     ) = act(link.id) {
-        val fresh = remote.preview(link.id)
-        remote.resolve(link.id, CalendarResolveRequest(fresh.id, "apply", listOf(uid)))
-        _state.update { it.copy(notice = CalendarNotice.MadeTodo) }
+        val title =
+            link.leftAlone
+                .flatMap { it.items }
+                .firstOrNull { it.uid == uid }
+                ?.title
+                ?.ifBlank { null }
+        val fresh = remote.preview(link.id, pairs = listOf(uid))
+        val answer = remote.resolve(link.id, CalendarResolveRequest(fresh.id, "apply", listOf(uid)))
+        val still = answer.link.leftAlone.any { g -> g.items.any { it.uid == uid } }
+        _state.update {
+            it.copy(
+                notice = if (still) CalendarNotice.NoTodoMade(title) else CalendarNotice.MadeTodo(title),
+            )
+        }
     }
 
     suspend fun undoLine(
@@ -624,7 +780,24 @@ class CalendarStore(
         var done = false
         act(account.id) {
             remote.updateAccount(account.id, CalendarAccountUpdate(password = password))
-            _state.update { it.copy(notice = CalendarNotice.PasswordUpdated) }
+            // A new password is proven by a check: run one, so a failed-check banner does not outlive it.
+            var notice: CalendarNotice = CalendarNotice.PasswordUpdated
+            val running =
+                _state.value.overview?.links.orEmpty().filter {
+                    it.accountId == account.id &&
+                        it.state == CalendarLinkState.Active
+                }
+            for (link in running) {
+                try {
+                    val checked = noticeOf(remote.sync(link.id), CalendarNotice.PasswordUpdated)
+                    if (notice == CalendarNotice.PasswordUpdated) notice = checked
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ApiError) {
+                    // The link's own card shows why the check failed.
+                }
+            }
+            _state.update { it.copy(notice = notice) }
             done = true
         }
         return done

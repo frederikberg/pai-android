@@ -50,18 +50,61 @@ fun leftAloneWords(reason: String): String =
         else -> reason.replace('_', ' ')
     }
 
-/** Why a stopped link runs no pass. */
+/** Why an event is left alone, in one sentence under its heading. */
 @Composable
-fun brokenWords(reason: String?): String =
+fun leftAloneWhy(reason: String): String? =
     when (reason) {
-        "list_gone" -> stringResource(R.string.todos_cal_broken_list)
-        "tag_gone" -> stringResource(R.string.todos_cal_broken_tag)
-        "role" -> stringResource(R.string.todos_cal_broken_role)
-        "calendar_gone" -> stringResource(R.string.todos_cal_broken_gone)
-        "calendar_too_large" -> stringResource(R.string.todos_cal_broken_large)
-        "sign_in" -> stringResource(R.string.todos_cal_broken_sign_in)
-        else -> stringResource(R.string.todos_cal_broken_other, reason.orEmpty().replace('_', ' '))
+        "repeat" -> stringResource(R.string.todos_cal_why_repeat)
+        "guests" -> stringResource(R.string.todos_cal_why_guests)
+        "no_title" -> stringResource(R.string.todos_cal_why_no_title)
+        "zone" -> stringResource(R.string.todos_cal_why_zone)
+        "unreadable" -> stringResource(R.string.todos_cal_why_unreadable)
+        "existing_at_start" -> stringResource(R.string.todos_cal_why_existing)
+        "capture_undone" -> stringResource(R.string.todos_cal_why_capture_undone)
+        "other_connection" -> stringResource(R.string.todos_cal_why_other)
+        "todo_not_open" -> stringResource(R.string.todos_cal_why_not_open)
+        "todo_invisible" -> stringResource(R.string.todos_cal_why_invisible)
+        "import_off" -> stringResource(R.string.todos_cal_why_import_off)
+        else -> null
     }
+
+/** Why a held pair is not synced: known reasons in words, anything else (a server's status) as it came. */
+@Composable
+fun heldReasonWords(reason: String): String =
+    when (reason) {
+        "repeat" -> stringResource(R.string.todos_cal_held_repeat)
+        "guests" -> stringResource(R.string.todos_cal_held_guests)
+        "other_calendar" -> stringResource(R.string.todos_cal_held_other_calendar)
+        "gone_undecided" -> stringResource(R.string.todos_cal_held_gone_undecided)
+        "flips" -> stringResource(R.string.todos_cal_held_flips)
+        else -> reason
+    }
+
+/** What a hold needs from the person, by why the link stopped. */
+@Composable
+fun holdNextWords(reason: String): String? =
+    when (reason) {
+        "guard" -> stringResource(R.string.todos_cal_hold_guard)
+        "calendar_taken" -> stringResource(R.string.todos_cal_hold_taken)
+        "list_locked" -> stringResource(R.string.todos_cal_hold_locked)
+        "principal_changed" -> stringResource(R.string.todos_cal_hold_principal)
+        else -> null
+    }
+
+/** Why a stopped link runs no pass, and what to do about it. */
+@Composable
+fun brokenWords(reason: String?): String {
+    val (what, next) =
+        when (reason) {
+            "list_gone" -> R.string.todos_cal_broken_list to R.string.todos_cal_broken_list_next
+            "tag_gone" -> R.string.todos_cal_broken_tag to R.string.todos_cal_broken_tag_next
+            "role" -> R.string.todos_cal_broken_role to R.string.todos_cal_broken_role_next
+            "calendar_gone" -> R.string.todos_cal_broken_gone to R.string.todos_cal_broken_gone_next
+            "calendar_too_large" -> R.string.todos_cal_broken_large to R.string.todos_cal_broken_large_next
+            else -> return stringResource(R.string.todos_cal_broken_other, reason.orEmpty().replace('_', ' '))
+        }
+    return stringResource(R.string.todos_cal_broken_tail, stringResource(what), stringResource(next))
+}
 
 /** What a preview effect does to a todo, as the kind of change it is. */
 @Composable

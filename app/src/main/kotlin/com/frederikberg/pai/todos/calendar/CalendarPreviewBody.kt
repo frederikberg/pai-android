@@ -1,0 +1,163 @@
+package com.frederikberg.pai.todos.calendar
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.CalendarLeftAloneGroup
+import com.frederikberg.pai.contract.CalendarPreview
+
+/**
+ * What a pass would do, nothing written: counts first, then every kind of effect on the person's todos, then what is
+ * left alone and why. Shared by the first preview and by a stopped pass's banner, where [held] leaves out what only
+ * belongs to starting: the "will appear" fallback and the time zone line.
+ */
+@Composable
+internal fun PreviewBody(
+    preview: CalendarPreview,
+    held: Boolean,
+    scope: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (preview.creates > 0) {
+            Text(pluralStringResource(R.plurals.todos_cal_pv_creates, preview.creates, preview.creates))
+        } else if (!held) {
+            Text(stringResource(R.string.todos_cal_pv_none))
+        }
+        if (preview.updates > 0) {
+            Text(pluralStringResource(R.plurals.todos_cal_pv_updates, preview.updates, preview.updates))
+        }
+        if (preview.removes > 0) {
+            Text(pluralStringResource(R.plurals.todos_cal_pv_removes, preview.removes, preview.removes))
+        }
+        if (preview.paired > 0) {
+            Text(pluralStringResource(R.plurals.todos_cal_pv_paired, preview.paired, preview.paired))
+        }
+        Effects(preview, open = !held, scope)
+        if (preview.leftAlone.any { it.count > 0 }) {
+            Text(stringResource(R.string.todos_cal_left_heading), style = MaterialTheme.typography.titleSmall)
+            LeftAloneGroups(preview.leftAlone, scope = "$scope-preview", busy = true, onMake = null)
+        }
+        if (!held) Text(stringResource(R.string.todos_cal_pv_zone, preview.timezone))
+        preview.zoneWarning?.let { Banner(it, error = true) }
+        if (preview.sharedWith > 0) {
+            Banner(
+                pluralStringResource(R.plurals.todos_cal_pv_shared, preview.sharedWith, preview.sharedWith),
+                error = true,
+            )
+        }
+        preview.otherConnection?.takeIf { it.count > 0 }?.let { other ->
+            Banner(stringResource(R.string.todos_cal_pv_other, other.count, other.newest.orEmpty()), error = true)
+        }
+        preview.guard?.let {
+            val text = it.trimEnd('.', ' ')
+            Text(stringResource(R.string.todos_cal_pv_guard_title), style = MaterialTheme.typography.titleSmall)
+            Banner(
+                stringResource(if (held) R.string.todos_cal_pv_guard_held else R.string.todos_cal_pv_guard, text),
+                error = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Effects(
+    preview: CalendarPreview,
+    open: Boolean,
+    scope: String,
+) {
+    if (preview.effectsTotal <= 0) return
+    var show by rememberSaveable(scope, "effects") { mutableStateOf(open) }
+    Text(stringResource(R.string.todos_cal_pv_happens), style = MaterialTheme.typography.titleSmall)
+    Fold(
+        stringResource(
+            R.string.todos_cal_left_group,
+            stringResource(R.string.todos_cal_pv_effects),
+            preview.effectsTotal,
+        ),
+        show,
+    ) {
+        show = !show
+    }
+    if (!show) return
+    preview.effects.take(EFFECTS_SHOWN).forEach {
+        Column(Modifier.padding(start = 8.dp)) {
+            Text("${effectKindWords(it.kind)}: ${it.title}", style = MaterialTheme.typography.bodyMedium)
+            if (it.text.isNotBlank()) Text(it.text, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    if (preview.effectsTotal > minOf(preview.effects.size, EFFECTS_SHOWN)) {
+        Text(
+            stringResource(R.string.todos_cal_more, preview.effectsTotal - minOf(preview.effects.size, EFFECTS_SHOWN)),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+/**
+ * Events the sync leaves alone, one fold per reason, each event with its day. With [onMake], an event the server says
+ * can become a todo offers "Make a todo"; the other groups are never read or changed. A group lists its first events;
+ * the count is the group's own, so "and N more" never hides a number.
+ */
+@Composable
+internal fun LeftAloneGroups(
+    groups: List<CalendarLeftAloneGroup>,
+    scope: String,
+    busy: Boolean,
+    onMake: ((String) -> Unit)?,
+) {
+    groups.filter { it.count > 0 }.forEach { group ->
+        var open by rememberSaveable(scope, group.reason) { mutableStateOf(false) }
+        Fold(stringResource(R.string.todos_cal_left_group, leftAloneWords(group.reason), group.count), open) {
+            open =
+                !open
+        }
+        if (!open) return@forEach
+        leftAloneWhy(group.reason)?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+        }
+        group.items.forEach { item ->
+            Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.title.ifBlank { stringResource(R.string.todos_cal_untitled_event) },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    item.day?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+                if (onMake != null && item.importable) {
+                    TextButton(
+                        onClick = { onMake(item.uid) },
+                        enabled = !busy,
+                        modifier = Modifier.testTag(CalendarTags.makeTodo(item.uid)),
+                    ) { Text(stringResource(R.string.todos_cal_make_todo)) }
+                }
+            }
+        }
+        if (group.count > group.items.size) {
+            Text(
+                stringResource(R.string.todos_cal_more, group.count - group.items.size),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+private const val EFFECTS_SHOWN = 20

@@ -91,8 +91,10 @@ object TodosFixtures {
             "held_pairs":[{"uid":"pai-todos-1","todo_id":"$TODO_BREAD","todo_number":12,"title":"Buy bread",
               "reason":"repeat","lift":"Remove the repeat in the calendar.","since":"2026-12-21T09:00:00.000000+00:00"}],
             "left_alone":[{"reason":"repeat","count":2,"items":[
-              {"uid":"abc-1","title":"Team stand-up","day":"2026-12-23"},
-              {"uid":"abc-2","title":"Rent","day":"2026-12-31"}]}],
+              {"uid":"abc-1","title":"Team stand-up","day":"2026-12-23","importable":false},
+              {"uid":"abc-2","title":"Rent","day":"2026-12-31","importable":false}]},
+              {"reason":"existing_at_start","count":1,"items":[
+              {"uid":"abc-3","title":"Dentist","day":"2026-12-24","importable":true}]}],
             "closing_left":null,"session_id":"$LINK_SESSION","last_pass_at":"2026-12-22T08:00:00.000000+00:00",
             "last_ok_at":"2026-12-22T08:00:00.000000+00:00","last_error":null,
             "created_at":"2026-12-20T08:05:00.000000+00:00"}"""
@@ -124,7 +126,8 @@ object TodosFixtures {
                             ${list(HOUSEHOLD, "Household", "shared", "editor", 1)}],
                    "views":[${view(VIEW_TODAY, "Today", "today", "today", "is:today", "a")},
                             ${view("00000000-0000-4000-8000-0000000000f4", "Upcoming", "upcoming", "agenda", "", "b")}],
-                   "tags":[],"calendar_attention":false,"prefs":{"timezone":"Europe/Berlin","day_rollover":"03:30","default_list_id":"$PERSONAL"}}""",
+                   "tags":[{"id":"00000000-0000-4000-8000-0000000000e1","list_id":"$PERSONAL","name":"Errands"}],
+                   "calendar_attention":false,"prefs":{"timezone":"Europe/Berlin","day_rollover":"03:30","default_list_id":"$PERSONAL"}}""",
             "POST /api/todos/query" to answer,
             "POST /api/todos/parse" to
                 """{"title":"Buy milk","tokens":[],"fields":{},"clears":[],
@@ -150,7 +153,7 @@ object TodosFixtures {
             "GET /api/todos/calendar/links/{id}/activity" to
                 """{"lines":[{"id":"$LINK_SESSION","at":"2026-12-22T07:58:00.000000+00:00","kind":"move",
                    "todo_number":12,"text":"Moved Buy bread to Fri 25 Dec 17:00","change_id":"$LINK_SESSION",
-                   "seq_before":6}]}""",
+                   "seq_before":6,"undone":false}]}""",
             "POST /api/todos/calendar/links/{id}/undo" to """{"changes":1,"todos":1,"removes_todos":0,"result":null}""",
             "GET /api/todos/views/{id}/run" to answer,
             "GET /api/todos/todos/{ref}" to """{"todo":$plants,"children":[$sub],"nudges":[]}""",

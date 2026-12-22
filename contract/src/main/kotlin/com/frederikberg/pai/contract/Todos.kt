@@ -163,6 +163,13 @@ data class TodoPrefs(
     @SerialName("default_list_id") val defaultListId: String? = null,
 )
 
+@Serializable
+data class TodoTag(
+    val id: String,
+    @SerialName("list_id") val listId: String,
+    val name: String,
+)
+
 /** The caller's lists, views and settings, and the feed position they were read at. */
 @Serializable
 data class TodosMe(
@@ -172,6 +179,8 @@ data class TodosMe(
     val lists: List<TodoList> = emptyList(),
     val views: List<TodoView> = emptyList(),
     val prefs: TodoPrefs? = null,
+    /** Every tag of the person's lists; the Calendar section offers a list's tags for its filter. */
+    val tags: List<TodoTag> = emptyList(),
     /** A calendar link or pair of the person needs them: the Calendar section says which. */
     @SerialName("calendar_attention") val calendarAttention: Boolean = false,
 )

@@ -8,17 +8,26 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.frederikberg.pai.contract.CalendarActivityLine
+import com.frederikberg.pai.contract.CalendarEffect
+import com.frederikberg.pai.contract.CalendarHold
 import com.frederikberg.pai.contract.CalendarInfo
+import com.frederikberg.pai.contract.CalendarLeftAloneGroup
+import com.frederikberg.pai.contract.CalendarLeftAloneItem
+import com.frederikberg.pai.contract.CalendarLimits
+import com.frederikberg.pai.contract.CalendarLinkState
 import com.frederikberg.pai.contract.CalendarOtherConnection
 import com.frederikberg.pai.contract.CalendarOverview
 import com.frederikberg.pai.contract.CalendarPreview
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoList
+import com.frederikberg.pai.contract.TodoTag
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
 import com.frederikberg.pai.kit.todos.CalendarState
 import com.frederikberg.pai.kit.todos.ConnectForm
 import com.frederikberg.pai.kit.todos.ConnectStep
+import com.frederikberg.pai.kit.todos.PreviewStale
 import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.TodosState
 import com.frederikberg.pai.todos.TodoRowItem
@@ -55,6 +64,7 @@ class CalendarScreensTest {
             onRetry = { calls += "retry" },
             onConnect = { calls += "connect" },
             onResume = { calls += "resume" },
+            onUseAccount = { calls += "use:${it.id}" },
             onSync = { calls += "sync:${it.id}" },
             onPause = { l, p -> calls += "pause:${l.id}:$p" },
             onDisconnect = { calls += "disconnect:${it.id}" },
@@ -87,7 +97,10 @@ class CalendarScreensTest {
         compose.onNodeWithText("Todos").assertExists()
         compose.onNodeWithText("In step, checked 40 s ago").assertExists()
         // Each number carries its noun.
-        compose.onNodeWithText("40 todos in step · 1 held · 2 events left alone").assertExists()
+        compose
+            .onNodeWithText(
+                "40 todos in step · 1 held back · 2 events left alone · 3 done todos kept",
+            ).assertExists()
         compose.onNodeWithTag(CalendarTags.sync(TodosFixtures.LINK)).performClick()
         compose.onNodeWithTag(CalendarTags.pause(TodosFixtures.LINK)).performClick()
         compose.onNodeWithTag(CalendarTags.disconnect(TodosFixtures.LINK)).performClick()
@@ -127,9 +140,102 @@ class CalendarScreensTest {
     @Test
     fun aLeftAloneEventBecomesATodoOnlyByTheMakeButton() {
         showSection(CalendarState(overview = overview, loaded = true))
+        compose.onNodeWithText("In the calendar before syncing started (1)", substring = true).performClick()
+        compose.onNodeWithTag(CalendarTags.makeTodo("abc-3")).performClick()
+        assertEquals(listOf("make:abc-3"), calls)
+    }
+
+    @Test
+    fun anEventTheServerSaysCannotBecomeATodoOffersNoButtonAndAnUntitledOneSaysSo() {
+        showSection(CalendarState(overview = overview, loaded = true))
         compose.onNodeWithText("Repeating events (2)", substring = true).performClick()
-        compose.onNodeWithTag(CalendarTags.makeTodo("abc-1")).performClick()
-        assertEquals(listOf("make:abc-1"), calls)
+        compose.onNodeWithText("Team stand-up").assertExists()
+        compose.onNodeWithTag(CalendarTags.makeTodo("abc-1")).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEventWithoutATitleIsCalledUntitled() {
+        val untitled =
+            overview.copy(
+                links =
+                    overview.links.map {
+                        val item = CalendarLeftAloneItem("u9", "", "2026-12-24", true)
+                        it.copy(leftAlone = listOf(CalendarLeftAloneGroup("existing_at_start", 1, listOf(item))))
+                    },
+            )
+        showSection(CalendarState(overview = untitled, loaded = true))
+        compose.onNodeWithText("In the calendar before syncing started (1)", substring = true).performClick()
+        compose.onNodeWithText("Untitled event").assertExists()
+    }
+
+    private fun lines(n: Int, undoneFrom: Int = n) =
+        List(n) {
+            CalendarActivityLine(
+                "l$it",
+                text = "Moved item $it",
+                changeId = "c$it",
+                seqBefore = it.toLong(),
+                undone =
+                    it >= undoneFrom,
+            )
+        }
+
+    @Test
+    fun theActivityShowsFiveLinesAndAShowAllAndALineAlreadyUndoneHasNoLiveUndo() {
+        showSection(
+            CalendarState(
+                overview = overview,
+                loaded = true,
+                activity =
+                    mapOf(
+                        TodosFixtures.LINK to lines(8, undoneFrom = 1),
+                    ),
+            ),
+        )
+        compose.onNodeWithText("Recent changes", substring = true).performClick()
+        compose.onNodeWithText("Moved item 4").assertExists()
+        compose.onNodeWithText("Moved item 5").assertDoesNotExist()
+        compose.onNodeWithTag(CalendarTags.undoLine("l0")).assertExists()
+        compose.onNodeWithTag(CalendarTags.undoLine("l1")).assertDoesNotExist()
+        compose.onNodeWithTag(CalendarTags.undone("l1")).assertExists()
+        compose.onNodeWithTag(CalendarTags.SHOW_ALL).performClick()
+        compose.onNodeWithText("Moved item 7").assertExists()
+    }
+
+    @Test
+    fun aStoppedLinkKeepsTheTodosFirstAndTheOtherButtonNamesItsEffect() {
+        val plan =
+            CalendarPreview(
+                "stopped-1",
+                "k1",
+                effects = List(6) { CalendarEffect("unschedule", "t$it", title = "Todo $it") },
+                effectsTotal = 6,
+            )
+        val held =
+            overview.links.single().copy(
+                state = CalendarLinkState.Held,
+                hold = CalendarHold("guard", "6 events of todos disappeared at once.", preview = plan),
+            )
+        showSection(CalendarState(overview = overview.copy(links = listOf(held)), loaded = true))
+        compose.onNodeWithText("Stopped: 6 events of todos disappeared at once.").assertExists()
+        compose.onNodeWithText("Take the day off 6 todos").assertExists()
+        compose.onNodeWithText("Apply it").assertDoesNotExist()
+        compose.onNodeWithText("Todos that will change (6)", substring = true).assertExists()
+        // The hold says nothing of todos that "will appear" and has no time zone line.
+        compose.onNodeWithText("Times are read in", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag(CalendarTags.keepTodos(TodosFixtures.LINK)).performClick()
+        compose.onNodeWithTag(CalendarTags.apply(TodosFixtures.LINK)).performClick()
+        assertEquals(listOf("settle:${TodosFixtures.LINK}:false", "settle:${TodosFixtures.LINK}:true"), calls)
+    }
+
+    @Test
+    fun anAccountWithoutACalendarCanCarryOnConnectingOrBeRemoved() {
+        val account = overview.accounts.single()
+        showSection(CalendarState(overview = overview.copy(links = emptyList()), loaded = true))
+        compose.onNodeWithText("Accounts without a calendar").assertExists()
+        compose.onNodeWithText("alex at cloud.example.com", substring = true).assertExists()
+        compose.onNodeWithText("Choose a calendar").performClick()
+        assertEquals(listOf("use:${account.id}"), calls)
     }
 
     private val lists = listOf(TodoList(TodosFixtures.PERSONAL, "Personal", role = "owner"))
@@ -137,20 +243,25 @@ class CalendarScreensTest {
     private fun connect(
         form: ConnectForm,
         signIn: (String) -> Unit = {},
+        around: CalendarOverview? = null,
+        tags: List<TodoTag> = emptyList(),
     ) {
         compose.setContent {
             PaiTheme(dynamicColor = false) {
                 CalendarConnectScreen(
                     form,
-                    lists,
-                    suggestedHosts = emptyList(),
+                    ConnectContext(lists, tags, around),
                     actions =
                         ConnectActions(
                             onEdit = { change -> calls += "edit:" + change(form).let { "${it.url}|${it.username}" } },
                             onSignIn = signIn,
+                            onUseAccount = { calls += "use:${it.id}" },
+                            onRemoveAccount = { calls += "remove:${it.id}" },
+                            onRenewPassword = { calls += "renew:$it" },
                             onReloadCalendars = {},
                             onChooseCalendar = { calls += "calendar" },
                             onChooseScope = { calls += "scope" },
+                            onChooseExisting = { calls += "existing:$it" },
                             onRefreshPreview = { calls += "again" },
                             onStart = { calls += "start" },
                             onBack = { calls += "back" },
@@ -202,7 +313,7 @@ class CalendarScreensTest {
             )
         connect(form)
         compose.onNodeWithTag(CalendarTags.START).assertIsNotEnabled()
-        compose.onNodeWithText("Start anyway, beside them. New events then do not become todos.").performClick()
+        compose.onNodeWithText("They are left alone; start anyway.", substring = true).performClick()
         assertEquals(listOf("edit:|"), calls)
     }
 
@@ -213,6 +324,115 @@ class CalendarScreensTest {
         compose.onNodeWithTag(CalendarTags.START).assertIsEnabled().performClick()
         assertEquals(listOf("start"), calls)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-calendar-review.png")
+    }
+
+    @Test
+    fun theFirstStepOffersTheAccountsAlreadyConnectedAndTheCopyNamesICloudAndFastmail() {
+        connect(ConnectForm(), around = overview)
+        compose.onNodeWithText("An account you already connected").assertExists()
+        compose.onNodeWithTag(CalendarTags.account(overview.accounts.single().id)).performClick()
+        assertEquals(listOf("use:${overview.accounts.single().id}"), calls)
+        compose.onNodeWithText("caldav.icloud.com", substring = true).assertExists()
+        compose.onNodeWithText("caldav.fastmail.com", substring = true).assertExists()
+    }
+
+    @Test
+    fun atTheAccountLimitTheFirstStepOffersToRemoveAnAccountWithoutACalendar() {
+        val full = overview.copy(links = emptyList(), limits = CalendarLimits(accounts = 1, links = 10))
+        connect(ConnectForm(), around = full)
+        compose.onNodeWithText("Remove one that has no calendar to add another:").assertExists()
+        compose.onNodeWithTag(CalendarTags.SIGN_IN).assertDoesNotExist()
+        compose.onNodeWithText("Remove this account").performClick()
+        assertEquals(listOf("remove:${overview.accounts.single().id}"), calls)
+    }
+
+    @Test
+    fun aStoredPasswordTheServerRefusesAtStepTwoIsAskedForInPlace() {
+        connect(
+            ConnectForm(
+                step = ConnectStep.Calendar,
+                account = overview.accounts.single(),
+                failure =
+                    com.frederikberg.pai.kit.todos
+                        .CalendarFailure("calendar_sign_in", "Refused."),
+            ),
+        )
+        compose.onNodeWithText("The server refuses the saved password").assertExists()
+        compose.onNodeWithTag(CalendarTags.NEW_PASSWORD).performTextInput("fresh-not-real")
+        compose.onNodeWithTag(CalendarTags.PASSWORD_SAVE).performClick()
+        assertEquals(listOf("renew:fresh-not-real"), calls)
+    }
+
+    @Test
+    fun aTagTheListDoesNotHaveIsRefusedInTheFieldAndTheListsTagsAreOfferedAsChips() {
+        val tags = listOf(TodoTag("t1", TodosFixtures.PERSONAL, "Errands"), TodoTag("t2", "other", "Work"))
+        connect(
+            ConnectForm(step = ConnectStep.Scope, listId = TodosFixtures.PERSONAL, tag = "chores"),
+            tags = tags,
+        )
+        compose.onNodeWithTag(CalendarTags.TAG_UNKNOWN).assertExists()
+        compose.onNodeWithTag(CalendarTags.CONTINUE).assertIsNotEnabled()
+        compose.onNodeWithTag(CalendarTags.tag("Work")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTagTheListHasEnablesContinueWhateverItsSpellingAndOffersItsChip() {
+        val tags = listOf(TodoTag("t1", TodosFixtures.PERSONAL, "Errands"))
+        connect(ConnectForm(step = ConnectStep.Scope, listId = TodosFixtures.PERSONAL, tag = "@errands"), tags = tags)
+        compose.onNodeWithTag(CalendarTags.TAG_UNKNOWN).assertDoesNotExist()
+        compose.onNodeWithTag(CalendarTags.CONTINUE).assertIsEnabled()
+    }
+
+    @Test
+    fun aTypedStartOfATagOffersItsChipAndPressingTheChipFillsTheField() {
+        val tags = listOf(TodoTag("t1", TodosFixtures.PERSONAL, "Errands"))
+        connect(ConnectForm(step = ConnectStep.Scope, listId = TodosFixtures.PERSONAL, tag = "err"), tags = tags)
+        compose.onNodeWithTag(CalendarTags.tag("Errands")).performClick()
+        assertEquals(listOf("edit:|"), calls)
+    }
+
+    @Test
+    fun theReviewOffersWhatHappensToExistingEventsOnceAndReadsAgainOnTheChoice() {
+        val form =
+            ConnectForm(step = ConnectStep.Review, preview = preview.copy(importable = 3), offered = 3, link = null)
+        connect(form)
+        compose.onNodeWithTag(CalendarTags.EXISTING_FROM_TODAY).performClick()
+        assertEquals(listOf("existing:from_today"), calls)
+    }
+
+    @Test
+    fun theChoiceOfExistingEventsStaysWhenThePreviewDrawnForItHasNothingLeftToImport() {
+        connect(
+            ConnectForm(
+                step = ConnectStep.Review,
+                preview = preview.copy(importable = 0),
+                offered = 3,
+                existing = "from_today",
+            ),
+        )
+        compose.onNodeWithTag(CalendarTags.EXISTING_LEAVE).assertExists()
+        compose.onNodeWithText("Events from today on become todos (3).", substring = true).assertExists()
+    }
+
+    @Test
+    fun aStartRefusedBecauseOfThePersonsOwnChoiceSaysSo() {
+        connect(ConnectForm(step = ConnectStep.Review, preview = preview, stale = PreviewStale.Chosen))
+        compose.onNodeWithText("Here is what your choice does").assertExists()
+    }
+
+    @Test
+    fun aStartRefusedBecauseThingsMovedSaysThat() {
+        connect(ConnectForm(step = ConnectStep.Review, preview = preview, stale = PreviewStale.Moved))
+        compose.onNodeWithText("This changed while you were reading").assertExists()
+    }
+
+    @Test
+    fun theReviewCanGoBackToTheListOrDiscardTheUnstartedConnection() {
+        connect(ConnectForm(step = ConnectStep.Review, preview = preview))
+        compose.onNodeWithTag(CalendarTags.BACK_SCOPE).performClick()
+        compose.onNodeWithTag(CalendarTags.DISCARD).performClick()
+        assertEquals(listOf("back", "leave"), calls)
+        compose.onNodeWithText("Discarding removes this connection before it started.", substring = true).assertExists()
     }
 
     @Test

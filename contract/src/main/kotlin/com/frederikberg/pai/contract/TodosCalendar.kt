@@ -156,6 +156,8 @@ data class CalendarLeftAloneItem(
     val uid: String,
     val title: String = "",
     val day: String? = null,
+    /** Whether "Make a todo" can turn this event into one; offered only where true. */
+    val importable: Boolean = false,
 )
 
 /** Events the sync leaves alone, by reason; [items] holds the first ones. */
@@ -268,6 +270,12 @@ data class CalendarPreview(
     val guard: String? = null,
 )
 
+/** `POST /calendar/links/{id}/preview` body: preview what resolving these events would do, so its id is the one resolve accepts. */
+@Serializable
+data class CalendarPreviewRequest(
+    val pairs: List<String>? = null,
+)
+
 /** `POST /calendar/links/{id}/start`. */
 @Serializable
 data class CalendarStartRequest(
@@ -303,6 +311,8 @@ data class CalendarActivityLine(
     @SerialName("change_id") val changeId: String? = null,
     /** The log's seq before that change: "Undo since" this line starts here. */
     @SerialName("seq_before") val seqBefore: Long? = null,
+    /** The line's change was taken back already, by its own Undo or by "Undo since": no live Undo. */
+    val undone: Boolean = false,
 )
 
 @Serializable

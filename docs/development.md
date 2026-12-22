@@ -232,8 +232,13 @@ rejected credential).
   minute while the app is in front), the connect flow (account, calendar, list and options, then the mandatory
   preview) and the confirmations that need the server's counts first (disconnect with "remove the events", Undo
   since a point). The password is write-only: the sign-in screen keeps it in memory only, `connectAccount`
-  sends it and keeps nothing, and the request class prints no password. A start refused as `preview_stale`
-  reads the preview again and stays on the preview step.
+  sends it and keeps nothing, and the request class prints no password; it is emptied only when the server refused
+  it. The preview is read for the choice about events already in the calendar (`POST …/preview?existing=`), again
+  whenever that choice changes, and with `pairs` for "Make a todo" so its id is the one the resolve accepts. A start
+  refused as `preview_stale` reads the preview again for the same choice and stays on the preview step. A stopped
+  link's buttons keep the todos first and name what applying would do; "Make a todo" is offered only where the
+  server marks an event `importable`, and its result is read from the answer's own link. The list's tags for the
+  tag filter come from `GET /todos/me`.
 
 ## Encryption
 
