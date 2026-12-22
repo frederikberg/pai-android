@@ -242,9 +242,9 @@ class CalendarScreensTest {
 
     private fun connect(
         form: ConnectForm,
-        signIn: (String) -> Unit = {},
         around: CalendarOverview? = null,
         tags: List<TodoTag> = emptyList(),
+        signIn: (String) -> Unit = {},
     ) {
         compose.setContent {
             PaiTheme(dynamicColor = false) {
