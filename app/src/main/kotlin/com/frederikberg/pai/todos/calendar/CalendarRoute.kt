@@ -58,19 +58,23 @@ fun CalendarRoute(
     val now = remember(state.overview) { Instant.now() }
     val me = todosState.me
     val lists = me?.lists.orEmpty().filter { it.canChange && !it.archived }
+    val defaultList = me?.prefs?.defaultListId?.takeIf { id -> lists.any { it.id == id } } ?: lists.firstOrNull()?.id
     val form = state.connect
     if (form != null) {
         CalendarConnectScreen(
             form = form,
-            lists = lists,
-            suggestedHosts = state.overview?.suggestedHosts.orEmpty(),
+            context = ConnectContext(lists, me?.tags.orEmpty(), state.overview),
             actions =
                 ConnectActions(
                     onEdit = store::edit,
                     onSignIn = { password -> scope.launch { store.connectAccount(password) } },
+                    onUseAccount = { account -> scope.launch { store.continueWith(account) } },
+                    onRemoveAccount = { account -> scope.launch { store.removeAccount(account) } },
+                    onRenewPassword = { password -> scope.launch { store.renewPassword(password) } },
                     onReloadCalendars = { scope.launch { store.reloadCalendars() } },
                     onChooseCalendar = { scope.launch { store.chooseCalendar() } },
                     onChooseScope = { scope.launch { store.chooseScope() } },
+                    onChooseExisting = { scope.launch { store.chooseExisting(it) } },
                     onRefreshPreview = { scope.launch { store.refreshPreview() } },
                     onStart = { scope.launch { store.start() } },
                     onBack = store::back,
@@ -88,10 +92,10 @@ fun CalendarRoute(
             CalendarActions(
                 onBack = onBack,
                 onRetry = { scope.launch { store.load() } },
-                onConnect = {
-                    store.openConnect(
-                        me?.prefs?.defaultListId?.takeIf { id -> lists.any { it.id == id } } ?: lists.firstOrNull()?.id,
-                    )
+                onConnect = { store.openConnect(defaultList) },
+                onUseAccount = { account ->
+                    store.openConnect(defaultList)
+                    scope.launch { store.continueWith(account) }
                 },
                 onResume = { scope.launch { store.resume(it) } },
                 onSync = { scope.launch { store.syncNow(it) } },
@@ -161,7 +165,16 @@ private fun noticeWords(notice: CalendarNotice): String =
         CalendarNotice.LineUndone -> stringResource(R.string.todos_cal_note_line_undone)
         is CalendarNotice.SinceUndone ->
             pluralStringResource(R.plurals.todos_cal_note_since_undone, notice.changes, notice.changes)
-        CalendarNotice.MadeTodo -> stringResource(R.string.todos_cal_note_made_todo)
+        is CalendarNotice.MadeTodo ->
+            stringResource(
+                R.string.todos_cal_note_made_todo,
+                notice.title ?: stringResource(R.string.todos_cal_that_event),
+            )
+        is CalendarNotice.NoTodoMade ->
+            stringResource(
+                R.string.todos_cal_note_no_todo,
+                notice.title ?: stringResource(R.string.todos_cal_that_event),
+            )
         CalendarNotice.Resolved -> stringResource(R.string.todos_cal_note_resolved)
         CalendarNotice.PasswordUpdated -> stringResource(R.string.todos_cal_note_password)
         CalendarNotice.AccountRemoved -> stringResource(R.string.todos_cal_note_account_removed)

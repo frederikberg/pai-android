@@ -12,6 +12,7 @@ import com.frederikberg.pai.contract.CalendarLinkCreate
 import com.frederikberg.pai.contract.CalendarLinkUpdate
 import com.frederikberg.pai.contract.CalendarOverview
 import com.frederikberg.pai.contract.CalendarPreview
+import com.frederikberg.pai.contract.CalendarPreviewRequest
 import com.frederikberg.pai.contract.CalendarResolveRequest
 import com.frederikberg.pai.contract.CalendarStartRequest
 import com.frederikberg.pai.contract.CalendarSyncAnswer
@@ -190,12 +191,21 @@ suspend fun ApiClient.disconnectCalendarLink(
         query = listOf("events" to if (removeEvents) "remove" else "keep", "dry_run" to "$dryRun"),
     )
 
-/** What a pass would do now, nothing written. */
-suspend fun ApiClient.previewCalendarLink(id: String): CalendarPreview =
+/**
+ * What a pass would do now, nothing written: as a start with [existing] (`leave` or `from_today`) would run it, or
+ * as a resolve naming [pairs] would, so the id it carries is the one that call accepts.
+ */
+suspend fun ApiClient.previewCalendarLink(
+    id: String,
+    existing: String? = null,
+    pairs: List<String>? = null,
+): CalendarPreview =
     send(
         CalendarPreview.serializer(),
         "/todos/calendar/links/${encodePath(id)}/preview",
         method = "POST",
+        query = listOfNotNull(existing?.let { "existing" to it }),
+        body = pairs?.let { encode(CalendarPreviewRequest.serializer(), CalendarPreviewRequest(it)) },
         timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
     )
 

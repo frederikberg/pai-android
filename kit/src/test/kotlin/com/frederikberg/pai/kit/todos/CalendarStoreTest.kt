@@ -5,8 +5,11 @@ import com.frederikberg.pai.contract.CalendarAccountCreate
 import com.frederikberg.pai.contract.CalendarAccountUpdate
 import com.frederikberg.pai.contract.CalendarActivityLine
 import com.frederikberg.pai.contract.CalendarDisconnectAnswer
+import com.frederikberg.pai.contract.CalendarEffect
 import com.frederikberg.pai.contract.CalendarHold
 import com.frederikberg.pai.contract.CalendarInfo
+import com.frederikberg.pai.contract.CalendarLeftAloneGroup
+import com.frederikberg.pai.contract.CalendarLeftAloneItem
 import com.frederikberg.pai.contract.CalendarLink
 import com.frederikberg.pai.contract.CalendarLinkCreate
 import com.frederikberg.pai.contract.CalendarLinkState
@@ -52,6 +55,13 @@ class CalendarStoreTest {
         var failStart: ApiError? = null
         var failSync: ApiError? = null
         var previews = 0
+        val previewCalls = mutableListOf<Pair<String?, List<String>?>>()
+        var failResolve: ApiError? = null
+        var previewOverride: CalendarPreview? = null
+        var resolveLink: CalendarLink? = null
+        var failUpdateAccount: ApiError? = null
+        val accountUpdates = mutableListOf<String>()
+        var created = mutableListOf<CalendarLinkCreate>()
         var previewId = "pv-1"
         var linkCreates = 0
         var calendarCreates = 0
@@ -74,7 +84,11 @@ class CalendarStoreTest {
         override suspend fun updateAccount(
             id: String,
             request: CalendarAccountUpdate,
-        ) = CalendarAccount(id)
+        ): CalendarAccount {
+            accountUpdates += id
+            failUpdateAccount?.let { throw it }
+            return CalendarAccount(id)
+        }
 
         override suspend fun deleteAccount(id: String) = CalendarAccount(id)
 
@@ -90,6 +104,7 @@ class CalendarStoreTest {
 
         override suspend fun createLink(request: CalendarLinkCreate): CalendarLink {
             linkCreates++
+            created += request
             return CalendarLink(
                 "k1",
                 request.accountId,
@@ -114,9 +129,14 @@ class CalendarStoreTest {
             return CalendarDisconnectAnswer(removed = !dryRun, events = removable)
         }
 
-        override suspend fun preview(linkId: String): CalendarPreview {
+        override suspend fun preview(
+            linkId: String,
+            existing: String?,
+            pairs: List<String>?,
+        ): CalendarPreview {
             previews++
-            return CalendarPreview(previewId, linkId, creates = 40)
+            previewCalls += existing to pairs
+            return previewOverride ?: CalendarPreview(previewId, linkId, creates = 40)
         }
 
         override suspend fun start(
@@ -133,7 +153,8 @@ class CalendarStoreTest {
             request: CalendarResolveRequest,
         ): CalendarSyncAnswer {
             resolves += request
-            return CalendarSyncAnswer("ran", CalendarLink(linkId, "a1"))
+            failResolve?.let { throw it }
+            return CalendarSyncAnswer("ran", resolveLink ?: CalendarLink(linkId, "a1"))
         }
 
         override suspend fun sync(linkId: String): CalendarSyncAnswer {
@@ -274,12 +295,13 @@ class CalendarStoreTest {
                 store.state.value.connect
                     ?.step,
             )
-            assertEquals(CalendarNotice.CalendarCreated("Todos"), store.state.value.notice)
+            // The account has a calendar called "Todos" already: the new one is numbered, not a duplicate.
+            assertEquals(CalendarNotice.CalendarCreated("Todos 2"), store.state.value.notice)
             store.back()
             store.chooseCalendar()
             assertEquals(1, fake.calendarCreates)
             assertEquals(
-                "https://c/todos/",
+                "https://c/todos 2/",
                 store.state.value.connect
                     ?.chosen,
             )
@@ -349,7 +371,7 @@ class CalendarStoreTest {
             val form = store.state.value.connect!!
             assertEquals(ConnectStep.Review, form.step)
             assertEquals("pv-2", form.preview?.id)
-            assertTrue(form.previewChanged)
+            assertEquals(PreviewStale.Moved, form.stale)
             assertNull(form.failure)
             // The next start names the new reading.
             fake.failStart = null
@@ -374,9 +396,9 @@ class CalendarStoreTest {
                     ?.failure
                     ?.code,
             )
-            assertFalse(
+            assertNull(
                 store.state.value.connect!!
-                    .previewChanged,
+                    .stale,
             )
         }
 
@@ -480,7 +502,8 @@ class CalendarStoreTest {
             val store = store(fake)
             store.makeTodo(link(), "uid-7")
             assertEquals(CalendarResolveRequest("pv-1", "apply", listOf("uid-7")), fake.resolves.single())
-            assertEquals(CalendarNotice.MadeTodo, store.state.value.notice)
+            assertEquals(null to listOf("uid-7"), fake.previewCalls.single())
+            assertEquals(CalendarNotice.MadeTodo(null), store.state.value.notice)
         }
 
     @Test
@@ -535,4 +558,218 @@ class CalendarStoreTest {
                     .contains("fresh-not-real"),
             )
         }
+
+    @Test
+    fun aMadeTodoIsSaidOnlyWhenTheAnswersOwnLinkNoLongerLeavesTheEventAlone() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            val left =
+                CalendarLeftAloneGroup(
+                    "existing_at_start",
+                    1,
+                    listOf(CalendarLeftAloneItem("uid-7", "Dentist", importable = true)),
+                )
+            val still = link().copy(leftAlone = listOf(left))
+            fake.resolveLink = still
+            store.makeTodo(still, "uid-7")
+            assertEquals(CalendarNotice.NoTodoMade("Dentist"), store.state.value.notice)
+            fake.resolveLink = link()
+            store.makeTodo(still, "uid-7")
+            assertEquals(CalendarNotice.MadeTodo("Dentist"), store.state.value.notice)
+        }
+
+    @Test
+    fun choosingWhatHappensToExistingEventsReadsThePreviewForThatChoice() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            store.chooseExisting("from_today")
+            assertEquals("from_today" to null, fake.previewCalls.last())
+            assertEquals(
+                "from_today",
+                store.state.value.connect
+                    ?.existing,
+            )
+            // The same choice again reads nothing.
+            val reads = fake.previews
+            store.chooseExisting("from_today")
+            assertEquals(reads, fake.previews)
+        }
+
+    @Test
+    fun theChoiceStaysOfferedOnceAPreviewHasHadSomethingToImport() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            assertEquals(
+                0,
+                store.state.value.connect
+                    ?.offered,
+            )
+            store.edit { it.copy(offered = 3) }
+            store.refreshPreview()
+            assertEquals(
+                3,
+                store.state.value.connect
+                    ?.offered,
+            )
+        }
+
+    @Test
+    fun aRefusalThatOnlyBringsInThePersonsOwnChoiceIsNotCalledTheCalendarMoving() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            store.edit { it.copy(existing = "from_today") }
+            fake.failStart = ApiError.Detail("The preview changed.", 409, "preview_stale")
+            val withImports = CalendarPreview("pv-3", "k1", effects = listOf(CalendarEffect("import", "t1")))
+            fake.previewOverride = withImports
+            store.start()
+            assertEquals(
+                PreviewStale.Chosen,
+                store.state.value.connect
+                    ?.stale,
+            )
+        }
+
+    @Test
+    fun carryingOnWithAStoredAccountReadsItsCalendarsAndBackLeavesTheFlow() =
+        runTest {
+            val fake = Fake(overviewOf())
+            fake.calendars = listOf(todosCalendar)
+            val store = store(fake)
+            store.openConnect("l1")
+            store.continueWith(account)
+            val form = store.state.value.connect!!
+            assertEquals(ConnectStep.Calendar, form.step)
+            assertTrue(form.fromAccount)
+            assertEquals(listOf(todosCalendar), form.calendars)
+            assertEquals("Todos 2", CalendarRows.newCalendarName(listOf("Todos")))
+            assertEquals("Todos 3", CalendarRows.newCalendarName(listOf("todos", "Todos 2")))
+        }
+
+    @Test
+    fun aRefusedStoredPasswordAtStepTwoIsReplacedInPlaceAndTheCalendarsAreReadAgain() =
+        runTest {
+            val fake = Fake(overviewOf())
+            fake.calendars = listOf(todosCalendar)
+            val store = store(fake)
+            store.openConnect("l1")
+            store.continueWith(account)
+            fake.failUpdateAccount = ApiError.Detail("Refused.", 400, "calendar_sign_in")
+            assertFalse(store.renewPassword("wrong-not-real"))
+            assertEquals(
+                "calendar_sign_in",
+                store.state.value.connect
+                    ?.failure
+                    ?.code,
+            )
+            fake.failUpdateAccount = null
+            assertTrue(store.renewPassword("right-not-real"))
+            assertEquals(listOf("a1", "a1"), fake.accountUpdates)
+            assertNull(
+                store.state.value.connect
+                    ?.failure,
+            )
+            assertFalse(
+                store.state.value
+                    .toString()
+                    .contains("right-not-real"),
+            )
+        }
+
+    @Test
+    fun anotherListOrTagAfterTheBackFromThePreviewReplacesTheUnstartedLink() =
+        runTest {
+            val fake = Fake(overviewOf())
+            val store = store(fake)
+            store.signedIn(fake)
+            store.chooseCalendar()
+            store.chooseScope()
+            store.back()
+            // Same list and tag: the link stays.
+            store.chooseScope()
+            assertEquals(1, fake.linkCreates)
+            assertTrue(fake.disconnects.isEmpty())
+            store.back()
+            store.edit { it.copy(tag = "#Errands") }
+            store.chooseScope()
+            assertEquals(2, fake.linkCreates)
+            assertEquals(Triple("k1", false, false), fake.disconnects.single())
+            assertEquals("Errands", fake.created.last().tag)
+        }
+
+    @Test
+    fun aHoldSettledOutOfDateDrawsTheNewPassAndTheNextPressNamesIt() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            val guard =
+                link(
+                    CalendarLinkState.Held,
+                    CalendarHold("guard", "Too many removals.", preview = CalendarPreview("old", "k1")),
+                )
+            fake.failResolve = ApiError.Detail("Changed.", 409, "preview_stale")
+            fake.previewId = "new"
+            store.settleHold(guard, apply = false)
+            assertEquals(
+                "new",
+                store.state.value.holdPreviews["k1"]
+                    ?.id,
+            )
+            assertEquals(
+                "preview_stale",
+                store.state.value.failures["k1"]
+                    ?.code,
+            )
+            fake.failResolve = null
+            store.settleHold(guard, apply = false)
+            assertEquals("new", fake.resolves.last().previewId)
+            assertTrue(
+                store.state.value.holdPreviews
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun aNewPasswordIsProvenByACheckOfTheAccountsRunningLinks() =
+        runTest {
+            val fake = Fake(overviewOf(link()))
+            val store = store(fake)
+            store.load()
+            fake.syncStatus = "failed"
+            assertTrue(store.updatePassword(account, "fresh-not-real"))
+            assertEquals(listOf("sync"), fake.calls)
+            assertTrue(store.state.value.notice is CalendarNotice.SyncFailed)
+        }
+
+    @Test
+    fun theHoldsApplyButtonSaysWhatItDoesToTheTodos() {
+        fun plan(
+            vararg kinds: String,
+        ) = CalendarPreview("p", effects = kinds.map { CalendarEffect(it, "t") }, effectsTotal = kinds.size)
+        assertEquals(CalendarRows.Apply.Stopped, CalendarRows.applyOf(null))
+        assertEquals(CalendarRows.Apply.TakeDayOff(2), CalendarRows.applyOf(plan("unschedule", "unschedule")))
+        assertEquals(CalendarRows.Apply.Delete(1), CalendarRows.applyOf(plan("delete")))
+        assertEquals(CalendarRows.Apply.Change(2), CalendarRows.applyOf(plan("delete", "move")))
+        // Effects cut short of their total are not all of one kind for sure.
+        assertEquals(
+            CalendarRows.Apply.Change(9),
+            CalendarRows.applyOf(
+                CalendarPreview("p", effects = listOf(CalendarEffect("unschedule", "t")), effectsTotal = 9),
+            ),
+        )
+        assertTrue(CalendarRows.resolvable("guard"))
+        assertFalse(CalendarRows.resolvable("list_locked"))
+    }
 }

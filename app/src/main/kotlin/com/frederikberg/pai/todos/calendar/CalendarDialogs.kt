@@ -11,6 +11,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,6 +157,8 @@ fun PasswordDialog(
     onDismiss: () -> Unit,
 ) {
     var password by remember { mutableStateOf("") }
+    // A refused password is the one case where what was typed was wrong: the field starts empty again.
+    LaunchedEffect(failure) { if (failure?.code == "calendar_sign_in") password = "" }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.todos_cal_new_password_title, account.username)) },

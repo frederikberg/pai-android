@@ -3,6 +3,8 @@ package com.frederikberg.pai.kit.todos
 import com.frederikberg.pai.contract.CalendarAccount
 import com.frederikberg.pai.contract.CalendarAccountCreate
 import com.frederikberg.pai.contract.CalendarActivityAnswer
+import com.frederikberg.pai.contract.CalendarActivityLine
+import com.frederikberg.pai.contract.CalendarLeftAloneItem
 import com.frederikberg.pai.contract.CalendarLinkCreate
 import com.frederikberg.pai.contract.CalendarLinkOptionsRequest
 import com.frederikberg.pai.contract.CalendarLinkState
@@ -15,9 +17,12 @@ import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoQueryAnswer
 import com.frederikberg.pai.contract.TodosMe
+import com.frederikberg.pai.kit.api.RecordingApi
+import com.frederikberg.pai.kit.api.previewCalendarLink
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,11 +43,11 @@ class TodosCalendarWireTest {
         assertEquals(CalendarLinkState.Active, link.state)
         assertTrue(link.state.isKnown)
         assertEquals(40, link.counts.synced)
-        assertEquals("repeat", link.leftAlone.single().reason)
+        assertEquals(listOf("repeat", "existing_at_start"), link.leftAlone.map { it.reason })
         assertEquals(
             2,
             link.leftAlone
-                .single()
+                .first()
                 .items.size,
         )
         assertEquals("Europe/Berlin", overview.timezone)
@@ -164,5 +169,54 @@ class TodosCalendarWireTest {
         assertEquals(setOf("account_id", "calendar_url", "list", "options"), link.keys)
         assertEquals(setOf("keep_done"), (link["options"] as JsonObject).keys)
         assertNotNull(link["list"])
+    }
+
+    @Test
+    fun aLeftAloneEventSaysWhetherItCanBecomeATodoAndALineWhetherItIsUndone() {
+        val link =
+            ContractJson
+                .decodeFromString(CalendarOverview.serializer(), route("GET /api/todos/calendar"))
+                .links
+                .single()
+        val items = link.leftAlone.associate { it.reason to it.items }
+        assertFalse(items.getValue("repeat").any { it.importable })
+        assertTrue(items.getValue("existing_at_start").single().importable)
+        val line =
+            ContractJson
+                .decodeFromString(
+                    CalendarActivityAnswer.serializer(),
+                    route("GET /api/todos/calendar/links/{id}/activity"),
+                ).lines
+                .single()
+        assertFalse(line.undone)
+        val undone = ContractJson.decodeFromString(CalendarActivityLine.serializer(), """{"id":"x","undone":true}""")
+        assertTrue(undone.undone)
+        // An answer from before the field existed reads as not importable and not undone.
+        val old = ContractJson.decodeFromString(CalendarLeftAloneItem.serializer(), """{"uid":"u","title":"t"}""")
+        assertFalse(old.importable)
+    }
+
+    @Test
+    fun theMeAnswerCarriesTheTagsOfTheLists() {
+        val me = ContractJson.decodeFromString(TodosMe.serializer(), TodosFixtures.routes.getValue("GET /api/todos/me"))
+        assertEquals("Errands", me.tags.single().name)
+        assertEquals(TodosFixtures.PERSONAL, me.tags.single().listId)
+        assertEquals("Errands", CalendarRows.matchingTag(me.tags, TodosFixtures.PERSONAL, "@errands")?.name)
+        assertNull(CalendarRows.matchingTag(me.tags, TodosFixtures.HOUSEHOLD, "errands"))
+        assertNull(CalendarRows.matchingTag(me.tags, TodosFixtures.PERSONAL, "  "))
+    }
+
+    @Test
+    fun aPreviewNamesTheChoiceInTheQueryAndTheEventsInTheBody() {
+        val recorder = RecordingApi()
+        val plain = recorder.call { previewCalendarLink("k1") }
+        assertNull(plain.url.queryParameter("existing"))
+        assertEquals(0L, plain.body?.contentLength())
+        val chosen = recorder.call { previewCalendarLink("k1", existing = "from_today") }
+        assertEquals("from_today", chosen.url.queryParameter("existing"))
+        val lifted = recorder.call { previewCalendarLink("k1", pairs = listOf("u1", "u2")) }
+        assertNull(lifted.url.queryParameter("existing"))
+        val sent = Buffer().also { lifted.body?.writeTo(it) }.readUtf8()
+        assertEquals("""{"pairs":["u1","u2"]}""", sent)
     }
 }

@@ -35,6 +35,7 @@ import com.frederikberg.pai.contract.CalendarAccount
 import com.frederikberg.pai.contract.CalendarActivityLine
 import com.frederikberg.pai.contract.CalendarLink
 import com.frederikberg.pai.contract.CalendarLinkState
+import com.frederikberg.pai.contract.CalendarPreview
 import com.frederikberg.pai.kit.todos.CalendarFailure
 import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.CalendarState
@@ -55,6 +56,17 @@ object CalendarTags {
     const val ERROR = "todos-calendar-error"
     const val NEW_PASSWORD = "todos-calendar-new-password"
     const val PASSWORD_SAVE = "todos-calendar-password-save"
+    const val SHOW_ALL = "todos-calendar-show-all"
+    const val TAG = "todos-calendar-tag"
+    const val TAG_UNKNOWN = "todos-calendar-tag-unknown"
+    const val BACK_SCOPE = "todos-calendar-back-scope"
+    const val DISCARD = "todos-calendar-discard"
+    const val EXISTING_LEAVE = "todos-calendar-existing-leave"
+    const val EXISTING_FROM_TODAY = "todos-calendar-existing-from-today"
+
+    fun account(id: String) = "todos-calendar-account-$id"
+
+    fun tag(name: String) = "todos-calendar-tag-$name"
 
     fun link(id: String) = "todos-calendar-link-$id"
 
@@ -70,6 +82,8 @@ object CalendarTags {
 
     fun undoLine(id: String) = "todos-calendar-undo-line-$id"
 
+    fun undone(id: String) = "todos-calendar-undone-$id"
+
     fun makeTodo(uid: String) = "todos-calendar-make-todo-$uid"
 
     fun calendar(url: String) = "todos-calendar-choice-$url"
@@ -81,6 +95,7 @@ class CalendarActions(
     val onRetry: () -> Unit,
     val onConnect: () -> Unit,
     val onResume: (CalendarLink) -> Unit,
+    val onUseAccount: (CalendarAccount) -> Unit,
     val onSync: (CalendarLink) -> Unit,
     val onPause: (CalendarLink, Boolean) -> Unit,
     val onDisconnect: (CalendarLink) -> Unit,
@@ -143,9 +158,16 @@ fun CalendarScreen(
                     if (overview.links.isEmpty()) {
                         item(key = "empty") { EmptyState(actions.onConnect) }
                     }
-                    items(overview.accounts.filter { it.id !in usedAccounts }, key = { "a-${it.id}" }) {
-                        UnusedAccount(it, state, actions)
+                    val unused = overview.accounts.filter { it.id !in usedAccounts }
+                    if (unused.isNotEmpty()) {
+                        item(key = "unused") {
+                            Text(
+                                stringResource(R.string.todos_cal_unused_heading),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
                     }
+                    items(unused, key = { "a-${it.id}" }) { UnusedAccount(it, state, actions) }
                     items(overview.links, key = { "l-${it.id}" }) { link ->
                         val account = overview.accounts.firstOrNull { it.id == link.accountId }
                         LinkCard(link, account, listNames[link.listId], state, now, actions)
@@ -198,13 +220,24 @@ private fun UnusedAccount(
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(account.label.ifBlank { account.serverUrl }, style = MaterialTheme.typography.titleMedium)
-            Text(account.username, style = MaterialTheme.typography.bodySmall)
+            Text(CalendarRows.accountName(account), style = MaterialTheme.typography.titleMedium)
             AccountProblem(account, actions)
             state.failures[account.id]?.let { Failure(account.id, it, actions) }
-            TextButton(onClick = { actions.onRemoveAccount(account) }, enabled = account.id !in state.busy) {
-                Text(stringResource(R.string.todos_cal_remove_account))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (account.state.isOk) {
+                    Button(onClick = { actions.onUseAccount(account) }, enabled = account.id !in state.busy) {
+                        Text(stringResource(R.string.todos_cal_choose_calendar))
+                    }
+                }
+                TextButton(onClick = { actions.onRemoveAccount(account) }, enabled = account.id !in state.busy) {
+                    Text(stringResource(R.string.todos_cal_remove_account))
+                }
             }
+            Text(
+                stringResource(R.string.todos_cal_remove_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -215,11 +248,19 @@ private fun AccountProblem(
     actions: CalendarActions,
 ) {
     if (account.state.isOk) return
+    val who = CalendarRows.accountName(account)
     val words =
         when (account.state.raw) {
-            "sign_in_refused" -> stringResource(R.string.todos_cal_account_sign_in)
-            "unreachable" -> stringResource(R.string.todos_cal_account_unreachable)
-            else -> stringResource(R.string.todos_cal_account_refused, account.lastError.orEmpty())
+            "sign_in_refused" -> stringResource(R.string.todos_cal_account_sign_in, who)
+            "unreachable" ->
+                stringResource(R.string.todos_cal_account_unreachable, who) +
+                    account.lastError?.let { " $it" }.orEmpty()
+            else ->
+                stringResource(
+                    R.string.todos_cal_account_refused,
+                    who,
+                    account.lastError ?: stringResource(R.string.todos_cal_err_generic_refused),
+                )
         }
     Banner(words, error = true)
     if (account.state.raw == "sign_in_refused") {
@@ -255,21 +296,26 @@ private fun LinkCard(
             Text(scope, style = MaterialTheme.typography.bodyMedium)
             account?.let {
                 Text(
-                    stringResource(R.string.todos_cal_account_line, it.username, it.label.ifBlank { it.serverUrl }),
+                    stringResource(R.string.todos_cal_account_line, CalendarRows.accountName(it)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 AccountProblem(it, actions)
             }
-            Standing(link, now, actions, busy)
+            Standing(link, account, state, now, actions, busy)
             state.failures[link.id]?.let { Failure(link.id, it, actions) }
+            if (link.state != CalendarLinkState.Preview) Counts(link)
+            LinkActions(link, busy, actions)
             if (link.state != CalendarLinkState.Preview) {
-                Counts(link)
                 HeldPairs(link)
-                LeftAlone(link, busy, actions)
+                LeftAloneGroups(
+                    link.leftAlone,
+                    scope = link.id,
+                    busy = busy || link.state != CalendarLinkState.Active,
+                    onMake = { actions.onMakeTodo(link, it) },
+                )
                 Activity(link, state.activity[link.id], actions)
             }
-            LinkActions(link, busy, actions)
         }
     }
 }
@@ -278,6 +324,8 @@ private fun LinkCard(
 @Composable
 private fun Standing(
     link: CalendarLink,
+    account: CalendarAccount?,
+    state: CalendarState,
     now: Instant,
     actions: CalendarActions,
     busy: Boolean,
@@ -285,19 +333,16 @@ private fun Standing(
     when (link.state) {
         CalendarLinkState.Active -> {
             val ago = CalendarRows.checkedAgo(link, now)
+            val failing = CalendarRows.failing(link)
             Text(
-                if (ago != null) {
-                    stringResource(R.string.todos_cal_in_step, ago)
-                } else {
-                    stringResource(R.string.todos_cal_never_checked)
+                when {
+                    ago == null && failing -> stringResource(R.string.todos_cal_never_ok)
+                    ago == null -> stringResource(R.string.todos_cal_never_checked)
+                    failing -> stringResource(R.string.todos_cal_last_ok, ago)
+                    else -> stringResource(R.string.todos_cal_in_step, ago)
                 },
             )
-            if (CalendarRows.failing(
-                    link,
-                )
-            ) {
-                Banner(stringResource(R.string.todos_cal_check_failed, link.lastError.orEmpty()), true)
-            }
+            if (failing) Banner(stringResource(R.string.todos_cal_check_failed, link.lastError.orEmpty()), true)
             if (link.counts.waiting > 0) {
                 Text(
                     pluralStringResource(R.plurals.todos_cal_waiting, link.counts.waiting, link.counts.waiting),
@@ -314,7 +359,7 @@ private fun Standing(
             }
         }
         CalendarLinkState.Paused -> Banner(stringResource(R.string.todos_cal_paused), error = false)
-        CalendarLinkState.Held -> Held(link, actions, busy)
+        CalendarLinkState.Held -> Held(link, state.holdPreviews[link.id], account, actions, busy)
         CalendarLinkState.Broken -> Banner(brokenWords(link.broken), error = true)
         CalendarLinkState.Closing ->
             Banner(
@@ -326,39 +371,61 @@ private fun Standing(
     }
 }
 
-/** A stopped link: the server's sentence, and for a guard the stopped plan with the three ways out. */
+/**
+ * A stopped link: the server's sentence, what the stop needs from the person, and for a guard or a taken calendar the
+ * stopped plan with the ways out. Keeping the todos is the safe choice and comes first; the other button says what it
+ * would do to the todos.
+ */
 @Composable
 private fun Held(
     link: CalendarLink,
+    fresh: CalendarPreview?,
+    account: CalendarAccount?,
     actions: CalendarActions,
     busy: Boolean,
 ) {
     val hold = link.hold
-    Banner(hold?.message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.todos_cal_held), error = true)
-    val plan = hold?.preview ?: return
-    Text(
-        stringResource(R.string.todos_cal_plan, plan.creates, plan.updates, plan.removes, plan.effectsTotal),
-        style = MaterialTheme.typography.bodyMedium,
+    val message = hold?.message?.takeIf { it.isNotBlank() }
+    Banner(
+        message?.let { stringResource(R.string.todos_cal_held_title, it) } ?: stringResource(R.string.todos_cal_held),
+        error = true,
     )
-    plan.effects.take(PLAN_EFFECTS_SHOWN).forEach {
-        Text("${effectKindWords(it.kind)}: ${it.title}", style = MaterialTheme.typography.bodySmall)
+    hold?.let { holdNextWords(it.reason) }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    val plan = fresh ?: hold?.preview
+    if (plan != null) PreviewBody(plan, held = true, scope = link.id)
+    if (hold?.reason == "principal_changed" && account != null) {
+        Button(onClick = { actions.onNewPassword(account) }, modifier = Modifier.testTag(CalendarTags.NEW_PASSWORD)) {
+            Text(stringResource(R.string.todos_cal_update_password))
+        }
     }
+    if (!CalendarRows.resolvable(hold?.reason)) return
     Button(
-        onClick = { actions.onSettle(link, true) },
-        enabled = !busy,
-        modifier = Modifier.fillMaxWidth().testTag(CalendarTags.apply(link.id)),
-    ) { Text(stringResource(R.string.todos_cal_apply)) }
-    OutlinedButton(
         onClick = { actions.onSettle(link, false) },
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.keepTodos(link.id)),
     ) { Text(stringResource(R.string.todos_cal_keep_todos)) }
+    OutlinedButton(
+        onClick = { actions.onSettle(link, true) },
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth().testTag(CalendarTags.apply(link.id)),
+    ) { Text(applyLabel(plan)) }
     Text(
         stringResource(R.string.todos_cal_keep_todos_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+/** What "Apply it" does to the person's todos, in the words of its effect and with the count where the button is. */
+@Composable
+private fun applyLabel(plan: CalendarPreview?): String =
+    when (val apply = CalendarRows.applyOf(plan)) {
+        CalendarRows.Apply.Stopped -> stringResource(R.string.todos_cal_apply_stopped)
+        is CalendarRows.Apply.TakeDayOff ->
+            pluralStringResource(R.plurals.todos_cal_apply_day_off, apply.todos, apply.todos)
+        is CalendarRows.Apply.Delete -> pluralStringResource(R.plurals.todos_cal_apply_delete, apply.todos, apply.todos)
+        is CalendarRows.Apply.Change -> pluralStringResource(R.plurals.todos_cal_apply_change, apply.todos, apply.todos)
+    }
 
 /** Each number carries its noun: a bare count reads as something else. */
 @Composable
@@ -369,6 +436,7 @@ private fun Counts(link: CalendarLink) {
             add(pluralStringResource(R.plurals.todos_cal_count_synced, c.synced, c.synced))
             if (c.held > 0) add(pluralStringResource(R.plurals.todos_cal_count_held, c.held, c.held))
             if (c.leftAlone > 0) add(pluralStringResource(R.plurals.todos_cal_count_left, c.leftAlone, c.leftAlone))
+            if (c.frozen > 0) add(pluralStringResource(R.plurals.todos_cal_count_frozen, c.frozen, c.frozen))
         }
     Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
 }
@@ -378,54 +446,26 @@ private fun HeldPairs(link: CalendarLink) {
     if (link.heldPairs.isEmpty()) return
     var open by rememberSaveable(link.id, "held") { mutableStateOf(true) }
     Fold(pluralStringResource(R.plurals.todos_cal_held_heading, link.heldPairs.size, link.heldPairs.size), open) {
-        open =
-            !open
+        open = !open
     }
-    if (open) {
-        link.heldPairs.forEach {
-            Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(it.title.ifBlank { it.uid }, style = MaterialTheme.typography.bodyMedium)
+    if (!open) return
+    Text(
+        stringResource(R.string.todos_cal_held_note),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(start = 8.dp),
+    )
+    link.heldPairs.forEach {
+        Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                it.title.ifBlank { stringResource(R.string.todos_cal_untitled) },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(heldReasonWords(it.reason), style = MaterialTheme.typography.bodySmall)
+            if (it.lift.isNotBlank()) {
                 Text(
-                    it.lift.ifBlank { leftAloneWords(it.reason) },
+                    it.lift,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LeftAlone(
-    link: CalendarLink,
-    busy: Boolean,
-    actions: CalendarActions,
-) {
-    link.leftAlone.filter { it.count > 0 }.forEach { group ->
-        var open by rememberSaveable(link.id, group.reason) { mutableStateOf(false) }
-        Fold(stringResource(R.string.todos_cal_left_group, leftAloneWords(group.reason), group.count), open) {
-            open =
-                !open
-        }
-        if (open) {
-            group.items.forEach { item ->
-                Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title.ifBlank { item.uid }, style = MaterialTheme.typography.bodyMedium)
-                        item.day?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    }
-                    TextButton(
-                        onClick = { actions.onMakeTodo(link, item.uid) },
-                        enabled = !busy,
-                        modifier = Modifier.testTag(CalendarTags.makeTodo(item.uid)),
-                    ) { Text(stringResource(R.string.todos_cal_make_todo)) }
-                }
-            }
-            if (group.count > group.items.size) {
-                Text(
-                    stringResource(R.string.todos_cal_more, group.count - group.items.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
         }
@@ -439,6 +479,7 @@ private fun Activity(
     actions: CalendarActions,
 ) {
     var open by rememberSaveable(link.id, "activity") { mutableStateOf(false) }
+    var all by rememberSaveable(link.id, "activity-all") { mutableStateOf(false) }
     LaunchedEffect(open, link.lastPassAt) { if (open) actions.onLoadActivity(link) }
     Fold(stringResource(R.string.todos_cal_activity), open) { open = !open }
     if (!open) return
@@ -449,15 +490,37 @@ private fun Activity(
             modifier = Modifier.padding(start = 8.dp),
         )
     }
-    lines.orEmpty().forEach { line ->
+    val shown = lines.orEmpty().let { if (all) it else it.take(FOLDED_LINES) }
+    shown.forEach { line ->
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(line.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            if (line.changeId != null) {
+            if (line.changeId != null && line.undone) {
+                Text(
+                    stringResource(R.string.todos_cal_undone),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp).testTag(CalendarTags.undone(line.id)),
+                )
+            } else if (line.changeId != null) {
                 TextButton(
                     onClick = { actions.onUndoLine(link, line) },
                     modifier = Modifier.testTag(CalendarTags.undoLine(line.id)),
                 ) { Text(stringResource(R.string.todos_undo)) }
             }
+        }
+    }
+    val total = lines?.size ?: 0
+    if (total > FOLDED_LINES) {
+        TextButton(onClick = { all = !all }, modifier = Modifier.testTag(CalendarTags.SHOW_ALL)) {
+            Text(
+                if (all) {
+                    stringResource(
+                        R.string.todos_cal_show_fewer,
+                    )
+                } else {
+                    stringResource(R.string.todos_cal_show_all, total)
+                },
+            )
         }
     }
 }
@@ -535,7 +598,7 @@ internal fun Banner(
 
 /** A heading that unfolds what is under it. */
 @Composable
-private fun Fold(
+internal fun Fold(
     text: String,
     open: Boolean,
     onToggle: () -> Unit,
@@ -545,4 +608,4 @@ private fun Fold(
     }
 }
 
-private const val PLAN_EFFECTS_SHOWN = 8
+private const val FOLDED_LINES = 5
