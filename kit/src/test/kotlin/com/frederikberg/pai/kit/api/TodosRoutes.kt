@@ -2,12 +2,12 @@ package com.frederikberg.pai.kit.api
 
 import com.frederikberg.pai.contract.CalendarAccountCreate
 import com.frederikberg.pai.contract.CalendarAccountUpdate
+import com.frederikberg.pai.contract.CalendarCreate
 import com.frederikberg.pai.contract.CalendarLinkCreate
 import com.frederikberg.pai.contract.CalendarLinkUpdate
 import com.frederikberg.pai.contract.CalendarResolveRequest
 import com.frederikberg.pai.contract.CalendarStartRequest
 import com.frederikberg.pai.contract.CalendarUndoRequest
-import com.frederikberg.pai.contract.CalendarCreate
 import com.frederikberg.pai.contract.E2EKeyUpload
 import com.frederikberg.pai.contract.TodoChangeRequest
 import com.frederikberg.pai.contract.TodoParseRequest
@@ -32,7 +32,9 @@ object TodosRoutes : RouteArea {
             "getTodoEvents" to { getTodoEvents(0, 0) },
             // The Calendar section: accounts, calendars, links and everything a link does.
             "getTodoCalendar" to { getTodoCalendar() },
-            "connectCalendarAccount" to { connectCalendarAccount(CalendarAccountCreate("cloud.example.com", "alex", "x")) },
+            "connectCalendarAccount" to {
+                connectCalendarAccount(CalendarAccountCreate("cloud.example.com", "alex", "x"))
+            },
             "updateCalendarAccount" to { updateCalendarAccount("a1", CalendarAccountUpdate(password = "x")) },
             "deleteCalendarAccount" to { deleteCalendarAccount("a1") },
             "getCalendarCalendars" to { getCalendarCalendars("a1") },

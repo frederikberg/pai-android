@@ -39,9 +39,18 @@ class TodosCalendarWireTest {
         assertTrue(link.state.isKnown)
         assertEquals(40, link.counts.synced)
         assertEquals("repeat", link.leftAlone.single().reason)
-        assertEquals(2, link.leftAlone.single().items.size)
+        assertEquals(
+            2,
+            link.leftAlone
+                .single()
+                .items.size,
+        )
         assertEquals("Europe/Berlin", overview.timezone)
-        assertTrue(overview.accounts.single().state.isOk)
+        assertTrue(
+            overview.accounts
+                .single()
+                .state.isOk,
+        )
         val preview =
             ContractJson.decodeFromString(
                 CalendarPreview.serializer(),
@@ -50,7 +59,10 @@ class TodosCalendarWireTest {
         assertEquals(40, preview.creates)
         assertNull(preview.otherConnection)
         val ran =
-            ContractJson.decodeFromString(CalendarSyncAnswer.serializer(), route("POST /api/todos/calendar/links/{id}/sync"))
+            ContractJson.decodeFromString(
+                CalendarSyncAnswer.serializer(),
+                route("POST /api/todos/calendar/links/{id}/sync"),
+            )
         assertEquals("ran", ran.status)
         val lines =
             ContractJson.decodeFromString(
@@ -58,7 +70,10 @@ class TodosCalendarWireTest {
                 route("GET /api/todos/calendar/links/{id}/activity"),
             )
         assertEquals(6L, lines.lines.single().seqBefore)
-        ContractJson.decodeFromString(CalendarUndoAnswer.serializer(), route("POST /api/todos/calendar/links/{id}/undo"))
+        ContractJson.decodeFromString(
+            CalendarUndoAnswer.serializer(),
+            route("POST /api/todos/calendar/links/{id}/undo"),
+        )
         ContractJson.decodeFromString(CalendarAccount.serializer(), route("POST /api/todos/calendar/accounts"))
     }
 
@@ -66,7 +81,8 @@ class TodosCalendarWireTest {
     fun aLinkInAnUnknownStateKeepsItsWordsAndIsNotKnown() {
         val link =
             ContractJson.decodeFromString(
-                com.frederikberg.pai.contract.CalendarLink.serializer(),
+                com.frederikberg.pai.contract.CalendarLink
+                    .serializer(),
                 """{"id":"k","account_id":"a","state":"hibernating"}""",
             )
         assertFalse(link.state.isKnown)
@@ -86,8 +102,16 @@ class TodosCalendarWireTest {
         val timed = ContractJson.decodeFromString(Todo.serializer(), TodosFixtures.TIMED)
         assertEquals(90, timed.whenDay?.minutes)
         val page =
-            ContractJson.decodeFromString(TodoQueryAnswer.serializer(), TodosFixtures.routes.getValue("POST /api/todos/query"))
-        assertNull(page.todos.first().whenDay?.minutes)
+            ContractJson.decodeFromString(
+                TodoQueryAnswer.serializer(),
+                TodosFixtures.routes.getValue("POST /api/todos/query"),
+            )
+        assertNull(
+            page.todos
+                .first()
+                .whenDay
+                ?.minutes,
+        )
         val noLength =
             ContractJson.decodeFromString(Todo.serializer(), TodosFixtures.TIMED.replace(""","minutes":90""", ""))
         assertEquals("17:00", noLength.whenDay?.time)
@@ -123,7 +147,10 @@ class TodosCalendarWireTest {
 
         val start =
             encode(
-                ContractJson.encodeToString(CalendarStartRequest.serializer(), CalendarStartRequest("p1", "leave", false)),
+                ContractJson.encodeToString(
+                    CalendarStartRequest.serializer(),
+                    CalendarStartRequest("p1", "leave", false),
+                ),
             )
         // The defaults of the server are sent explicitly: a refused start must never depend on them.
         assertEquals(setOf("preview_id", "existing", "beside_other"), start.keys)
