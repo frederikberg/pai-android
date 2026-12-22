@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.contract.CalendarActivityLine
 import com.frederikberg.pai.contract.CalendarEffect
@@ -198,7 +199,7 @@ class CalendarScreensTest {
         compose.onNodeWithTag(CalendarTags.undoLine("l0")).assertExists()
         compose.onNodeWithTag(CalendarTags.undoLine("l1")).assertDoesNotExist()
         compose.onNodeWithTag(CalendarTags.undone("l1")).assertExists()
-        compose.onNodeWithTag(CalendarTags.SHOW_ALL).performClick()
+        compose.onNodeWithTag(CalendarTags.SHOW_ALL).performScrollTo().performClick()
         compose.onNodeWithText("Moved item 7").assertExists()
     }
 
