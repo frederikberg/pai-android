@@ -4,7 +4,9 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.e2e.e2eStore
 import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.todos.ApiCalendarRemote
 import com.frederikberg.pai.kit.todos.ApiTodosRemote
+import com.frederikberg.pai.kit.todos.CalendarStore
 import com.frederikberg.pai.kit.todos.TodosStore
 
 /**
@@ -24,3 +26,7 @@ fun AppGraph.todosStore(connection: Connection): TodosStore =
             key = e2eStore(connection).key,
         )
     }
+
+/** The Calendar section's store of [connection]: its accounts, links and the connect flow in progress. */
+fun AppGraph.calendarStore(connection: Connection): CalendarStore =
+    connectionStores.get(connection, CalendarStore::class) { _ -> CalendarStore(ApiCalendarRemote(connection.api)) }

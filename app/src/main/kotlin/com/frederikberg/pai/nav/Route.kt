@@ -102,4 +102,8 @@ sealed interface Route {
         val key: String,
         val todo: Int? = null,
     ) : Route
+
+    /** The Calendar section of Todos: connecting a calendar and what each link does. */
+    @Serializable
+    data object TodosCalendar : Route
 }

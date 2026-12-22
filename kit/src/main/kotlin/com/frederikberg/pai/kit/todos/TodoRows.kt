@@ -5,6 +5,7 @@ import com.frederikberg.pai.contract.TodoHorizon
 import com.frederikberg.pai.contract.TodoStatus
 import com.frederikberg.pai.contract.TodoView
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -128,7 +129,7 @@ object TodoRows {
     ): List<String> =
         buildList {
             todo.whenDay?.let {
-                val day = dayWords(it.date, today) + (it.time?.let { t -> " $t" } ?: "")
+                val day = dayWords(it.date, today) + (it.time?.let { t -> " " + timeWords(t, it.minutes) } ?: "")
                 add(if (next) "next: $day" else day)
             }
             todo.deadline?.let { add("due " + dayWords(it.date, today)) }
@@ -151,6 +152,18 @@ object TodoRows {
             else -> null
         }
 
+    /** A time of day, with the end after it (`17:00–18:30`) when the todo has a length. */
+    fun timeWords(
+        time: String,
+        minutes: Int?,
+    ): String {
+        if (minutes == null || minutes !in 1..MAX_MINUTES) return time
+        val start = runCatching { LocalTime.parse(time) }.getOrNull() ?: return time
+        return time + "\u2013" + start.plusMinutes(minutes.toLong()).format(CLOCK)
+    }
+
+    private const val MAX_MINUTES = 1440
+    private val CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
     private val SHORT = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
     fun dayWords(

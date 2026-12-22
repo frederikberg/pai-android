@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,7 @@ object TodosTags {
     const val ADD_FIELD = "todos-add-field"
     const val ADD_SEND = "todos-add-send"
     const val RETRY = "todos-retry"
+    const val CALENDAR = "todos-calendar-entry"
     const val SHEET = "todos-sheet"
     const val SUBTASK_FIELD = "todos-subtask-field"
     const val ENCRYPT_NEW = "todos-encrypt-new"
@@ -52,6 +54,7 @@ fun TodosBrowseScreen(
     onOpenPage: (String) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    onOpenCalendar: () -> Unit = {},
 ) {
     val me = state.me
     Scaffold(topBar = { TodosTopBar(stringResource(R.string.app_todos), onBack, appHeader = true) }) { padding ->
@@ -112,6 +115,21 @@ fun TodosBrowseScreen(
                                             "l/${it.id}",
                                         )
                                     }.testTag(TodosTags.page("l/${it.id}")),
+                        )
+                    }
+                    item(key = "settings-heading") { Heading(stringResource(R.string.todos_settings)) }
+                    item(key = "calendar") {
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.todos_cal_title)) },
+                            supportingContent = {
+                                Text(
+                                    stringResource(
+                                        if (me.calendarAttention) R.string.todos_cal_entry_attention else R.string.todos_cal_entry_hint,
+                                    ),
+                                    color = if (me.calendarAttention) MaterialTheme.colorScheme.error else Color.Unspecified,
+                                )
+                            },
+                            modifier = Modifier.clickable(onClick = onOpenCalendar).testTag(TodosTags.CALENDAR),
                         )
                     }
                 }

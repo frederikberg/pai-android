@@ -1,5 +1,23 @@
 package com.frederikberg.pai.kit.api
 
+import com.frederikberg.pai.contract.CalendarAccount
+import com.frederikberg.pai.contract.CalendarAccountCreate
+import com.frederikberg.pai.contract.CalendarAccountUpdate
+import com.frederikberg.pai.contract.CalendarActivityAnswer
+import com.frederikberg.pai.contract.CalendarCreate
+import com.frederikberg.pai.contract.CalendarDisconnectAnswer
+import com.frederikberg.pai.contract.CalendarInfo
+import com.frederikberg.pai.contract.CalendarLink
+import com.frederikberg.pai.contract.CalendarLinkCreate
+import com.frederikberg.pai.contract.CalendarLinkUpdate
+import com.frederikberg.pai.contract.CalendarOverview
+import com.frederikberg.pai.contract.CalendarPreview
+import com.frederikberg.pai.contract.CalendarResolveRequest
+import com.frederikberg.pai.contract.CalendarStartRequest
+import com.frederikberg.pai.contract.CalendarSyncAnswer
+import com.frederikberg.pai.contract.CalendarUndoAnswer
+import com.frederikberg.pai.contract.CalendarUndoRequest
+import com.frederikberg.pai.contract.CalendarsAnswer
 import com.frederikberg.pai.contract.TodoApplyResult
 import com.frederikberg.pai.contract.TodoChangeRequest
 import com.frederikberg.pai.contract.TodoDetail
@@ -85,5 +103,151 @@ suspend fun ApiClient.getTodoEvents(
         query = listOf("after" to "$after", "wait" to "$wait"),
         timeoutMs = (wait + 10) * 1000L,
     )
+
+// ---- the calendar sync: every route under /todos/calendar
+
+/** The person's calendar accounts and links, with counts, held pairs and holds. */
+suspend fun ApiClient.getTodoCalendar(): CalendarOverview = send(CalendarOverview.serializer(), "/todos/calendar")
+
+/** Signs in at a CalDAV server and discovers its calendars. The password only leaves in this body. */
+suspend fun ApiClient.connectCalendarAccount(request: CalendarAccountCreate): CalendarAccount =
+    send(
+        CalendarAccount.serializer(),
+        "/todos/calendar/accounts",
+        method = "POST",
+        body = encode(CalendarAccountCreate.serializer(), request),
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+/** A new password for an account; the server checks that principal and owners are the stored ones. */
+suspend fun ApiClient.updateCalendarAccount(
+    id: String,
+    request: CalendarAccountUpdate,
+): CalendarAccount =
+    send(
+        CalendarAccount.serializer(),
+        "/todos/calendar/accounts/${encodePath(id)}",
+        method = "PATCH",
+        body = encode(CalendarAccountUpdate.serializer(), request),
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+/** Removes an account that has no links. */
+suspend fun ApiClient.deleteCalendarAccount(id: String): CalendarAccount =
+    send(CalendarAccount.serializer(), "/todos/calendar/accounts/${encodePath(id)}", method = "DELETE")
+
+/** The calendars of an account that can hold todos. */
+suspend fun ApiClient.getCalendarCalendars(accountId: String): CalendarsAnswer =
+    send(
+        CalendarsAnswer.serializer(),
+        "/todos/calendar/accounts/${encodePath(accountId)}/calendars",
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+/** A new, empty event calendar, never busy. */
+suspend fun ApiClient.createCalendarCalendar(
+    accountId: String,
+    request: CalendarCreate,
+): CalendarInfo =
+    send(
+        CalendarInfo.serializer(),
+        "/todos/calendar/accounts/${encodePath(accountId)}/calendars",
+        method = "POST",
+        body = encode(CalendarCreate.serializer(), request),
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+/** A link in `preview`: nothing is written to either side until it starts. */
+suspend fun ApiClient.createCalendarLink(request: CalendarLinkCreate): CalendarLink =
+    send(
+        CalendarLink.serializer(),
+        "/todos/calendar/links",
+        method = "POST",
+        body = encode(CalendarLinkCreate.serializer(), request),
+    )
+
+suspend fun ApiClient.updateCalendarLink(
+    id: String,
+    request: CalendarLinkUpdate,
+): CalendarLink =
+    send(
+        CalendarLink.serializer(),
+        "/todos/calendar/links/${encodePath(id)}",
+        method = "PATCH",
+        body = encode(CalendarLinkUpdate.serializer(), request),
+    )
+
+/** Disconnects a link; [removeEvents] deletes the events it made, [dryRun] only counts them. */
+suspend fun ApiClient.disconnectCalendarLink(
+    id: String,
+    removeEvents: Boolean,
+    dryRun: Boolean,
+): CalendarDisconnectAnswer =
+    send(
+        CalendarDisconnectAnswer.serializer(),
+        "/todos/calendar/links/${encodePath(id)}",
+        method = "DELETE",
+        query = listOf("events" to if (removeEvents) "remove" else "keep", "dry_run" to "$dryRun"),
+    )
+
+/** What a pass would do now, nothing written. */
+suspend fun ApiClient.previewCalendarLink(id: String): CalendarPreview =
+    send(
+        CalendarPreview.serializer(),
+        "/todos/calendar/links/${encodePath(id)}/preview",
+        method = "POST",
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+suspend fun ApiClient.startCalendarLink(
+    id: String,
+    request: CalendarStartRequest,
+): CalendarSyncAnswer =
+    send(
+        CalendarSyncAnswer.serializer(),
+        "/todos/calendar/links/${encodePath(id)}/start",
+        method = "POST",
+        body = encode(CalendarStartRequest.serializer(), request),
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+suspend fun ApiClient.resolveCalendarLink(
+    id: String,
+    request: CalendarResolveRequest,
+): CalendarSyncAnswer =
+    send(
+        CalendarSyncAnswer.serializer(),
+        "/todos/calendar/links/${encodePath(id)}/resolve",
+        method = "POST",
+        body = encode(CalendarResolveRequest.serializer(), request),
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+/** Runs a pass now; the answer says `busy` when one was already running. */
+suspend fun ApiClient.syncCalendarLink(id: String): CalendarSyncAnswer =
+    send(
+        CalendarSyncAnswer.serializer(),
+        "/todos/calendar/links/${encodePath(id)}/sync",
+        method = "POST",
+        timeoutMs = CALENDAR_SERVER_TIMEOUT_MS,
+    )
+
+suspend fun ApiClient.getCalendarActivity(id: String): CalendarActivityAnswer =
+    send(CalendarActivityAnswer.serializer(), "/todos/calendar/links/${encodePath(id)}/activity")
+
+/** Takes back the link's changes after a point; a dry run only counts them. */
+suspend fun ApiClient.undoCalendarLink(
+    id: String,
+    request: CalendarUndoRequest,
+): CalendarUndoAnswer =
+    send(
+        CalendarUndoAnswer.serializer(),
+        "/todos/calendar/links/${encodePath(id)}/undo",
+        method = "POST",
+        body = encode(CalendarUndoRequest.serializer(), request),
+    )
+
+/** The server talks to a CalDAV host for these calls (its own limit is 30 s). */
+private const val CALENDAR_SERVER_TIMEOUT_MS = 60_000L
 
 private fun encodePath(segment: String): String = URLEncoder.encode(segment, "UTF-8").replace("+", "%20")

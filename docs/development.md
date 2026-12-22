@@ -223,6 +223,17 @@ rejected credential).
   `todo.decrypt`; an encrypted add sends the placeholder with `sealed_title` and skips `POST /todos/parse`.
   A change summary never names an encrypted title. Only a todo in a personal list the person writes is
   offered the switch; the server refuses the rest (422 `encrypted`).
+- **A timed todo's length** (`when.minutes`, 1..1440) is decoded and drawn after its time as an end time
+  (`17:00–18:30`) in every row and on the sheet; the app has no day or time editor, so it never writes one.
+- **The Calendar section** (`:kit` `CalendarStore`, `:app` `todos/calendar/`) connects the person's CalDAV calendar
+  to Todos through `/api/todos/calendar/*`, reached from the "Calendar" row under Settings on the Todos home
+  (`Route.TodosCalendar`); the row says "Needs your attention" when `GET /todos/me` carries
+  `calendar_attention`. `CalendarStore` holds the accounts and links (`GET /todos/calendar`, read again every half
+  minute while the app is in front), the connect flow (account, calendar, list and options, then the mandatory
+  preview) and the confirmations that need the server's counts first (disconnect with "remove the events", Undo
+  since a point). The password is write-only: the sign-in screen keeps it in memory only, `connectAccount`
+  sends it and keeps nothing, and the request class prints no password. A start refused as `preview_stale`
+  reads the preview again and stays on the preview step.
 
 ## Encryption
 

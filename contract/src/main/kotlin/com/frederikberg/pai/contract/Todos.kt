@@ -46,11 +46,15 @@ value class TodoHorizon(
     }
 }
 
-/** The day a todo is meant for, with an optional time of day that is orientation only. */
+/**
+ * The day a todo is meant for, with an optional time of day that is orientation only. [minutes] is how long a
+ * timed todo lasts (1..1440), present only with a [time]; the app shows it and never writes it.
+ */
 @Serializable
 data class TodoWhen(
     val date: String,
     val time: String? = null,
+    val minutes: Int? = null,
 )
 
 /** The day a todo is owed. */
@@ -168,6 +172,8 @@ data class TodosMe(
     val lists: List<TodoList> = emptyList(),
     val views: List<TodoView> = emptyList(),
     val prefs: TodoPrefs? = null,
+    /** A calendar link or pair of the person needs them: the Calendar section says which. */
+    @SerialName("calendar_attention") val calendarAttention: Boolean = false,
 )
 
 @Serializable
