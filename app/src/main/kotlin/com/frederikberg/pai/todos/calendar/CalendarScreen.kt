@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -504,7 +505,7 @@ private fun Activity(
             } else if (line.changeId != null) {
                 TextButton(
                     onClick = { actions.onUndoLine(link, line) },
-                    modifier = Modifier.testTag(CalendarTags.undoLine(line.id)),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(CalendarTags.undoLine(line.id)),
                 ) { Text(stringResource(R.string.todos_undo)) }
             }
         }

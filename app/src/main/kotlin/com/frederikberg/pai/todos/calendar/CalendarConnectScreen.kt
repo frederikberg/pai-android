@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -443,7 +444,7 @@ private fun ScopeStep(
                 AssistChip(
                     onClick = { actions.onEdit { it.copy(tag = tag.name) } },
                     label = { Text(tag.name) },
-                    modifier = Modifier.testTag(CalendarTags.tag(tag.name)),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(CalendarTags.tag(tag.name)),
                 )
             }
         }

@@ -10,6 +10,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarLeftAloneGroup
 import com.frederikberg.pai.contract.CalendarPreview
+import com.frederikberg.pai.kit.todos.CalendarRows
+import java.time.LocalDate
 
 /**
  * What a pass would do, nothing written: counts first, then every kind of effect on the person's todos, then what is
@@ -38,6 +41,10 @@ internal fun PreviewBody(
             Text(pluralStringResource(R.plurals.todos_cal_pv_creates, preview.creates, preview.creates))
         } else if (!held) {
             Text(stringResource(R.string.todos_cal_pv_none))
+        }
+        val imports = preview.effects.count { it.kind == "import" }
+        if (!held && imports > 0) {
+            Text(pluralStringResource(R.plurals.todos_cal_pv_imports, imports, imports))
         }
         if (preview.updates > 0) {
             Text(pluralStringResource(R.plurals.todos_cal_pv_updates, preview.updates, preview.updates))
@@ -64,7 +71,8 @@ internal fun PreviewBody(
         preview.otherConnection?.takeIf { it.count > 0 }?.let { other ->
             Banner(stringResource(R.string.todos_cal_pv_other, other.count, other.newest.orEmpty()), error = true)
         }
-        preview.guard?.let {
+        // A hold's own headline already says it; only a preview about to start shows the server's guard text.
+        preview.guard?.takeIf { !held }?.let {
             Text(stringResource(R.string.todos_cal_pv_guard_title), style = MaterialTheme.typography.titleSmall)
             Banner(it, error = true)
         }
@@ -118,6 +126,7 @@ internal fun LeftAloneGroups(
     busy: Boolean,
     onMake: ((String) -> Unit)?,
 ) {
+    val today = remember { LocalDate.now() }
     groups.filter { it.count > 0 }.forEach { group ->
         var open by rememberSaveable(scope, group.reason) { mutableStateOf(false) }
         Fold(stringResource(R.string.todos_cal_left_group, leftAloneWords(group.reason), group.count), open) {
@@ -135,7 +144,7 @@ internal fun LeftAloneGroups(
                         item.title.ifBlank { stringResource(R.string.todos_cal_untitled_event) },
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    item.day?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    item.day?.let { Text(CalendarRows.dayWords(it, today), style = MaterialTheme.typography.bodySmall) }
                 }
                 if (onMake != null && item.importable) {
                     TextButton(

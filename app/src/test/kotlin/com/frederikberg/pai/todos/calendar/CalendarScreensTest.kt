@@ -96,7 +96,7 @@ class CalendarScreensTest {
     fun theSectionShowsAConnectedLinkWithItsCountsAndPassesThePressesOn() {
         showSection(CalendarState(overview = overview, loaded = true))
         compose.onNodeWithText("Todos").assertExists()
-        compose.onNodeWithText("In step, checked 40 s ago").assertExists()
+        compose.onNodeWithText("Up to date, checked 40 s ago").assertExists()
         // Each number carries its noun.
         compose
             .onNodeWithText(
@@ -219,7 +219,7 @@ class CalendarScreensTest {
             )
         showSection(CalendarState(overview = overview.copy(links = listOf(held)), loaded = true))
         compose.onNodeWithText("Stopped: 6 events of todos disappeared at once.").assertExists()
-        compose.onNodeWithText("Take the day off 6 todos").assertExists()
+        compose.onNodeWithText("Remove the day from 6 todos").assertExists()
         compose.onNodeWithText("Apply it").assertDoesNotExist()
         compose.onNodeWithText("Todos that will change (6)", substring = true).assertExists()
         // The hold says nothing of todos that "will appear" and has no time zone line.
@@ -425,6 +425,28 @@ class CalendarScreensTest {
     fun aStartRefusedBecauseThingsMovedSaysThat() {
         connect(ConnectForm(step = ConnectStep.Review, preview = preview, stale = PreviewStale.Moved))
         compose.onNodeWithText("This changed while you were reading").assertExists()
+    }
+
+    @Test
+    fun theReviewSaysHowManyTodosWillBeMadeFromEventsAlreadyThere() {
+        val effects = List(3) { CalendarEffect("import", "t$it", title = "Event $it") }
+        connect(ConnectForm(step = ConnectStep.Review, preview = preview.copy(effects = effects, effectsTotal = 3)))
+        compose.onNodeWithText("3 todos will be made from events already in the calendar.").assertExists()
+    }
+
+    @Test
+    fun aHoldDoesNotRepeatItsGuardHeadline() {
+        val plan = CalendarPreview("stopped-1", "k1", guard = "6 todos would lose their day.")
+        val held =
+            overview.links
+                .single()
+                .copy(
+                    state = CalendarLinkState.Held,
+                    hold = CalendarHold("guard", "Too many removals.", preview = plan),
+                )
+        showSection(CalendarState(overview = overview.copy(links = listOf(held)), loaded = true))
+        compose.onNodeWithText("This is an unusually large change").assertDoesNotExist()
+        compose.onNodeWithText("6 todos would lose their day.").assertDoesNotExist()
     }
 
     @Test

@@ -219,4 +219,11 @@ class TodosCalendarWireTest {
         val sent = Buffer().also { lifted.body?.writeTo(it) }.readUtf8()
         assertEquals("""{"pairs":["u1","u2"]}""", sent)
     }
+
+    @Test
+    fun aLeftAloneDayReadsInWordsWithTheYearOnlyWhenItIsNotThisOne() {
+        assertEquals("Thu 17 Dec", CalendarRows.dayWords("2026-12-17", today))
+        assertEquals("Fri 1 Jan 2027", CalendarRows.dayWords("2027-01-01", today))
+        assertEquals("someday", CalendarRows.dayWords("someday", today))
+    }
 }

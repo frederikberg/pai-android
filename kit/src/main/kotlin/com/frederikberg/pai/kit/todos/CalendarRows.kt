@@ -7,6 +7,9 @@ import com.frederikberg.pai.contract.TodoTag
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** What the Calendar section says about a link, worked out once so every surface agrees. */
 object CalendarRows {
@@ -31,6 +34,16 @@ object CalendarRows {
         val ok = parseIsoInstant(link.lastOkAt) ?: return true
         val pass = parseIsoInstant(link.lastPassAt) ?: return true
         return pass.isAfter(ok)
+    }
+
+    /** A left-alone event's ISO [day] in words ("Thu 17 Dec"), with the year when it is not [today]'s; as given if unreadable. */
+    fun dayWords(
+        day: String,
+        today: LocalDate,
+    ): String {
+        val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
+        val pattern = if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy"
+        return date.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
     }
 
     /** Who an account is: the user name and the host it signs in to, so two accounts on one host read apart. */
