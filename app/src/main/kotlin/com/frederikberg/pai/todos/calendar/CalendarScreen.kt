@@ -108,7 +108,11 @@ fun CalendarScreen(
         when {
             overview == null && state.failed != null ->
                 Column(
-                    Modifier.fillMaxSize().padding(padding).padding(24.dp).testTag(CalendarTags.SCREEN),
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(24.dp)
+                        .testTag(CalendarTags.SCREEN),
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -119,7 +123,13 @@ fun CalendarScreen(
                     }
                 }
             overview == null ->
-                Column(Modifier.fillMaxSize().padding(padding).padding(24.dp).testTag(CalendarTags.SCREEN)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(24.dp)
+                        .testTag(CalendarTags.SCREEN),
+                ) {
                     Text(stringResource(R.string.todos_cal_loading))
                 }
             else -> {
@@ -281,7 +291,12 @@ private fun Standing(
                     stringResource(R.string.todos_cal_never_checked)
                 },
             )
-            if (CalendarRows.failing(link)) Banner(stringResource(R.string.todos_cal_check_failed, link.lastError.orEmpty()), true)
+            if (CalendarRows.failing(
+                    link,
+                )
+            ) {
+                Banner(stringResource(R.string.todos_cal_check_failed, link.lastError.orEmpty()), true)
+            }
             if (link.counts.waiting > 0) {
                 Text(
                     pluralStringResource(R.plurals.todos_cal_waiting, link.counts.waiting, link.counts.waiting),
@@ -361,7 +376,10 @@ private fun Counts(link: CalendarLink) {
 private fun HeldPairs(link: CalendarLink) {
     if (link.heldPairs.isEmpty()) return
     var open by rememberSaveable(link.id, "held") { mutableStateOf(true) }
-    Fold(pluralStringResource(R.plurals.todos_cal_held_heading, link.heldPairs.size, link.heldPairs.size), open) { open = !open }
+    Fold(pluralStringResource(R.plurals.todos_cal_held_heading, link.heldPairs.size, link.heldPairs.size), open) {
+        open =
+            !open
+    }
     if (open) {
         link.heldPairs.forEach {
             Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -384,7 +402,10 @@ private fun LeftAlone(
 ) {
     link.leftAlone.filter { it.count > 0 }.forEach { group ->
         var open by rememberSaveable(link.id, group.reason) { mutableStateOf(false) }
-        Fold(stringResource(R.string.todos_cal_left_group, leftAloneWords(group.reason), group.count), open) { open = !open }
+        Fold(stringResource(R.string.todos_cal_left_group, leftAloneWords(group.reason), group.count), open) {
+            open =
+                !open
+        }
         if (open) {
             group.items.forEach { item ->
                 Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -524,4 +545,3 @@ private fun Fold(
 }
 
 private const val PLAN_EFFECTS_SHOWN = 8
-

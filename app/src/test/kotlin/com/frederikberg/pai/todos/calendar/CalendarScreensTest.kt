@@ -9,9 +9,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.contract.CalendarInfo
+import com.frederikberg.pai.contract.CalendarOtherConnection
 import com.frederikberg.pai.contract.CalendarOverview
 import com.frederikberg.pai.contract.CalendarPreview
-import com.frederikberg.pai.contract.CalendarOtherConnection
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoList
@@ -44,7 +44,10 @@ class CalendarScreensTest {
     private val calls = mutableListOf<String>()
 
     private val overview =
-        ContractJson.decodeFromString(CalendarOverview.serializer(), TodosFixtures.routes.getValue("GET /api/todos/calendar"))
+        ContractJson.decodeFromString(
+            CalendarOverview.serializer(),
+            TodosFixtures.routes.getValue("GET /api/todos/calendar"),
+        )
 
     private fun actions() =
         CalendarActions(
@@ -89,7 +92,11 @@ class CalendarScreensTest {
         compose.onNodeWithTag(CalendarTags.pause(TodosFixtures.LINK)).performClick()
         compose.onNodeWithTag(CalendarTags.disconnect(TodosFixtures.LINK)).performClick()
         assertEquals(
-            listOf("sync:${TodosFixtures.LINK}", "pause:${TodosFixtures.LINK}:true", "disconnect:${TodosFixtures.LINK}"),
+            listOf(
+                "sync:${TodosFixtures.LINK}",
+                "pause:${TodosFixtures.LINK}:true",
+                "disconnect:${TodosFixtures.LINK}",
+            ),
             calls,
         )
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-calendar.png")
@@ -108,7 +115,9 @@ class CalendarScreensTest {
         showSection(
             CalendarState(
                 loaded = true,
-                failed = com.frederikberg.pai.kit.todos.CalendarFailure(null, "", unreachable = true),
+                failed =
+                    com.frederikberg.pai.kit.todos
+                        .CalendarFailure(null, "", unreachable = true),
             ),
         )
         compose.onNodeWithTag(CalendarTags.RETRY).performClick()
@@ -170,7 +179,9 @@ class CalendarScreensTest {
             ConnectForm(
                 url = "cloud.example.com",
                 username = "alex",
-                failure = com.frederikberg.pai.kit.todos.CalendarFailure("calendar_sign_in", "Sign-in refused."),
+                failure =
+                    com.frederikberg.pai.kit.todos
+                        .CalendarFailure("calendar_sign_in", "Sign-in refused."),
             ),
         )
         compose.onNodeWithTag(CalendarTags.ERROR).assertExists()

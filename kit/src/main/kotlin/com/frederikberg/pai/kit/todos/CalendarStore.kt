@@ -474,7 +474,10 @@ class CalendarStore(
             val link =
                 form.link?.also { held ->
                     if (held.options != form.options) {
-                        remote.updateLink(held.id, CalendarLinkUpdate(options = form.options.asRequest(), paused = null))
+                        remote.updateLink(
+                            held.id,
+                            CalendarLinkUpdate(options = form.options.asRequest(), paused = null),
+                        )
                     }
                 } ?: remote.createLink(
                     CalendarLinkCreate(
@@ -672,7 +675,15 @@ class CalendarStore(
         try {
             val lines = remote.activity(link.id)
             _state.update { it.copy(activity = it.activity + (link.id to lines)) }
-            updateDialog<CalendarDialog.UndoSince> { it.copy(lines = lines.filter { l -> l.seqBefore != null }, busy = false) }
+            updateDialog<CalendarDialog.UndoSince> {
+                it.copy(
+                    lines =
+                        lines.filter { l ->
+                            l.seqBefore != null
+                        },
+                    busy = false,
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
@@ -687,7 +698,15 @@ class CalendarStore(
         updateDialog<CalendarDialog.UndoSince> { it.copy(from = from, counts = null, busy = true, failure = null) }
         try {
             val counts = remote.undoSince(dialog.link.id, CalendarUndoRequest(seq, dryRun = true))
-            updateDialog<CalendarDialog.UndoSince> { if (it.from == from) it.copy(counts = counts, busy = false) else it }
+            updateDialog<CalendarDialog.UndoSince> {
+                if (it.from ==
+                    from
+                ) {
+                    it.copy(counts = counts, busy = false)
+                } else {
+                    it
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
