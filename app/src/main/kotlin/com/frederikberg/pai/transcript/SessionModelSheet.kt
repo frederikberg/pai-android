@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SseStatusEvent
+import com.frederikberg.pai.kit.composer.ModelLabels
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.transcript.ModelSwitchOutcome
 import com.frederikberg.pai.kit.transcript.SessionModelRemote
@@ -211,7 +212,7 @@ fun SessionModelPicker(
         val current = SessionModelSwitch.currentAlias(session, status)
         val options = SessionModelSwitch.options(state.catalog, session)
         SessionModelSheet(
-            models = options.map { ModelChoice(it.id, it.label) },
+            models = options.map { ModelChoice(it.id, ModelLabels.pickerLabel(it)) },
             selectedModel = current,
             thinkingLevels = emptyList(),
             selectedThinking = null,
@@ -220,7 +221,14 @@ fun SessionModelPicker(
             error = state.error,
             onModel = { id ->
                 scope.launch {
-                    when (val outcome = store.choose(id, current, options.firstOrNull { it.id == id }?.label ?: id)) {
+                    when (
+                        val outcome =
+                            store.choose(
+                                id,
+                                current,
+                                options.firstOrNull { it.id == id }?.let { it.versionLabel ?: it.label } ?: id,
+                            )
+                    ) {
                         ModelSwitchOutcome.Unchanged, ModelSwitchOutcome.Switched -> onDismiss()
                         is ModelSwitchOutcome.NextLaunch -> {
                             onDismiss()

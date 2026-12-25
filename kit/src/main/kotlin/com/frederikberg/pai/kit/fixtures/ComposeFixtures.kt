@@ -14,9 +14,11 @@ object ComposeFixtures {
                 """[{"id":"home","name":"Home","icon":"home"},{"id":"fast","name":"Fast","icon":"bolt"},""" +
                 """{"id":"custom","name":"Custom","icon":"folder"}]""",
             "GET /api/session-models" to
-                """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude"},""" +
-                """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude"}],""" +
-                """"fast_default_model":"sonnet","fast_default_thinking":"low",""" +
+                """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude",""" +
+                """"model_id":"claude-opus-5-6","version_label":"Opus 5.6"},""" +
+                """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude",""" +
+                """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6"}],""" +
+                """"default_model":"opus","fast_default_model":"sonnet","fast_default_thinking":"low",""" +
                 """"ultrafast":{"default_model":"a/b","default_thinking":"low","models":[]}}""",
             "GET /api/auth/claude" to """{"known":true,"logged_in":true,"health":"ok"}""",
             "GET /api/browse" to

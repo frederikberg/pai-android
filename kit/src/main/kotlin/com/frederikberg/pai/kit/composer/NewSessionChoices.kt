@@ -120,7 +120,20 @@ object NewSessionRules {
         return NewSessionPickers(
             types = offered,
             selectedType = type,
-            models = listOf(ModelOption(null, "Default")) + options,
+            models =
+                listOf(
+                    ModelOption(
+                        null,
+                        if (apiCatalog !=
+                            null
+                        ) {
+                            ModelLabels.DEFAULT
+                        } else {
+                            ModelLabels.defaultRowLabel(models)
+                        },
+                    ),
+                ) +
+                    options,
             defaultModel = defaultModel,
             defaultThinking = defaultThinking,
             selectedModel = selectedModel,
@@ -131,7 +144,13 @@ object NewSessionRules {
     }
 
     private fun SessionModelInfo.toOption(noMemory: Boolean) =
-        ModelOption(id, label, effortLevels, disabled = noMemory && engine == SessionEngine.Hermes)
+        ModelOption(
+            id,
+            ModelLabels.pickerLabel(this),
+            effortLevels,
+            disabled =
+                noMemory && engine == SessionEngine.Hermes,
+        )
 
     /** An API session's model as a person reads it: the id without its vendor prefix. */
     fun apiModelLabel(id: String): String = id.substringAfterLast('/')
