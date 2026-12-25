@@ -11,7 +11,8 @@ import com.frederikberg.pai.kit.cache.DiskStore
 import com.frederikberg.pai.kit.cache.FileDiskStore
 import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.composer.ComposerHub
-import com.frederikberg.pai.kit.fixtures.FixtureInterceptor
+import com.frederikberg.pai.kit.fixtures.FixtureScenario
+import com.frederikberg.pai.kit.fixtures.FixtureWorld
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.live.AppLifecycle
 import com.frederikberg.pai.kit.nav.DeepLinkInbox
@@ -140,12 +141,13 @@ class AppGraph private constructor(
         fun create(
             context: Context,
             fixtureMode: Boolean,
+            scenario: FixtureScenario = FixtureScenario.Normal,
         ): AppGraph {
             val client =
                 OkHttpClient
                     .Builder()
                     .apply {
-                        if (fixtureMode) addInterceptor(FixtureInterceptor(Fixtures.routes, Fixtures.patterns))
+                        if (fixtureMode) addInterceptor(Fixtures.interceptor(FixtureWorld(scenario = scenario)))
                     }.build()
             val preferences = AppPreferences(context, fixtureMode)
             val deviceName = DeviceNames.of(context)
@@ -178,7 +180,7 @@ class AppGraph private constructor(
                         client,
                         InMemoryTokenStore(AuthMode.Oidc(FIXTURE_TOKENS)),
                         PaiEnvironment.production.copy(serverUrl = FIXTURE_SERVER),
-                        AlwaysOnline,
+                        if (scenario == FixtureScenario.Offline) NeverOnline else AlwaysOnline,
                         deviceName,
                         deviceCleanup,
                         keptWork,

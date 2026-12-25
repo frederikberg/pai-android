@@ -79,14 +79,14 @@ class OpenItemsApiTest {
                 OpenItemsResponse.serializer(),
                 requireNotNull(OpenItemsFixtures.routes["GET /api/open-items"]),
             )
-        assertEquals(listOf("D1", "S1"), list.items.map { it.label })
+        assertEquals(listOf("D1", "S1", "D2"), list.items.map { it.label })
         assertEquals(
             Fixtures.SESSION_HOME,
             list.items
                 .first()
                 .owner.sessionId,
         )
-        assertEquals("yes", list.items.first().recommendation)
+        assertEquals("ICE 583 um 07:28", list.items.first().recommendation)
 
         val controls =
             ContractJson.decodeFromString(

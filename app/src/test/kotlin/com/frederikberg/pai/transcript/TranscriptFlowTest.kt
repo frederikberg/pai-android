@@ -89,12 +89,12 @@ class TranscriptFlowTest {
     @Test
     fun aFindBarLeftOpenIsGoneWhenTheSessionIsOpenedAgain() {
         launch("pai://sessions").use {
-            openGarden()
+            openTrip()
             compose.onNodeWithContentDescription("Search this session").performClick()
             waitFor(TranscriptTags.SEARCH)
 
             compose.onNodeWithContentDescription("Back").performClick()
-            openGarden()
+            openTrip()
 
             compose.onNodeWithTag(ComposerTags.FIELD).assertIsDisplayed()
             compose.onAllNodesWithTag(TranscriptTags.SEARCH).assertCountEquals(0)
@@ -108,11 +108,11 @@ class TranscriptFlowTest {
             .config[SemanticsProperties.VerticalScrollAxisRange]
             .value()
 
-    private fun openGarden() {
+    private fun openTrip() {
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText("Plan the garden").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Reise nach Südtirol planen").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onAllNodesWithText("Plan the garden").onFirst().performClick()
+        compose.onAllNodesWithText("Reise nach Südtirol planen").onFirst().performClick()
         waitFor(TranscriptListTags.LIST)
     }
 

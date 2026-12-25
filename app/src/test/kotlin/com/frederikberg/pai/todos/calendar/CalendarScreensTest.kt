@@ -102,7 +102,7 @@ class CalendarScreensTest {
     @Test
     fun theSectionShowsAConnectedLinkWithItsCountsAndPassesThePressesOn() {
         showSection(CalendarState(overview = overview, loaded = true))
-        compose.onNodeWithText("Calendar “Todos”").assertExists()
+        compose.onNodeWithText("Calendar “Aufgaben”").assertExists()
         compose.onNodeWithText("Syncing").assertExists()
         compose.onNodeWithText("Up to date, checked 40 s ago").assertExists()
         // Each number carries its noun.
@@ -158,7 +158,7 @@ class CalendarScreensTest {
     fun anEventTheServerSaysCannotBecomeATodoOffersNoButtonAndAnUntitledOneSaysSo() {
         showSection(CalendarState(overview = overview, loaded = true))
         compose.onNodeWithText("Repeating events (2)", substring = true).performClick()
-        compose.onNodeWithText("Team stand-up").assertExists()
+        compose.onNodeWithText("Chorprobe").assertExists()
         compose.onNodeWithTag(CalendarTags.makeTodo("abc-1")).assertDoesNotExist()
     }
 
@@ -242,7 +242,7 @@ class CalendarScreensTest {
         val account = overview.accounts.single()
         showSection(CalendarState(overview = overview.copy(links = emptyList()), loaded = true))
         compose.onNodeWithText("Accounts without a calendar").assertExists()
-        compose.onNodeWithText("alex at cloud.example.com", substring = true).assertExists()
+        compose.onNodeWithText("waltraud at cloud.example.com", substring = true).assertExists()
         compose.onNodeWithText("Choose a calendar").performClick()
         assertEquals(listOf("use:${account.id}"), calls)
     }
@@ -666,7 +666,7 @@ class CalendarScreensTest {
                 RemoveAccountDialog(account, onConfirm = { calls += "confirm" }, onDismiss = { calls += "dismiss" })
             }
         }
-        compose.onNodeWithText("Remove alex at cloud.example.com?").assertExists()
+        compose.onNodeWithText("Remove waltraud at cloud.example.com?").assertExists()
         compose.onNodeWithText("Its password is forgotten.", substring = true).assertExists()
         compose.onNodeWithTag(CalendarTags.REMOVE_CONFIRM).performClick()
         assertEquals(listOf("confirm"), calls)
@@ -680,7 +680,7 @@ class CalendarScreensTest {
                 DisconnectDialog(CalendarDialog.Disconnect(link, events = 2), onConfirm = {}, onDismiss = {})
             }
         }
-        compose.onNodeWithText("Disconnect the calendar “Todos”?").assertExists()
+        compose.onNodeWithText("Disconnect the calendar “Aufgaben”?").assertExists()
     }
 
     @Test

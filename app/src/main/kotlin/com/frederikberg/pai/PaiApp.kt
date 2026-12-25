@@ -1,19 +1,27 @@
 package com.frederikberg.pai
 
 import android.app.Application
+import com.frederikberg.pai.kit.fixtures.FixtureScenario
 
 class PaiApp : Application() {
     private var current: AppGraph? = null
+    private var fixtureScenario = FixtureScenario.Normal
 
     /**
-     * The graph for the requested mode, kept until a request for the other mode replaces it. The launch
-     * flag is only known once an activity has an intent, so the graph is built on demand rather than in
-     * [onCreate].
+     * The graph for the requested mode, kept until a request for the other mode or another fixture state
+     * replaces it. The launch flags are only known once an activity has an intent, so the graph is built on
+     * demand rather than in [onCreate].
      */
     @Synchronized
-    fun graphFor(fixtureMode: Boolean): AppGraph {
-        current?.takeIf { it.fixtureMode == fixtureMode }?.let { return it }
-        return AppGraph.create(this, fixtureMode).also {
+    fun graphFor(
+        fixtureMode: Boolean,
+        scenario: FixtureScenario = FixtureScenario.Normal,
+    ): AppGraph {
+        current
+            ?.takeIf { it.fixtureMode == fixtureMode && (!fixtureMode || scenario == fixtureScenario) }
+            ?.let { return it }
+        fixtureScenario = scenario
+        return AppGraph.create(this, fixtureMode, scenario).also {
             current = it
             DebugHooks.graphCreated(this, it)
         }

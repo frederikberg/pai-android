@@ -283,18 +283,25 @@ to `docs/images/`.
 
 ## Fixture mode
 
-A debug build started with the launch flag serves canned data from `:kit`'s `Fixtures` instead of
-reaching a server. Each area keeps its answers in its own `<Area>Fixtures` object: exact routes, and
-path templates (`GET /api/session/{id}/messages`) for routes that name an id. Fixture mode opens no
-event stream, so every screen draws completely from what REST answers: a session's transcript, the
-session list and the open items all come from their canned answers, and the terminal repaints from a
-canned pane on every reconnect. The canned interceptor cannot echo a request body, so a write that
-answers with the changed record (pin or rename a session) gets a 404 and the screen shows the
-server's error.
+A debug build started with the launch flag serves sample data from `:kit` instead of reaching a server:
+a week in the life of an invented guest, dated relative to today. `Fixtures.interceptor` answers from a
+`FixtureWorld`, which remembers what a run writes (todos and undo, messages, read marks, alarms, picks,
+settings) until the app process ends. Each area keeps its data and its routes in `<Area>World`; its
+`<Area>Fixtures` object holds the same reads at one pinned instant, which unit and screenshot tests decode.
+Todos also answers the routes only the iPhone calls (today, upcoming, logbook, search, compose, files).
+Fixture mode opens no event stream, so every screen draws completely from what REST answers, and the
+terminal repaints from a canned pane on every reconnect.
 
 ```bash
 adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
 ```
+
+`--es fixture_state <name>` starts the data in another state: `empty`, `offline`, `error` (the server
+answers 500), `ringing` (an alarm that keeps ringing) or `over_limit` (usage and guest credit spent).
+The state holds until the process ends, so stop the app (`adb shell am force-stop com.frederikberg.pai`)
+before starting it in another. Single sessions are reached by link, `-d pai://session/<id>` with an id
+from `SessionsFixtures`: working, waiting on a question, needing attention, starting, closed, a subagent
+and an ultra-fast chat.
 
 A `pai://` link opens its place in the app, in fixture mode too (`-d pai://reports`); the forms read
 are listed on `DeepLink.parse` in `:kit`.

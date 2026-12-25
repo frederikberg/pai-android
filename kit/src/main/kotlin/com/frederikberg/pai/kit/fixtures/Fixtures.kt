@@ -25,12 +25,12 @@ object Fixtures {
     private val core: Map<String, String> =
         mapOf(
             "GET /api/me" to
-                """{"identity":"alex@example.com","role":"guest","user_id":"00000000-0000-4000-8000-0000000000e1",
-                   "display_name":"Alex Example","allowed_session_ids":[],
-                   "namespaces":[{"slug":"example","display_name":"Example household"}]}""",
+                """{"identity":"waltraud@example.com","role":"guest","user_id":"00000000-0000-4000-8000-0000000e0001",
+                   "display_name":"Waltraud Pfennigsdorf","allowed_session_ids":[],
+                   "namespaces":[{"slug":"waltraud","display_name":"Waltraud"}]}""",
         )
 
-    val routes: Map<String, String> =
+    val routes: Map<String, String> by lazy {
         core +
             SessionsFixtures.routes +
             TranscriptFixtures.routes +
@@ -42,9 +42,10 @@ object Fixtures {
             PlacesFixtures.routes +
             ReportsFixtures.routes +
             TodosFixtures.routes
+    }
 
     /** Answers by path template ([FixtureInterceptor]), for routes that name an id. */
-    val patterns: Map<String, String> =
+    val patterns: Map<String, String> by lazy {
         SessionsFixtures.patterns +
             TranscriptFixtures.patterns +
             ComposeFixtures.patterns +
@@ -55,4 +56,10 @@ object Fixtures {
             PlacesFixtures.patterns +
             ReportsFixtures.patterns +
             TodosFixtures.patterns
+    }
+
+    /** The sample server of one app run: [world] remembers writes, the canned routes answer the rest. */
+    fun interceptor(
+        world: FixtureWorld = FixtureWorld(),
+    ): FixtureInterceptor = FixtureInterceptor(routes, patterns, world)
 }
