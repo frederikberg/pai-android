@@ -133,6 +133,30 @@ data class SessionModelInfo(
     val engine: SessionEngine,
     @SerialName("model_id") val modelId: String? = null,
     @SerialName("version_label") val versionLabel: String? = null,
+    /** What an engine can do, as the server states it on each entry; all null from a server that sends none. */
+    @SerialName("needs_claude") val needsClaude: Boolean? = null,
+    @SerialName("can_compact") val canCompact: Boolean? = null,
+    @SerialName("can_fork") val canFork: Boolean? = null,
+    @SerialName("no_memory_ok") val noMemoryOk: Boolean? = null,
+    val billing: SessionBilling? = null,
+    /** The session types it may run in; null is every type. */
+    @SerialName("session_types") val sessionTypes: List<String>? = null,
+)
+
+/**
+ * The Mistral account the VM's Vibe is signed in to. The server sends it to the owner only, so a
+ * guest's response never carries it; percentages are 0-100 and null is unknown.
+ */
+@Serializable
+data class VibeAccount(
+    @SerialName("signed_in") val signedIn: Boolean,
+    val plan: String? = null,
+    @SerialName("month_pct") val monthPct: Double? = null,
+    @SerialName("month_resets_at") val monthResetsAt: String? = null,
+    @SerialName("week_pct") val weekPct: Double? = null,
+    @SerialName("week_resets_at") val weekResetsAt: String? = null,
+    val payg: Boolean? = null,
+    @SerialName("reported_at") val reportedAt: String? = null,
 )
 
 /** A model an API session may pick. */
@@ -160,6 +184,7 @@ data class SessionModelsResponse(
     val ultrafast: ApiSessionCatalog,
     /** The name a session with no pick starts on; absent from an older server. */
     @SerialName("default_model") val defaultModel: String? = null,
+    @SerialName("vibe_account") val vibeAccount: VibeAccount? = null,
 )
 
 /** One skill Claude Code lists for an environment. */

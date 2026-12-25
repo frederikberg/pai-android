@@ -300,13 +300,32 @@ export interface BrowseResult {
   roots: string[];
 }
 
-export type SessionEngine = 'claude' | 'hermes';
+export type SessionEngine = 'claude' | 'hermes' | 'vibe';
+
+export type SessionBilling = 'claude_plan' | 'mistral_plan' | 'api';
+
+export interface VibeAccount {
+  signed_in: boolean;
+  plan: string | null;
+  month_pct: number | null;
+  month_resets_at: string | null;
+  week_pct: number | null;
+  week_resets_at: string | null;
+  payg: boolean | null;
+  reported_at: string | null;
+}
 
 export interface SessionModelInfo {
   id: string;
   effort_levels: string[];
   label: string;
   engine: SessionEngine;
+  needs_claude?: boolean;
+  can_compact?: boolean;
+  can_fork?: boolean;
+  no_memory_ok?: boolean;
+  billing?: SessionBilling;
+  session_types?: string[] | null;
   model_id?: string | null;
   version_label?: string | null;
 }
@@ -317,6 +336,7 @@ export interface SessionModelsResponse {
   fast_default_model: string;
   fast_default_thinking: string;
   ultrafast: ApiSessionCatalog;
+  vibe_account?: VibeAccount | null;
 }
 
 export interface ApiSessionModelInfo {
