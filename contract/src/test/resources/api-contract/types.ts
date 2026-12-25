@@ -303,10 +303,13 @@ export interface SessionModelInfo {
   effort_levels: string[];
   label: string;
   engine: SessionEngine;
+  model_id?: string | null;
+  version_label?: string | null;
 }
 
 export interface SessionModelsResponse {
   models: SessionModelInfo[];
+  default_model?: string;
   fast_default_model: string;
   fast_default_thinking: string;
   ultrafast: ApiSessionCatalog;

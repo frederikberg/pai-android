@@ -121,13 +121,18 @@ data class SessionType(
     @SerialName("working_dir") val workingDir: String? = null,
 )
 
-/** One entry of the model picker. */
+/**
+ * One entry of the model picker. A Claude entry also says which model id its name means now and how
+ * a person reads it (`Opus 5.6`); an older server sends neither.
+ */
 @Serializable
 data class SessionModelInfo(
     val id: String,
     @SerialName("effort_levels") val effortLevels: List<String> = emptyList(),
     val label: String,
     val engine: SessionEngine,
+    @SerialName("model_id") val modelId: String? = null,
+    @SerialName("version_label") val versionLabel: String? = null,
 )
 
 /** A model an API session may pick. */
@@ -153,6 +158,8 @@ data class SessionModelsResponse(
     @SerialName("fast_default_model") val fastDefaultModel: String,
     @SerialName("fast_default_thinking") val fastDefaultThinking: String,
     val ultrafast: ApiSessionCatalog,
+    /** The name a session with no pick starts on; absent from an older server. */
+    @SerialName("default_model") val defaultModel: String? = null,
 )
 
 /** One skill Claude Code lists for an environment. */

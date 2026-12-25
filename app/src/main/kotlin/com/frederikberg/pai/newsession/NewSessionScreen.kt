@@ -216,7 +216,7 @@ private fun ModelPicker(
     onModel: (String?) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val default = stringResource(R.string.compose_default)
+    val default = pickers.models.firstOrNull { it.id == null }?.label ?: stringResource(R.string.compose_default)
     val current =
         pickers.models.firstOrNull { it.id == pickers.selectedModel && it.id != null }?.label
             ?: pickers.resolvedModel?.let { resolved ->
