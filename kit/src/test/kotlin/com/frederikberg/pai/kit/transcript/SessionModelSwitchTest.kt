@@ -11,6 +11,7 @@ import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,5 +96,46 @@ class SessionModelSwitchTest {
             val remote = FakeModelRemote()
             assertTrue(SessionModelSwitchStore("s1", remote).chooseApi("a/b", "high"))
             assertEquals(listOf(Triple("s1", "a/b", "high")), remote.sent)
+        }
+
+    private val movedCatalog =
+        CATALOG.copy(
+            models =
+                listOf(
+                    SessionModelInfo("opus", emptyList(), "Opus", SessionEngine.Claude, "claude-opus-5-6", "Opus 5.6"),
+                ),
+            defaultModel = "opus",
+        )
+
+    @Test
+    fun theSessionsOwnNameOffersACatchUpWhileItsLiveModelIsAnotherId() {
+        val running = session { copy(model = "opus", liveModel = "claude-opus-5-5") }
+        assertEquals("opus", SessionModelSwitch.staleness(movedCatalog, running, null)?.first)
+        // A session naming no model follows the catalogue's default.
+        val unnamed = session { copy(liveModel = "claude-opus-5-5") }
+        assertEquals("opus", SessionModelSwitch.staleness(movedCatalog, unnamed, null)?.first)
+        // A switch in flight has nothing to catch up to.
+        assertNull(SessionModelSwitch.staleness(movedCatalog, running.copy(pendingModel = "sonnet"), null))
+        assertNull(
+            SessionModelSwitch.staleness(
+                movedCatalog,
+                session {
+                    copy(model = "opus", liveModel = "claude-opus-5-6")
+                },
+                null,
+            ),
+        )
+    }
+
+    @Test
+    fun theCatchUpSendsTheUnchangedSwitchWithTheName() =
+        runTest {
+            val remote = FakeModelRemote()
+            val store = SessionModelSwitchStore("s1", remote)
+            assertEquals(
+                ModelSwitchOutcome.Switched,
+                store.choose("opus", current = "opus", label = "Opus", catchUp = true),
+            )
+            assertEquals(listOf(Triple("s1", "opus", null)), remote.sent)
         }
 }

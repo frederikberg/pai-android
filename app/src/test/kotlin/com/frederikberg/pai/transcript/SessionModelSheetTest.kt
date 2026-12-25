@@ -74,4 +74,28 @@ class SessionModelSheetTest {
         compose.onNodeWithTag(ModelSheetTags.model("sonnet")).assertIsNotEnabled()
         compose.onNodeWithTag(ModelSheetTags.ERROR).assertExists()
     }
+
+    @Test
+    fun aMovedNamesNoteShowsBesideTheCatchUpRow() {
+        compose.setContent {
+            PaiTheme(dynamicColor = false) {
+                SessionModelSheet(
+                    models = listOf(ModelChoice("opus", "Opus · update to 5.6")),
+                    selectedModel = "opus",
+                    thinkingLevels = emptyList(),
+                    selectedThinking = null,
+                    loaded = true,
+                    busy = false,
+                    error = null,
+                    onModel = { calls += "model:$it" },
+                    onThinking = {},
+                    onDismiss = {},
+                    staleNote = "This session still runs Opus 5.5; Opus now means 5.6.",
+                )
+            }
+        }
+        compose.onNodeWithTag(ModelSheetTags.STALE_NOTE).assertExists()
+        compose.onNodeWithTag(ModelSheetTags.model("opus")).performClick()
+        assertEquals(listOf("model:opus"), calls)
+    }
 }

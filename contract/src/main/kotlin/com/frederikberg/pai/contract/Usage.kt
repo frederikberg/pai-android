@@ -9,6 +9,10 @@ data class UsagePace(
     @SerialName("line_percent") val linePercent: Double,
     @SerialName("delta_points") val deltaPoints: Double,
     val level: UsagePaceLevel,
+    val since: String? = null,
+    @SerialName("since_reason") val sinceReason: String? = null,
+    @SerialName("forecast_percent") val forecastPercent: Double? = null,
+    @SerialName("full_at") val fullAt: String? = null,
 )
 
 @Serializable
