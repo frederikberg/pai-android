@@ -137,7 +137,24 @@ value class SessionEngine(
     companion object {
         val Claude = SessionEngine("claude")
         val Hermes = SessionEngine("hermes")
-        val known: Set<String> = setOf(Claude, Hermes).map { it.raw }.toSet()
+        val Vibe = SessionEngine("vibe")
+        val known: Set<String> = setOf(Claude, Hermes, Vibe).map { it.raw }.toSet()
+    }
+}
+
+/** What a model's calls draw on: the Claude plan, the Mistral plan's Vibe allowance, or money per token. */
+@Serializable
+@JvmInline
+value class SessionBilling(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val ClaudePlan = SessionBilling("claude_plan")
+        val MistralPlan = SessionBilling("mistral_plan")
+        val Api = SessionBilling("api")
+        val known: Set<String> = setOf(ClaudePlan, MistralPlan, Api).map { it.raw }.toSet()
     }
 }
 

@@ -44,6 +44,7 @@ class SessionHeaderTest {
         assertEquals("Opus 5.5", ModelLabels.label("claude-opus-5-5"))
         assertEquals("Sonnet 4.6", ModelLabels.label("claude-sonnet-4-6-20260101"))
         assertEquals("Hermes · Kimi", ModelLabels.label("hermes:kimi"))
+        assertEquals("Vibe · Large", ModelLabels.label("vibe:large"))
         assertEquals(
             "Haiku 5.5",
             ModelLabels.badge(pending = "claude-haiku-5-5", live = "claude-opus-5", alias = "opus"),
@@ -58,6 +59,7 @@ class SessionHeaderTest {
         assertFalse(MessageFork.isOffered(conversation.copy(transferredToSessionId = "s2")))
         assertFalse(MessageFork.isOffered(conversation.copy(kind = SessionKind.Subagent)))
         assertFalse(MessageFork.isOffered(conversation.copy(model = "hermes:kimi")))
+        assertFalse(MessageFork.isOffered(conversation.copy(model = "vibe:large")))
         assertFalse(MessageFork.isOffered(conversation.copy(claudeSessionId = null)))
     }
 }

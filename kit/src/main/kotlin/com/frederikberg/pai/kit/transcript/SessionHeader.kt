@@ -61,9 +61,9 @@ data class SessionHeader(
     }
 }
 
-/** Model ids and aliases as a person reads them: `claude-opus-5-5` reads "Opus 5.5", `hermes:kimi` "Hermes · Kimi". */
+/** Model ids and aliases as a person reads them: `claude-opus-5-5` reads "Opus 5.5", `hermes:kimi` "Hermes · Kimi", `vibe:large` "Vibe · Large". */
 object ModelLabels {
-    private const val HERMES_PREFIX = "hermes:"
+    private val ENGINE_PREFIXES = mapOf("hermes:" to "Hermes", "vibe:" to "Vibe")
 
     /** A switch on its way wins, then the model the process reports, then the alias it was started with. */
     fun badge(
@@ -72,15 +72,16 @@ object ModelLabels {
         alias: String?,
     ): String? {
         pending?.takeIf { it.isNotEmpty() }?.let { return label(it) }
-        alias?.takeIf { it.startsWith(HERMES_PREFIX) }?.let { return label(it) }
+        alias?.takeIf(::isOtherEngine)?.let { return label(it) }
         live?.takeIf { it.isNotEmpty() }?.let { return label(it) }
         return alias?.takeIf { it.isNotEmpty() }?.let(::label)
     }
 
     fun label(id: String): String {
-        if (id.startsWith(HERMES_PREFIX)) {
-            return "Hermes · " +
-                id.removePrefix(HERMES_PREFIX).replaceFirstChar { it.titlecase(Locale.ROOT) }
+        ENGINE_PREFIXES.forEach { (prefix, engine) ->
+            if (id.startsWith(prefix)) {
+                return "$engine · " + id.removePrefix(prefix).replaceFirstChar { it.titlecase(Locale.ROOT) }
+            }
         }
         val parts = id.removePrefix("claude-").split('-').filter { it.isNotEmpty() }
         val name = parts.takeWhile { part -> part.any { !it.isDigit() } }
@@ -90,7 +91,8 @@ object ModelLabels {
         return if (version.isEmpty()) words else "$words ${version.joinToString(".")}"
     }
 
-    fun isHermes(id: String?): Boolean = id?.startsWith(HERMES_PREFIX) == true
+    /** A route of another engine, read off its id: a session on one has no Claude Code transcript to fork. */
+    fun isOtherEngine(id: String?): Boolean = id != null && ENGINE_PREFIXES.keys.any { id.startsWith(it) }
 }
 
 /** What the banner above a transcript says about a session waiting on its person; the branching of the web's blocker banner. */
@@ -172,13 +174,13 @@ object MessageFork {
     /**
      * Whether a session's messages offer clone and reset: a conversation run by Claude Code with a
      * conversation of its own. A no-memory session would leave a copy its deletion does not reach, a
-     * moved one lives elsewhere now, and a Hermes model's transcript is not Claude Code's.
+     * moved one lives elsewhere now, and another engine's transcript is not Claude Code's.
      */
     fun isOffered(session: Session?): Boolean {
         session ?: return false
         if (session.kind != null && session.kind != SessionKind.Conversation) return false
         if (session.claudeSessionId == null || session.noMemory || session.transferredToSessionId != null) return false
-        return !ModelLabels.isHermes(session.model)
+        return !ModelLabels.isOtherEngine(session.model)
     }
 
     const val TITLE = "From this message"

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The model pickers decide from each entry's own capability fields what it may do: the session types it runs in and whether a no-memory session may use it. A route of an engine the app does not know is handled the same way, and thinking level "off" has a name.
+
 ## [0.8.0] - 2026-12-25
 
 ### Changed

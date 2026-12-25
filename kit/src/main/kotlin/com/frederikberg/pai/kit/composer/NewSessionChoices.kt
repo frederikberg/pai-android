@@ -1,6 +1,5 @@
 package com.frederikberg.pai.kit.composer
 
-import com.frederikberg.pai.contract.SessionEngine
 import com.frederikberg.pai.contract.SessionModelInfo
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
@@ -11,7 +10,7 @@ data class ModelOption(
     val id: String?,
     val label: String,
     val effortLevels: List<String> = emptyList(),
-    /** Offered but not selectable, as a Hermes model is for a no-memory session. */
+    /** Offered but not selectable, as a model that keeps its own history is for a no-memory session. */
     val disabled: Boolean = false,
 )
 
@@ -56,14 +55,12 @@ object NewSessionRules {
             "high" to "High",
             "xhigh" to "Extra high",
             "max" to "Max",
+            "off" to "Off",
         )
 
     fun effortLabel(level: String): String = EFFORT_LABELS[level] ?: level
 
     fun isApiKind(type: String?) = type in API_KINDS
-
-    /** Only the home and custom-directory sessions may run on a Hermes model, and a session of an unnamed type. */
-    fun allowsHermes(type: String?) = type == null || type == "home" || type == "custom"
 
     /** The types the picker lists as choices of their own: no internal kinds, and Custom only through a folder. */
     fun offeredTypes(types: List<SessionType>): List<SessionType> =
@@ -97,9 +94,11 @@ object NewSessionRules {
             if (apiCatalog != null) {
                 apiCatalog.models.map { ModelOption(it.id, apiModelLabel(it.id), it.effortLevels) }
             } else {
-                models?.models.orEmpty().filter { it.engine != SessionEngine.Hermes || allowsHermes(type) }.map {
-                    it.toOption(noMemory)
-                }
+                models
+                    ?.models
+                    .orEmpty()
+                    .filter { isOffered(it, type) }
+                    .map { it.toOption(noMemory) }
             }
         val defaultModel =
             when {
@@ -143,13 +142,18 @@ object NewSessionRules {
         )
     }
 
+    /** An entry that names its session types is offered only in one of them. */
+    fun isOffered(
+        info: SessionModelInfo,
+        type: String?,
+    ): Boolean = !ModelCapabilities.restrictsSessionTypes(info) || ModelCapabilities.fits(info, type)
+
     private fun SessionModelInfo.toOption(noMemory: Boolean) =
         ModelOption(
             id,
             ModelLabels.pickerLabel(this),
             effortLevels,
-            disabled =
-                noMemory && engine == SessionEngine.Hermes,
+            disabled = noMemory && !ModelCapabilities.allowsNoMemory(this),
         )
 
     /** An API session's model as a person reads it: the id without its vendor prefix. */

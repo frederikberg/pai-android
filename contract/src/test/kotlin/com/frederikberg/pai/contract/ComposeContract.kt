@@ -27,6 +27,7 @@ object ComposeContract : ContractArea {
             "SessionType" to SessionType.serializer(),
             "SkillEntry" to SkillEntry.serializer(),
             "SkillListing" to SkillListing.serializer(),
+            "VibeAccount" to VibeAccount.serializer(),
         )
 
     override val enums: Map<String, Set<String>> =
@@ -37,5 +38,6 @@ object ComposeContract : ContractArea {
             "DraftAttachment.read_as" to ReadAs.known,
             "DraftAttachment.text_state" to TextState.known,
             "ImageText.state" to ImageTextState.known,
+            "SessionBilling" to SessionBilling.known,
         )
 }

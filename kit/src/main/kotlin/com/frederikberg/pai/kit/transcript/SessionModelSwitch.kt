@@ -3,7 +3,6 @@ package com.frederikberg.pai.kit.transcript
 import com.frederikberg.pai.contract.ApiSessionCatalog
 import com.frederikberg.pai.contract.ModelSwitchApplied
 import com.frederikberg.pai.contract.Session
-import com.frederikberg.pai.contract.SessionEngine
 import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.SessionModelInfo
 import com.frederikberg.pai.contract.SessionModelsResponse
@@ -81,16 +80,16 @@ object SessionModelSwitch {
     }
 
     /**
-     * The models the picker lists. A Hermes route is offered only where the session's type may run
-     * on one; the server refuses it elsewhere, a guest's namespace sessions included.
+     * The models the picker lists. A route of another engine is offered only where it names the
+     * session's type; the server refuses it elsewhere, a guest's namespace sessions included.
      */
     fun options(
         catalog: SessionModelsResponse?,
         session: Session?,
-    ): List<SessionModelInfo> {
-        val hermes = session != null && NewSessionRules.allowsHermes(session.sessionType)
-        return catalog?.models.orEmpty().filter { it.engine == SessionEngine.Claude || hermes }
-    }
+    ): List<SessionModelInfo> =
+        catalog?.models.orEmpty().filter {
+            session != null && NewSessionRules.isOffered(it, session.sessionType)
+        }
 
     /** The API session's model and thinking as the row has them, else what the catalogue launches with. */
     fun apiChoice(
