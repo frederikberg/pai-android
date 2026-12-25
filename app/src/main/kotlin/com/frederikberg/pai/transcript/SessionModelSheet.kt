@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 object ModelSheetTags {
     const val SHEET = "session-model-sheet"
     const val ERROR = "session-model-error"
+    const val STALE_NOTE = "session-model-stale-note"
 
     fun model(id: String) = "session-model-option-$id"
 
@@ -74,6 +75,7 @@ fun SessionModelSheet(
     onModel: (String) -> Unit,
     onThinking: (String) -> Unit,
     onDismiss: () -> Unit,
+    staleNote: String? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ModelSheetTags.SHEET)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
@@ -108,6 +110,14 @@ fun SessionModelSheet(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(ModelSheetTags.ERROR),
+                )
+            }
+            staleNote?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(ModelSheetTags.STALE_NOTE),
                 )
             }
             Text(
@@ -211,8 +221,16 @@ fun SessionModelPicker(
     } else {
         val current = SessionModelSwitch.currentAlias(session, status)
         val options = SessionModelSwitch.options(state.catalog, session)
+        val stale = SessionModelSwitch.staleness(state.catalog, session, status)
         SessionModelSheet(
-            models = options.map { ModelChoice(it.id, ModelLabels.pickerLabel(it)) },
+            models =
+                options.map {
+                    ModelChoice(
+                        it.id,
+                        stale?.takeIf { s -> s.first == it.id }?.second?.rowLabel(it.label)
+                            ?: ModelLabels.pickerLabel(it),
+                    )
+                },
             selectedModel = current,
             thinkingLevels = emptyList(),
             selectedThinking = null,
@@ -227,6 +245,7 @@ fun SessionModelPicker(
                                 id,
                                 current,
                                 options.firstOrNull { it.id == id }?.let { it.versionLabel ?: it.label } ?: id,
+                                catchUp = stale?.first == id,
                             )
                     ) {
                         ModelSwitchOutcome.Unchanged, ModelSwitchOutcome.Switched -> onDismiss()
@@ -240,6 +259,7 @@ fun SessionModelPicker(
             },
             onThinking = {},
             onDismiss = onDismiss,
+            staleNote = stale?.let { (name, s) -> s.note(options.firstOrNull { it.id == name }?.label ?: name) },
         )
     }
 }

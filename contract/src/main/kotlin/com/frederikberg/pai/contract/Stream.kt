@@ -2,6 +2,7 @@ package com.frederikberg.pai.contract
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** One send the server is still expecting a transcript entry for. */
 @Serializable
@@ -19,6 +20,8 @@ data class SseInitEvent(
     val cursor: Long? = null,
     @SerialName("has_more") val hasMore: Boolean = false,
     @SerialName("session_tokens") val sessionTokens: Long? = null,
+    /** What a Hermes session has spent; carried as the server sends it, no screen reads it yet. */
+    @SerialName("hermes_spend") val hermesSpend: JsonElement? = null,
 )
 
 /** The `batch` event: entries that arrived after the last one the client has. */
@@ -26,6 +29,8 @@ data class SseInitEvent(
 data class SseBatchEvent(
     val entries: List<Message> = emptyList(),
     @SerialName("session_tokens") val sessionTokens: Long? = null,
+    /** What a Hermes session has spent; carried as the server sends it, no screen reads it yet. */
+    @SerialName("hermes_spend") val hermesSpend: JsonElement? = null,
 )
 
 /** The `status` event: the session fields that move, and the delivery state of outgoing messages. */

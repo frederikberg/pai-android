@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The model pickers (new session, a session's model sheet) show each name with the version it means, such as "Opus · 5.6", and the Default row names what a new session starts on.
+- A running session whose model name moved on since it started (its live model is another version of the same family) gets an "Opus · update to 5.6" or "Opus · back to 5.5" row in its model sheet, with a note that switching re-reads the conversation at full price.
 
 ## [0.7.0] - 2026-12-22
 

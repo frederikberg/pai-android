@@ -65,6 +65,22 @@ object SessionModelSwitch {
     ): String? = status?.pendingModel ?: session?.pendingModel ?: status?.model ?: session?.model
 
     /**
+     * How the session's own name compares with the model it runs. A switch in flight has nothing to
+     * catch up to yet, and the name is the stored one, else the catalogue's default.
+     */
+    fun staleness(
+        catalog: SessionModelsResponse?,
+        session: Session?,
+        status: SseStatusEvent?,
+    ): Pair<String, ModelStaleness>? {
+        if (status?.pendingModel != null || session?.pendingModel != null) return null
+        val name = status?.model ?: session?.model ?: catalog?.defaultModel ?: return null
+        val entry = catalog?.models?.firstOrNull { it.id == name }
+        val stale = ModelStaleness.of(entry, status?.liveModel ?: session?.liveModel) ?: return null
+        return name to stale
+    }
+
+    /**
      * The models the picker lists. A Hermes route is offered only where the session's type may run
      * on one; the server refuses it elsewhere, a guest's namespace sessions included.
      */
@@ -126,14 +142,18 @@ class SessionModelSwitchStore(
         }
     }
 
-    /** Switches to [alias]; [current] is what the chip already runs on. */
+    /**
+     * Switches to [alias]; [current] is what the chip already runs on. [catchUp] sends the switch
+     * even when [alias] is the current name, because the name now means another model than the one running.
+     */
     suspend fun choose(
         alias: String,
         current: String?,
         label: String,
+        catchUp: Boolean = false,
     ): ModelSwitchOutcome {
         if (_state.value.busy) return ModelSwitchOutcome.Failed
-        if (alias == current) return ModelSwitchOutcome.Unchanged
+        if (alias == current && !catchUp) return ModelSwitchOutcome.Unchanged
         val result = switch(alias, null) ?: return ModelSwitchOutcome.Failed
         return if (result.applied == ModelSwitchApplied.NextLaunch) {
             ModelSwitchOutcome.NextLaunch("$label from the session's next start")

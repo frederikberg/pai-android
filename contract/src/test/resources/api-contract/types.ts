@@ -250,6 +250,10 @@ export interface UsagePace {
   line_percent: number;
   delta_points: number;
   level: UsagePaceLevel;
+  since?: string | null;
+  since_reason?: UsagePaceStartReason | null;
+  forecast_percent?: number | null;
+  full_at?: string | null;
 }
 
 export type UsagePaceLevel = 'on_pace' | 'slightly_over' | 'over' | 'far_over';
@@ -309,7 +313,7 @@ export interface SessionModelInfo {
 
 export interface SessionModelsResponse {
   models: SessionModelInfo[];
-  default_model?: string;
+  default_model?: string | null;
   fast_default_model: string;
   fast_default_thinking: string;
   ultrafast: ApiSessionCatalog;
@@ -344,11 +348,13 @@ export interface SseInitEvent {
   cursor: number | null;
   has_more: boolean;
   session_tokens: number | null;
+  hermes_spend?: HermesSpend | null;
 }
 
 export interface SseBatchEvent {
   entries: Message[];
   session_tokens: number | null;
+  hermes_spend?: HermesSpend | null;
 }
 
 export interface PendingSend {
