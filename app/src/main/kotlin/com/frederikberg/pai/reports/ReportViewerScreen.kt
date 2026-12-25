@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 
 object ReportViewerTags {
     const val SCREEN = "report-viewer"
@@ -115,7 +115,7 @@ fun ReportViewerScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             Box(Modifier.weight(1f).fillMaxWidth().testTag(ReportViewerTags.PAGE)) {
                 page()
                 if (header.title != null) {

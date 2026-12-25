@@ -66,6 +66,7 @@ import com.frederikberg.pai.kit.reports.ReportRow
 import com.frederikberg.pai.kit.reports.reportTypeName
 import com.frederikberg.pai.kit.sessions.SessionTime
 import com.frederikberg.pai.ui.AppHeaderActions
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 import com.frederikberg.pai.ui.theme.PaiColors
 import java.time.Instant
 import java.time.ZoneId
@@ -170,7 +171,7 @@ fun ReportListScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             Controls(state.query, unread, callbacks.onQuery, onFilter)
             PullToRefreshBox(
                 isRefreshing = state.loading && state.loaded,

@@ -86,6 +86,7 @@ import com.frederikberg.pai.kit.sessions.SessionViewport
 import com.frederikberg.pai.kit.sessions.TimeWindow
 import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.SlideBackAfterSwipe
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -247,7 +248,7 @@ fun SessionsScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             ScopeRow(list.scope, callbacks.onScope)
             if (search.open) ModeRow(search, callbacks)
             FilterRow(list, search, callbacks)

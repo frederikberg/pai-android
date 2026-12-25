@@ -32,6 +32,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 
 object ShareTags {
     const val NEW_SESSION = "share-new-session"
@@ -80,7 +81,7 @@ fun ShareScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             Text(
                 summary(state),
                 style = MaterialTheme.typography.bodyMedium,

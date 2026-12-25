@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -70,6 +69,7 @@ import com.frederikberg.pai.kit.terminal.TerminalKeyBytes
 import com.frederikberg.pai.kit.terminal.TerminalScreen
 import com.frederikberg.pai.kit.terminal.TerminalState
 import com.frederikberg.pai.kit.terminal.TerminalStyle
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 import com.frederikberg.pai.ui.theme.PaiPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -123,7 +123,7 @@ fun TerminalScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             StatusBar(state, nowMs, onScroll)
             HorizontalDivider()
             Pane(state, Modifier.weight(1f))
