@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -48,6 +47,7 @@ import com.frederikberg.pai.kit.transcript.SessionHeader
 import com.frederikberg.pai.kit.transcript.TranscriptPhase
 import com.frederikberg.pai.kit.transcript.TranscriptSearch
 import com.frederikberg.pai.kit.transcript.TranscriptState
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 
 object TranscriptTags {
     const val SCREEN = "transcript-screen"
@@ -147,7 +147,7 @@ fun TranscriptScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             SessionHeaderStrip(header, slots.dot, slots.usage, onModel = actions.onOpenModel)
             movedText?.let { MovedMarker(it, actions.onOpenMoved) }
             BlockerBanner.of(header.state, header.blocker)?.let {

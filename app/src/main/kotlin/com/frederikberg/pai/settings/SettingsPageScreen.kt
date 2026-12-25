@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 
 object SettingsPageTags {
     const val REFUSAL = "settings-refusal"
@@ -52,7 +53,7 @@ fun SettingsPageFrame(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
             refusal?.let {
                 Text(
                     it,

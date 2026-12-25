@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -65,6 +64,7 @@ import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.ConnectForm
 import com.frederikberg.pai.kit.todos.ConnectStep
 import com.frederikberg.pai.kit.todos.PreviewStale
+import com.frederikberg.pai.ui.paddingAboveKeyboard
 
 /** What a press in the connect flow does. */
 class ConnectActions(
@@ -161,8 +161,7 @@ fun CalendarConnectScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .imePadding()
+                .paddingAboveKeyboard(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
