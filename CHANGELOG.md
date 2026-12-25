@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Changed
 
 - The model pickers (new session, a session's model sheet) show each name with the version it means, such as "Opus · 5.6", and the Default row names what a new session starts on.
