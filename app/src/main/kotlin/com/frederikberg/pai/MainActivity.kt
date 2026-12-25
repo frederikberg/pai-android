@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        graph = (application as PaiApp).graphFor(FixtureMode.requested(intent))
+        graph = (application as PaiApp).graphFor(FixtureMode.requested(intent), FixtureMode.scenario(intent))
         // A recreated activity must not open its launch link a second time.
         if (savedInstanceState == null) postLink(intent)
         setContent {

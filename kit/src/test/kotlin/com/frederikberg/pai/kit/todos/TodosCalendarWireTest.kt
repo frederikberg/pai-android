@@ -217,10 +217,10 @@ class TodosCalendarWireTest {
     @Test
     fun theMeAnswerCarriesTheTagsOfTheLists() {
         val me = ContractJson.decodeFromString(TodosMe.serializer(), TodosFixtures.routes.getValue("GET /api/todos/me"))
-        assertEquals("Errands", me.tags.single().name)
-        assertEquals(TodosFixtures.PERSONAL, me.tags.single().listId)
-        assertEquals("Errands", CalendarRows.matchingTag(me.tags, TodosFixtures.PERSONAL, "@errands")?.name)
-        assertNull(CalendarRows.matchingTag(me.tags, TodosFixtures.HOUSEHOLD, "errands"))
+        val shopping = me.tags.single { it.name == "Einkaufen" }
+        assertEquals(TodosFixtures.PERSONAL, shopping.listId)
+        assertEquals(shopping, CalendarRows.matchingTag(me.tags, TodosFixtures.PERSONAL, "@einkaufen"))
+        assertNull(CalendarRows.matchingTag(me.tags, TodosFixtures.HOUSEHOLD, "einkaufen"))
         assertNull(CalendarRows.matchingTag(me.tags, TodosFixtures.PERSONAL, "  "))
     }
 

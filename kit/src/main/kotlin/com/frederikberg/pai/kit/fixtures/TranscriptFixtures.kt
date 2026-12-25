@@ -1,158 +1,135 @@
 package com.frederikberg.pai.kit.fixtures
 
-/** One session's transcript: every kind of row the screen draws, in a conversation about a garden. */
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * The conversations of the sample guest, each a list of transcript entries. The one about the trip
+ * ([Fixtures.SESSION_HOME]) holds every kind of row the screen draws.
+ */
 object TranscriptFixtures {
-    private const val AT = "2026-11-20T09:"
+    /** The reply that carries the decision block. */
+    const val DECISION_MESSAGE = 190
 
-    private fun entry(
-        id: Int,
-        type: String,
-        minute: Int,
-        fields: String,
-    ) = """{"id":$id,"session_id":"${Fixtures.SESSION_HOME}","type":"$type","timestamp":"$AT${"%02d".format(
-        minute,
-    )}:00+00:00",$fields}"""
+    private val pinnedPage: String by lazy {
+        FixtureWorld.pinned.read("session/${Fixtures.SESSION_HOME}/messages")
+    }
 
-    private fun quoted(text: String) =
-        "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
-
-    private val reply =
-        """
-        Here is a first plan for the **raised beds**:
-
-        1. Clear the north corner
-        2. Order *two* cubic metres of soil
-        3. Plant the `kale` seedlings
-
-        | Bed | Size |
-        |-----|------|
-        | A   | 2 m  |
-
-        ```
-        soil = beds * 0.4
-        ```
-
-        > Frost is still possible until May.
-
-        pai-file: /home/guest/garden/plan.png
-        pai-file: /home/guest/garden/budget.csv
-
-        More on [companion planting](https://example.com/companions).
-        """.trimIndent()
-
-    /** A decision the reply asks for; the open-items fixtures hold the card the server made from it. */
-    private val decisionBlock = "> [!decision] Plant the tomatoes this week?\n> - yes\n> - no"
-
-    private val messages =
-        listOf(
-            entry(101, "system", 0, "\"subtype\":\"compact\",\"content\":\"\""),
-            entry(
-                102,
-                "system",
-                0,
-                "\"subtype\":\"compact_summary\",\"content\":${quoted(
-                    "The garden plan so far: beds, soil, seedlings.",
-                )}",
-            ),
-            entry(
-                103,
-                "user",
-                1,
-                "\"content\":${quoted(
-                    "Can you plan the raised beds?\n\n/home/guest/.claude/attachments/s/plot.jpg /home/guest/.claude/attachments/s/notes.pdf",
-                )}",
-            ),
-            entry(104, "user", 1, "\"subtype\":\"command\",\"content\":${quoted("/garden\n\nnorth corner")}"),
-            entry(
-                105,
-                "assistant",
-                2,
-                "\"thinking\":${quoted("The plot is small; two beds fit.")}," +
-                    "\"tool_calls\":[{\"id\":\"c1\",\"name\":\"Bash\",\"input\":{\"command\":\"ls ~/garden\"}}," +
-                    "{\"id\":\"c2\",\"name\":\"Edit\",\"input\":{\"file_path\":\"/home/guest/garden/plan.md\"," +
-                    "\"old_string\":\"one bed\",\"new_string\":\"two beds\"}}]",
-            ),
-            entry(
-                106,
-                "tool_result",
-                2,
-                "\"tool_result\":{\"tool_use_id\":\"c1\",\"tool_name\":\"Bash\",\"content\":${quoted(
-                    "plan.md\nbudget.csv",
-                )}}",
-            ),
-            entry(
-                107,
-                "tool_result",
-                2,
-                "\"tool_result\":{\"tool_use_id\":\"c3\",\"tool_name\":\"Bash\",\"content\":\"ok\"," +
-                    "\"bash_edit_diff\":{\"files\":[{\"filePath\":\"/home/guest/garden/plan.md\"," +
-                    "\"hunks\":[{\"oldStart\":1," +
-                    "\"oldLines\":1,\"newStart\":1,\"newLines\":1,\"lines\":[\"-one bed\",\"+two beds\"]}]}]}}",
-            ),
-            entry(
-                108,
-                "tool_result",
-                3,
-                "\"tool_result\":{\"tool_use_id\":\"c4\",\"tool_name\":\"Read\",\"content\":\"File not found\",\"is_error\":true}",
-            ),
-            entry(109, "assistant", 3, "\"content\":${quoted(reply)}"),
-            entry(
-                110,
-                "system",
-                3,
-                "\"subtype\":\"hook\",\"content\":\"\"," +
-                    "\"hook_summary\":{\"hook_names\":[\"format\"],\"has_errors\":true," +
-                    "\"errors\":[\"format: exit 1\"]}",
-            ),
-            entry(
-                111,
-                "tool_result",
-                4,
-                "\"notification_marker\":\"pai-notify:00000000-0000-4000-8000-0000000000b1\"," +
-                    "\"tool_result\":{\"tool_use_id\":\"c5\",\"tool_name\":\"notify\",\"content\":${quoted(
-                        "title: Beds planned\nbody: Two beds fit the north corner.",
-                    )}}",
-            ),
-            entry(
-                112,
-                "user",
-                5,
-                "\"subtype\":\"pai_message\",\"origin\":\"agent\",\"origin_meta\":{\"from\":\"Shopping list\"}," +
-                    "\"content\":${quoted("Soil is on the list.")}",
-            ),
-            entry(
-                113,
-                "user",
-                5,
-                "\"subtype\":\"agent_message\",\"content\":${quoted("researcher\n\nKale prefers partial shade.")}",
-            ),
-            entry(114, "system", 6, "\"subtype\":\"interrupt\",\"content\":\"[Request interrupted by user]\""),
-            entry(115, "user", 6, "\"content\":${quoted("Thanks, that works.")}"),
-            entry(
-                116,
-                "assistant",
-                7,
-                "\"content\":${quoted(
-                    "Glad it helps. I will check the frost dates next week.\n\n$decisionBlock",
-                )}",
-            ),
-        )
-
-    private val page = "[" + messages.joinToString(",") + "]"
+    /** The message ids the trip conversation holds, for tests that walk it. */
+    val messageIds: List<Long> by lazy {
+        SampleTalks.trip(FixtureWorld.pinned.time).map { it.str("id").orEmpty().toLong() }
+    }
 
     val routes: Map<String, String> = emptyMap()
 
-    val patterns: Map<String, String> =
+    val patterns: Map<String, String> by lazy {
         mapOf(
-            "GET /api/session/{id}/messages" to page,
+            "GET /api/session/{id}/messages" to pinnedPage,
             "GET /api/session/{id}/messages/find" to
-                """{"message_ids":[103,109,115],"total":3,"as_of_id":116,"capped":false}""",
+                """{"message_ids":[103,109,115],"total":3,"as_of_id":190,"capped":false}""",
             "PUT /api/session/{id}/read-position" to """{"saved_at":"2026-11-20T10:00:00+00:00"}""",
         )
+    }
+}
 
-    /** The reply that carries the decision block. */
-    const val DECISION_MESSAGE = 116
+/** Builds one conversation's entries: ids count up, times move on by a minute or what is asked. */
+internal class TalkBuilder(
+    private val time: FixtureTime,
+    private val session: String,
+    firstId: Int,
+    private var daysAgo: Long,
+    private var minuteOfDay: Int,
+) {
+    val entries = mutableListOf<JsonObject>()
+    private var id = firstId
+    private var call = 0
 
-    /** The message ids the transcript page holds, for tests that walk it. */
-    val messageIds: List<Long> = (101L..116L).toList()
+    fun pause(
+        minutes: Int,
+        days: Long = 0,
+    ) {
+        daysAgo -= days
+        minuteOfDay += minutes
+    }
+
+    private fun add(
+        type: String,
+        vararg fields: Pair<String, Any?>,
+        atId: Int? = null,
+    ) {
+        val number = atId ?: id
+        id = number + 1
+        minuteOfDay += 1
+        val at = time.past(-daysAgo, "%02d:%02d".format((minuteOfDay / 60) % 24, minuteOfDay % 60))
+        entries +=
+            obj("id" to number, "session_id" to session, "type" to type, "timestamp" to at, "created_at" to at, *fields)
+    }
+
+    fun me(
+        text: String,
+        vararg attachments: String,
+    ) = add(
+        "user",
+        "content" to
+            listOf(text.trimIndent(), attachments.joinToString(" ")).filter { it.isNotEmpty() }.joinToString("\n\n"),
+    )
+
+    fun reply(
+        text: String,
+        thinking: String? = null,
+        atId: Int? = null,
+    ) = add(
+        "assistant",
+        // A backslash at the end of a line wraps the sample's source, not the reply.
+        "content" to text.trimIndent().replace("\\\n", ""),
+        "thinking" to thinking?.trimIndent(),
+        "tokens" to obj("input_tokens" to 12_400, "output_tokens" to 640),
+        atId = atId,
+    )
+
+    /** A turn that only thinks and calls tools; answers the ids its results name. */
+    fun tools(
+        thinking: String? = null,
+        vararg calls: Pair<String, JsonObject>,
+    ): List<String> {
+        val ids = calls.map { "toolu_${session.takeLast(2)}_${++call}" }
+        add(
+            "assistant",
+            "thinking" to thinking?.trimIndent(),
+            "tool_calls" to
+                calls.mapIndexed { index, (name, input) -> obj("id" to ids[index], "name" to name, "input" to input) },
+        )
+        return ids
+    }
+
+    fun result(
+        useId: String,
+        tool: String,
+        content: String,
+        error: Boolean = false,
+        diff: JsonObject? = null,
+        marker: String? = null,
+    ) = add(
+        "tool_result",
+        "notification_marker" to marker,
+        "tool_result" to
+            obj(
+                "tool_use_id" to useId,
+                "tool_name" to tool,
+                "content" to content.trimIndent(),
+                "is_error" to error,
+                "bash_edit_diff" to diff,
+            ),
+    )
+
+    fun system(
+        subtype: String,
+        content: String = "",
+        vararg extra: Pair<String, Any?>,
+    ) = add("system", "subtype" to subtype, "content" to content, *extra)
+
+    fun userAs(
+        subtype: String,
+        content: String,
+        vararg extra: Pair<String, Any?>,
+    ) = add("user", "subtype" to subtype, "content" to content, *extra)
 }

@@ -16,23 +16,16 @@ class TodosWireTest {
     @Test
     fun theFixtureAnswersDecodeIntoTheModels() {
         val me = ContractJson.decodeFromString(TodosMe.serializer(), TodosFixtures.routes.getValue("GET /api/todos/me"))
-        assertEquals(listOf("Personal", "Household"), me.lists.map { it.name })
+        assertEquals(listOf("Persönlich", "Haushalt"), me.lists.take(2).map { it.name })
         assertTrue(me.lists.all { it.canWrite })
         // The agenda view needs a screen of its own, so only the plain ones are offered.
-        assertEquals(listOf("Today"), TodoRows.drawableViews(me.views).map { it.name })
+        assertEquals(listOf("Today", "All", "Chrono", "Anrufe"), TodoRows.drawableViews(me.views).map { it.name })
         val page =
             ContractJson.decodeFromString(
                 TodoQueryAnswer.serializer(),
                 TodosFixtures.routes.getValue("POST /api/todos/query"),
             )
         assertEquals(TodoStatus.Open, page.todos.first().status)
-        assertEquals(
-            "2026-12-12",
-            page.todos
-                .first()
-                .whenDay
-                ?.date,
-        )
         ContractJson.decodeFromString(
             TodoApplyResult.serializer(),
             TodosFixtures.routes.getValue("POST /api/todos/apply"),

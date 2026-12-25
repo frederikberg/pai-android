@@ -1,11 +1,13 @@
 package com.frederikberg.pai.openitems
 
 import android.content.Intent
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.FixtureMode
@@ -50,13 +52,18 @@ class OpenItemsFlowTest {
             waitForTag(StartTags.tile(AppRegistry.OPEN_ITEMS))
             compose.onNodeWithTag(StartTags.tile(AppRegistry.OPEN_ITEMS)).performClick()
 
-            waitForText("NEEDS YOU · 1")
-            waitForText("YOU COULD · 1")
-            waitForText("Plant the tomatoes this week?")
+            waitForText("NEEDS YOU · 2")
+            waitForText("Welche Verbindung soll ich vormerken?")
+            // The suggestions stand below the questions, off the screen until scrolled to.
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("YOU COULD · 1"))
+            compose
+                .onNode(
+                    hasScrollToNodeAction(),
+                ).performScrollToNode(hasTestTag("open-item-D1-option-ICE 583 um 07:28"))
 
             val graph = ApplicationProvider.getApplicationContext<PaiApp>().currentGraph()
-            compose.onNodeWithTag("open-item-D1-option-yes").performClick()
-            waitForText("Picked: yes · not in your message yet")
+            compose.onNodeWithTag("open-item-D1-option-ICE 583 um 07:28").performClick()
+            waitForText("Picked: ICE 583 um 07:28 · not in your message yet")
             compose.waitUntil(timeoutMillis = 10_000) {
                 graph.httpClient.interceptors
                     .filterIsInstance<com.frederikberg.pai.kit.fixtures.FixtureInterceptor>()

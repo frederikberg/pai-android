@@ -1,34 +1,38 @@
 package com.frederikberg.pai.kit.fixtures
 
-/** The composer, drafts and starting a session. */
+/**
+ * The composer, drafts and starting a session. The app's drafts, sends and session types are answered by
+ * [SessionsWorld]; these are the catalogues nothing writes to, and the answers for a store exercised alone.
+ */
 object ComposeFixtures {
     private const val EFFORTS = """["low","medium","high","xhigh","max"]"""
 
     val routes: Map<String, String> =
         mapOf(
             "GET /api/drafts" to
-                """[{"key":"${Fixtures.SESSION_HOME}","text":"Also check which beds get the morning sun",""" +
+                """[{"key":"${Fixtures.SESSION_HOME}","text":"Frag bitte auch nach einem Zimmer mit Balkon",""" +
                 """"version":3,""" +
                 """"updated_at":"2026-11-20T09:31:00+00:00","attachments":[]}]""",
             "GET /api/session-types" to
-                """[{"id":"home","name":"Home","icon":"home"},{"id":"fast","name":"Fast","icon":"bolt"},""" +
-                """{"id":"custom","name":"Custom","icon":"folder"}]""",
+                """[{"id":"ns-waltraud","name":"Waltraud","icon":"🏠"},""" +
+                """{"id":"ultrafast","name":"Ultra-fast","icon":"🚀"}]""",
             "GET /api/session-models" to
                 """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude",""" +
                 """"model_id":"claude-opus-5-6","version_label":"Opus 5.6"},""" +
                 """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude",""" +
                 """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6"}],""" +
                 """"default_model":"opus","fast_default_model":"sonnet","fast_default_thinking":"low",""" +
-                """"ultrafast":{"default_model":"a/b","default_thinking":"low","models":[]}}""",
+                """"ultrafast":{"default_model":"google/gemini-3.5-flash-lite","default_thinking":"low",""" +
+                """"models":[{"id":"google/gemini-3.5-flash-lite","provider":"google","effort_levels":["low","high"]}]}}""",
             "GET /api/auth/claude" to """{"known":true,"logged_in":true,"health":"ok"}""",
             "GET /api/browse" to
-                """{"path":"/home/guest","directories":["garden","taxes","trips"],"roots":["/home/guest"]}""",
-            "GET /api/favorites" to """[{"path":"/home/guest/garden","created_at":"2026-11-02T10:00:00+00:00"}]""",
-            "POST /api/favorites" to """{"path":"/home/guest/garden","created_at":"2026-11-02T10:00:00+00:00"}""",
-            "DELETE /api/favorites" to """{"path":"/home/guest/garden","removed":true}""",
+                """{"path":"/home/guest","directories":["Behörden","Rezepte","Reisen"],"roots":["/home/guest"]}""",
+            "GET /api/favorites" to """[{"path":"/home/guest/Rezepte","created_at":"2026-11-02T10:00:00+00:00"}]""",
+            "POST /api/favorites" to """{"path":"/home/guest/Rezepte","created_at":"2026-11-02T10:00:00+00:00"}""",
+            "DELETE /api/favorites" to """{"path":"/home/guest/Rezepte","removed":true}""",
             "GET /api/skills" to
-                """{"skills":[{"name":"plan","description":"Plan a piece of work"},""" +
-                """{"name":"summarize","description":"Summarize a document"}]}""",
+                """{"skills":[{"name":"plan","description":"Etwas Schritt für Schritt planen"},""" +
+                """{"name":"summarize","description":"Ein Dokument zusammenfassen"}]}""",
             "POST /api/messages" to
                 """{"session_id":"${Fixtures.SESSION_HOME}","message_id":9001,"duplicate":false,"draft_version":4}""",
         )

@@ -27,17 +27,17 @@ class NewSessionStoreTest {
                     noMemory = false,
                 )
             // Custom is reached through a folder, never offered as a bare type.
-            assertEquals(listOf("home", "fast"), pickers.types.map { it.id })
+            assertEquals(listOf("ns-waltraud", "ultrafast"), pickers.types.map { it.id })
             assertEquals("opus", pickers.selectedModel)
             assertFalse(NewSessionStore.claudeUnavailable(store.claude.value))
 
             store.browse()
             assertEquals(
-                listOf("garden", "taxes", "trips"),
+                listOf("Behörden", "Rezepte", "Reisen"),
                 store.folders.value.listing
                     ?.directories,
             )
-            assertEquals(listOf("/home/guest/garden"), store.folders.value.favorites)
+            assertEquals(listOf("/home/guest/Rezepte"), store.folders.value.favorites)
         }
 
     @Test

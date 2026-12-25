@@ -26,7 +26,7 @@ class FixtureInterceptorTest {
 
         val me = ContractJson.decodeFromString(MeResponse.serializer(), body)
 
-        assertEquals("Alex Example", me.displayName)
+        assertEquals("Waltraud Pfennigsdorf", me.displayName)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.frederikberg.pai.transcript
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.contract.Blocker
 import com.frederikberg.pai.contract.BlockerKind
@@ -186,9 +188,10 @@ class TranscriptScreenTest {
         show(ready(), header = header.copy(state = SessionState.Ready, blocker = null, lastError = null))
 
         compose.onNodeWithTag(TranscriptListTags.LIST).performScrollToNode(hasText("budget.csv"))
-        compose.onNodeWithText("budget.csv").performClick()
+        // The reply is one row taller than the screen, so the chip is pressed where it is rather than touched.
+        compose.onNodeWithText("budget.csv").performSemanticsAction(SemanticsActions.OnClick)
 
-        assertEquals("file:/home/guest/garden/budget.csv", calls.last())
+        assertEquals("file:/home/guest/reisen/suedtirol/budget.csv", calls.last())
     }
 
     @Test

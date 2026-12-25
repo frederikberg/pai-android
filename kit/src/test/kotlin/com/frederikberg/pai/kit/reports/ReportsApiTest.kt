@@ -68,9 +68,9 @@ class ReportsApiTest {
         assertEquals(3, rows.size)
         assertTrue(response.reports.any { it.kind == DynamicReportKind.Pai })
         assertEquals("Session", rows[0].chip)
-        assertEquals("Plan the garden", rows[0].source)
-        assertEquals("4 min · 2 decisions · 1 suggestion", rows[0].facts)
-        assertEquals("energy", rows[1].chip)
+        assertEquals("Reise nach Südtirol planen", rows[0].source)
+        assertEquals("4 min · 1 decision · 1 suggestion", rows[0].facts)
+        assertEquals("wochenrückblick", rows[1].chip)
         assertNull(rows[1].source)
         assertEquals(2, response.facets?.unread)
     }
