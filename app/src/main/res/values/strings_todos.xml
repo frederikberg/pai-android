@@ -5,7 +5,6 @@
     <string name="todos_load_failed">Todos could not be loaded.</string>
     <string name="todos_retry">Try again</string>
     <string name="todos_add_hint">Add a todo</string>
-    <string name="todos_add_subtask_hint">Add a subtask</string>
     <string name="todos_add">Add</string>
     <string name="todos_mark_done">Mark done: %1$s</string>
     <string name="todos_mark_open">Mark not done: %1$s</string>
@@ -16,13 +15,9 @@
         <item quantity="other">%1$d changes are waiting to be sent.</item>
     </plurals>
     <string name="todos_read_only">You can only read this list.</string>
-    <string name="todos_edit_title">Edit the title</string>
-    <string name="todos_save">Save</string>
     <string name="todos_subtasks">Subtasks</string>
-    <string name="todos_in_list">In %1$s</string>
-    <string name="todos_sheet_loading">Loading the todo.</string>
-    <string name="todos_sheet_failed">This todo could not be opened. It may have been deleted.</string>
     <string name="todos_close">Close</string>
+    <string name="todos_sheet_failed">This todo could not be opened. It may have been deleted.</string>
     <string name="todos_page_missing">This view or list is not available.</string>
     <string name="todos_cal_title">Calendar</string>
     <string name="todos_cal_entry_hint">Show your dated todos as events in a calendar</string>

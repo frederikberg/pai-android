@@ -30,7 +30,7 @@
     <string name="e2e_use_key">Use this key</string>
 
     <string name="e2e_on_phone_title">This phone has your key</string>
-    <string name="e2e_on_phone_text">To encrypt a todo, open it and turn on Encrypt. To add one encrypted, tap the lock beside Add a todo.</string>
+    <string name="e2e_on_phone_text">To encrypt a todo, open it and choose Encrypt in its menu. To add one encrypted, tap Encrypted while you add it.</string>
     <string name="e2e_created">Created %1$s</string>
     <string name="e2e_reveal">Show key</string>
     <string name="e2e_hide">Hide key</string>
@@ -56,13 +56,9 @@
     <string name="e2e_encrypt_note">Encrypt first, then write. What was here before stays in history and backups.</string>
     <string name="e2e_encrypt_needs_key">To encrypt todos, this phone needs your key.</string>
     <string name="e2e_open_settings">Open Encryption settings</string>
-    <string name="e2e_locked_text">This todo is encrypted. Enter your key on this phone to read and change its title and description.</string>
     <string name="e2e_decrypt_title">Turn off encryption?</string>
     <string name="e2e_decrypt_text">The title and description will be stored readable again, for the server and anyone who runs it.</string>
     <string name="e2e_decrypt">Turn off</string>
     <string name="e2e_encrypted_notice">Encrypted</string>
     <string name="e2e_decrypted_notice">Encryption turned off</string>
-    <string name="e2e_add_encrypted_hint">Add an encrypted todo</string>
-    <string name="e2e_add_encrypted_on">New todos are encrypted. Tap to stop.</string>
-    <string name="e2e_add_encrypted_off">Encrypt new todos</string>
 </resources>

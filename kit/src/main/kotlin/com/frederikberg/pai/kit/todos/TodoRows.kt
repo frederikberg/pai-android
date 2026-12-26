@@ -1,13 +1,8 @@
 package com.frederikberg.pai.kit.todos
 
 import com.frederikberg.pai.contract.Todo
-import com.frederikberg.pai.contract.TodoHorizon
 import com.frederikberg.pai.contract.TodoStatus
 import com.frederikberg.pai.contract.TodoView
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** One todo as a row shows it: the server's copy with what the person did since laid over it. */
 data class TodoRow(
@@ -131,68 +126,6 @@ object TodoRows {
             todo.body == null && todo.bodyPreview.isNotEmpty() -> null
             else -> todo.body.orEmpty()
         }
-
-    /**
-     * The words under a title: the day, the deadline, the horizon, tags and what it belongs to. [next]: the day
-     * is a repeating todo's next one, after a tick.
-     */
-    fun meta(
-        todo: Todo,
-        today: LocalDate,
-        next: Boolean = false,
-        parentTitle: String? = todo.parent?.title,
-    ): List<String> =
-        buildList {
-            todo.whenDay?.let {
-                val day = dayWords(it.date, today) + (it.time?.let { t -> " " + timeWords(t, it.minutes) } ?: "")
-                add(if (next) "next: $day" else day)
-            }
-            todo.deadline?.let { add("due " + dayWords(it.date, today)) }
-            if (todo.someday) add("Someday")
-            horizonWords(todo.horizon)?.let(::add)
-            todo.tags.forEach { add("#$it") }
-            if (todo.childrenTotal >
-                0
-            ) {
-                add("${todo.childrenTotal - todo.childrenOpen} of ${todo.childrenTotal} subtasks")
-            }
-            parentTitle?.let { add("in $it") }
-        }
-
-    fun horizonWords(horizon: TodoHorizon): String? =
-        when (horizon) {
-            TodoHorizon.Now -> "Next"
-            TodoHorizon.Week -> "This week"
-            TodoHorizon.Soon -> "Soon"
-            else -> null
-        }
-
-    /** A time of day, with the end after it (`17:00–18:30`) when the todo has a length. */
-    fun timeWords(
-        time: String,
-        minutes: Int?,
-    ): String {
-        if (minutes == null || minutes !in 1..MAX_MINUTES) return time
-        val start = runCatching { LocalTime.parse(time) }.getOrNull() ?: return time
-        return time + "\u2013" + start.plusMinutes(minutes.toLong()).format(CLOCK)
-    }
-
-    private const val MAX_MINUTES = 1440
-    private val CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-    private val SHORT = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-
-    fun dayWords(
-        iso: String,
-        today: LocalDate,
-    ): String {
-        val day = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return iso
-        return when (day) {
-            today -> "Today"
-            today.plusDays(1) -> "Tomorrow"
-            today.minusDays(1) -> "Yesterday"
-            else -> day.format(SHORT)
-        }
-    }
 
     /** The saved views the app can draw: the plain lists, pinned first. */
     fun drawableViews(views: List<TodoView>) =
