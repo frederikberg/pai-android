@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +33,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.PaiTimeInput
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -303,6 +303,6 @@ private fun TimeSheet(
             )
         },
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { TimeInput(picker) }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { PaiTimeInput(picker) }
     }
 }

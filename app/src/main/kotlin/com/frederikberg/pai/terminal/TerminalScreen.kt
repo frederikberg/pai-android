@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -69,8 +68,10 @@ import com.frederikberg.pai.kit.terminal.TerminalKeyBytes
 import com.frederikberg.pai.kit.terminal.TerminalScreen
 import com.frederikberg.pai.kit.terminal.TerminalState
 import com.frederikberg.pai.kit.terminal.TerminalStyle
+import com.frederikberg.pai.ui.kit.PaiField
 import com.frederikberg.pai.ui.paddingAboveKeyboard
 import com.frederikberg.pai.ui.theme.PaiPalette
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -265,6 +266,8 @@ private fun spanOf(
 private fun Input(onSend: suspend (String, Boolean) -> Boolean) {
     var draft by rememberSaveable { mutableStateOf("") }
     var controlArmed by remember { mutableStateOf(false) }
+    // Told to the field when the text changed other than by typing, so that it takes it over while focused.
+    var revision by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     fun key(bytes: String) {
@@ -280,6 +283,7 @@ private fun Input(onSend: suspend (String, Boolean) -> Boolean) {
                 draft.startsWith(text)
             ) {
                 draft = draft.removePrefix(text)
+                revision++
             }
         }
     }
@@ -325,26 +329,33 @@ private fun Input(onSend: suspend (String, Boolean) -> Boolean) {
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { typed ->
-                    val chord =
-                        if (controlArmed && typed.length == draft.length + 1 && typed.startsWith(draft)) {
-                            TerminalKeyBytes.controlChord(typed.last())
+            Box(Modifier.weight(1f)) {
+                PaiField(
+                    value = draft,
+                    onValueChange = { typed ->
+                        val chord =
+                            if (controlArmed && typed.length == draft.length + 1 && typed.startsWith(draft)) {
+                                TerminalKeyBytes.controlChord(typed.last())
+                            } else {
+                                null
+                            }
+                        // A chord letter never lands in the field; an armed key that was not a letter disarms and types as usual.
+                        controlArmed = false
+                        if (chord != null) {
+                            key(chord)
+                            revision++
                         } else {
-                            null
+                            draft = typed
                         }
-                    // A chord letter never lands in the field; an armed key that was not a letter disarms and types as usual.
-                    controlArmed = false
-                    if (chord != null) key(chord) else draft = typed
-                },
-                modifier = Modifier.weight(1f).testTag(TerminalTags.INPUT),
-                placeholder = { Text(stringResource(R.string.sessiontools_terminal_input_hint)) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onSend = { send(literal = false) }),
-            )
+                    },
+                    placeholder = stringResource(R.string.sessiontools_terminal_input_hint),
+                    modifier = Modifier.testTag(TerminalTags.INPUT),
+                    revision = revision,
+                    textStyle = PaiType.mono,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, autoCorrectEnabled = false),
+                    onKeyboardAction = { send(literal = false) },
+                )
+            }
             IconButton(onClick = { send(literal = false) }, modifier = Modifier.testTag(TerminalTags.SEND)) {
                 Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.sessiontools_terminal_send))
             }
