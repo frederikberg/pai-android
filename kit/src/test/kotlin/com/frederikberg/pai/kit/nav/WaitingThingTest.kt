@@ -1,5 +1,7 @@
 package com.frederikberg.pai.kit.nav
 
+import com.frederikberg.pai.contract.Blocker
+import com.frederikberg.pai.contract.BlockerKind
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemState
@@ -55,6 +57,7 @@ class WaitingThingTest {
         val open = question.copy(blocks = false)
         val answered = question.copy(state = OpenItemState.Answered)
         assertNull(first(listOf(open, answered), listOf(asks.copy(displayState = DisplayState.Done))))
+        assertNull(first(sessions = listOf(asks.copy(blocker = Blocker(BlockerKind.LoginRequired, "Signed out")))))
         assertNull(
             "rang already, or rings in the evening",
             first(rings = listOf(ring("past", -1), ring("evening", 600))),
