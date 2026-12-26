@@ -443,7 +443,13 @@ private fun Span(
     warmest: Int,
 ) {
     val range = (warmest - coldest).coerceAtLeast(1).toFloat()
-    BoxWithConstraints(Modifier.width(if (isLargeText()) 44.dp else 72.dp).height(6.dp).background(PaiColors.current.field, CircleShape)) {
+    BoxWithConstraints(
+        Modifier
+            .width(
+                if (isLargeText()) 44.dp else 72.dp,
+            ).height(6.dp)
+            .background(PaiColors.current.field, CircleShape),
+    ) {
         Box(
             Modifier
                 .offset(x = maxWidth * ((low - coldest) / range))
