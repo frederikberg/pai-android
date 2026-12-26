@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextRange
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -124,6 +125,7 @@ internal fun ComposerPanel(
     val hub = graph.composerHub(connection)
     val key = (target as? ComposerTarget.Session)?.id ?: NEW_DRAFT_KEY
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     val field = remember(key) { TextFieldState(hub.drafts.get(key).text) }
@@ -182,7 +184,7 @@ internal fun ComposerPanel(
         attachedAsked = true
         val picked = PickedFiles.read(context, attachUris)
         hub.attachments.addFiles(key, picked)
-        if (picked.size < attachUris.size) graph.notices.show(context.getString(R.string.compose_share_unreadable))
+        if (picked.size < attachUris.size) graph.notices.show(resources.getString(R.string.compose_share_unreadable))
     }
 
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { stage(it) }

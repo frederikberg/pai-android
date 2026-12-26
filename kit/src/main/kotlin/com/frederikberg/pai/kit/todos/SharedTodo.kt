@@ -1,19 +1,12 @@
 package com.frederikberg.pai.kit.todos
 
+import com.frederikberg.pai.kit.api.putTodoBlob
 import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.net.ApiClient
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.security.MessageDigest
 import java.util.UUID
-
-/** Hands [file]'s bytes to the server for a todo to refer to and answers their name there; sending them again changes nothing. */
-suspend fun ApiClient.putTodoBlob(file: PickedFile): String {
-    val sha = MessageDigest.getInstance("SHA-256").digest(file.bytes).joinToString("") { "%02x".format(it) }
-    sendNoContent("/todos/blobs/$sha", "PUT", body = file.bytes, contentType = file.contentType)
-    return sha
-}
 
 /** Longer than this and the title is no title: the whole text goes into the description. */
 private const val TITLE_CHARS = 200
@@ -38,7 +31,7 @@ suspend fun TodosStore.createShared(
     listId: String?,
     files: List<PickedFile>,
 ): String {
-    val blobs = files.map { it to api.putTodoBlob(it) }
+    val blobs = files.map { it to api.putTodoBlob(it.bytes, it.contentType).sha256 }
     val id = UUID.randomUUID().toString()
     val body = text?.trim()?.takeIf { it.isNotEmpty() && it != title.trim() }
     val create: JsonObject =
