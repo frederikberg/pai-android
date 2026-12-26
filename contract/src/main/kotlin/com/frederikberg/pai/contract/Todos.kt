@@ -48,7 +48,7 @@ value class TodoHorizon(
 
 /**
  * The day a todo is meant for, with an optional time of day that is orientation only. [minutes] is how long a
- * timed todo lasts (1..1440), present only with a [time]; the app shows it and never writes it.
+ * timed todo lasts (1..1440), present only with a [time].
  */
 @Serializable
 data class TodoWhen(
@@ -97,8 +97,11 @@ data class Todo(
     /** The person has a reminder on it. */
     @SerialName("has_nudge") val hasNudge: Boolean = false,
     val attachments: List<TodoAttachment> = emptyList(),
+    val links: List<TodoLink> = emptyList(),
     val body: String? = null,
     @SerialName("body_preview") val bodyPreview: String = "",
+    /** Names the description as the server holds it, so a save can say which text it was written over. */
+    @SerialName("body_hash") val bodyHash: String = "",
     /**
      * Set while the todo is encrypted: the envelope of `{"title"}`. [title] is then the placeholder `Encrypted
      * todo`, [body] and [bodyPreview] empty, and only a device with the person's key reads the words.
@@ -199,6 +202,8 @@ data class TodosMe(
     val tags: List<TodoTag> = emptyList(),
     /** A calendar link or pair of the person needs them: the Calendar section says which. */
     @SerialName("calendar_attention") val calendarAttention: Boolean = false,
+    /** How many phones and browsers a reminder of this person reaches; null from a server that does not say. */
+    @SerialName("nudge_devices") val nudgeDevices: Int? = null,
 )
 
 @Serializable
@@ -231,6 +236,8 @@ data class TodoQueryAnswer(
 data class TodoDetail(
     val todo: Todo,
     val children: List<Todo>? = null,
+    /** The person's own reminders on it. */
+    val nudges: List<TodoNudge> = emptyList(),
 )
 
 /** One change to send: ops applied together under one id the server remembers, so a resend is safe. */

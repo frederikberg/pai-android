@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.LocalDate
 
 /** The fields of a new todo that show as chips. */
 enum class AddField { Day, Deadline, Horizon, Tag, Repeat, Reminder, Desk }
@@ -73,6 +74,7 @@ data class AddPicks(
     val day: TodoWhen? = null,
     val someday: Boolean = false,
     val deadline: TodoDeadline? = null,
+    val repeat: TodoRepeat? = null,
     val horizon: TodoHorizon? = null,
     val tags: List<String> = emptyList(),
     val list: String? = null,
@@ -162,7 +164,13 @@ data class NewTodo(
         }
         val deadline = picks.deadline ?: read?.deadline?.takeIf { says(AddField.Deadline) }
         if (deadline != null) fields["deadline"] = TodoOps.json(deadline)
-        if (says(AddField.Repeat)) {
+        if (picks.repeat != null) {
+            fields["repeat"] = TodoRepeats.json(picks.repeat)
+            if (day == null && !picks.someday) {
+                fields["when"] =
+                    TodoOps.json(TodoWhen(TodoRepeats.firstDay(picks.repeat, LocalDate.parse(today)).toString()))
+            }
+        } else if (says(AddField.Repeat)) {
             reading
                 ?.createOp
                 ?.get("repeat")
@@ -213,7 +221,7 @@ data class NewTodo(
                     AddField.Tag -> picks.copy(tags = picks.tags.filterNot { it.equals(tag, ignoreCase = true) })
                     AddField.Reminder -> picks.copy(nudges = emptyList())
                     AddField.Desk -> picks.copy(desk = false)
-                    AddField.Repeat -> picks
+                    AddField.Repeat -> picks.copy(repeat = null)
                 },
         )
     }
