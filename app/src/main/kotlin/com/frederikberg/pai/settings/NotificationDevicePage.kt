@@ -113,10 +113,7 @@ fun NotificationDevicePage(
             Modifier.padding(top = 12.dp).testTag(DevicePageTags.NO_KINDS),
         )
     } else {
-        PageSection(
-            stringResource(R.string.settings_device_ticks),
-            stringResource(R.string.settings_device_ticks_intro),
-        ) {
+        PageSection(stringResource(R.string.settings_device_ticks)) {
             ticks.forEach { tick ->
                 TickRow(
                     label =
