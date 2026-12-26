@@ -45,7 +45,7 @@ class GuestMistralTest {
         assertEquals("Mistral plan", flash.payerLabel)
         assertTrue(catalog.mistralOffer!!.available)
         assertTrue(catalog.start!!.available)
-        assertEquals(listOf("anthropic_api", "mistral_api", "infomaniak"), catalog.ultrafast!!.groups.map { it.payer })
+        assertEquals(listOf("anthropic_api", "mistral_api", "infomaniak"), catalog.ultrafast.groups.map { it.payer })
     }
 
     @Test
