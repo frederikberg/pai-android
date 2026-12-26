@@ -14,5 +14,4 @@
     <string name="mistral_banner_used_up_until">Mistral chats are paused until %1$s; what you type stays here.</string>
     <string name="mistral_switch_to_claude">Switch to Claude</string>
     <string name="mistral_switch_failed">Could not switch: %1$s</string>
-    <string name="mistral_header_mark_cd">Mistral</string>
 </resources>
