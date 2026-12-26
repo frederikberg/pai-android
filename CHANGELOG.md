@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Added
 
 - The same thing has the same icon, name and colour here, on the web and on the iPhone: Ultra-fast is a green hare,
