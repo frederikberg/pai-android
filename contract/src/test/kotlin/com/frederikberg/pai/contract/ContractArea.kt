@@ -19,4 +19,10 @@ interface ContractArea {
 
     /** Interfaces whose model carries only what they add to the interface they extend. */
     val addsToBase: Set<String> get() = emptySet()
+
+    /**
+     * Fields a model reads that the server's declaration does not name yet, by interface. The test holds each one
+     * to being absent from the declaration, so an entry goes the day a sync brings the field in.
+     */
+    val undeclared: Map<String, Set<String>> get() = emptyMap()
 }

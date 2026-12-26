@@ -139,6 +139,15 @@ internal class SessionsWorld(
             ),
             row(SessionsFixtures.SESSION_STARTING, "Geschenkidee für Frieda", "starting", 0, "09:20", "starting"),
             row(
+                SessionsFixtures.SESSION_HIDDEN,
+                "Alte Einkaufsliste",
+                "done",
+                9,
+                "18:40",
+                tokens = 2_100,
+                extra = arrayOf("hidden_at" to time.at(-8, "19:00")),
+            ),
+            row(
                 Fixtures.SESSION_CLOSED,
                 "Omas Apfelkuchen",
                 "closed",
@@ -315,7 +324,11 @@ internal class SessionsWorld(
         if (id !in sessions) return notFound()
         body.str("title")?.let { update(id, "title" to it, "title_locked" to true) }
         body.flag("title_locked")?.let { update(id, "title_locked" to it) }
-        body.flag("pinned")?.let { update(id, "pinned_at" to if (it) time.now() else null) }
+        body.flag("pinned")?.let { update(id, "pinned_at" to if (it) time.now() else null, "hidden_at" to null) }
+        body.flag("hidden")?.let { hide ->
+            update(id, "hidden_at" to if (hide) time.now() else null)
+            if (hide) update(id, "pinned_at" to null)
+        }
         body.flag("images_as_text")?.let { update(id, "images_as_text" to it) }
         return answer(sessions.getValue(id))
     }

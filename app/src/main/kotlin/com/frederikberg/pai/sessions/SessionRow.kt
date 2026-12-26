@@ -83,7 +83,9 @@ fun SessionRow(
     val preview = SessionRows.preview(session)
     val closed = dot == Dot.Closed
     val pinned = session.pinnedAt != null
+    val hidden = session.hiddenAt != null
     val pinnedWords = stringResource(R.string.sessions_pinned)
+    val hiddenWords = stringResource(R.string.sessions_hidden_mark)
     val large = isLargeText()
     val line: AnnotatedString? =
         when (dot) {
@@ -117,7 +119,8 @@ fun SessionRow(
         title = AnnotatedString(sessionName(session)),
         modifier =
             modifier.semantics {
-                stateDescription = if (pinned) "$state, $pinnedWords" else state
+                stateDescription =
+                    listOfNotNull(state, pinnedWords.takeIf { pinned }, hiddenWords.takeIf { hidden }).joinToString(", ")
             },
         leading = { SessionDot(session.displayState) },
         trailing =
@@ -130,8 +133,9 @@ fun SessionRow(
         secondLines = if (dot == Dot.Done || dot == Dot.Closed || !saysWaiting) 1 else Int.MAX_VALUE,
         value = time.takeUnless { large },
         atFirstLine = true,
-        titleIcon = PaiIcons.keepFill.takeIf { pinned },
-        titleStyle = if (closed) PaiType.row.copy(color = colors.on2) else PaiType.row,
+        // A session is never both pinned and hidden: hiding unpins it.
+        titleIcon = if (pinned) PaiIcons.keepFill else PaiIcons.visibilityOff.takeIf { hidden },
+        titleStyle = if (closed || hidden) PaiType.row.copy(color = colors.on2) else PaiType.row,
         onLongClick = onLongClick,
         onClick = onClick,
     )

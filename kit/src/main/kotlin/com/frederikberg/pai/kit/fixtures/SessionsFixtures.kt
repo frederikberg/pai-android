@@ -20,6 +20,9 @@ object SessionsFixtures {
     /** An ultra-fast chat. */
     const val SESSION_ULTRAFAST = "00000000-0000-4000-8000-0000000000a9"
 
+    /** Taken out of the list by its person; only "Show hidden" and a search list it. */
+    const val SESSION_HIDDEN = "00000000-0000-4000-8000-0000000000ab"
+
     /** Still starting, nothing said yet. */
     const val SESSION_STARTING = "00000000-0000-4000-8000-0000000000aa"
 

@@ -106,6 +106,11 @@ class FakeSessionsRemote : SessionsRemote {
         pinned: Boolean,
     ) = onPin(id, pinned).also { calls += "pin:$id:$pinned" }
 
+    override suspend fun setHidden(
+        id: String,
+        hidden: Boolean,
+    ) = session(id).copy(hiddenAt = if (hidden) "2026-11-21T00:00:00+00:00" else null).also { calls += "hide:$id:$hidden" }
+
     override suspend fun rename(
         id: String,
         title: String,

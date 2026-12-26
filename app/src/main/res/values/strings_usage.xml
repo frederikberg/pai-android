@@ -18,7 +18,7 @@
     <string name="usage_loading_failed_title">No usage yet</string>
     <string name="usage_retry">Try again</string>
     <string name="usage_unknown">Nothing has been reported recently. Pull down to ask again.</string>
-    <string name="usage_guest_title">Guests’ share of the week</string>
+    <string name="usage_guest_title">Claude: guests’ share of the week</string>
     <string name="usage_guest_alert">The plan itself is nearly full: %1$s. Even if the guests’ share has room left, work may slow down or stop for everybody until it resets.</string>
     <string name="usage_credit_title">Ultra-fast this month</string>
     <string name="usage_credit_short">%1$d%% of the month left</string>
@@ -32,7 +32,7 @@
     <string name="usage_how_limits_title">The limits</string>
     <string name="usage_how_limits">PAI runs on a shared plan with a limit for every five hours and one for every week. A bar shows how much of a limit is used; the tick marks where a steady pace would stand now. The colour says whether it is heading for the limit: green is on track, yellow is a little fast, red is over.</string>
     <string name="usage_how_guest_title">The guests’ share</string>
-    <string name="usage_how_guest">All guests together may use a part of the plan’s week. Its bar is how much of that part is used, by every guest together, you included. Nothing stops when it is full.</string>
+    <string name="usage_how_guest">All guests together may use a part of the Claude plan’s week. Its bar is how much of that part is used, by every guest together, you included. Nothing stops when it is full.</string>
     <string name="usage_how_ultrafast_title">Ultra-fast</string>
     <string name="usage_how_ultrafast">Ultra-fast is the quick chat with web search. It has its own share each month, which refills on the first. Your other chats do not count against it.</string>
     <string name="usage_how_alert_title">A warning</string>
@@ -44,4 +44,14 @@
     <string name="usage_badge_seven_day">%1$s of the 7-day window</string>
     <string name="usage_badge_guest">Guests have used %1$d%% of their shared part of the week</string>
     <string name="usage_badge_plan_alert">The plan itself is nearly full</string>
+    <string name="usage_guest_mistral_title">Mistral: guests’ share of the week</string>
+    <string name="usage_guest_mistral_limit">When this is full, Mistral chats stop until it resets. Claude chats go on.</string>
+    <string name="usage_guest_mistral_used_up">Used up. Mistral chats are paused until %1$s.</string>
+    <string name="usage_guest_mistral_used_up_open">Used up. Mistral chats are paused until the week resets.</string>
+    <string name="usage_guest_mistral_alert">The Mistral plan itself is nearly full: %1$s. Even if the guests’ share has room left, Mistral may slow down or stop for everybody until it resets.</string>
+    <string name="usage_window_mistral_week">this week’s allowance</string>
+    <string name="usage_window_mistral_month">this month’s allowance</string>
+    <string name="usage_badge_guest_mistral">Guests have used %1$d%% of their shared part of the Mistral week</string>
+    <string name="usage_how_mistral_title">Mistral</string>
+    <string name="usage_how_mistral">Mistral chats have a shared part of the Mistral week of their own, and it is a hard stop: when it is full, Mistral chats pause until it resets, and what you type stays in the message box. Claude chats are not affected.</string>
 </resources>

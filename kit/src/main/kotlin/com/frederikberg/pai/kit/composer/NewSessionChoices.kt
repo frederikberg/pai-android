@@ -1,6 +1,11 @@
 package com.frederikberg.pai.kit.composer
 
 import com.frederikberg.pai.contract.ApiSessionCatalog
+import com.frederikberg.pai.contract.ApiSessionGroup
+import com.frederikberg.pai.contract.MistralOffer
+import com.frederikberg.pai.contract.SessionBilling
+import com.frederikberg.pai.contract.SessionEngine
+import com.frederikberg.pai.contract.SessionModelGroup
 import com.frederikberg.pai.contract.SessionModelInfo
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
@@ -15,7 +20,18 @@ data class ModelOption(
     val disabled: Boolean = false,
     /** One word on how an API session's model compares with the others, as the server says it. */
     val hint: String? = null,
-)
+    /** The catalogue's entry, for the group it sits in, its payer tag and what it says about itself; null for Default and an API model. */
+    val info: SessionModelInfo? = null,
+    /** Shown but not to be picked: the Mistral plan's models while the server says they are not on offer. */
+    val unavailable: Boolean = false,
+    /** Who answers an API session's model, which the ultra-fast picker groups by. */
+    val payer: String? = null,
+    /** What to say about an API model in preview. */
+    val previewNote: String? = null,
+) {
+    /** The name where one name stands for the choice (the screen's row): the server's badge for a model of another engine, else its picker label. */
+    val chosenLabel: String get() = info?.takeIf { it.engine != SessionEngine.Claude }?.badgeLabel ?: label
+}
 
 /** The pickers of the new-session screen, computed once from the server's catalogues and the draft's choices. */
 data class NewSessionPickers(
@@ -31,11 +47,27 @@ data class NewSessionPickers(
     /** The effort levels of [selectedModel], empty when none is known. */
     val effortLevels: List<String>,
     val noMemory: Boolean,
+    /** The picker's groups as the server lists them; empty from a server that sends none. */
+    val groups: List<SessionModelGroup> = emptyList(),
+    /** The ultra-fast picker's groups, one per payer; empty from a server that sends none. */
+    val apiGroups: List<ApiSessionGroup> = emptyList(),
+    /** Whether the Mistral plan's models are on offer to this person; null when the server does not say. */
+    val offer: MistralOffer? = null,
+    /** Why the person's own start model is not the one preselected, in the server's words; null when nothing is amiss. */
+    val startNote: String? = null,
+    /** Whose allowance the launch draws on, for the usage badge beside the model. */
+    val billing: SessionBilling = SessionBilling.ClaudePlan,
 ) {
     /** The model a launch runs on, for the button that opens the picker; null reads as "Default". */
     val resolvedModel: String? get() = selectedModel ?: defaultModel
     val resolvedThinking: String? get() = selectedThinking ?: defaultThinking.takeIf { resolvedModel == defaultModel }
 }
+
+/** The model, and its thinking level, a fresh new-session screen starts on. */
+data class StartChoice(
+    val model: String,
+    val thinking: String?,
+)
 
 object NewSessionRules {
     /** The type a fresh screen preselects: written into the draft rather than merely shown, so what is shown is what is sent. */
@@ -96,14 +128,21 @@ object NewSessionRules {
         val options: List<ModelOption> =
             if (apiCatalog != null) {
                 apiCatalog.models.map {
-                    ModelOption(it.id, it.label.ifEmpty { apiModelLabel(it.id) }, it.effortLevels, hint = it.hint)
+                    ModelOption(
+                        it.id,
+                        it.label.ifEmpty { apiModelLabel(it.id) },
+                        it.effortLevels,
+                        hint = it.hint,
+                        payer = it.payer,
+                        previewNote = it.previewNote,
+                    )
                 }
             } else {
                 models
                     ?.models
                     .orEmpty()
                     .filter { isOffered(it, type) }
-                    .map { it.toOption(noMemory) }
+                    .map { it.toOption(noMemory, models?.mistralOffer) }
             }
         val defaultModel =
             when {
@@ -118,7 +157,7 @@ object NewSessionRules {
                 else -> null
             }
         // A choice the list no longer offers would be refused at the create; Default stands in for it.
-        val selectedModel = draft.model?.takeIf { id -> options.any { it.id == id && !it.disabled } }
+        val selectedModel = draft.model?.takeIf { id -> options.any { it.id == id && !it.disabled && !it.unavailable } }
         val active = selectedModel ?: defaultModel
         val levels = options.firstOrNull { it.id == active }?.effortLevels.orEmpty()
         return NewSessionPickers(
@@ -144,8 +183,38 @@ object NewSessionRules {
             selectedThinking = draft.thinking?.takeIf { it in levels },
             effortLevels = levels,
             noMemory = noMemory,
+            apiGroups = apiCatalog?.groups.orEmpty(),
+            groups = models?.groups.orEmpty(),
+            offer = models?.mistralOffer,
+            startNote = startNote(models, draft),
+            billing = ModelCatalog.billing(models, selectedModel ?: defaultModel ?: models?.defaultModel),
         )
     }
+
+    /** What the person's start model asks of an untouched draft, or null when it asks nothing or cannot be had. */
+    fun startChoice(
+        models: SessionModelsResponse?,
+        draft: DraftEntry,
+    ): StartChoice? {
+        val start = models?.start ?: return null
+        val id = start.model ?: return null
+        if (!start.available || draft.model != null || !startApplies(draft.sessionType)) return null
+        val entry = models.models.firstOrNull { it.id == id } ?: return null
+        if (!isOffered(entry, draft.sessionType)) return null
+        return StartChoice(id, start.thinking?.takeIf { it in entry.effortLevels })
+    }
+
+    private fun startNote(
+        models: SessionModelsResponse?,
+        draft: DraftEntry,
+    ): String? =
+        models
+            ?.start
+            ?.takeIf { it.model != null && !it.available && draft.model == null && startApplies(draft.sessionType) }
+            ?.note
+
+    /** The start model is for sessions with a model of their own; a fast or API session has its own default. */
+    private fun startApplies(type: String?) = type != FAST && !isApiKind(type)
 
     /** An entry that names its session types is offered only in one of them. */
     fun isOffered(
@@ -153,13 +222,17 @@ object NewSessionRules {
         type: String?,
     ): Boolean = !ModelCapabilities.restrictsSessionTypes(info) || ModelCapabilities.fits(info, type)
 
-    private fun SessionModelInfo.toOption(noMemory: Boolean) =
-        ModelOption(
-            id,
-            ModelLabels.pickerLabel(this),
-            effortLevels,
-            disabled = noMemory && !ModelCapabilities.allowsNoMemory(this),
-        )
+    private fun SessionModelInfo.toOption(
+        noMemory: Boolean,
+        offer: MistralOffer?,
+    ) = ModelOption(
+        id,
+        ModelLabels.pickerLabel(this),
+        effortLevels,
+        disabled = noMemory && !ModelCapabilities.allowsNoMemory(this),
+        info = this,
+        unavailable = !ModelPicker.isOnOffer(this, offer),
+    )
 
     /** An API session's model as a person reads it where the server names none: the id without its vendor prefix. */
     fun apiModelLabel(id: String): String = id.substringAfterLast('/')

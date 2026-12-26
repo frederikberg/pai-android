@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistral_about_runs_in">%1$s runs in the %2$s agent, paid by %3$s</string>
+    <string name="mistral_about_paid_by">%1$s, paid by %2$s</string>
+    <string name="mistral_about_with_note">%1$s. %2$s</string>
+    <string name="mistral_offer_used_up">The guests’ Mistral share is used up</string>
+    <string name="mistral_offer_used_up_until">The guests’ Mistral share is used up until %1$s</string>
+    <string name="mistral_offer_signed_out">Mistral is signed out right now</string>
+    <string name="mistral_offer_not_installed">Mistral is not set up here</string>
+    <string name="mistral_offer_unavailable">Mistral is not available right now</string>
+    <string name="mistral_banner_used_up">The guests’ Mistral share for this week is used up. Sending here is refused until it refills; what you type stays in the message box.</string>
+    <string name="mistral_banner_used_up_until">The guests’ Mistral share for this week is used up. It refills %1$s. Sending here is refused until then; what you type stays in the message box.</string>
+    <string name="mistral_switch_to_claude">Switch to Claude</string>
+    <string name="mistral_switch_failed">Could not switch: %1$s</string>
+    <string name="mistral_header_mark_cd">Mistral</string>
+</resources>

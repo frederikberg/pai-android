@@ -54,6 +54,8 @@ data class SessionListState(
     val rows: List<Session> = emptyList(),
     val scope: SessionListScope = SessionListScope.Manual,
     val hideClosed: Boolean = false,
+    /** Sessions the person took out of the list are drawn too; a search finds them either way. */
+    val showHidden: Boolean = false,
     val hasMore: Boolean = false,
     val loadingMore: Boolean = false,
     /** The last background read failed; the rows shown are what was read before. */
@@ -79,7 +81,7 @@ data class SessionViewport(
     val offsetPx: Int,
 )
 
-enum class SessionAction { Pin, ImagesAsText, IdleTimeout, Close, CompactAndClose, Delete, Resume }
+enum class SessionAction { Pin, Hide, ImagesAsText, IdleTimeout, Close, CompactAndClose, Delete, Resume }
 
 /** What an action says back that the person must hear; a success needs no word beyond the row changing. */
 sealed interface SessionListEvent {
@@ -144,7 +146,14 @@ class SessionListStore(
     private var touching = false
     private var awayFromTop = false
 
-    private val _state = MutableStateFlow(SessionListState(scope = settings.scope, hideClosed = settings.hideClosed))
+    private val _state =
+        MutableStateFlow(
+            SessionListState(
+                scope = settings.scope,
+                hideClosed = settings.hideClosed,
+                showHidden = settings.showHidden,
+            ),
+        )
     val state: StateFlow<SessionListState> = _state.asStateFlow()
 
     private val _changes = MutableSharedFlow<SessionChange>(extraBufferCapacity = CHANGE_BUFFER)
@@ -397,6 +406,12 @@ class SessionListStore(
         publish(rebuild = false) { it.copy(hideClosed = hide) }
     }
 
+    /** "Show hidden": draws the sessions the person took out of the list; kept on this phone. */
+    fun setShowHidden(show: Boolean) {
+        settings.showHidden = show
+        publish(rebuild = false) { it.copy(showHidden = show) }
+    }
+
     // --- Actions ------------------------------------------------------------------------------
 
     private fun find(id: String): Session? = synchronized(lock) { sessions[id] ?: remembered[id] }
@@ -419,6 +434,39 @@ class SessionListStore(
             } catch (e: ApiError) {
                 replace(held)
                 _events.tryEmit(SessionListEvent.Failed(SessionAction.Pin, id, e.userMessage))
+                false
+            } finally {
+                settleNow()
+            }
+        }
+    }
+
+    /**
+     * Takes the session out of the list, or puts it back, at once; hiding also unpins it, as the server does. The
+     * server's answer replaces the placeholder, a failure puts the row back. Answers whether the server took it.
+     */
+    fun setHidden(
+        id: String,
+        hidden: Boolean,
+    ): Deferred<Boolean> {
+        val held = find(id) ?: return CompletableDeferred(false)
+        replace(
+            if (hidden) {
+                held.copy(hiddenAt = Instant.ofEpochMilli(clock()).toString(), pinnedAt = null)
+            } else {
+                held.copy(hiddenAt = null)
+            },
+        )
+        settleNow()
+        return scope.async {
+            try {
+                adopt(remote.setHidden(id, hidden))
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                replace(held)
+                _events.tryEmit(SessionListEvent.Failed(SessionAction.Hide, id, e.userMessage))
                 false
             } finally {
                 settleNow()

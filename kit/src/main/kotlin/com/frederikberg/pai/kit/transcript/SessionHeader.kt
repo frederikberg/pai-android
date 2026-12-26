@@ -4,6 +4,8 @@ import com.frederikberg.pai.contract.Blocker
 import com.frederikberg.pai.contract.BlockerKind
 import com.frederikberg.pai.contract.BlockerOption
 import com.frederikberg.pai.contract.DisplayState
+import com.frederikberg.pai.contract.SessionEngine
+import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.SessionState
@@ -27,12 +29,15 @@ data class SessionHeader(
     val lastError: String?,
     /** Messages the server holds and has not handed over yet; it goes on trying by itself. */
     val heldAtServer: Int = 0,
+    /** The session is out of the list; its header says so and offers to put it back. */
+    val hidden: Boolean = false,
 ) {
     companion object {
         fun of(
             session: Session?,
             status: SseStatusEvent?,
             streamTokens: Long?,
+            catalog: SessionModelsResponse? = null,
         ): SessionHeader =
             SessionHeader(
                 displayState = status?.displayState ?: session?.displayState,
@@ -43,6 +48,7 @@ data class SessionHeader(
                         status?.pendingModel ?: session?.pendingModel,
                         status?.liveModel ?: session?.liveModel,
                         status?.model ?: session?.model,
+                        catalog,
                     ),
                 noMemory = status?.noMemory ?: session?.noMemory ?: false,
                 tokens = streamTokens ?: session?.sessionTokens ?: 0,
@@ -51,6 +57,7 @@ data class SessionHeader(
                 workingDir = session?.workingDir?.takeIf { it.isNotEmpty() },
                 lastError = status?.lastError?.takeIf { it.isNotBlank() },
                 heldAtServer = status?.queuedTexts?.size ?: 0,
+                hidden = session?.hiddenAt != null,
             )
     }
 }
@@ -59,14 +66,21 @@ data class SessionHeader(
 object ModelLabels {
     private val ENGINE_PREFIXES = mapOf("hermes:" to "Hermes", "vibe:" to "Vibe")
 
-    /** A switch on its way wins, then the model the process reports, then the alias it was started with. */
+    /**
+     * A switch on its way wins, then the model the process reports, then the alias it was started with. A model of
+     * another engine reads as the server's own badge for it ("Mistral Large 4", "Kimi K2.6 · INF") where the
+     * catalogue has it, else as its id made readable.
+     */
     fun badge(
         pending: String?,
         live: String?,
         alias: String?,
+        catalog: SessionModelsResponse? = null,
     ): String? {
-        pending?.takeIf { it.isNotEmpty() }?.let { return label(it) }
-        alias?.takeIf(::isOtherEngine)?.let { return label(it) }
+        fun named(id: String) =
+            catalog?.models?.firstOrNull { it.id == id && it.engine != SessionEngine.Claude }?.badgeLabel ?: label(id)
+        pending?.takeIf { it.isNotEmpty() }?.let { return named(it) }
+        alias?.takeIf(::isOtherEngine)?.let { return named(it) }
         live?.takeIf { it.isNotEmpty() }?.let { return label(it) }
         return alias?.takeIf { it.isNotEmpty() }?.let(::label)
     }

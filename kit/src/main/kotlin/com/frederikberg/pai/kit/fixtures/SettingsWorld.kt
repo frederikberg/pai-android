@@ -150,6 +150,20 @@ internal class SettingsWorld(
                         ),
                     "plan_alert" to if (over) listOf("seven_day") else emptyList(),
                 ),
+            "guest_mistral" to
+                obj(
+                    "share" to
+                        obj(
+                            "percent" to if (over) 100.0 else 35.0,
+                            "used_percent" to if (over) 20.0 else 7.0,
+                            "limit_percent" to 20.0,
+                            "level" to if (over) "far_over" else "on_pace",
+                            "resets_at" to time.at(2, "09:00"),
+                        ),
+                    "plan_alert" to emptyList<String>(),
+                    "available" to !over,
+                    "until" to if (over) time.at(2, "09:00") else null,
+                ),
         )
     }
 

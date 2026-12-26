@@ -5,6 +5,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.api.CLIENT_MODE_PLAYBACK
 import com.frederikberg.pai.kit.composer.ComposerHub
 import com.frederikberg.pai.kit.composer.ComposerReport
+import com.frederikberg.pai.kit.composer.ModelCatalogStore
 import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.composer.PendingSends
 import com.frederikberg.pai.kit.drafts.DraftLines
@@ -55,6 +56,10 @@ fun AppGraph.newSessionStore(connection: Connection): NewSessionStore =
         NewSessionStore(connection.api, PreferenceSpaceMemory(prefs("compose")))
     }
 
+/** The model catalogue for the screens that only read it: a session's header, the banner of a used-up Mistral share. */
+fun AppGraph.modelCatalog(connection: Connection): ModelCatalogStore =
+    connectionStores.get(connection, ModelCatalogStore::class) { ModelCatalogStore(connection.api) }
+
 private fun AppGraph.tell(
     connection: Connection,
     report: ComposerReport,
@@ -80,6 +85,8 @@ private fun AppGraph.tell(
             text?.let { notices.show(it) }
         }
         is ComposerReport.SendFailed -> {
+            // A refusal may be the Mistral share running out: what is on offer is read again.
+            appScope.launch { modelCatalog(connection).refresh() }
             val text =
                 report.reason?.let { context.getString(R.string.compose_send_failed_reason, it) }
                     ?: context.getString(R.string.compose_send_failed)

@@ -58,6 +58,7 @@ fun SettingsPageRoute(
     when (page) {
         SettingsPage.Location -> LocationSettingsRoute(graph, connection, onBack)
         SettingsPage.Voices -> VoicesRoute(graph, connection, onBack)
+        SettingsPage.NewSessions -> NewSessionsRoute(graph, connection, onBack)
         SettingsPage.Devices -> DevicesRoute(graph, connection, onBack)
         SettingsPage.Encryption -> EncryptionRoute(graph, connection, onBack)
         SettingsPage.Help -> HelpRoute(graph, connection, onBack)

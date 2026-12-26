@@ -1,9 +1,12 @@
+GuestMistralRefusal
+GuestMistralUsage
 GuestShare
 GuestUsage
 HelpDocument
 HelpEntry
 HelpGuideStep
 HelpSection
+MistralUsage
 PersonSettingValues
 ScopedUsageWindow
 SettingKind
