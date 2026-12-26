@@ -1,5 +1,6 @@
 package com.frederikberg.pai.todos.calendar
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.contract.CalendarActivityLine
 import com.frederikberg.pai.contract.CalendarEffect
 import com.frederikberg.pai.contract.CalendarHold
@@ -40,8 +42,6 @@ import com.frederikberg.pai.kit.todos.TodosState
 import com.frederikberg.pai.todos.TodoRowItem
 import com.frederikberg.pai.todos.TodoRowLook
 import com.frederikberg.pai.todos.TodoWords
-import androidx.test.core.app.ApplicationProvider
-import android.content.Context
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals

@@ -200,22 +200,31 @@ rejected credential).
 - **Models** are in `:contract` (`Todos.kt`) and follow the server's OpenAPI document, which is not part of
   the vendored TypeScript snapshot; only the fields the app reads are modelled. Ops are the server's own
   JSON objects, built where they are made and stored as they are.
-- **`TodosStore`** holds the person's lists and views (`GET /todos/me`), the pages they open (`l/<list id>`
-  runs `list:<id>` as a query, `v/<view id>` runs the saved view) and the todo sheet (`GET /todos/todos/<ref>`
-  with its subtasks). What the person does is laid over the server's copy (`status`, `titles`, `pending`)
-  until the change is accepted and the page read again; a refusal takes it back and sets `notice`.
-  `pressTick` is what every tick circle calls: for `TICK_GRACE_MS` after the last tick the ticked rows stay
-  drawn done in place (`ticked`), and a page or sheet read meanwhile only refreshes the rows it already shows;
-  its full answer is shown when the grace ends, or at once when the page is left (`endTickGrace`). Undo goes
-  through `POST /todos/changes/<id>/undo`, or takes a change that has not left the phone out of the queue.
-- **The queue** of changes is kept per server in the files store (`todos-outbox`), sent in order, resent
-  with the same change id after a failure and cleared of a change the server refuses. An add is read by
-  `POST /todos/parse` first (the chips on the add line are that answer); without an answer the todo is
-  created with its title as typed.
-- **The feed** (`GET /todos/events?wait=25`) runs while a Todos screen is in front and reads the open page
-  and todo again when something was written, whoever wrote it.
-- A todo is opened by `Route.Todos(todo = <number>)` or `Route.TodosPage(key, todo)`; the sheet shows over
-  the page. `TodosTopBar` is the one bar every Todos screen shares.
+- **`TodosStore`** holds the person's lists, views and tags (`GET /todos/me`), the pages they open, the desk
+  (`GET /todos/today`) and the todo sheets (`GET /todos/todos/<ref>` with its subtasks). A page is named by its key:
+  `l/<list id>` runs `list:<id>` as a query, `v/<view id>` runs the saved view, `q/<query>` runs any query (a tag's page
+  is `q/tag:<name>`). `loadMore` reads the rows after the first 500; `arrange` groups and sorts a list on this phone.
+- **One way to write.** `submit(ops, summary)` queues ops as one change and answers its id, which `undo(id)` takes back.
+  The change is laid over everything the store holds at once: `TodosState.drawn` keeps it until a read that began after
+  the server took it, and `TodosState.latest(todo)` is a todo with it applied. A screen reads rows through `TodoRows`
+  (`sections`, `rowOf`) and the desk through `DeskRows.of`, never the raw answers. A refusal takes the drawing back and
+  sets `notice`. Further writes are extension functions beside the store (`TodoDesk.kt`, `TodoBulk.kt`,
+  `TodoAdding.kt`); the ops are built in `TodoOps`, whose `Todo.with(op)` says what each does to a row.
+- **The tick grace.** `pressTick` is what every ring calls: for `TICK_GRACE_MS` after the last tick the ticked rows stay
+  drawn done in place (`ticked`), and a page, desk or sheet read meanwhile only refreshes the rows it already shows; its
+  full answer is shown when the grace ends, or at once when the page is left (`endTickGrace`).
+- **The queue** of changes is kept per server in the files store (`todos-outbox`), sent in order, resent with the same
+  change id after a failure and cleared of a change the server refuses.
+- **Adding** (`NewTodo`, `todos/add/`) lays what was chosen over what the server read in the line (`POST /todos/parse`)
+  over the defaults of the page it is added on (`AddPlace`), and the chips are read off the resulting op. A line the
+  server has not read goes out as typed. Dictated words go through `POST /todos/compose`, which may make several todos,
+  sent as one change. The line is kept on the phone until it is added.
+- **The page** (`todos/page/`) is stateless and drawn from `TodosPageUi`; `TodosRoute` fills it and hosts what opens over
+  it. `TodoRowItem` is the one row, `TodoStyle.kt` the colours, symbols and words of days, `TodoActions` ticking and the
+  message with Undo, `todos/pick/` the sheets that choose a day, a reminder, tags or a list.
+- **The feed** (`GET /todos/events?wait=25`) runs while a Todos screen is in front and reads the open page, the desk and
+  the open todo again when something was written, whoever wrote it.
+- A todo is opened by `Route.Todos(todo = <number>)` or `Route.TodosPage(key, todo)`; its sheet shows over the page.
 - **Encrypted todos** carry `sealed_title` (and on the sheet `sealed_body`) while the server's `title` is the
   placeholder `Encrypted todo`. `TodosStore` opens every envelope it is shown with the person's key into
   `opened`, held in memory only, so the cached pages and the queue keep envelopes and never the words.
@@ -226,9 +235,7 @@ rejected credential).
 - **A timed todo's length** (`when.minutes`, 1..1440) is decoded and drawn after its time as an end time
   (`17:00–18:30`) in every row and on the sheet; the app has no day or time editor, so it never writes one.
 - **The Calendar section** (`:kit` `CalendarStore`, `:app` `todos/calendar/`) connects the person's CalDAV calendar
-  to Todos through `/api/todos/calendar/*`, reached from the "Calendar" row under Settings on the Todos home
-  (`Route.TodosCalendar`); the row says "Needs your attention" when `GET /todos/me` carries
-  `calendar_attention`. `CalendarStore` holds the accounts and links (`GET /todos/calendar`, read again every half
+  to Todos through `/api/todos/calendar/*`, reached from Todos settings (`Route.TodosCalendar`). `CalendarStore` holds the accounts and links (`GET /todos/calendar`, read again every half
   minute while the app is in front), the connect flow (account, calendar, list and options, then the mandatory
   preview) and the confirmations that need the server's counts first (disconnect with "remove the events", Undo
   since a point). The password is write-only: the sign-in screen keeps it in memory only, `connectAccount`
