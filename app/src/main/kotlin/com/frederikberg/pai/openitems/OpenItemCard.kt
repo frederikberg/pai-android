@@ -283,13 +283,13 @@ private fun Answer(
     onClick: () -> Unit,
 ) {
     val colors = PaiColors.current
-    val ink = if (recommended) colors.onAccentContainer else colors.on
+    val ink = if (selected) colors.onAccentContainer else colors.on
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (recommended) colors.accentContainer else colors.field)
+            .background(if (selected) colors.accentContainer else colors.field)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -298,7 +298,13 @@ private fun Answer(
         PaiRadio(selected)
         Column(Modifier.weight(1f)) {
             Text(text, style = PaiType.row, color = ink)
-            if (recommended) Text(stringResource(R.string.openitems_recommended), style = PaiType.meta, color = ink)
+            if (recommended) {
+                Text(
+                    stringResource(R.string.openitems_recommended),
+                    style = PaiType.meta,
+                    color = if (selected) ink else colors.accentText,
+                )
+            }
         }
     }
 }
