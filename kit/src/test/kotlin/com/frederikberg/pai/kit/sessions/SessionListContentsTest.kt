@@ -15,7 +15,8 @@ class SessionListContentsTest {
         hideClosed: Boolean = false,
         rows: List<com.frederikberg.pai.contract.Session> = listOf(manual, scheduled, closed),
         hasMore: Boolean = false,
-    ) = SessionListState(SessionListPhase.Ready, rows, scope, hideClosed, hasMore)
+        showHidden: Boolean = false,
+    ) = SessionListState(SessionListPhase.Ready, rows, scope, hideClosed, showHidden = showHidden, hasMore = hasMore)
 
     private fun ids(content: SessionListContent) = content.items.map { it.id }
 
@@ -140,5 +141,19 @@ class SessionListContentsTest {
             emptyList<Any>(),
             heads(SessionSearchState(text = "x", committed = "x")),
         )
+    }
+
+    @Test
+    fun aHiddenSessionLeavesTheListUntilAskedForAndASearchFindsItAnyway() {
+        val hidden = manual.copy(id = "hidden", hiddenAt = "2026-11-04T00:00:00+00:00")
+        val rows = listOf(manual, hidden)
+        val search = SessionSearchState(committed = "x", text = "x", results = listOf(SearchResult(hidden, null)))
+
+        assertEquals(listOf("manual"), ids(SessionListContents.of(list(rows = rows), SessionSearchState())))
+        assertEquals(
+            listOf("manual", "hidden"),
+            ids(SessionListContents.of(list(rows = rows, showHidden = true), SessionSearchState())),
+        )
+        assertEquals(listOf("hidden"), ids(SessionListContents.of(list(rows = rows), search)))
     }
 }

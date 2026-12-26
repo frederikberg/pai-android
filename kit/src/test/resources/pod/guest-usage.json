@@ -1,0 +1,29 @@
+{
+ "seven_day": {
+  "utilization": 40,
+  "resets_at": "2027-01-01T00:00:00+00:00"
+ },
+ "tier": null,
+ "tier_name": null,
+ "usage_weight": {
+  "weight": 0.5,
+  "label": "holiday promotion",
+  "until": "2027-01-04T00:00:00+00:00"
+ },
+ "guest": {
+  "share": null,
+  "plan_alert": []
+ },
+ "guest_mistral": {
+  "share": {
+   "percent": 35.0,
+   "used_percent": 7.0,
+   "limit_percent": 20.0,
+   "level": "on_pace",
+   "resets_at": "2027-01-02T07:21:33+00:00"
+  },
+  "plan_alert": [],
+  "available": true,
+  "until": null
+ }
+}
