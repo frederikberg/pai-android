@@ -1,11 +1,31 @@
 package com.frederikberg.pai.kit.markdown
 
 /**
- * Inline markdown: code spans, bold, italic, strikethrough, links and bare web addresses. A delimiter
+ * Inline markdown: code spans, formulas kept as they are written, bold, italic, strikethrough, links and bare web addresses. A delimiter
  * with nothing to close it stays literal text, so an unmatched `*` never swallows what follows it.
  */
-internal object InlineParser {
+object InlineParser {
     fun parse(text: String): List<Span> = merge(parse(text, Span("")))
+
+    /** Text a person typed: nothing in it is markup, but its web addresses can be opened. */
+    fun links(text: String): List<Span> {
+        val out = ArrayList<Span>()
+        var plain = 0
+        var i = 0
+        while (i < text.length) {
+            if (text[i] == 'h' && isUrlStart(text, i)) {
+                if (i > plain) out += Span(text.substring(plain, i))
+                val end = urlEnd(text, i)
+                out += Span(text.substring(i, end), link = text.substring(i, end))
+                i = end
+                plain = end
+            } else {
+                i++
+            }
+        }
+        if (plain < text.length) out += Span(text.substring(plain))
+        return out
+    }
 
     private fun parse(
         text: String,
@@ -38,6 +58,17 @@ internal object InlineParser {
                         flush()
                         out += base.copy(text = codeContent(text.substring(i + run, close)), code = true)
                         i = close + run
+                    }
+                }
+                c == '$' -> {
+                    val end = formulaEnd(text, i)
+                    if (end == null) {
+                        plain.append(c)
+                        i++
+                    } else {
+                        flush()
+                        out += base.copy(text = text.substring(i, end), code = true)
+                        i = end
                     }
                 }
                 c == '[' -> {
@@ -77,6 +108,27 @@ internal object InlineParser {
         }
         flush()
         return out
+    }
+
+    /**
+     * Where the formula that opens at [start] ends, its dollar signs included; null for a dollar sign that
+     * is one, as in a price: only what holds a sign of mathematics is a formula.
+     */
+    private fun formulaEnd(
+        text: String,
+        start: Int,
+    ): Int? {
+        val mark = if (text.startsWith("$$", start)) "$$" else "$"
+        val open = start + mark.length
+        val close = text.indexOf(mark, open)
+        if (close <= open) return null
+        val inner = text.substring(open, close)
+        if (mark.length == 1 &&
+            ('\n' in inner || inner.first().isWhitespace() || inner.last().isWhitespace())
+        ) {
+            return null
+        }
+        return (close + mark.length).takeIf { inner.any { it in "\\^_=" } }
     }
 
     private class Styled(

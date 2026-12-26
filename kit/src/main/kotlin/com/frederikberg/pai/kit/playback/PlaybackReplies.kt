@@ -30,16 +30,18 @@ data class Reply(
 /** What a transcript holds that is worth hearing, read from its rows: the prose of replies, never code, files or open items. */
 object PlaybackReplies {
     fun of(rows: List<TranscriptRow>): List<Reply> =
-        rows.mapNotNull { row ->
-            val id = TranscriptRow.messageIdOf(row.key)
-            if (row !is TranscriptRow.Prose || id == null) return@mapNotNull null
-            val text =
-                row.segments
-                    .filterIsInstance<ReplySegment.Markdown>()
-                    .joinToString("\n\n") { segment -> segment.blocks.joinToString("\n\n", transform = ::plain) }
-                    .trim()
-            text.takeIf { it.isNotEmpty() }?.let { Reply(id, it) }
-        }
+        rows
+            .mapNotNull { row ->
+                val id = TranscriptRow.messageIdOf(row.key)
+                if (row !is TranscriptRow.Prose || id == null) return@mapNotNull null
+                val text =
+                    row.segments
+                        .filterIsInstance<ReplySegment.Markdown>()
+                        .joinToString("\n\n") { segment -> segment.blocks.joinToString("\n\n", transform = ::plain) }
+                        .trim()
+                text.takeIf { it.isNotEmpty() }?.let { id to it }
+            }.groupBy({ it.first }, { it.second })
+            .map { (id, texts) -> Reply(id, texts.joinToString("\n\n")) }
 
     private fun plain(block: MarkdownBlock): String =
         when (block) {
@@ -67,7 +69,11 @@ data class WatchedSession(
     companion object {
         fun of(state: TranscriptState): WatchedSession =
             WatchedSession(
-                newestMessageId = state.rows.mapNotNull { TranscriptRow.messageIdOf(it.key) }.maxOrNull() ?: 0,
+                newestMessageId =
+                    maxOf(
+                        state.newestMessageId ?: 0,
+                        state.rows.mapNotNull { TranscriptRow.messageIdOf(it.key) }.maxOrNull() ?: 0,
+                    ),
                 replies = PlaybackReplies.of(state.rows),
                 ready = state.phase == TranscriptPhase.Ready,
                 atLiveEdge = !state.hasNewer,

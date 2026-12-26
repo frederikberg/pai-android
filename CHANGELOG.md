@@ -20,8 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Guests can start an ultra-fast chat, choose which of their spaces keeps it, and see how much of the month's allowance is left.
 - A new session says which reports and questions move into it, and each can be left out.
 
+- In a conversation, a long press on a message, an answer or a link copies it, selects in it, or shares the link. A long text and a wide table open on a page of their own, and a PDF is shown inside the app.
+- Searching a conversation marks the words it found.
+
 ### Changed
 
+- A conversation shows answers as plain text. Everything done on the way to one is a single line, "Thought and looked things up · 4 steps · 19 s", that always opens to the steps. Only what ends in an arrow or is a button opens.
+- Tables are drawn as tables, changed files line by line in colour, and formulas are kept as they are written.
+- What was scattered over a conversation's title bar is one line of words for its state, and one menu.
 - The app has its own look: the web app's blue and slate in light and dark, its own typeface and icons, filled fields and buttons. The wallpaper's colours are not used.
 - The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
 - Open items is reached from the menu of Reports.
@@ -31,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A link to a message lands on it also when the app is just starting, and the message stays in place while the rows around it fill in.
+- A long thought of a single paragraph can be opened. A question at the end of a long answer is no longer cut off with it.
 - A start in dark mode no longer flashes white.
 - With the keyboard open, the message box sits directly on it and the top bar stays in place, instead of the box floating high up over an empty gap. The same goes for every other screen with a text field.
 - Adding a subtask, or searching for the session to move a question to, no longer puts the field behind the keyboard.

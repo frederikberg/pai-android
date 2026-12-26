@@ -3,8 +3,7 @@ package com.frederikberg.pai.kit.markdown
 /**
  * Block-level markdown, parsed line by line into [MarkdownBlock]s a renderer can lay out without a
  * web view or any asynchronous work. A single newline inside a paragraph is a line break, the way the
- * web client draws it. Tables are kept as monospace lines, math as the text it was written as, and
- * raw HTML as plain text.
+ * web client draws it. Math stays the text it was written as, and raw HTML plain text.
  */
 object MarkdownParser {
     fun parse(
@@ -15,7 +14,7 @@ object MarkdownParser {
     private val RULE = Regex("^ {0,3}([-*_])(?:[ \\t]*\\1){2,}[ \\t]*$")
     private val FENCE = Regex("^( {0,3})(`{3,}|~{3,})[ \\t]*([^`]*)$")
     private val LIST_ITEM = Regex("^( *)([-*+]|\\d{1,9}[.)])([ \\t]+)(.*)$")
-    private val TABLE_SEPARATOR = Regex("^[ \\t]*\\|?[ \\t]*:?-{2,}:?[ \\t]*(\\|[ \\t]*:?-{2,}:?[ \\t]*)*\\|?[ \\t]*$")
+    private val TABLE_SEPARATOR = Regex("^[ \\t]*\\|?[ \\t]*:?-+:?[ \\t]*(\\|[ \\t]*:?-+:?[ \\t]*)*\\|?[ \\t]*$")
 
     private fun blocks(lines: List<String>): List<MarkdownBlock> {
         val out = ArrayList<MarkdownBlock>()
@@ -92,22 +91,63 @@ object MarkdownParser {
     ): Boolean =
         i + 1 < lines.size &&
             '|' in lines[i] &&
+            '|' in lines[i + 1] &&
             TABLE_SEPARATOR.matches(lines[i + 1]) &&
-            '-' in lines[i + 1]
+            cells(lines[i]).size == cells(lines[i + 1]).size
 
     private fun table(
         lines: List<String>,
         start: Int,
         out: MutableList<MarkdownBlock>,
     ): Int {
-        var i = start
-        val rows = ArrayList<String>()
+        val header = cells(lines[start]).map(InlineParser::parse)
+        val alignments =
+            cells(lines[start + 1]).map { mark ->
+                when {
+                    mark.endsWith(':') && mark.startsWith(':') -> ColumnAlignment.Center
+                    mark.endsWith(':') -> ColumnAlignment.End
+                    else -> ColumnAlignment.Start
+                }
+            }
+        var i = start + 2
+        val rows = ArrayList<List<List<Span>>>()
         while (i < lines.size && lines[i].isNotBlank() && '|' in lines[i]) {
-            rows += lines[i].trimEnd()
+            val row = cells(lines[i]).map(InlineParser::parse)
+            rows += List(header.size) { column -> row.getOrNull(column).orEmpty() }
             i++
         }
-        out += MarkdownBlock.Table(rows)
+        out += MarkdownBlock.Table(header, rows, alignments)
         return i
+    }
+
+    /** The cells of a table line; a `|` that is escaped or inside a code span belongs to its cell. */
+    private fun cells(line: String): List<String> {
+        val text = line.trim().removePrefix("|")
+        val cells = ArrayList<String>()
+        val cell = StringBuilder()
+        var code = false
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                c == '\\' && text.getOrNull(i + 1) == '|' -> {
+                    cell.append('|')
+                    i++
+                }
+                c == '`' -> {
+                    code = !code && text.indexOf('`', i + 1) > 0
+                    cell.append(c)
+                }
+                c == '|' && !code -> {
+                    cells += cell.toString().trim()
+                    cell.clear()
+                }
+                else -> cell.append(c)
+            }
+            i++
+        }
+        if (cell.isNotBlank()) cells += cell.toString().trim()
+        return cells
     }
 
     private fun list(

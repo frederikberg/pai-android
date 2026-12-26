@@ -1,10 +1,11 @@
 package com.frederikberg.pai.transcript
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,35 +16,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.edit
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
-import com.frederikberg.pai.attachments.AttachmentHandoff
 import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.composer.ComposerSlot
 import com.frederikberg.pai.composer.ComposerTarget
 import com.frederikberg.pai.composer.pendingSends
 import com.frederikberg.pai.contract.DisplayState
+import com.frederikberg.pai.contract.ForkResponse
 import com.frederikberg.pai.contract.SessionKind
-import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.api.ForkAction
+import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.net.ApiError
-import com.frederikberg.pai.kit.reports.ReportLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.settings.SettingsPage
-import com.frederikberg.pai.kit.transcript.ApiSessionModelRemote
-import com.frederikberg.pai.kit.transcript.FeedbackWords
-import com.frederikberg.pai.kit.transcript.FullText
 import com.frederikberg.pai.kit.transcript.Jump
 import com.frederikberg.pai.kit.transcript.MessageFork
-import com.frederikberg.pai.kit.transcript.MovedMarker
 import com.frederikberg.pai.kit.transcript.ReadAnchor
+import com.frederikberg.pai.kit.transcript.ServerTime
 import com.frederikberg.pai.kit.transcript.SessionHeader
-import com.frederikberg.pai.kit.transcript.SessionModelSwitch
 import com.frederikberg.pai.kit.transcript.TranscriptPictures
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.nav.AppNavigator
@@ -52,14 +47,14 @@ import com.frederikberg.pai.openitems.InlineItemSlot
 import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
 import com.frederikberg.pai.playback.PlaybackBar
-import com.frederikberg.pai.sessions.SessionDot
-import com.frederikberg.pai.sessions.SessionModelPicker
+import com.frederikberg.pai.playback.playback
+import com.frederikberg.pai.sessions.SessionSheetHost
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
-import com.frederikberg.pai.usage.UsageBadge
-import kotlinx.coroutines.CancellationException
+import com.frederikberg.pai.ui.markdown.LocalSearchWords
+import com.frederikberg.pai.ui.markdown.rememberCopy
 import kotlinx.coroutines.launch
-import java.util.UUID
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Wires one open session to its store, the session's row, the composer and the pieces other areas draw. */
 @Composable
@@ -76,13 +71,11 @@ fun TranscriptRoute(
     val session by remember(id) { directory.session(id) }.collectAsState()
     val state by store.state.collectAsState()
     val pictureVersions = remember(state.rows) { TranscriptPictures.versions(TranscriptPictures.of(state.rows)) }
-    val me by connection.me.me.collectAsState()
-    val context = LocalContext.current
-    val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    val failedExport = stringResource(R.string.transcript_export_failed)
 
-    // A notification or a link is followed once per visit of this screen; coming back to it from a file restores the reader's place.
+    // A notification or a link is followed once: coming back to the session from a file restores the
+    // reader's place. It counts as followed only when the list has landed, for this screen can be built
+    // anew before that (the app starting, the phone turned), and would then open somewhere else.
     var jumped by rememberSaveable(id) { mutableStateOf(false) }
     DisposableEffect(id) {
         val jump =
@@ -91,7 +84,6 @@ fun TranscriptRoute(
             } else {
                 route.messageId?.let { Jump.ToMessage(it) } ?: route.notificationId?.let { Jump.ToNotification(it) }
             }
-        jumped = true
         store.start(session?.let { ReadAnchor.persisted(it) }, jump)
         onDispose { store.stop() }
     }
@@ -116,268 +108,244 @@ fun TranscriptRoute(
     val landing = state.landing
     if (listState == null && landing != null) listState = LazyListState(initialIndex(state, landing))
 
-    var fullText by remember { mutableStateOf<FullText?>(null) }
-    var fullTextMessage by remember { mutableStateOf<Long?>(null) }
-    var forkTarget by remember { mutableStateOf<Long?>(null) }
+    var opened by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    var menuOpen by rememberSaveable(id) { mutableStateOf(false) }
+    var forkTarget by rememberSaveable(id) { mutableStateOf<Long?>(null) }
     var forkBusy by remember { mutableStateOf<ForkAction?>(null) }
     var forkError by remember { mutableStateOf<String?>(null) }
-    var confirmReset by remember { mutableStateOf(false) }
-    var feedbackOpen by remember { mutableStateOf(false) }
-    var modelOpen by remember { mutableStateOf(false) }
-    val feedback = remember(id) { FeedbackDraft(graph.prefs("transcript"), id) }
-    var feedbackText by remember(id) { mutableStateOf(feedback.text) }
-    var feedbackSending by remember { mutableStateOf(false) }
-    var feedbackError by remember { mutableStateOf<String?>(null) }
+    var confirmReset by rememberSaveable(id) { mutableStateOf(false) }
 
     val source = remember(id) { AttachmentSource { store.attachment(it) } }
     val openFile: (String, Long?) -> Unit = { path, messageId -> nav.open(Route.FileViewer(id, path, messageId)) }
-    val onLink: (String) -> Unit = { link ->
-        val report = ReportLink.reportId(link, connection.serverUrl)
-        if (link.startsWith("pai-file:")) {
-            openFile(link.removePrefix("pai-file:"), null)
-        } else if (report != null) {
-            nav.open(Route.Report(report))
-        } else {
-            runCatching { uri.openUri(link) }
-        }
-    }
+    val onLink = rememberLinkOpener(connection, nav) { openFile(it, null) }
+    val copyText = rememberCopy()
+    val onCopy: (String) -> Unit = { key -> scope.launch { store.fullText(key)?.let { copyText(it.copy) } } }
+    val onShowAll: (String) -> Unit = { key -> nav.open(Route.FullText(id, key)) }
     val header = SessionHeader.of(session, state.status, state.sessionTokens)
     val title =
         session?.title?.takeIf { it.isNotBlank() } ?: session?.initialMessage?.takeIf { it.isNotBlank() }
             ?: stringResource(R.string.transcript_title)
 
-    TranscriptScreen(
-        title = title,
-        state = state,
-        header = header,
-        movedText = session?.let { MovedMarker.text(it) },
-        listState = listState,
-        list =
-            ListCallbacks(
-                readerBeganMoving = store::readerBeganMoving,
-                readerStoppedMoving = store::readerStoppedMoving,
-                appWillScroll = store::appWillScroll,
-                scrolled = store::scrolled,
-                reportPosition = store::reportPosition,
-                landed = store::landed,
-                loadOlder = store::loadOlder,
-                loadNewer = store::loadNewer,
-            ),
-        rows =
-            RowContext(
-                sessionId = id,
-                expanded = state.expanded,
-                marked = state.marked,
-                source = source,
-                onToggle = store::toggleExpanded,
-                onShowMore = { key ->
-                    fullText = store.fullText(key)
-                    fullTextMessage = TranscriptRow.messageIdOf(key)
+    val running = header.displayState == DisplayState.Working || (header.displayState == null && state.processing)
+    val turnBegan = remember(state.rows) { state.rows.lastOrNull { it is TranscriptRow.Bubble }?.at }
+    val visibleItems = remember(id) { mutableStateOf(emptySet<ShownItem>()) }
+    VisibleItems(listState, state.rows, visibleItems)
+    val items = remember(id) { ConversationItems(visibleItems) { item -> store.showItem(item.messageId, item.marker) } }
+    val searched =
+        state.search
+            .takeIf { it.open }
+            ?.query
+            .orEmpty()
+    val words = remember(searched) { searched.split(WHITESPACE).filter { it.isNotEmpty() } }
+
+    CompositionLocalProvider(LocalConversationItems provides items, LocalSearchWords provides words) {
+        TranscriptScreen(
+            title = title,
+            state = state,
+            header = header,
+            moved =
+                session?.takeIf { it.transferredToSessionId != null }?.let {
+                    Moved(
+                        ServerTime.instant(it.transferredAt),
+                    )
                 },
-                onOpenFile = openFile,
-                pictureVersion = { pictureVersions[it] },
-                onLink = onLink,
-                onFork =
-                    if (MessageFork.isOffered(session)) {
-                        { messageId ->
-                            forkTarget = messageId
-                            forkError = null
-                            confirmReset = false
-                        }
-                    } else {
-                        null
+            turnBegan = turnBegan,
+            listState = listState,
+            list =
+                ListCallbacks(
+                    readerBeganMoving = store::readerBeganMoving,
+                    readerStoppedMoving = store::readerStoppedMoving,
+                    appWillScroll = store::appWillScroll,
+                    scrolled = store::scrolled,
+                    reportPosition = store::reportPosition,
+                    landed = {
+                        jumped = true
+                        store.landed()
                     },
-                onPullBack = pending::pullBack,
-                item = { marker, messageId -> InlineItemSlot(graph, connection, id, marker, messageId = messageId) },
-                listen = { messageId -> ListenChip(graph, connection, id, messageId) },
-            ),
-        actions =
-            TranscriptActions(
-                onBack = nav::back,
-                onRetry = store::retry,
-                onJumpToEnd = store::jumpToEnd,
-                onAnswer = store::answerBlocker,
-                onRestart = store::restart,
-                onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
-                onOpenSearch = store::openSearch,
-                onCloseSearch = store::closeSearch,
-                onSearchText = store::searchText,
-                onSearchKind = store::searchKind,
-                onSearchOlder = store::searchOlder,
-                onSearchNewer = store::searchNewer,
-                onFeedback = { feedbackOpen = true },
-                onOpenModel = if (SessionModelSwitch.canSwitch(session)) ({ modelOpen = true }) else null,
-                onOpenTerminal =
-                    session?.takeIf { SessionRows.isDrivable(it) }?.let { { nav.open(Route.Terminal(id)) } },
-                onOpenSubagents = if (header.agents > 0) ({ nav.open(Route.Subagents(id)) }) else null,
-                onExport = {
-                    scope.launch {
-                        try {
-                            val body = store.export()
-                            val file = AttachmentHandoff.write(context, body, "session-$id.json")
-                            if (file == null) {
-                                graph.notices.show(failedExport)
-                            } else {
-                                startHandoff(
-                                    context,
-                                    AttachmentHandoff.intent(context, file, body.contentType, send = true),
-                                )
+                    loadOlder = store::loadOlder,
+                    loadNewer = store::loadNewer,
+                ),
+            rows =
+                RowContext(
+                    sessionId = id,
+                    marked = state.marked,
+                    running = running,
+                    source = source,
+                    onOpen = { opened = it },
+                    onShowAll = onShowAll,
+                    onOpenTable = { key, index -> nav.open(Route.TableViewer(id, key, index)) },
+                    onCopy = onCopy,
+                    onOpenFile = openFile,
+                    onLink = onLink,
+                    onFork =
+                        if (MessageFork.isOffered(session)) {
+                            { messageId ->
+                                forkTarget = messageId
+                                forkError = null
+                                confirmReset = false
                             }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: ApiError) {
-                            graph.notices.show(failedExport + " " + e.userMessage)
-                        }
-                    }
-                },
-            ),
-        slots =
-            TranscriptSlots(
-                dot = { SessionDot(header.displayState) },
-                usage = { UsageBadge(graph, connection) },
-                itemsPin = { SessionItemsPin(graph, connection, id) },
-                composer = { modifier ->
-                    val subagent = session?.takeIf { it.kind == SessionKind.Subagent }
-                    Column(modifier) {
-                        PlaybackBar(
-                            graph,
-                            connection,
-                            id,
-                            onOpenVoices = { nav.open(Route.SettingsPage(SettingsPage.Voices.id)) },
-                        )
-                        if (subagent != null) {
-                            SubagentBar(
+                        } else {
+                            null
+                        },
+                    onListen = { messageId ->
+                        val playback = graph.playback(connection)
+                        val reply = playback.repliesIn(id).value.firstOrNull { it.messageId == messageId }
+                        if (reply != null) playback.playReply(id, reply)
+                    },
+                    onPullBack = pending::pullBack,
+                    item = {
+                        marker,
+                        messageId,
+                        ->
+                        InlineItemSlot(graph, connection, id, marker, messageId = messageId)
+                    },
+                    listen = { messageId -> ListenChip(graph, connection, id, messageId) },
+                    pictureVersion = { pictureVersions[it] },
+                ),
+            actions =
+                TranscriptActions(
+                    onBack = nav::back,
+                    onRetry = store::retry,
+                    onJumpToEnd = store::jumpToEnd,
+                    onMenu = { menuOpen = true },
+                    onCloseSearch = store::closeSearch,
+                    onSearchText = store::searchText,
+                    onSearchKind = store::searchKind,
+                    onSearchOlder = store::searchOlder,
+                    onSearchNewer = store::searchNewer,
+                    banners =
+                        BannerActions(
+                            onAnswer = store::answerBlocker,
+                            onRestart = store::restart,
+                            onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
+                            onOpenTerminal =
+                                session
+                                    ?.takeIf {
+                                        SessionRows.isDrivable(
+                                            it,
+                                        )
+                                    }?.let { { nav.open(Route.Terminal(id)) } },
+                        ),
+                ),
+            slots =
+                TranscriptSlots(
+                    itemsPin = { SessionItemsPin(graph, connection, id) },
+                    composer = { modifier ->
+                        val subagent = session?.takeIf { it.kind == SessionKind.Subagent }
+                        Column(modifier) {
+                            PlaybackBar(
                                 graph,
                                 connection,
-                                subagent,
-                                onOpenParent = { nav.openSession(it) },
-                                modifier = Modifier.fillMaxWidth(),
+                                id,
+                                onOpenVoices = { nav.open(Route.SettingsPage(SettingsPage.Voices.id)) },
                             )
-                        } else {
-                            ComposerSlot(graph, connection, ComposerTarget.Session(id), Modifier.fillMaxWidth())
+                            if (subagent != null) {
+                                SubagentBar(
+                                    graph,
+                                    connection,
+                                    subagent,
+                                    onOpenParent = { nav.openSession(it) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                ComposerSlot(graph, connection, ComposerTarget.Session(id), Modifier.fillMaxWidth())
+                            }
                         }
-                    }
-                },
-            ),
-    )
-
-    fullText?.let { full ->
-        FullTextDialog(id, full, source, { pictureVersions[it] }, { openFile(it, fullTextMessage) }, onLink) {
-            fullText =
-                null
+                    },
+                ),
+        )
+        val sheet = BodyActions(onCopy, onShowAll, onLink)
+        when (val row = opened?.let { key -> state.rows.firstOrNull { it.key == key } }) {
+            is TranscriptRow.Activity -> ActivitySheet(row, running, sheet) { opened = null }
+            is TranscriptRow.Card ->
+                CardSheet(row, sheet, { nav.open(Route.TableViewer(id, row.key, it)) }) { opened = null }
+            else -> Unit
         }
     }
+
+    if (menuOpen) {
+        SessionSheetHost(graph, connection, id, nav, onFind = store::openSearch, onClose = { menuOpen = false })
+    }
     forkTarget?.let { messageId ->
-        ForkDialog(
-            running = header.displayState == DisplayState.Working,
+        val resources = LocalResources.current
+
+        fun fork(action: ForkAction) {
+            forkBusy = action
+            forkError = null
+            scope.launch {
+                try {
+                    val answer = store.fork(messageId, action)
+                    forkTarget = null
+                    graph.notices.show(forkedWords(resources, answer, action))
+                    if (action == ForkAction.Clone) nav.openSession(answer.session.id)
+                } catch (e: ApiError) {
+                    forkError = e.userMessage
+                } finally {
+                    forkBusy = null
+                }
+            }
+        }
+        ForkSheet(
+            running = running,
             busy = forkBusy,
             error = forkError,
             confirmReset = confirmReset,
-            onClone = {
-                scope.launch {
-                    forkBusy = ForkAction.Clone
-                    try {
-                        val answer = store.fork(messageId, ForkAction.Clone)
-                        forkTarget = null
-                        graph.notices.show(MessageFork.doneText(answer, ForkAction.Clone))
-                        nav.openSession(answer.session.id)
-                    } catch (e: ApiError) {
-                        forkError = e.userMessage
-                    } finally {
-                        forkBusy = null
-                    }
-                }
+            onClone = { fork(ForkAction.Clone) },
+            onReset = { confirmReset = true },
+            onConfirmReset = {
+                confirmReset = false
+                fork(ForkAction.Reset)
             },
-            onReset = {
-                if (!confirmReset) {
-                    confirmReset = true
-                } else {
-                    scope.launch {
-                        forkBusy = ForkAction.Reset
-                        try {
-                            val answer = store.fork(messageId, ForkAction.Reset)
-                            forkTarget = null
-                            graph.notices.show(MessageFork.doneText(answer, ForkAction.Reset))
-                        } catch (e: ApiError) {
-                            forkError = e.userMessage
-                        } finally {
-                            forkBusy = null
-                        }
-                    }
-                }
-            },
+            onKeep = { confirmReset = false },
             onDismiss = { forkTarget = null },
         )
     }
-    if (modelOpen) {
-        SessionModelPicker(
-            sessionId = id,
-            session = session,
-            status = state.status,
-            remote = remember(connection) { ApiSessionModelRemote(connection.api) },
-            onNotice = graph.notices::show,
-            onDismiss = { modelOpen = false },
-        )
-    }
-    if (feedbackOpen) {
-        FeedbackSheet(
-            text = feedbackText,
-            isGuest = me?.role == UserRole.Guest,
-            sending = feedbackSending,
-            error = feedbackError,
-            onText = {
-                feedbackText = it
-                feedback.text = it
-            },
-            onSend = {
-                scope.launch {
-                    feedbackSending = true
-                    feedbackError = null
-                    try {
-                        store.sendFeedback(feedbackText, feedback.clientMessageId)
-                        feedback.clear()
-                        feedbackText = ""
-                        feedbackOpen = false
-                        graph.notices.show(FeedbackWords.SENT)
-                    } catch (e: ApiError) {
-                        feedbackError = e.userMessage
-                    } finally {
-                        feedbackSending = false
-                    }
-                }
-            },
-            onDismiss = { feedbackOpen = false },
-        )
-    }
 }
 
-private fun startHandoff(
-    context: Context,
-    intent: android.content.Intent,
-) {
-    // No app on the phone takes the file: the chooser says so itself, so there is nothing to add.
-    runCatching { context.startActivity(intent) }
+private val WHITESPACE = Regex("\\s+")
+
+private fun forkedWords(
+    resources: Resources,
+    answer: ForkResponse,
+    action: ForkAction,
+): String {
+    val error = answer.launchError
+    val removed = resources.getQuantityString(R.plurals.transcript_reset_removed, answer.removed, answer.removed)
+    return when (action) {
+        ForkAction.Clone ->
+            if (error == null) {
+                resources.getString(R.string.transcript_cloned)
+            } else {
+                resources.getString(R.string.transcript_cloned_not_started, error)
+            }
+        ForkAction.Reset ->
+            if (error == null) removed else resources.getString(R.string.transcript_reset_not_started, removed, error)
+    }
 }
 
 /**
- * The feedback being written about one session, kept on the phone until the server has it, with the
- * id that makes a resend land on the same report.
+ * Opens what a message links to: this server's sessions, todos and reports in the app, a file of the session in the
+ * viewer, everything else outside.
  */
-private class FeedbackDraft(
-    private val prefs: android.content.SharedPreferences,
-    sessionId: String,
-) {
-    private val textKey = "feedback:$sessionId"
-    private val idKey = "feedback-id:$sessionId"
-
-    var text: String
-        get() = prefs.getString(textKey, "").orEmpty()
-        set(value) = prefs.edit { putString(textKey, value) }
-
-    val clientMessageId: String
-        get() =
-            prefs.getString(idKey, null)
-                ?: UUID.randomUUID().toString().also { prefs.edit { putString(idKey, it) } }
-
-    fun clear() = prefs.edit { remove(textKey).remove(idKey) }
+@Composable
+internal fun rememberLinkOpener(
+    connection: Connection,
+    nav: AppNavigator,
+    onFile: (String) -> Unit,
+): (String) -> Unit {
+    val uri = LocalUriHandler.current
+    return { link ->
+        val inside = connection.serverUrl.toHttpUrlOrNull()?.host
+        val target =
+            if (link.startsWith("pai:") || (inside != null && link.toHttpUrlOrNull()?.host == inside)) {
+                DeepLink.parse(link)
+            } else {
+                null
+            }
+        when {
+            link.startsWith("pai-file:") -> onFile(link.removePrefix("pai-file:"))
+            target != null -> nav.openLink(target)
+            else -> runCatching { uri.openUri(link) }
+        }
+    }
 }
