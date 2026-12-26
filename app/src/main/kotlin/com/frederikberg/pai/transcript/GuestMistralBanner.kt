@@ -27,8 +27,8 @@ import com.frederikberg.pai.sessions.momentOf
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.NoticeCard
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiHue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -113,7 +113,7 @@ fun UsedUpBanner(
                 .padding(horizontal = 16.dp, vertical = 6.dp)
                 .testTag(GuestMistralBannerTags.BANNER),
         hue = PaiHue.Amber,
-        icon = PaiIcons.hourglassTop,
+        icon = Sign.Warning.icon,
         action = onSwitch?.let { NoticeAction(stringResource(R.string.mistral_switch_to_claude), it) },
     )
 }

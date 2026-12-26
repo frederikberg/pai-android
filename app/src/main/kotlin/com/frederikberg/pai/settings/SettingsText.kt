@@ -30,7 +30,7 @@ val SettingsPage.icon: Int
             SettingsPage.Microphone -> Sign.Dictate.filled
             SettingsPage.Notifications -> Sign.Bell.filled
             SettingsPage.Voices -> Sign.Voices.filled
-            SettingsPage.NewSessions -> PaiIcons.editSquare
+            SettingsPage.NewSessions -> Sign.Model.filled
             SettingsPage.Appearance -> PaiIcons.paletteFill
             SettingsPage.Location -> Sign.Location.filled
             SettingsPage.Devices -> PaiIcons.devices

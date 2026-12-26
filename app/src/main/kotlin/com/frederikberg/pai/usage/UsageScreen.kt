@@ -207,7 +207,7 @@ fun UsageScreen(
                                     ),
                                     Modifier.testTag(UsageTags.MISTRAL_ALERT),
                                     hue = PaiHue.Red,
-                                    icon = PaiIcons.warning,
+                                    icon = Sign.Warning.icon,
                                 )
                             }
                             // A used-up share is what a guest has to see; otherwise it unfolds with the other limits.

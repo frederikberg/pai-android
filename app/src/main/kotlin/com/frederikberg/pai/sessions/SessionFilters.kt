@@ -19,12 +19,14 @@ import com.frederikberg.pai.kit.sessions.TimeWindow
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -72,6 +74,7 @@ fun SessionFiltersSheet(
                 showHidden,
                 onShowHidden,
                 Modifier.testTag(SessionsTags.SHOW_HIDDEN),
+                leading = { PaiIcon(Sign.HideSession.icon, null) },
             )
         }
         SectionLabel(stringResource(R.string.sessions_time))

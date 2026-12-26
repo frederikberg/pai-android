@@ -52,6 +52,7 @@ enum class Sign(
     Ultrafast("kind:ultrafast", "Ultra-fast", null, SignHue.Green, R.drawable.ic_hare, R.drawable.ic_hare_fill),
     Folder("folder", "Folder", null, SignHue.Neutral, R.drawable.ic_folder),
     NoMemory("no-memory", "No memory", null, SignHue.Neutral, R.drawable.ic_visibility_off),
+    HideSession("hide-session", "Hide", null, SignHue.Neutral, R.drawable.ic_playlist_remove),
     Subagents("subagents", "Subagents", null, SignHue.Neutral, R.drawable.ic_group),
     Terminal("terminal", "Terminal", null, SignHue.Neutral, R.drawable.ic_terminal),
     Scheduled("app:scheduler", "Scheduled", null, SignHue.Neutral, R.drawable.ic_calendar_clock),

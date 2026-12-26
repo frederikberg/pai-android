@@ -179,6 +179,7 @@ class SignsTest {
                 "touch_app",
                 "checklist",
                 "playlist_add",
+                "playlist_remove",
                 "notifications",
                 "description",
                 "inbox",
@@ -224,6 +225,8 @@ class SignsTest {
                 "PlaybackSheet.kt speed",
                 // The sky's own condition.
                 "WeatherScreen.kt rainy",
+                // A tag that stays quiet is not one hidden from a list.
+                "TagPages.kt playlist_remove",
                 // A space others read too.
                 "NewSessionScreen.kt group",
                 // A manifest cannot name the table; the test of the tiles holds these to it.
