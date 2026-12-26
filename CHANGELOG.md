@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
 ### Changed
 
-- New session starts as usual again: an ultra-fast chat is only offered again while something you wrote for it is still waiting.
+- New session starts as a normal chat again after an ultra-fast one. Ultra-fast stays chosen only while something you
+  wrote for it is still waiting.
 - An ultra-fast chat shows the hare and "Ultra-fast" in the list, at the top of the chat and above the message box.
 - Usage now says how much is used, everywhere: "3% used" instead of "97% left".
 
