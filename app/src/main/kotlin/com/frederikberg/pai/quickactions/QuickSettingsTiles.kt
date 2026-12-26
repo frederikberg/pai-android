@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.core.content.edit
 import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.kit.Sign
 
@@ -35,6 +36,27 @@ data class QuickSettingsTile(
     }
 }
 
+/** Which of the tiles stand in the person's Quick Settings, as Android last told: it cannot be asked. */
+object AddedTiles {
+    private const val PREFS = "pai_tiles"
+
+    fun set(
+        context: Context,
+        service: Class<out LinkTileService>,
+        added: Boolean,
+    ) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(service.simpleName, added) }
+    }
+
+    fun all(
+        context: Context,
+        tiles: List<QuickSettingsTile>,
+    ): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return tiles.all { prefs.getBoolean(it.service.simpleName, false) }
+    }
+}
+
 /** How asking for the tiles ended. */
 enum class TileAddResult { AllThere, Declined, Failed }
 
@@ -56,7 +78,10 @@ fun addTiles(
         when (result) {
             StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
             StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
-            -> addTiles(context, tiles.drop(1), done)
+            -> {
+                AddedTiles.set(context, tile.service, true)
+                addTiles(context, tiles.drop(1), done)
+            }
             StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> done(TileAddResult.Declined)
             else -> done(TileAddResult.Failed)
         }

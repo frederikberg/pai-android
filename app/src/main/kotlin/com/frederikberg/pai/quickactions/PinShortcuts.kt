@@ -11,6 +11,8 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.frederikberg.pai.MainActivity
+import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.quickactions.QuickAction
 import com.frederikberg.pai.kit.quickactions.QuickItem
 import com.frederikberg.pai.ui.theme.PaiTokens
 
@@ -41,12 +43,28 @@ object PinShortcuts {
         val shortcut =
             ShortcutInfoCompat
                 .Builder(context, "tile:${item.key}")
-                .setShortLabel(look.title)
+                .setShortLabel(label(context, item, look.title))
                 .setIcon(icon(context, look))
                 .setIntent(intent)
                 .build()
         return ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
     }
+
+    /** The action's own name; where the phone has an app of that name, with whose it is before it. */
+    fun label(
+        context: Context,
+        item: QuickItem,
+        title: String,
+    ): String {
+        val action = (item as? QuickItem.Action)?.action
+        return if (action in PHONE_HAS_ITS_OWN) {
+            context.getString(R.string.quickactions_pinned_own, title.replaceFirstChar(Char::lowercase))
+        } else {
+            title
+        }
+    }
+
+    private val PHONE_HAS_ITS_OWN = setOf(QuickAction.Camera, QuickAction.Alarm, QuickAction.Weather)
 
     /** The tile's symbol on a pale disc of its hue, as the app's own long-press shortcuts are drawn. */
     private fun icon(
