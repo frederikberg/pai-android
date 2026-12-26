@@ -180,7 +180,7 @@ private fun PageBar(
                 ({ PaiIcon(todoIcon(look.icon), null, tint = look.color.onPage, size = 28.dp) })
             },
         onTitle = acts.onTitle,
-        count = ui.count?.toString(),
+        count = ui.count?.let { pluralStringResource(R.plurals.todos_open, it, it) },
     ) {
         AppHeaderActions(
             before = {

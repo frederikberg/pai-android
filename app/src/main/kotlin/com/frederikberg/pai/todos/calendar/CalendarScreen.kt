@@ -105,6 +105,8 @@ object CalendarTags {
     fun makeTodo(uid: String) = "todos-calendar-make-todo-$uid"
 
     fun calendar(url: String) = "todos-calendar-choice-$url"
+
+    fun provider(name: String) = "todos-calendar-provider-$name"
 }
 
 /** What a press in the Calendar section does; the route wires each to the store. */
@@ -348,16 +350,10 @@ private fun LinkCard(
             }
             Standing(link, account, state, now, actions, busy)
             state.failures[link.id]?.let { Failure(link.id, it, actions) }
-            if (link.state != CalendarLinkState.Preview) Counts(link)
             LinkActions(link, account, busy, actions)
             if (link.state != CalendarLinkState.Preview) {
                 HeldPairs(link)
-                LeftAloneGroups(
-                    link.leftAlone,
-                    scope = link.id,
-                    busy = busy || link.state != CalendarLinkState.Active,
-                    onMake = { actions.onMakeTodo(link, it) },
-                )
+                Details(link, busy || link.state != CalendarLinkState.Active) { actions.onMakeTodo(link, it) }
                 Activity(link, state.activity[link.id], zone, state.reveal == link.id, actions)
             }
             DisconnectButton(link, busy, actions)
@@ -415,7 +411,13 @@ private fun Standing(
                             link.counts.waiting,
                             ago,
                         )
-                    else -> stringResource(R.string.todos_cal_in_step, ago)
+                    else ->
+                        pluralStringResource(
+                            R.plurals.todos_cal_in_sync,
+                            link.counts.synced,
+                            link.counts.synced,
+                            ago,
+                        )
                 },
             )
             if (stalled) {
@@ -541,18 +543,27 @@ private fun applyLabel(plan: CalendarPreview?): String =
         is CalendarRows.Apply.Change -> pluralStringResource(R.plurals.todos_cal_apply_change, apply.todos, apply.todos)
     }
 
-/** Each number carries its noun: a bare count reads as something else. */
+/** What needs nothing from the person: the events left alone and the finished todos still in the calendar. */
 @Composable
-private fun Counts(link: CalendarLink) {
-    val c = link.counts
-    val parts =
-        buildList {
-            add(pluralStringResource(R.plurals.todos_cal_count_synced, c.synced, c.synced))
-            if (c.held > 0) add(pluralStringResource(R.plurals.todos_cal_count_held, c.held, c.held))
-            if (c.leftAlone > 0) add(pluralStringResource(R.plurals.todos_cal_count_left, c.leftAlone, c.leftAlone))
-            if (c.frozen > 0) add(pluralStringResource(R.plurals.todos_cal_count_frozen, c.frozen, c.frozen))
-        }
-    Text(parts.joinToString(" · "), style = PaiType.body)
+private fun Details(
+    link: CalendarLink,
+    busy: Boolean,
+    onMake: (String) -> Unit,
+) {
+    val frozen = link.counts.frozen
+    if (link.leftAlone.isEmpty() && frozen == 0) return
+    var open by rememberSaveable(link.id, "details") { mutableStateOf(false) }
+    Fold(stringResource(R.string.todos_cal_details), open) { open = !open }
+    if (!open) return
+    if (frozen > 0) {
+        Text(
+            pluralStringResource(R.plurals.todos_cal_count_frozen, frozen, frozen),
+            style = PaiType.body2,
+            color = PaiColors.current.on2,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+    LeftAloneGroups(link.leftAlone, scope = link.id, busy = busy, onMake = onMake)
 }
 
 @Composable

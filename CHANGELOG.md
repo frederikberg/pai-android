@@ -56,6 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Notifications settings are one list of what may notify you, each with one switch that opens to this phone and mail. Sleep mode has its own page.
+- A ringing alarm shows its name and time large, with Stop and Snooze at the bottom, and says when it is stopping.
+- Connecting a calendar starts with your provider and says only what that one needs.
 - Times and dates are written the same way everywhere and follow the phone's 12 or 24 hour setting.
 - Long words break at German syllables, also on a phone set to another language.
 - At large text the button over a list shows its icon alone, and a number stays on the line of its unit.

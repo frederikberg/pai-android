@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +36,10 @@ class PaiMenuScope internal constructor(
         enabled: Boolean = true,
         onClick: () -> Unit,
     ) = Entry(text, icon, modifier, if (danger) PaiColors.current.red.text else null, null, enabled, onClick)
+
+    /** Sets the rare entries, or what takes something away, apart from those used often. */
+    @Composable
+    fun Divider() = HorizontalDivider(Modifier.padding(vertical = 4.dp), color = PaiColors.current.hairline)
 
     /** "Report a problem": the last entry of an app's own menu. */
     @Composable

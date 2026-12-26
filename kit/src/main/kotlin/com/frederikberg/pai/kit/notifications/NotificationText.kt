@@ -6,9 +6,16 @@ import com.frederikberg.pai.contract.PaiNotification
 import com.frederikberg.pai.kit.openitems.DecisionMarkers
 import com.frederikberg.pai.kit.openitems.ReplyPart
 
-/** The title a list, a banner and the tray show: a scheduled run's slug leads it. */
+/**
+ * The title a list, a banner and the tray show: a scheduled run is led by what a person calls it, the task's name or
+ * else its session's, never the server's lower-case short form of it.
+ */
 val PaiNotification.listTitle: String
-    get() = runSlug?.takeIf { it.isNotBlank() }?.let { "$it · $title" } ?: title
+    get() {
+        val slug = runSlug?.takeIf { it.isNotBlank() } ?: return title
+        val name = taskName?.takeIf { it.isNotBlank() } ?: sessionTitle?.takeIf { it.isNotBlank() } ?: slug
+        return "$name · $title"
+    }
 
 /** The body as a list shows it: an agent's without the open items it embeds (they lead the reply already). */
 val PaiNotification.listBody: String
