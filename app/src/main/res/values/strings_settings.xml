@@ -67,9 +67,9 @@
     <string name="settings_device_sleep">Sleep mode %1$s–%2$s</string>
     <string name="settings_device_ticks">Reaches this device</string>
     <string name="settings_device_no_kinds">No kind of yours reaches this device.</string>
-    <string name="settings_pause_30_min">30 min</string>
-    <string name="settings_pause_1_h">1 h</string>
-    <string name="settings_pause_3_h">3 h</string>
+    <string name="settings_pause_30_min">30\u00a0min</string>
+    <string name="settings_pause_1_h">1\u00a0h</string>
+    <string name="settings_pause_3_h">3\u00a0h</string>
     <string name="settings_pause_until_morning">Until 07:00</string>
     <string name="settings_help">Help</string>
     <string name="settings_help_show_guide">Show the welcome guide again</string>
@@ -129,7 +129,7 @@
     <string name="settings_microphone_batch">After I stop</string>
     <string name="settings_microphone_pause">Pause after</string>
     <string name="settings_microphone_pause_off">Never</string>
-    <string name="settings_seconds">%1$d s</string>
+    <string name="settings_seconds">%1$d\u00a0s</string>
     <string name="settings_microphone_text">The text</string>
     <string name="settings_microphone_detect">Detected</string>
     <string name="settings_microphone_words">Words PAI should know</string>

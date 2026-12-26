@@ -21,16 +21,16 @@ class OfflineNoticeTest {
     @Test
     fun aSavedCopyNamesItsAge() {
         assertEquals(
-            "Offline · Saved 5 min ago",
+            "Offline · Saved 5\u00A0min ago",
             OfflineNotice.make(Reachability.Offline, now - 5 * 60_000, now)?.text,
         )
         assertEquals(
-            "Showing a saved copy · Saved 3 h ago",
+            "Showing a saved copy · Saved 3\u00A0h ago",
             OfflineNotice.make(Reachability.Online, now - 3 * 3_600_000, now)?.text,
         )
         assertEquals("Offline · Saved just now", OfflineNotice.make(Reachability.Offline, now - 10_000, now)?.text)
         assertEquals(
-            "Offline · Saved 2 d ago",
+            "Offline · Saved 2\u00A0d ago",
             OfflineNotice.make(Reachability.Offline, now - 49 * 3_600_000, now)?.text,
         )
     }

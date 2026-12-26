@@ -454,8 +454,8 @@
     <string name="todos_no_time">No time</string>
     <string name="todos_time_type">Type the time</string>
     <string name="todos_time_face">Clock</string>
-    <string name="todos_minutes">%1$d min</string>
-    <string name="todos_hours">%1$d h</string>
+    <string name="todos_minutes">%1$d\u00a0min</string>
+    <string name="todos_hours">%1$d\u00a0h</string>
     <string name="todos_pick_done">Done</string>
     <string name="todos_tag_hint">Find or create a tag</string>
     <string name="todos_tag_create">Create “%1$s”</string>

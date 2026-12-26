@@ -214,7 +214,7 @@ class WeatherPresenter(
 
     /** An amount of rain as people say it: whole millimetres from 2 up, one decimal below. */
     fun millimetres(amount: Double): String =
-        if (amount >= 2) "${amount.roundToInt()} mm" else String.format(Locale.ROOT, "%.1f mm", amount)
+        if (amount >= 2) "${amount.roundToInt()}\u00A0mm" else String.format(Locale.ROOT, "%.1f\u00A0mm", amount)
 
     /** "Aachen · 5 min ago · Radar: DWD · Forecast: Open-Meteo"; just the attribution when no location is stored. */
     fun footer(weather: WeatherAnswer): String {
@@ -235,9 +235,9 @@ class WeatherPresenter(
         val seconds = maxOf(0L, now.epochSecond - moment.epochSecond)
         return when {
             seconds < 90 -> "just now"
-            seconds < 3600 -> "${(seconds / 60.0).roundToInt()} min ago"
-            seconds < 86_400 -> "${(seconds / 3600.0).roundToInt()} h ago"
-            else -> "${(seconds / 86_400.0).roundToInt()} d ago"
+            seconds < 3600 -> "${(seconds / 60.0).roundToInt()}\u00A0min ago"
+            seconds < 86_400 -> "${(seconds / 3600.0).roundToInt()}\u00A0h ago"
+            else -> "${(seconds / 86_400.0).roundToInt()}\u00A0d ago"
         }
     }
 
@@ -299,9 +299,9 @@ class WeatherPresenter(
             else -> "–"
         }
 
-    private fun percent(chance: Int) = "$chance %"
+    private fun percent(chance: Int) = "$chance\u00A0%"
 
-    private fun distance(km: Double) = if (km < 1) "under 1 km" else "${km.roundToInt()} km"
+    private fun distance(km: Double) = if (km < 1) "under 1\u00A0km" else "${km.roundToInt()}\u00A0km"
 
     private fun degrees(temp: Int) = "$temp°"
 

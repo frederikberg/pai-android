@@ -82,8 +82,8 @@
     <string name="transcript_activity_checked">Ran checks</string>
     <string name="transcript_activity_problem">Something in it did not work</string>
     <string name="transcript_activity_title">What PAI did</string>
-    <string name="transcript_seconds_short">%d s</string>
-    <string name="transcript_minutes_seconds">%1$d min %2$d s</string>
+    <string name="transcript_seconds_short">%d\u00a0s</string>
+    <string name="transcript_minutes_seconds">%1$d\u00a0min %2$d\u00a0s</string>
     <string name="transcript_step_thought">Thought about it</string>
     <string name="transcript_step_withheld">Thought about it (not shown)</string>
     <string name="transcript_step_web_search">Searched the web</string>

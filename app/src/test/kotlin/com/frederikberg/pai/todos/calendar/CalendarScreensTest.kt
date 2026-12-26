@@ -111,7 +111,7 @@ class CalendarScreensTest {
         showSection(CalendarState(overview = overview, loaded = true))
         compose.onNodeWithText("Calendar “Aufgaben”").assertExists()
         compose.onNodeWithText("Syncing").assertExists()
-        compose.onNodeWithText("Up to date, checked 40 s ago").assertExists()
+        compose.onNodeWithText("Up to date, checked 40\u00A0s ago").assertExists()
         // Each number carries its noun.
         compose
             .onNodeWithText(
@@ -517,7 +517,7 @@ class CalendarScreensTest {
                     "Check that your calendar server is up, then press Sync now.",
             ).assertExists()
         compose.onNodeWithText("Up to date", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Last successful check 40 s ago").assertExists()
+        compose.onNodeWithText("Last successful check 40\u00A0s ago").assertExists()
     }
 
     @Test
@@ -534,7 +534,7 @@ class CalendarScreensTest {
             )
         showSection(CalendarState(overview = waiting, loaded = true))
         compose.onNodeWithText("Up to date", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("7 changes are waiting for the calendar, checked 40 s ago").assertExists()
+        compose.onNodeWithText("7 changes are waiting for the calendar, checked 40\u00A0s ago").assertExists()
     }
 
     @Test

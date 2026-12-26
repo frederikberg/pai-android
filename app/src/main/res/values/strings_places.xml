@@ -5,7 +5,7 @@
     <string name="places_alarm_empty">Set one here or ask PAI: \'Weck mich um 7\'.</string>
     <string name="places_alarm_ringing">Ringing</string>
     <string name="places_alarm_stop">Stop</string>
-    <string name="places_alarm_snooze">Snooze %1$d min</string>
+    <string name="places_alarm_snooze">Snooze %1$d\u00a0min</string>
     <string name="places_alarm_default_name">Alarm</string>
     <string name="places_alarm_channel">Alarms</string>
     <string name="places_alarm_channel_text">A ringing alarm, shown over the lock screen.</string>
@@ -17,7 +17,7 @@
     <string name="places_alarm_deleted">Alarm deleted</string>
     <string name="places_alarm_undo">Undo</string>
     <string name="places_alarm_line">%1$s · %2$s</string>
-    <string name="places_alarm_in_minutes">in %1$d min</string>
+    <string name="places_alarm_in_minutes">in %1$d\u00a0min</string>
     <string name="places_alarm_at_time">At a time</string>
     <string name="places_alarm_in">In a while</string>
     <string name="places_alarm_today">Today</string>
@@ -27,8 +27,8 @@
     <string name="places_alarm_passed">That time has passed.</string>
     <string name="places_alarm_clock_face">Show the clock</string>
     <string name="places_alarm_keyboard">Type the time</string>
-    <string name="places_alarm_minutes_chip">%1$d min</string>
-    <string name="places_alarm_hours_chip">%1$d h</string>
+    <string name="places_alarm_minutes_chip">%1$d\u00a0min</string>
+    <string name="places_alarm_hours_chip">%1$d\u00a0h</string>
     <string name="places_alarm_other">Other</string>
     <string name="places_alarm_amount">How many</string>
     <string name="places_alarm_unit_min">minutes</string>
@@ -42,8 +42,8 @@
     <string name="places_ring_for">Ring for</string>
     <string name="places_ring_every">Remind again every</string>
     <string name="places_ring_note">Applies from the next alarm that rings. It rings on every phone you are signed in on until you stop it.</string>
-    <string name="places_ring_seconds">%1$d s</string>
-    <string name="places_ring_minutes">%1$d min</string>
+    <string name="places_ring_seconds">%1$d\u00a0s</string>
+    <string name="places_ring_minutes">%1$d\u00a0min</string>
 
     <string name="places_weather_now">Now</string>
     <string name="places_weather_later">Later</string>

@@ -22,10 +22,10 @@ object CalendarRows {
         val at = parseIsoInstant(link.lastOkAt) ?: return null
         val seconds = Duration.between(at, now).seconds.coerceAtLeast(0)
         return when {
-            seconds < SECONDS_PER_MINUTE -> "$seconds s"
-            seconds < SECONDS_PER_HOUR -> "${seconds / SECONDS_PER_MINUTE} min"
-            seconds < SECONDS_PER_DAY -> "${seconds / SECONDS_PER_HOUR} h"
-            else -> "${seconds / SECONDS_PER_DAY} d"
+            seconds < SECONDS_PER_MINUTE -> "$seconds\u00A0s"
+            seconds < SECONDS_PER_HOUR -> "${seconds / SECONDS_PER_MINUTE}\u00A0min"
+            seconds < SECONDS_PER_DAY -> "${seconds / SECONDS_PER_HOUR}\u00A0h"
+            else -> "${seconds / SECONDS_PER_DAY}\u00A0d"
         }
     }
 

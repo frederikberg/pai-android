@@ -27,9 +27,9 @@ data class OfflineNotice(
             val minutes = (elapsedMs / 60_000).coerceAtLeast(0)
             return when {
                 minutes < 1 -> "just now"
-                minutes < 60 -> "$minutes min ago"
-                minutes < 24 * 60 -> "${minutes / 60} h ago"
-                else -> "${minutes / (24 * 60)} d ago"
+                minutes < 60 -> "$minutes\u00A0min ago"
+                minutes < 24 * 60 -> "${minutes / 60}\u00A0h ago"
+                else -> "${minutes / (24 * 60)}\u00A0d ago"
             }
         }
     }
