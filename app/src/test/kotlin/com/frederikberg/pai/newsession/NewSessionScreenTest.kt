@@ -5,16 +5,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.GuestCreditShare
 import com.frederikberg.pai.contract.GuestCreditState
+import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
 import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.composer.GuestSpace
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.drafts.DraftEntry
 import com.frederikberg.pai.ui.theme.PaiTheme
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +97,30 @@ class NewSessionScreenTest {
         assertEquals(listOf("space:anja"), calls)
         compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
         compose.onNodeWithTag(NewSessionTags.FOLDER).assertExists()
+    }
+
+    @Test
+    fun aStartModelThatCannotStartIsSaidUnderTheChoicesAndTheMistralModelsStayInTheirGroup() {
+        val catalog =
+            ContractJson.decodeFromString(
+                SessionModelsResponse.serializer(),
+                """{"models":[
+                     {"id":"opus","effort_levels":["low"],"label":"Opus","engine":"claude","billing":"claude_plan"},
+                     {"id":"vibe:large","effort_levels":[],"label":"Mistral Large 4","engine":"vibe",
+                      "billing":"mistral_plan","payer_label":"Mistral plan"}],
+                   "default_model":"opus","fast_default_model":"sonnet","fast_default_thinking":"low",
+                   "groups":[{"engine":"claude","label":"Claude","caption":"Claude plan"},
+                             {"engine":"vibe","label":"Mistral","caption":"Mistral plan"}],
+                   "mistral_offer":{"available":false,"reason":"guest_share_used_up"},
+                   "start":{"model":"vibe:large","available":false,"note":"Your start model Mistral Large 4 is used up for now."},
+                   "ultrafast":{"default_model":"a/b","default_thinking":"low","models":[]}}""",
+            )
+        val picked = NewSessionRules.pickers(DraftEntry(sessionType = "home"), types, catalog, false)
+        show(NewSessionState(pickers = picked, guest = true))
+
+        compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
+        compose.onNodeWithTag(NewSessionTags.START_NOTE).performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/new-session-start-note.png")
     }
 
     @Test

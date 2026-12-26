@@ -4,12 +4,14 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.kit.usage.UsageState
 import com.frederikberg.pai.ui.theme.PaiTheme
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +62,34 @@ class UsageScreenTest {
         compose.onNodeWithTag(UsageTags.DETAILS).performScrollTo().performClick()
         compose.onNodeWithTag(UsageTags.GUEST_SHARE).assertExists()
         compose.onNodeWithTag(UsageTags.PLAN_ALERT).assertExists()
+    }
+
+    private fun guestMistral(
+        available: Boolean,
+        until: String? = null,
+        percent: Int = 100,
+    ) = usage(
+        """{"five_hour":{"utilization":10.0},
+           "guest_mistral":{"share":{"percent":$percent.0,"used_percent":7.0,"limit_percent":20.0,"level":"far_over","resets_at":"2026-11-25T09:00:00+00:00"},
+             "plan_alert":[],"available":$available,"until":${until?.let { "\"$it\"" }}}}""",
+    )
+
+    @Test
+    fun aUsedUpMistralShareIsSaidOnThePageWhileAnOpenOneUnfoldsWithTheLimits() {
+        show(UsageState(guestMistral(false, "2026-11-25T09:00:00+00:00"), isLoading = false))
+        compose.onNodeWithTag(UsageTags.MISTRAL_USED_UP, useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/usage-guest-mistral-used-up.png")
+    }
+
+    @Test
+    fun anOpenMistralShareStaysWithTheDetails() {
+        show(UsageState(guestMistral(true, percent = 35), isLoading = false))
+
+        compose.onNodeWithTag(UsageTags.MISTRAL_SHARE).assertDoesNotExist()
+        compose.onNodeWithTag(UsageTags.DETAILS).performScrollTo().performClick()
+        compose.onNodeWithTag(UsageTags.MISTRAL_SHARE).assertExists()
+        compose.onNodeWithTag(UsageTags.MISTRAL_USED_UP, useUnmergedTree = true).assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/usage-guest-mistral-open.png")
     }
 
     @Test
