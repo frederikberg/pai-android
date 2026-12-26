@@ -108,7 +108,10 @@ class TodosFlowTest : TodosWalk() {
             choose("tags")
             waitForTag(TodosTags.TAG_FIELD)
             shot("tags")
+            // Done keeps a new name that is still in the field.
+            compose.onNodeWithTag(TodosTags.TAG_FIELD).performTextInput("Finanzamt")
             compose.onNodeWithTag(TodosTags.PICK_DONE).performClick()
+            waitForText("Finanzamt")
             waitForTag(TodosTags.SHEET_MORE)
             compose.onNodeWithTag(TodosTags.SHEET_MORE).performClick()
             waitForTag(TodosTags.action("Delete"))

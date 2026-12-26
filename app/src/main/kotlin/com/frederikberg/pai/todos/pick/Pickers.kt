@@ -88,6 +88,8 @@ fun WhenSheet(
     var clock by rememberSaveable { mutableStateOf(false) }
     val start = value?.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val calendar = rememberDatePickerState(initialSelectedDateMillis = (start ?: today).millis())
+    // The calendar of a todo without a day stands on today, which nobody chose yet.
+    val shown = calendar.selectedDateMillis?.day()?.takeIf { start != null || it != today }
 
     PaiSheet(
         onClose,
@@ -110,21 +112,21 @@ fun WhenSheet(
         fun on(day: LocalDate) =
             sheet.close { onDone(DayChoice.On(TodoWhen(day.toString(), time, minutes.takeIf { time != null }))) }
         ChipRow(Modifier.padding(bottom = 4.dp)) {
-            PaiChip(stringResource(R.string.kit_today), selected = start == today) { on(today) }
+            PaiChip(stringResource(R.string.kit_today), selected = shown == today) { on(today) }
             PaiChip(
                 stringResource(R.string.kit_tomorrow),
-                selected = start == today.plusDays(1),
+                selected = shown == today.plusDays(1),
             ) { on(today.plusDays(1)) }
             val weekend = weekendAfter(today)
             val underWay = today.dayOfWeek >= DayOfWeek.SATURDAY
             val monday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
             PaiChip(
                 stringResource(if (underWay) R.string.todos_next_weekend else R.string.todos_this_weekend),
-                selected = start == weekend,
+                selected = shown == weekend,
             ) { on(weekend) }
             // On a Sunday that is tomorrow, which is offered already.
             if (monday != today.plusDays(1)) {
-                PaiChip(stringResource(R.string.todos_next_week), selected = start == monday) { on(monday) }
+                PaiChip(stringResource(R.string.todos_next_week), selected = shown == monday) { on(monday) }
             }
             PaiChip(stringResource(R.string.todos_someday)) { sheet.close { onDone(DayChoice.Someday) } }
             PaiChip(stringResource(R.string.todos_no_date)) { sheet.close { onDone(DayChoice.None) } }
@@ -232,7 +234,7 @@ fun LengthSheet(
 private fun TimeFields(
     time: String,
     onTime: (String) -> Unit,
-    onNone: () -> Unit,
+    onNone: (() -> Unit)? = null,
 ) {
     val state =
         rememberTimePickerState(
@@ -248,7 +250,9 @@ private fun TimeFields(
             PaiChip(stringResource(if (face) R.string.todos_time_type else R.string.todos_time_face), selected = true) {
                 face = !face
             }
-            PaiChip(stringResource(R.string.todos_no_time), selected = true, onClick = onNone)
+            if (onNone != null) {
+                PaiChip(stringResource(R.string.todos_no_time), selected = true, onClick = onNone)
+            }
         }
     }
 }
@@ -291,13 +295,20 @@ fun TagSheet(
         if ((known ?: typed) !in now) now.add(known ?: typed)
         field.clearText()
     }
+    val found = (made + all).distinctBy { it.lowercase() }.filter { it.contains(typed, ignoreCase = true) }
+
+    // A new name left in the field is meant as a tag; part of a known one was only looked for.
+    fun finish() {
+        if (found.isEmpty() || found.any { it.equals(typed, ignoreCase = true) }) create()
+        onDone(now.toSet() - chosen, chosen - now.toSet())
+    }
     PaiSheet(
         onClose,
         title = stringResource(R.string.todos_tags),
         footer = { sheet ->
             PaiButton(
                 stringResource(R.string.todos_pick_done),
-                { sheet.close { onDone(now.toSet() - chosen, chosen - now.toSet()) } },
+                { sheet.close(::finish) },
                 Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
             )
         },
@@ -310,7 +321,6 @@ fun TagSheet(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = { create() },
         )
-        val found = (made + all).distinctBy { it.lowercase() }.filter { it.contains(typed, ignoreCase = true) }
         PaiGroup(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             if (typed.isNotEmpty() && found.none { it.equals(typed, ignoreCase = true) }) {
                 PaiRow(
@@ -435,7 +445,7 @@ fun ReminderSheet(
                 opens = RowOpens.Here(clock),
                 onClick = { clock = !clock },
             )
-            if (clock) TimeFields(time, { time = it }) { clock = false }
+            if (clock) TimeFields(time, { time = it })
         }
     }
 }

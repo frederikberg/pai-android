@@ -39,6 +39,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 
@@ -51,7 +52,7 @@ internal fun RemindersPage(
     val nudges = at.me?.prefs?.defaultNudges
     var asking by rememberSaveable { mutableStateOf<Pair<NudgeKind, Int>?>(null) }
     val context = LocalContext.current
-    ArrangePage(stringResource(R.string.todos_reminders), nav::back, ready = nudges != null) {
+    ArrangePage(stringResource(R.string.todos_reminders), nav::back, ready = nudges != null, retry = at.retry) {
         nudges ?: return@ArrangePage
         Explained(stringResource(R.string.todos_reminders_text))
         NudgeKind.entries.forEach { kind ->
@@ -199,25 +200,25 @@ internal fun ReminderEntrySheet(
         }
         if (other) {
             val value = minutes ?: days ?: 0
-            PaiField(
-                if (value == 0) "" else "$value",
-                { typed ->
-                    val number = typed.filter(Char::isDigit).take(DIGITS).toIntOrNull() ?: 0
-                    if (minutes !=
-                        null
-                    ) {
-                        minutes = number.coerceAtMost(MOST_MINUTES)
-                    } else {
-                        days = number.coerceAtMost(MOST_DAYS)
-                    }
-                },
-                stringResource(R.string.todos_remind_number),
-                Modifier.sheetMargin().belowField(),
-                revision = minutes == null,
-                label =
-                    stringResource(if (minutes != null) R.string.todos_remind_minutes else R.string.todos_remind_days),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
+            val count = if (minutes != null) R.string.todos_remind_minutes else R.string.todos_remind_days
+            Column(Modifier.sheetMargin().belowField()) {
+                PaiField(
+                    if (value == 0) "" else "$value",
+                    { typed ->
+                        val number = typed.filter(Char::isDigit).take(DIGITS).toIntOrNull() ?: 0
+                        if (minutes != null) {
+                            minutes = number.coerceAtMost(MOST_MINUTES)
+                        } else {
+                            days = number.coerceAtMost(MOST_DAYS)
+                        }
+                    },
+                    stringResource(R.string.todos_remind_number),
+                    Modifier.focusWhenShown(),
+                    revision = minutes == null,
+                    label = stringResource(count),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
         }
         if (minutes == null) {
             PaiGroup(Modifier.sheetMargin().belowField()) {

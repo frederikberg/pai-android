@@ -14,10 +14,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.UUID
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Turns what a picker, the camera, a paste or another app hands over into files a draft can carry. */
 object PickedFiles {
+    /** The name a person reads on the photo they took. */
+    private val TAKEN = DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss", Locale.ROOT)
+
     /** The longest edge a picture is sent at; a phone photo at full size is several megabytes the session does not need. */
     private const val MAX_EDGE = 2560
     private const val JPEG_QUALITY = 85
@@ -94,7 +99,7 @@ object PickedFiles {
     /** A fresh file the camera writes into, shared through the app's file provider. */
     fun cameraTarget(context: Context): Uri {
         val directory = File(context.cacheDir, "camera").apply { mkdirs() }
-        val file = File(directory, "photo-${UUID.randomUUID()}.jpg")
+        val file = File(directory, "Photo-${LocalDateTime.now().format(TAKEN)}.jpg")
         return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.frederikberg.pai.R
 import com.frederikberg.pai.todos.TodosTags
 import com.frederikberg.pai.ui.kit.PaiButton
@@ -51,8 +56,15 @@ internal fun OverSheet(
 ) = Dialog(
     onClose,
     DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    content,
-)
+) {
+    // A window of its own starts with white symbols in the status bar, unreadable on the light page.
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val light = PaiColors.current.bg.luminance() > 0.5f
+    SideEffect {
+        window?.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = light }
+    }
+    content()
+}
 
 /** How far a description is on its way. */
 enum class Saved { Yes, Sending, Waiting }

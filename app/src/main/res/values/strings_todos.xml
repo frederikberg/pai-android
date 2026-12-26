@@ -396,6 +396,7 @@
     <string name="todos_empty_today">Nothing for today</string>
     <string name="todos_empty_today_text">Add something or look at Upcoming.</string>
     <string name="todos_load_failed_text">What you change now is kept and sent later.</string>
+    <string name="todos_failed_text">Check the connection, then try again.</string>
     <string name="todos_done_named">Done: %1$s</string>
     <string name="todos_next">next: %1$s</string>
     <string name="todos_done_of">%1$d of %2$d</string>

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.TodoStatus
 import com.frederikberg.pai.kit.todos.DayTone
 import com.frederikberg.pai.kit.todos.TodoDates
 import com.frederikberg.pai.kit.todos.TodoLook
@@ -265,7 +266,7 @@ fun Tick(
                 if (filled < 1f) drawCircle(ring, outer - line / 2, style = Stroke(line), alpha = faint)
                 if (row.todo.onDesk && filled == 0f) drawCircle(ring, outer * 0.42f, alpha = faint)
                 if (filled > 0f) {
-                    drawCircle(colors.accent, outer * filled)
+                    drawCircle(if (row.todo.status == TodoStatus.Dropped) colors.on3 else colors.accent, outer * filled)
                     val whole =
                         Path().apply {
                             moveTo(this@Canvas.size.width * 0.28f, this@Canvas.size.height * 0.52f)

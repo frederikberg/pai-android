@@ -59,6 +59,14 @@ class TodosFindFlowTest : TodosWalk() {
             reach(TodosTags.page("v/${TodosFixtures.VIEW_LOGBOOK}"))
             waitForText("Dankeskarte")
             shot("logbook")
+            compose.onNodeWithText("Logbook").performClick()
+            reach(TodosTags.NEW_LIST)
+            waitForTag(TodosTags.NAME)
+            compose.onNodeWithTag(TodosTags.NAME).performTextInput("Putzplan")
+            compose.onNodeWithTag(TodosTags.PICK_DONE).performClick()
+            waitForText("Putzplan")
+            compose.onNodeWithTag(TodosTags.NAME).assertDoesNotExist()
+            shot("new-list")
         }
 
     @Test

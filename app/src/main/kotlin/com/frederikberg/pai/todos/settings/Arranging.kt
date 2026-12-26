@@ -60,7 +60,9 @@ import com.frederikberg.pai.todos.onPage
 import com.frederikberg.pai.todos.rememberTodoActions
 import com.frederikberg.pai.todos.todoBrowseStore
 import com.frederikberg.pai.todos.todosStore
+import com.frederikberg.pai.ui.kit.EmptyState
 import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiField
 import com.frederikberg.pai.ui.kit.PaiGroup
@@ -86,6 +88,8 @@ internal class Arranging(
     val me: TodosMe?,
     val actions: TodoActions,
     private val waiting: String,
+    /** Reads [me] again; null unless the first read failed. */
+    val retry: (() -> Unit)?,
 ) {
     /** Says [words] with an Undo once the server took [changeId]; a refusal is said by the page. */
     fun said(
@@ -125,15 +129,20 @@ internal fun rememberArranging(
         }
     }
     val me = remember(state.me, state.drawn) { state.mine }
-    return remember(me, actions) { Arranging(graph, store, browse, me, actions, waiting) }
+    val failed = me == null && state.meFailed
+    return remember(me, actions, failed) {
+        val retry = { graph.appScope.launch { store.loadMe() } }
+        Arranging(graph, store, browse, me, actions, waiting, if (failed) ({ retry() }) else null)
+    }
 }
 
-/** A page of Todos' settings; [ready] is false until the person's lists and settings were read once. */
+/** A page of Todos' settings; [ready] is false until the person's lists and settings were read once, [retry] set when that failed. */
 @Composable
 internal fun ArrangePage(
     title: String,
     onBack: () -> Unit,
     ready: Boolean = true,
+    retry: (() -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -148,7 +157,19 @@ internal fun ArrangePage(
             .padding(free)
             .padding(horizontal = 16.dp)
             .testTag(TodosTags.ARRANGE),
-    ) { if (ready) content() else LoadingText() }
+    ) { if (ready) content() else NotRead(retry) }
+}
+
+/** In place of a page whose content is still on its way, or did not come. */
+@Composable
+internal fun NotRead(retry: (() -> Unit)?) {
+    if (retry == null) return LoadingText()
+    EmptyState(
+        PaiIcons.cloud,
+        stringResource(R.string.todos_load_failed),
+        stringResource(R.string.todos_failed_text),
+        action = NoticeAction(stringResource(R.string.todos_retry), retry),
+    )
 }
 
 /** A sentence under a group that says what it does. */

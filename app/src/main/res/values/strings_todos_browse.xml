@@ -79,7 +79,7 @@
     <string name="todos_help_hint">How Todos works, on one page</string>
 
     <string name="todos_opens_on">Todos opens on</string>
-    <string name="todos_opens_on_text">A new todo goes to this list unless you add it inside another one.</string>
+    <string name="todos_opens_on_text">Todos comes back to the page you left. Back takes you to this one. A new todo goes to this list unless you add it inside another one.</string>
     <string name="todos_new_go_to">New todos go to</string>
     <string name="todos_own_list">Your own list</string>
     <string name="todos_day_starts">The day starts at</string>
