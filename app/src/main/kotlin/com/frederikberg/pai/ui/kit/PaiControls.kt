@@ -168,7 +168,10 @@ fun PaiCircleButton(
     ) { PaiIcon(icon, null, tint = if (enabled) tint else colors.on3) }
 }
 
-/** The floating button for the one thing a list creates: a plain plus, or an icon with its word ([text]). */
+/**
+ * The floating button for the one thing a list creates: a plain plus, or an icon with its word ([text]). At large text
+ * the word would cover half a row, and the icon stands alone.
+ */
 @Composable
 fun PaiFab(
     icon: Int,
@@ -178,7 +181,8 @@ fun PaiFab(
     text: String? = null,
 ) {
     val colors = PaiColors.current
-    val shape = RoundedCornerShape(if (text == null) 20.dp else 18.dp)
+    val word = text.takeUnless { isLargeText() }
+    val shape = RoundedCornerShape(if (word == null) 20.dp else 18.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
@@ -188,13 +192,13 @@ fun PaiFab(
                 .clip(shape)
                 .background(colors.accent)
                 .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = if (text == null) 60.dp else 56.dp)
+                .heightIn(min = if (word == null) 60.dp else 56.dp)
                 .widthIn(min = 60.dp)
-                .padding(horizontal = if (text == null) 0.dp else 18.dp)
-                .semantics { if (text == null) contentDescription = description },
+                .padding(horizontal = if (word == null) 0.dp else 18.dp)
+                .semantics { if (word == null) contentDescription = description },
     ) {
-        PaiIcon(icon, null, tint = colors.onAccent, size = if (text == null) 28.dp else 24.dp)
-        if (text != null) Text(text, style = PaiType.button, color = colors.onAccent)
+        PaiIcon(icon, null, tint = colors.onAccent, size = if (word == null) 28.dp else 24.dp)
+        if (word != null) Text(word, style = PaiType.button, color = colors.onAccent)
     }
 }
 
