@@ -10,8 +10,8 @@ import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.R
 import com.frederikberg.pai.notifications.NotificationsBell
 import com.frederikberg.pai.ui.kit.PaiIconButton
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.ServiceNotice
+import com.frederikberg.pai.ui.kit.Sign
 
 object AppHeaderTags {
     const val APPS = "header-apps"
@@ -68,7 +68,7 @@ fun RowScope.AppHeaderActions(
 fun AppsButton(modifier: Modifier = Modifier) {
     val controls = LocalAppHeader.current ?: return
     PaiIconButton(
-        PaiIcons.apps,
+        Sign.Apps.icon,
         stringResource(R.string.header_apps),
         controls.onApps,
         modifier.testTag(AppHeaderTags.APPS),

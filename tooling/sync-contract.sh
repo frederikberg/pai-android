@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Vendor the declarations of the server's TypeScript API types that the contract models mirror, and
-# the list of routes a guest may call.
+# Vendor the declarations of the server's TypeScript API types that the contract models mirror, the
+# list of routes a guest may call, and the vocabulary of signs the app's one table is held to.
 #
-# The only writer of contract/src/test/resources/api-contract/{types.ts,guest-routes.txt,SYNCED_AT};
+# The only writer of contract/src/test/resources/api-contract/{types.ts,guest-routes.txt,signs.json,SYNCED_AT};
 # never edit those by hand. interfaces/<area>.txt (same directory) name the interfaces and type aliases
 # to keep, one per line and one file per area of the app; ContractTest holds each file equal to the
 # models and enums its area registers. Comments are dropped, so the snapshot is the field and literal
@@ -31,6 +31,7 @@ names_dir="$dest/interfaces"
 repo="frederikberg/pai-cloud"
 path="web/src/api/types.ts"
 auth_path="backend/src/pai_cloud/auth.py"
+signs_path="shared/signs.json"
 
 source_file="$(mktemp)"
 names="$(mktemp)"
@@ -127,6 +128,10 @@ if ! grep -q '^GET /api/' "$dest/guest-routes.txt.new" || ! grep -q '^PREFIX ' "
     exit 1
 fi
 
+echo "fetching $signs_path @ $sha"
+gh api "repos/$repo/contents/$signs_path?ref=$sha" -H "Accept: application/vnd.github.raw" > "$dest/signs.json.new"
+
+mv "$dest/signs.json.new" "$dest/signs.json"
 mv "$dest/types.ts.new" "$dest/types.ts"
 mv "$dest/guest-routes.txt.new" "$dest/guest-routes.txt"
 echo "$sha" > "$dest/SYNCED_AT"

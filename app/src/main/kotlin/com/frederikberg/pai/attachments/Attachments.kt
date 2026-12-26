@@ -218,7 +218,7 @@ internal fun fileIcon(path: String): Int =
     when {
         isPdf(path) -> PaiIcons.pictureAsPdf
         AttachmentPaths.isPicture(path) -> PaiIcons.image
-        else -> PaiIcons.description
+        else -> PaiIcons.draft
     }
 
 /** A file that is not drawn in place: its name, tapped to open the viewer. */

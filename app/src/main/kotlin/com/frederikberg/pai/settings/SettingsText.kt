@@ -4,6 +4,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.platform.ThemeChoice
 import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiHue
 
 /** The words of each page in the settings list. */
@@ -25,16 +26,16 @@ val SettingsPage.title: Int
 val SettingsPage.icon: Int
     get() =
         when (this) {
-            SettingsPage.Microphone -> PaiIcons.micFill
-            SettingsPage.Notifications -> PaiIcons.notificationsFill
-            SettingsPage.Voices -> PaiIcons.graphicEq
+            SettingsPage.Microphone -> Sign.Dictate.filled
+            SettingsPage.Notifications -> Sign.Bell.filled
+            SettingsPage.Voices -> Sign.Voices.filled
             SettingsPage.Appearance -> PaiIcons.paletteFill
-            SettingsPage.Location -> PaiIcons.nearMeFill
+            SettingsPage.Location -> Sign.Location.filled
             SettingsPage.Devices -> PaiIcons.devices
             SettingsPage.Encryption -> PaiIcons.lockFill
             SettingsPage.History -> PaiIcons.history
             SettingsPage.ThisPhone -> PaiIcons.smartphone
-            SettingsPage.Help -> PaiIcons.help
+            SettingsPage.Help -> Sign.Help.filled
         }
 
 val SettingsPage.hue: PaiHue

@@ -39,6 +39,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
@@ -71,7 +72,7 @@ internal fun RemindersPage(
                 entries.forEachIndexed { index, entry ->
                     PaiRow(
                         entry.words(context),
-                        leading = { PaiIcon(PaiIcons.notifications, null, tint = PaiColors.current.on2) },
+                        leading = { PaiIcon(Sign.Reminder.icon, null, tint = PaiColors.current.on2) },
                         opens = RowOpens.Place,
                         onClick = { asking = kind to index },
                     )
@@ -91,7 +92,7 @@ internal fun RemindersPage(
         PaiGroup {
             PaiRow(
                 stringResource(R.string.todos_remind_where_row),
-                leading = { PaiIcon(PaiIcons.settings, null, tint = PaiColors.current.on2) },
+                leading = { PaiIcon(Sign.Settings.icon, null, tint = PaiColors.current.on2) },
                 opens = RowOpens.Place,
                 onClick = { nav.open(Route.SettingsPage(NOTIFICATION_SETTINGS_CATEGORY)) },
             )

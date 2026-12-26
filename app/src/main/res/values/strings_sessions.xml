@@ -41,7 +41,7 @@
     <string name="sessions_state_starting">Starting…</string>
     <string name="sessions_state_working">Working</string>
     <string name="sessions_state_done">Done</string>
-    <string name="sessions_state_blocked">Waiting for you</string>
+    <string name="sessions_state_blocked">Waiting on you</string>
     <string name="sessions_state_error">Needs attention</string>
     <string name="sessions_state_closed">Closed</string>
     <string name="sessions_group_pinned">Pinned</string>
@@ -73,7 +73,7 @@
     <string name="sessions_link_copied">Link copied</string>
     <string name="sessions_details">Details</string>
     <string name="sessions_more">More</string>
-    <string name="sessions_helpers">Helpers (%1$d)</string>
+    <string name="sessions_helpers">Subagents (%1$d)</string>
     <string name="sessions_terminal">Terminal</string>
     <string name="sessions_close">Close session</string>
     <string name="sessions_close_delete">Close and delete</string>
@@ -94,7 +94,7 @@
     <string name="sessions_rename_save">Save</string>
     <string name="sessions_rename_auto">Name it automatically again</string>
 
-    <string name="sessions_export_title">Export</string>
+    <string name="sessions_export_title">Export transcript</string>
     <string name="sessions_export_all">Whole conversation</string>
     <string name="sessions_export_from">From a time…</string>
     <string name="sessions_export_next">Next</string>
@@ -115,8 +115,8 @@
     <string name="sessions_details_started">Started</string>
     <string name="sessions_details_folder">Folder</string>
     <string name="sessions_details_tokens">Tokens</string>
-    <string name="sessions_details_helpers">Helpers and tasks</string>
-    <string name="sessions_details_helpers_value">%1$d helpers · %2$d tasks</string>
+    <string name="sessions_details_helpers">Subagents and tasks</string>
+    <string name="sessions_details_helpers_value">%1$d subagents · %2$d tasks</string>
     <string name="sessions_details_usage">Plan usage</string>
     <string name="sessions_details_usage_value">%1$d %% of the week used</string>
     <string name="sessions_details_id">Conversation id</string>

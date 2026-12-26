@@ -31,6 +31,7 @@ import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
@@ -137,7 +138,7 @@ fun PlaybackBarContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (current == null) {
-            Box(Modifier.size(48.dp), Alignment.Center) { PaiIcon(PaiIcons.volumeUp, null, tint = colors.on2) }
+            Box(Modifier.size(48.dp), Alignment.Center) { PaiIcon(Sign.ReadRepliesAloud.icon, null, tint = colors.on2) }
         } else {
             val playing = current.isPlayingOrStarting
             PaiIconButton(

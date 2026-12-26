@@ -123,7 +123,7 @@ internal fun Attachments(
                         when {
                             chip.state == ChipState.Failed -> PaiIcons.refresh
                             chip.isPicture -> PaiIcons.image
-                            else -> PaiIcons.description
+                            else -> PaiIcons.draft
                         },
                     hue = if (chip.state == ChipState.Failed) PaiHue.Amber else null,
                     onRemove = { onRemove(chip.id) },

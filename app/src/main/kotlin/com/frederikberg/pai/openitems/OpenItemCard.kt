@@ -57,6 +57,7 @@ import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.markdown.MarkdownText
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -279,7 +280,7 @@ internal fun AskHead(
             id?.let { Text(it, style = PaiType.meta, color = colors.on3) }
         }
         if (waits) {
-            PaiChip(stringResource(R.string.sessions_state_blocked), icon = PaiIcons.hourglassTop, hue = PaiHue.Amber)
+            PaiChip(stringResource(R.string.sessions_state_blocked), icon = Sign.Question.icon, hue = PaiHue.Amber)
         }
     }
 }
@@ -394,7 +395,7 @@ private fun Footer(
                 PaiMenu(menu, { menu = false }) {
                     Item(
                         stringResource(R.string.openitems_todo),
-                        PaiIcons.addTask,
+                        Sign.NewTodo.icon,
                         Modifier.testTag(OpenItemTags.todo(item)),
                     ) { actions.onClose(OpenItemsStore.Closing.Todo) }
                     actions.onMove?.let { move ->

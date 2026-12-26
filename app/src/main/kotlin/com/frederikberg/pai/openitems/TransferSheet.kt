@@ -28,6 +28,7 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.Sign
 import kotlinx.coroutines.launch
 
 object TransferTags {
@@ -112,7 +113,7 @@ fun SessionPickSheet(
                 item(key = "~new") {
                     PaiRow(
                         title = stringResource(R.string.openitems_new_session),
-                        leading = { PaiIcon(PaiIcons.addCircle, null) },
+                        leading = { PaiIcon(Sign.Session.icon, null) },
                         modifier = Modifier.testTag(TransferTags.NEW_SESSION),
                         onClick = onNewSession,
                     )
@@ -133,7 +134,7 @@ fun SessionPickSheet(
                 PaiRow(
                     title = candidate.title,
                     second = state,
-                    leading = { PaiIcon(PaiIcons.forum, null) },
+                    leading = { PaiIcon(Sign.Session.icon, null) },
                     modifier = Modifier.testTag(TransferTags.session(candidate.id)),
                     onClick = { onSession(candidate) },
                 )

@@ -89,42 +89,44 @@ fun PaiField(
     val style = textStyle.copy(color = if (enabled) colors.on else colors.on3)
     val decorator =
         TextFieldDecorator { field ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(PaiShapes.field)
-                    .background(colors.field)
-                    .heightIn(min = minHeight)
-                    .padding(horizontal = 16.dp),
-            ) {
-                // Only a footer competes for the height; without one a weight would hold a growing text to one line.
-                Row(
-                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier =
-                        (if (footer == null) Modifier else Modifier.weight(1f)).heightIn(
-                            min =
-                                if (footer ==
-                                    null
-                                ) {
-                                    minHeight
-                                } else {
-                                    0.dp
-                                },
-                        ),
+            Labelled(label, error) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(PaiShapes.field)
+                        .background(colors.field)
+                        .heightIn(min = minHeight)
+                        .padding(horizontal = 16.dp),
                 ) {
-                    if (leadingIcon != null) {
-                        PaiIcon(leadingIcon, null, Modifier.padding(vertical = 14.dp), tint = colors.on2)
+                    // Only a footer competes for the height; without one a weight would hold a growing text to one line.
+                    Row(
+                        verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier =
+                            (if (footer == null) Modifier else Modifier.weight(1f)).heightIn(
+                                min =
+                                    if (footer ==
+                                        null
+                                    ) {
+                                        minHeight
+                                    } else {
+                                        0.dp
+                                    },
+                            ),
+                    ) {
+                        if (leadingIcon != null) {
+                            PaiIcon(leadingIcon, null, Modifier.padding(vertical = 14.dp), tint = colors.on2)
+                        }
+                        Box(Modifier.weight(1f).padding(vertical = 14.dp)) {
+                            if (state.text.isEmpty()) Text(placeholder, style = textStyle, color = colors.on3)
+                            field()
+                        }
+                        trailing?.invoke()
                     }
-                    Box(Modifier.weight(1f).padding(vertical = 14.dp)) {
-                        if (state.text.isEmpty()) Text(placeholder, style = textStyle, color = colors.on3)
-                        field()
-                    }
-                    trailing?.invoke()
-                }
-                if (footer != null) {
-                    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                        CompositionLocalProvider(LocalInField provides true, content = footer)
+                    if (footer != null) {
+                        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                            CompositionLocalProvider(LocalInField provides true, content = footer)
+                        }
                     }
                 }
             }
@@ -137,7 +139,53 @@ fun PaiField(
             contentDescription = label ?: placeholder
             if (error != null) error(error)
         }
+    if (secure) {
+        BasicSecureTextField(
+            state = state,
+            modifier = described,
+            enabled = enabled,
+            inputTransformation = inputTransformation,
+            textStyle = style,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            interactionSource = interactions,
+            cursorBrush = SolidColor(colors.accentText),
+            decorator = decorator,
+        )
+    } else {
+        BasicTextField(
+            state = state,
+            modifier = described,
+            enabled = enabled,
+            inputTransformation = inputTransformation,
+            textStyle = style,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits =
+                if (singleLine) {
+                    TextFieldLineLimits.SingleLine
+                } else {
+                    TextFieldLineLimits.MultiLine(maxHeightInLines = lines)
+                },
+            interactionSource = interactions,
+            cursorBrush = SolidColor(colors.accentText),
+            outputTransformation = outputTransformation,
+            decorator = decorator,
+        )
+    }
+}
+
+/** [field] under its [label] and over its [error]. */
+@Composable
+private fun Labelled(
+    label: String?,
+    error: String?,
+    field: @Composable () -> Unit,
+) {
+    // A field with neither keeps the height its modifier gives it: a column in between would drop it.
+    if (label == null && error == null) return field()
     Column {
+        val colors = PaiColors.current
         if (label != null) {
             Text(
                 label,
@@ -146,40 +194,7 @@ fun PaiField(
                 modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
             )
         }
-        if (secure) {
-            BasicSecureTextField(
-                state = state,
-                modifier = described,
-                enabled = enabled,
-                inputTransformation = inputTransformation,
-                textStyle = style,
-                keyboardOptions = keyboardOptions,
-                onKeyboardAction = onKeyboardAction,
-                interactionSource = interactions,
-                cursorBrush = SolidColor(colors.accentText),
-                decorator = decorator,
-            )
-        } else {
-            BasicTextField(
-                state = state,
-                modifier = described,
-                enabled = enabled,
-                inputTransformation = inputTransformation,
-                textStyle = style,
-                keyboardOptions = keyboardOptions,
-                onKeyboardAction = onKeyboardAction,
-                lineLimits =
-                    if (singleLine) {
-                        TextFieldLineLimits.SingleLine
-                    } else {
-                        TextFieldLineLimits.MultiLine(maxHeightInLines = lines)
-                    },
-                interactionSource = interactions,
-                cursorBrush = SolidColor(colors.accentText),
-                outputTransformation = outputTransformation,
-                decorator = decorator,
-            )
-        }
+        field()
         if (error != null) {
             Text(
                 error,

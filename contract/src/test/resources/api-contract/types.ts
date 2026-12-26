@@ -179,6 +179,7 @@ export interface SessionType {
   id: string;
   name: string;
   icon: string;
+  sign?: string | null;
   working_dir?: string;
   shared?: boolean;
 }

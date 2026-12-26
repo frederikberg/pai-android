@@ -7,7 +7,7 @@
 
     <string name="quickactions_ultrafast">Ultra-fast</string>
     <string name="quickactions_camera">Camera</string>
-    <string name="quickactions_session">New session</string>
+    <string name="quickactions_session">Session</string>
     <string name="quickactions_new_todo">New todo</string>
     <string name="quickactions_search_todos">Search todos</string>
     <string name="quickactions_goto">Go to</string>

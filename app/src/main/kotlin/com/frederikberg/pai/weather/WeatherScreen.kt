@@ -76,6 +76,7 @@ import com.frederikberg.pai.ui.kit.PaiRefresh
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -142,7 +143,7 @@ fun WeatherScreen(
                     weather == null && state.loading -> LoadingText()
                     weather == null ->
                         EmptyState(
-                            PaiIcons.rainy,
+                            Sign.Weather.icon,
                             stringResource(R.string.places_weather_failed_title),
                             stringResource(R.string.places_weather_failed),
                             Modifier.testTag(WeatherTags.RETRY),

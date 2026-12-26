@@ -1,5 +1,6 @@
 package com.frederikberg.pai.usage
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -8,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Usage
@@ -24,7 +27,9 @@ import com.frederikberg.pai.contract.UsageWindow
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import com.frederikberg.pai.kit.usage.guestView
+import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiPalette
 import kotlin.math.roundToInt
 
@@ -69,8 +74,11 @@ fun UsageBadgeContent(
                 guest.percent?.let { resources.getString(R.string.usage_badge_guest, it) },
                 if (guest.showsPlanAlert) resources.getString(R.string.usage_badge_plan_alert) else null,
             ).joinToString(". ")
-        Row(modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description }) {
-            Text(HOURGLASS, color = dim, maxLines = 1)
+        Row(
+            modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PaiIcon(Sign.GuestShare.icon, null, tint = dim, size = 14.dp)
             guest.percent?.let { Text(" $it%", color = paceColor(guest.level), maxLines = 1) }
             if (guest.showsPlanAlert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
         }
@@ -87,7 +95,6 @@ fun UsageBadgeContent(
             ?.let { PaiTime.clock(context, it) }
     val text =
         buildAnnotatedString {
-            withStyle(SpanStyle(color = dim)) { append("$HOURGLASS ") }
             withStyle(SpanStyle(color = paceColor(fiveLevel))) { append(percent(usage.fiveHour)) }
             withStyle(SpanStyle(color = paceColor(sevenLevel))) { append("/" + percent(usage.sevenDay)) }
             reset?.let { withStyle(SpanStyle(color = dim)) { append(" $it") } }
@@ -97,14 +104,14 @@ fun UsageBadgeContent(
             resources.getString(R.string.usage_badge_five_hour, percent(usage.fiveHour)),
             resources.getString(R.string.usage_badge_seven_day, percent(usage.sevenDay)),
         ).joinToString(", ")
-    Text(
-        text,
-        modifier = modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
-        maxLines = 1,
-        overflow = TextOverflow.Clip,
-    )
+    Row(
+        modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        PaiIcon(Sign.GuestShare.icon, null, tint = dim, size = 14.dp)
+        Text(text, maxLines = 1, overflow = TextOverflow.Clip)
+    }
 }
-
-internal const val HOURGLASS = "⏳"
 
 private fun percent(window: UsageWindow?): String = window?.let { "${it.utilization.roundToInt()}%" } ?: "–"

@@ -76,6 +76,7 @@ import com.frederikberg.pai.ui.kit.PaiRefresh
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -238,7 +239,7 @@ fun SessionsScreen(
                                 Modifier.testTag(SessionsTags.SEARCH),
                             )
                             PaiIconButton(
-                                PaiIcons.tune,
+                                Sign.Filter.icon,
                                 stringResource(
                                     if (filtered) R.string.sessions_filters_active else R.string.sessions_filters,
                                 ),
@@ -258,7 +259,7 @@ fun SessionsScreen(
             } else {
                 {
                     PaiFab(
-                        PaiIcons.editSquare,
+                        Sign.Add.icon,
                         stringResource(R.string.sessions_new),
                         callbacks.onNewSession,
                         Modifier.testTag(SessionsTags.NEW),
@@ -509,7 +510,7 @@ private fun SessionRowList(
                     is Entry.Empty -> EmptyList(entry.why, callbacks)
                     is Entry.Failed ->
                         EmptyState(
-                            PaiIcons.warning,
+                            Sign.Warning.icon,
                             stringResource(R.string.sessions_load_failed),
                             entry.message,
                             action =
@@ -553,7 +554,7 @@ private fun EmptyList(
 ) {
     val none = why == ListEmpty.NoSessionsYet
     EmptyState(
-        if (none) PaiIcons.forum else PaiIcons.search,
+        if (none) Sign.Session.icon else PaiIcons.search,
         stringResource(if (none) R.string.sessions_empty_none else R.string.sessions_empty_no_match),
         stringResource(if (none) R.string.sessions_empty_none_text else R.string.sessions_empty_no_match_text),
         Modifier.testTag(SessionsTags.EMPTY),
@@ -622,7 +623,7 @@ private fun SwipeBackground(
         contentAlignment = if (closing) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PaiIcon(if (closing) PaiIcons.doNotDisturbOn else PaiIcons.keep, null, tint = ink)
+            PaiIcon(if (closing) Sign.CloseSession.icon else Sign.Pin.icon, null, tint = ink)
             Text(
                 stringResource(
                     when {

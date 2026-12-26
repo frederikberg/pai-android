@@ -38,6 +38,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.delay
@@ -148,7 +149,7 @@ fun SessionPickSheet(
                 sessions.forEach { session ->
                     PaiRow(
                         session.title ?: stringResource(R.string.todos_session_untitled),
-                        leading = { PaiIcon(PaiIcons.forum, null) },
+                        leading = { PaiIcon(Sign.Session.icon, null) },
                         second =
                             session.lastActivityAt
                                 ?.let { runCatching { Instant.parse(it) }.getOrNull() }

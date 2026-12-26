@@ -198,11 +198,11 @@ private fun PaiMenuScope.TileMenu(
             callbacks.onMove(item, Placement.More)
         }
     } else {
-        Item(stringResource(R.string.quickactions_to_grid), R.drawable.ic_apps) {
+        Item(stringResource(R.string.quickactions_to_grid), R.drawable.ic_add) {
             callbacks.onMove(item, Placement.Grid)
         }
     }
-    Item(stringResource(R.string.quickactions_hide), R.drawable.ic_visibility_off) {
+    Item(stringResource(R.string.quickactions_hide), R.drawable.ic_playlist_remove) {
         callbacks.onMove(item, Placement.Hidden)
     }
 }

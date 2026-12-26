@@ -66,6 +66,7 @@ import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.ReorderHandle
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.kit.rememberReorderState
 import com.frederikberg.pai.ui.kit.reorderable
@@ -369,7 +370,7 @@ private fun ViewEditor(
                 PaiGroup {
                     choice(
                         R.string.todos_shows_list,
-                        PaiIcons.checklist,
+                        Sign.Todos.icon,
                         lists.firstOrNull { it.id == filter.list }?.name
                             ?: stringResource(R.string.todos_shows_all_lists),
                     ) { asking = ViewAsk.List }

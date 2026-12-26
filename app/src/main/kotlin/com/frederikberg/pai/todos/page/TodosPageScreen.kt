@@ -53,6 +53,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.RowMark
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.kit.rememberReorderState
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -199,8 +200,8 @@ private fun PageBar(
                             onClick = acts.onEditView,
                         )
                     }
-                    Item(stringResource(R.string.todos_settings_title), PaiIcons.settings, onClick = acts.onSettings)
-                    Item(stringResource(R.string.todos_help), PaiIcons.help, onClick = acts.onHelp)
+                    Item(stringResource(R.string.todos_settings_title), Sign.Settings.icon, onClick = acts.onSettings)
+                    Item(stringResource(R.string.todos_help), Sign.Help.icon, onClick = acts.onHelp)
                     ReportProblem()
                 }
             },
@@ -275,7 +276,7 @@ private fun PageRows(
         when {
             ui.missing ->
                 item(key = "missing") {
-                    EmptyState(PaiIcons.checklist, stringResource(R.string.todos_page_missing), "")
+                    EmptyState(Sign.Todos.icon, stringResource(R.string.todos_page_missing), "")
                 }
             ui.failed && empty -> item(key = "failed") { Failed(acts) }
             !ui.loaded && empty -> item(key = "loading") { LoadingText() }
@@ -393,7 +394,7 @@ private fun Empty(
         )
     } else {
         EmptyState(
-            PaiIcons.checklist,
+            Sign.Todos.icon,
             stringResource(R.string.todos_empty),
             stringResource(R.string.todos_empty_text),
             hue = PaiHue.Green,

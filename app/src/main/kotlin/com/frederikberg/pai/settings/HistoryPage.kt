@@ -8,9 +8,9 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.composer.SentMessages
 import com.frederikberg.pai.kit.dictation.RecordingLibrary
 import com.frederikberg.pai.ui.kit.PaiIcon
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 
 object HistoryTags {
     const val RECORDINGS = "history-recordings"
@@ -32,7 +32,7 @@ fun HistoryPage(
         PaiRow(
             title = stringResource(R.string.settings_history_recordings),
             modifier = Modifier.testTag(HistoryTags.RECORDINGS),
-            leading = { PaiIcon(PaiIcons.mic, null) },
+            leading = { PaiIcon(Sign.PastRecordings.icon, null) },
             value = recordings.toString(),
             opens = RowOpens.Place,
             onClick = onRecordings,
@@ -40,7 +40,7 @@ fun HistoryPage(
         PaiRow(
             title = stringResource(R.string.settings_history_messages),
             modifier = Modifier.testTag(HistoryTags.MESSAGES),
-            leading = { PaiIcon(PaiIcons.send, null) },
+            leading = { PaiIcon(Sign.PastMessages.icon, null) },
             value = messages.toString(),
             opens = RowOpens.Place,
             onClick = onMessages,

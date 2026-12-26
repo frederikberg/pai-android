@@ -137,7 +137,7 @@ fun FullTextScreen(
 @Composable
 private fun GoneText() =
     EmptyState(
-        PaiIcons.article,
+        PaiIcons.draft,
         stringResource(R.string.transcript_text_gone_title),
         stringResource(R.string.transcript_text_gone),
     )

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="openitems_nothing_waiting">Nothing is waiting for you.</string>
+    <string name="openitems_nothing_waiting">Nothing is waiting on you.</string>
     <string name="openitems_empty_title">All answered</string>
     <string name="openitems_group_session_untitled">Untitled session</string>
     <string name="openitems_group_slot">New session</string>
@@ -56,10 +56,10 @@
     <string name="openitems_own_words_save">Save</string>
     <string name="openitems_own_words_remove">Remove my answer</string>
 
-    <string name="openitems_sheet_title">Waiting for you</string>
+    <string name="openitems_sheet_title">Waiting on you</string>
     <plurals name="openitems_strip_questions">
-        <item quantity="one">%1$d question is waiting for you</item>
-        <item quantity="other">%1$d questions are waiting for you</item>
+        <item quantity="one">%1$d question is waiting on you</item>
+        <item quantity="other">%1$d questions are waiting on you</item>
     </plurals>
     <plurals name="openitems_strip_suggestions">
         <item quantity="one">%1$d suggestion for you</item>

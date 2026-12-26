@@ -67,7 +67,7 @@ class KitGalleryTest {
                         }
                     },
                     bottomBar = { PaiNavigationBar(places, "sessions", {}) },
-                    fab = { PaiFab(PaiIcons.editSquare, "New session", {}, text = "New session") },
+                    fab = { PaiFab(PaiIcons.add, "New session", {}, text = "New session") },
                 ) { SessionRows() }
             }
         }
@@ -152,7 +152,7 @@ class KitGalleryTest {
                     PaiGroup(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         PaiRow(
                             "Model",
-                            leading = { PaiIcon(PaiIcons.neurology, null) },
+                            leading = { PaiIcon(PaiIcons.memory, null) },
                             value = "Opus",
                             opens = RowOpens.Place,
                             onClick = {},

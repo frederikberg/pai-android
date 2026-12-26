@@ -28,6 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +69,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiMenuScope
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSheetControl
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.markdown.MarkdownBlocks
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -294,7 +300,15 @@ private fun Title(
         TitleSaver(state, ui.row.title, focused, onRename)
         BasicTextField(
             state,
-            Modifier.fillMaxWidth().testTag(TodosTags.TITLE).semantics { contentDescription = name },
+            Modifier
+                .fillMaxWidth()
+                .testTag(TodosTags.TITLE)
+                .semantics { contentDescription = name }
+                .onPreviewKeyEvent {
+                    val enter = it.key == Key.Enter || it.key == Key.NumPadEnter
+                    if (enter && it.type == KeyEventType.KeyDown) focus.clearFocus()
+                    enter
+                },
             inputTransformation = OneParagraph,
             textStyle = style,
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -387,10 +401,10 @@ private fun PaiMenuScope.TodoMenu(
     Divider()
     if (may && open) {
         choose(R.string.todos_one_move_under, PaiIcons.subdirectoryArrowRight, Choice.Parent)
-        if (todo.parentId != null) act(R.string.todos_one_move_out, PaiIcons.checklist, TodoAct.MoveOut)
+        if (todo.parentId != null) act(R.string.todos_one_move_out, Sign.Todos.icon, TodoAct.MoveOut)
     }
     if (may) {
-        choose(R.string.todos_one_link_session, PaiIcons.forum, Choice.Session)
+        choose(R.string.todos_one_link_session, Sign.Session.icon, Choice.Session)
         if (ui.encryptable && !ui.row.locked) {
             if (ui.row.encrypted) {
                 act(R.string.todos_one_decrypt, PaiIcons.lockOpen, TodoAct.Decrypt)
@@ -493,7 +507,7 @@ private fun UnsavedCard(
                 stringResource(
                     if (conflict) R.string.todos_one_changed_elsewhere else R.string.todos_one_not_saved,
                 ),
-            icon = PaiIcons.warning,
+            icon = Sign.Warning.icon,
         )
         Row(Modifier.padding(top = 4.dp)) {
             PaiButton(

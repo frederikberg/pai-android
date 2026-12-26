@@ -17,7 +17,7 @@
     <string name="transcript_kind_agent">PAI\'s answers</string>
     <string name="transcript_kind_notification">Notifications</string>
     <string name="transcript_kind_boundary">Where it starts and was summarised</string>
-    <string name="transcript_kind_agent_invocation">Helpers</string>
+    <string name="transcript_kind_agent_invocation">Subagents</string>
     <string name="transcript_more">What can be done with this session</string>
     <string name="transcript_open_terminal">Open terminal</string>
     <string name="transcript_working">Working…</string>
@@ -82,7 +82,7 @@
     <string name="transcript_doing_file_search">Searching the files</string>
     <string name="transcript_doing_change">Changing a file</string>
     <string name="transcript_doing_command">Running a command</string>
-    <string name="transcript_doing_helper">Asking a helper</string>
+    <string name="transcript_doing_helper">Asking a subagent</string>
     <string name="transcript_doing_skill">Using a skill</string>
     <string name="transcript_doing_tool">Using a tool</string>
     <string name="transcript_doing_checks">Running checks</string>
@@ -90,7 +90,7 @@
     <string name="transcript_activity_looked_up">Looked things up</string>
     <string name="transcript_activity_thought_looked_up">Thought and looked things up</string>
     <string name="transcript_activity_worked">Worked on it</string>
-    <string name="transcript_activity_helper">Asked a helper</string>
+    <string name="transcript_activity_helper">Asked a subagent</string>
     <string name="transcript_activity_checked">Ran checks</string>
     <string name="transcript_activity_title">What PAI did</string>
     <string name="transcript_seconds_short">%d\u00a0s</string>
@@ -103,7 +103,7 @@
     <string name="transcript_step_file_search">Searched the files</string>
     <string name="transcript_step_change">Changed a file</string>
     <string name="transcript_step_command">Ran a command</string>
-    <string name="transcript_step_helper">Asked a helper</string>
+    <string name="transcript_step_helper">Asked a subagent</string>
     <string name="transcript_step_skill">Used a skill</string>
     <string name="transcript_step_tool">Used %s</string>
     <string name="transcript_step_checks">Checks ran</string>
@@ -118,7 +118,7 @@
     <string name="transcript_copy_code">Copy the code</string>
     <string name="transcript_select_text">Select text</string>
     <string name="transcript_listen">Listen</string>
-    <string name="transcript_fork">From this message…</string>
+    <string name="transcript_fork">Clone or reset from here…</string>
     <string name="transcript_actions">What can be done with this message</string>
     <string name="transcript_link_open">Open</string>
     <string name="transcript_link_copy">Copy link</string>
@@ -136,7 +136,7 @@
     <string name="transcript_blocker_attention">Something needs you. Open the terminal to handle it.</string>
     <string name="transcript_moved">This conversation moved to another machine.</string>
     <string name="transcript_moved_at">This conversation moved to another machine: %s.</string>
-    <string name="transcript_fork_title">From this message</string>
+    <string name="transcript_fork_title">Clone or reset from here</string>
     <string name="transcript_clone">Clone from here</string>
     <string name="transcript_clone_text">A new session with this conversation up to and including this message. This session stays as it is.</string>
     <string name="transcript_reset">Reset to here</string>

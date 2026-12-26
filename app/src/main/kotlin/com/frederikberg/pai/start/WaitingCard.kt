@@ -39,11 +39,11 @@ import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiCard
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiShapes
@@ -113,7 +113,7 @@ private fun look(
     return when (thing) {
         is WaitingThing.Question ->
             WaitingLook(
-                PaiIcons.helpFill,
+                Sign.Question.filled,
                 PaiHue.Amber,
                 thing.item.title,
                 stringResource(R.string.sessions_state_blocked),
@@ -121,7 +121,7 @@ private fun look(
             )
         is WaitingThing.Conversation ->
             WaitingLook(
-                PaiIcons.forumFill,
+                Sign.Session.filled,
                 PaiHue.Blue,
                 thing.title ?: stringResource(R.string.sessions_new),
                 stringResource(R.string.sessions_state_blocked),
@@ -130,7 +130,7 @@ private fun look(
         is WaitingThing.Ring -> {
             val minutes = ceil(Duration.between(now, thing.at).seconds / 60.0).toInt().coerceAtLeast(1)
             WaitingLook(
-                PaiIcons.alarmFill,
+                Sign.Alarm.filled,
                 PaiHue.Amber,
                 thing.name.ifBlank { stringResource(R.string.app_alarm) },
                 stringResource(R.string.start_rings_in, minutes, PaiTime.clock(context, thing.at)),
@@ -140,7 +140,7 @@ private fun look(
         is WaitingThing.Late -> {
             val since = PaiTime.day(context, thing.since)
             WaitingLook(
-                PaiIcons.checklist,
+                Sign.Todos.icon,
                 PaiHue.Green,
                 thing.title,
                 if (thing.others == 0) {

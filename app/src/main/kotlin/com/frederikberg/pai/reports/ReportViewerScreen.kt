@@ -22,6 +22,7 @@ import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -106,7 +107,7 @@ private fun Bar(
         actions = {
             if (header.title != null) {
                 PaiIconButton(
-                    if (header.archived) PaiIcons.inbox else PaiIcons.archive,
+                    if (header.archived) Sign.Unarchive.icon else PaiIcons.archive,
                     stringResource(
                         if (header.archived) R.string.reports_unarchive else R.string.reports_bar_archive,
                     ),
@@ -120,7 +121,7 @@ private fun Bar(
                 MoreButton(Modifier.testTag(ReportViewerTags.MENU)) {
                     Item(
                         readWords,
-                        if (header.unread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                        if (header.unread) Sign.Read.icon else Sign.Unread.icon,
                         Modifier.testTag(
                             if (header.unread) ReportViewerTags.MARK_READ else ReportViewerTags.MARK_UNREAD,
                         ),

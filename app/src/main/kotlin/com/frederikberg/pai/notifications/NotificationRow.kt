@@ -44,6 +44,7 @@ import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PressMenu
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -59,12 +60,12 @@ data class KindStyle(
 /** The kind's mark; a kind this app does not know is a plain bell. */
 fun kindStyle(channel: String?): KindStyle =
     when (channel) {
-        "sessions" -> KindStyle(PaiIcons.forum, PaiHue.Blue)
-        "alerts" -> KindStyle(PaiIcons.warning, PaiHue.Red)
-        "todos" -> KindStyle(PaiIcons.checklist, PaiHue.Green)
-        "reports" -> KindStyle(PaiIcons.article, PaiHue.Indigo)
-        "reminders" -> KindStyle(PaiIcons.alarm, PaiHue.Amber)
-        else -> KindStyle(PaiIcons.notifications, PaiHue.Rose)
+        "sessions" -> KindStyle(Sign.Session.icon, PaiHue.Blue)
+        "alerts" -> KindStyle(Sign.Warning.icon, PaiHue.Amber)
+        "todos" -> KindStyle(Sign.Todos.icon, PaiHue.Green)
+        "reports" -> KindStyle(Sign.Reports.icon, PaiHue.Indigo)
+        "reminders" -> KindStyle(Sign.Reminder.icon, PaiHue.Sky)
+        else -> KindStyle(Sign.Bell.icon, PaiHue.Rose)
     }
 
 /** What a row asks of the list around it. */
@@ -102,7 +103,7 @@ fun NotificationRow(
         items = {
             Item(
                 toggleLabel,
-                if (row.isUnread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                if (row.isUnread) Sign.Read.icon else Sign.Unread.icon,
                 Modifier.testTag(NotificationsTags.ACTION_TOGGLE_READ),
             ) { callbacks.onToggleRead(row) }
             Item(openLabel, PaiIcons.openInNew) { callbacks.onOpen(row) }
@@ -114,7 +115,7 @@ fun NotificationRow(
             enableDismissFromEndToStart = false,
             backgroundContent = {
                 SwipeHint(
-                    if (row.isUnread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                    if (row.isUnread) Sign.Read.icon else Sign.Unread.icon,
                     toggleLabel,
                     PaiColors.current.accentContainer,
                     PaiColors.current.onAccentContainer,

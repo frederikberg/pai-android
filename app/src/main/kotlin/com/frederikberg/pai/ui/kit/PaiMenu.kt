@@ -46,7 +46,7 @@ class PaiMenuScope internal constructor(
     fun ReportProblem(sessionId: String? = null) {
         val header = LocalAppHeader.current ?: return
         val amber = PaiColors.current.amber.text
-        Entry(stringResource(R.string.kit_report_problem), PaiIcons.feedbackFill, Modifier, null, amber, true) {
+        Entry(stringResource(R.string.kit_report_problem), Sign.ReportProblem.filled, Modifier, null, amber, true) {
             header.onReportProblem(sessionId)
         }
     }

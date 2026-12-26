@@ -29,8 +29,8 @@
 
     <!-- What an app says under its name on Home. -->
     <plurals name="start_waiting">
-        <item quantity="one">%1$d waiting for you</item>
-        <item quantity="other">%1$d waiting for you</item>
+        <item quantity="one">%1$d waiting on you</item>
+        <item quantity="other">%1$d waiting on you</item>
     </plurals>
     <plurals name="start_today">
         <item quantity="one">%1$d for today</item>

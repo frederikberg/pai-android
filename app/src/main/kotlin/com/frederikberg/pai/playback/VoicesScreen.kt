@@ -39,6 +39,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 
@@ -141,7 +142,7 @@ private fun Loaded(
             onTry,
             Modifier.testTag(PlaybackTags.VOICE_TRY),
             style = PaiButtonStyle.Tonal,
-            icon = if (state.sample == VoiceSampleState.Playing) PaiIcons.stopFill else PaiIcons.volumeUp,
+            icon = if (state.sample == VoiceSampleState.Playing) PaiIcons.stopFill else Sign.Listen.icon,
             enabled = state.effectiveVoiceId != null && state.sample != VoiceSampleState.Loading,
         )
         problems.forEach { NoticeCard(it) }

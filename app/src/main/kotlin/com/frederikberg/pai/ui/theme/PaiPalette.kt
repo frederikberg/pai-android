@@ -10,6 +10,7 @@ import com.frederikberg.pai.contract.UsagePaceLevel
 
 /** Colours that hold in both modes, for a surface that has no mode of its own (the terminal). Screens use [PaiTokens]. */
 object PaiPalette {
+    val blue400 = Color(0xFF60A5FA)
     val surface400 = Color(0xFF94A3B8)
     val surface500 = Color(0xFF64748B)
     val green500 = Color(0xFF22C55E)
@@ -24,7 +25,8 @@ object PaiPalette {
 data class PaiRoles(
     private val tokens: PaiTokens,
 ) {
-    val dotWorking: Color get() = tokens.accent
+    val dotStarting: Color get() = PaiPalette.blue400
+    val dotWorking: Color get() = tokens.green.solid
     val dotDone: Color get() = tokens.green.solid
     val dotBlocked: Color get() = tokens.amber.solid
     val dotError: Color get() = tokens.red.solid
@@ -46,7 +48,8 @@ data class PaiRoles(
     /** The dot of a session by what the server says it shows; an unknown state is drawn as closed. */
     fun dot(state: DisplayState?): Color =
         when (state) {
-            DisplayState.Starting, DisplayState.Working -> dotWorking
+            DisplayState.Starting -> dotStarting
+            DisplayState.Working -> dotWorking
             DisplayState.Done -> dotDone
             DisplayState.Blocked -> dotBlocked
             DisplayState.Error -> dotError

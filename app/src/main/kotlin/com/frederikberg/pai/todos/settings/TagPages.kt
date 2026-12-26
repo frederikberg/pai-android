@@ -151,7 +151,7 @@ internal fun TagPage(
                 stringResource(R.string.todos_quiet),
                 tag.quiet,
                 { at.store.updateTag(tag, "quiet" to JsonPrimitive(it)) },
-                leading = { PaiIcon(PaiIcons.visibilityOff, null) },
+                leading = { PaiIcon(PaiIcons.playlistRemove, null) },
                 second = stringResource(R.string.todos_quiet_text),
             )
             if (siblings.isNotEmpty()) {

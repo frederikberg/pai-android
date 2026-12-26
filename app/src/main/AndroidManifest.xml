@@ -177,7 +177,7 @@
         <service
             android:name=".quickactions.UltraFastTileService"
             android:exported="true"
-            android:icon="@drawable/ic_bolt"
+            android:icon="@drawable/ic_hare"
             android:label="@string/quickactions_tile_ultrafast"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -188,7 +188,7 @@
         <service
             android:name=".quickactions.NewTodoTileService"
             android:exported="true"
-            android:icon="@drawable/ic_add_task"
+            android:icon="@drawable/ic_playlist_add"
             android:label="@string/quickactions_tile_todo"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

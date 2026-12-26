@@ -48,7 +48,13 @@ class LookGuardTest {
     private companion object {
         /** The parts that hold the keyboard's room or follow it, and what screens without them use. */
         val ALLOWED =
-            setOf("ui/kit/PaiScaffold.kt", "ui/kit/PaiSheet.kt", "ui/kit/PaiField.kt", "ui/AboveKeyboard.kt")
+            setOf(
+                "ui/kit/PaiScaffold.kt",
+                "ui/kit/PaiSheet.kt",
+                "ui/kit/PaiField.kt",
+                "ui/kit/PaiTimeInput.kt",
+                "ui/AboveKeyboard.kt",
+            )
 
         val FORBIDDEN =
             listOf(

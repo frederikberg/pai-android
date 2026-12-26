@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.kit.PaiIconButton
-import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.Sign
 
 /**
  * The bell with the count of every unread row of the inbox, whatever any filter says, and a press that
@@ -19,7 +19,7 @@ fun NotificationsBell(
     modifier: Modifier = Modifier,
 ) {
     PaiIconButton(
-        icon = PaiIcons.notifications,
+        icon = Sign.Bell.icon,
         description =
             if (unread > 0) {
                 stringResource(R.string.notifications_bell_unread, unread)

@@ -51,6 +51,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRefresh
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiShapes
@@ -118,7 +119,7 @@ fun AlarmScreen(
                         MoreButton {
                             Item(
                                 stringResource(R.string.places_alarm_ring_settings),
-                                PaiIcons.tune,
+                                Sign.Settings.icon,
                             ) { actions.onRingSettings() }
                             ReportProblem()
                         }
@@ -156,7 +157,7 @@ fun AlarmScreen(
                             stringResource(R.string.places_alarm_fullscreen_text),
                             Modifier.testTag(AlarmTags.FULLSCREEN),
                             title = stringResource(R.string.places_alarm_fullscreen_title),
-                            icon = PaiIcons.alarm,
+                            icon = Sign.Alarm.icon,
                             action =
                                 NoticeAction(
                                     stringResource(R.string.places_alarm_fullscreen_allow),
@@ -171,7 +172,7 @@ fun AlarmScreen(
                 } else if (state.alarms.isEmpty() && state.ringing.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
-                            PaiIcons.alarm,
+                            Sign.Alarm.icon,
                             stringResource(R.string.places_alarm_empty_title),
                             stringResource(R.string.places_alarm_empty),
                             Modifier.testTag(AlarmTags.EMPTY),

@@ -109,6 +109,7 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -352,7 +353,7 @@ fun AddTodoSheet(
                 PaiChip(stringResource(R.string.todos_when), icon = PaiIcons.event, dropdown = true) {
                     picker = Picker.When
                 }
-                PaiChip(stringResource(R.string.todos_reminder), icon = PaiIcons.notifications, dropdown = true) {
+                PaiChip(stringResource(R.string.todos_reminder), icon = Sign.Reminder.icon, dropdown = true) {
                     picker = Picker.Reminder
                 }
                 PaiChip(stringResource(R.string.todos_tags), icon = PaiIcons.sell, dropdown = true) {
@@ -400,7 +401,7 @@ fun AddTodoSheet(
                             tint = tint,
                         )
                         PaiIconButton(
-                            PaiIcons.notifications,
+                            Sign.Reminder.icon,
                             stringResource(R.string.todos_reminder),
                             { picker = Picker.Reminder },
                             tint = tint,
@@ -724,7 +725,7 @@ internal fun NewTodoChips(
                 add {
                     PaiChip(
                         stringResource(R.string.todos_reminder),
-                        icon = PaiIcons.notifications,
+                        icon = Sign.Reminder.icon,
                         onRemove = { onRemove(AddField.Reminder, null) },
                     )
                 }

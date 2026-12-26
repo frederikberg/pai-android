@@ -25,6 +25,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 
 /**
@@ -68,7 +69,7 @@ fun RemindersSheet(
                     val moment = momentOf(nudge, todo, ui.look.today)
                     PaiRow(
                         moment,
-                        leading = { PaiIcon(PaiIcons.notifications, null) },
+                        leading = { PaiIcon(Sign.Reminder.icon, null) },
                         second =
                             listOfNotNull(
                                 TodoWords.reminder(context, TodoReminders.meaning(nudge)),
@@ -105,7 +106,7 @@ fun RemindersSheet(
                 PaiRow(
                     stringResource(R.string.todos_reminders_defaults),
                     Modifier.testTag(TodosTags.field("reminder-defaults")),
-                    leading = { PaiIcon(PaiIcons.settings, null, tint = PaiColors.current.accentText) },
+                    leading = { PaiIcon(Sign.Settings.icon, null, tint = PaiColors.current.accentText) },
                     second = usual.joinToString(" · ") { TodoWords.reminder(context, it) },
                     secondLines = 3,
                     onClick = onUsual,

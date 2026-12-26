@@ -41,6 +41,7 @@ import com.frederikberg.pai.ui.kit.PaiMenu
 import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiShapes
@@ -129,7 +130,7 @@ fun ShareScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Shared(state)
-        state.error?.let { NoticeCard(it, hue = PaiHue.Red, icon = PaiIcons.error) }
+        state.error?.let { NoticeCard(it, hue = PaiHue.Red, icon = Sign.Attention.icon) }
         if (!state.signedIn) {
             NoticeCard(stringResource(R.string.compose_share_signed_out), icon = PaiIcons.info)
             return@Column
@@ -138,13 +139,13 @@ fun ShareScreen(
             Way(
                 state,
                 ShareWay.NewSession,
-                PaiIcons.editSquare,
+                Sign.Add.icon,
                 R.string.compose_new_session_title,
                 ShareTags.NEW_SESSION,
                 onWay,
             )
-            Way(state, ShareWay.Session, PaiIcons.forum, R.string.compose_share_a_session, ShareTags.SESSION, onWay)
-            Way(state, ShareWay.Todo, PaiIcons.checklist, R.string.compose_share_new_todo, ShareTags.TODO, onWay)
+            Way(state, ShareWay.Session, Sign.Session.icon, R.string.compose_share_a_session, ShareTags.SESSION, onWay)
+            Way(state, ShareWay.Todo, Sign.Todos.icon, R.string.compose_share_new_todo, ShareTags.TODO, onWay)
         }
         when (state.way) {
             ShareWay.NewSession -> Unit
@@ -190,7 +191,7 @@ private fun Shared(state: ShareState) {
             if (picture != null) {
                 Image(picture, file.name, Modifier.size(72.dp).clip(PaiShapes.field), contentScale = ContentScale.Crop)
             } else {
-                PaiChip(file.name, icon = if (file.picture != null) PaiIcons.image else PaiIcons.description)
+                PaiChip(file.name, icon = if (file.picture != null) PaiIcons.image else PaiIcons.draft)
             }
         }
     }

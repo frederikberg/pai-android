@@ -327,6 +327,8 @@ wallpaper colours and keyboard room outside those parts; `src/test/resources/old
 that still hold one.
 
 - `tooling/add-icon.sh <name> [fill]` adds a Material Symbols icon as `ic_<name>.xml`.
+- A kind of session, an app, a state or an action is drawn and named from `ui/kit/Signs.kt`; a new one is a line in
+  the server's `shared/signs.json` first. `SignsTest` holds the table to the vendored copy.
 - `recordScreen(name) { … }` in a test with `createEmptyComposeRule()` records a screen in light, in dark and with
   large text on a narrow phone, sheets and menus included.
 - `adb shell am start -n com.frederikberg.pai/.debug.PartsActivity` shows the parts in motion on a device (debug
@@ -386,8 +388,8 @@ The models in `:contract` mirror the TypeScript types the server's web client is
 snapshot of the declarations they cover is vendored under
 `contract/src/test/resources/api-contract/`: `types.ts` (comments dropped), `interfaces/<area>.txt`
 (which declarations each area of the app keeps), `guest-routes.txt` (the routes a signed-in guest may
-call, then one `PREFIX` line per path prefix the server opens to a guest whole) and `SYNCED_AT` (the
-commit all of it was taken from).
+call, then one `PREFIX` line per path prefix the server opens to a guest whole), `signs.json` (the names, icons
+and hues all clients share) and `SYNCED_AT` (the commit all of it was taken from).
 
 Both checks are split by area of the app, so an area adds a model or a call in its own files only:
 

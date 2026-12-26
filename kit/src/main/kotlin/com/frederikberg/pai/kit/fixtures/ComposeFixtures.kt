@@ -14,8 +14,8 @@ object ComposeFixtures {
                 """"version":3,""" +
                 """"updated_at":"2026-11-20T09:31:00+00:00","attachments":[]}]""",
             "GET /api/session-types" to
-                """[{"id":"ns-waltraud","name":"Waltraud","icon":"🏠"},""" +
-                """{"id":"ultrafast","name":"Ultra-fast","icon":"🚀"}]""",
+                """[{"id":"ns-waltraud","name":"Waltraud","icon":"👤","sign":"app:sessions"},""" +
+                """{"id":"ultrafast","name":"Ultra-fast","icon":"🐇","sign":"kind:ultrafast"}]""",
             "GET /api/session-models" to
                 """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude",""" +
                 """"model_id":"claude-opus-5-6","version_label":"Opus 5.6"},""" +

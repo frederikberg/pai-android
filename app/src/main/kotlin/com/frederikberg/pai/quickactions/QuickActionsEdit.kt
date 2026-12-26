@@ -23,6 +23,7 @@ import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.ReorderHandle
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.kit.rememberReorderState
 import com.frederikberg.pai.ui.kit.reorderable
@@ -117,7 +118,7 @@ fun QuickActionsEditScreen(
                 item(key = "add-page") {
                     PaiRow(
                         title = stringResource(R.string.quickactions_add_page),
-                        leading = { IconSquare(R.drawable.ic_checklist, PaiHue.Green, size = 32.dp) },
+                        leading = { IconSquare(Sign.Todos.icon, PaiHue.Green, size = 32.dp) },
                         opens = RowOpens.Place,
                         modifier =
                             Modifier

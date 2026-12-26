@@ -16,6 +16,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 
 /** What the plus sheet offers here; what is null does not exist for this message box. */
@@ -57,25 +58,25 @@ fun PlusSheet(
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         SectionLabel(stringResource(R.string.compose_plus_add), inset = 4.dp)
         PaiGroup {
-            PlusRow(PaiIcons.photoLibrary, R.string.compose_action_photo) { pick(PlusAction.Photo) }
-            PlusRow(PaiIcons.photoCamera, R.string.compose_action_camera) { pick(PlusAction.Camera) }
-            PlusRow(PaiIcons.attachFile, R.string.compose_action_file) { pick(PlusAction.File) }
+            PlusRow(Sign.AddPhoto.icon, R.string.compose_action_photo) { pick(PlusAction.Photo) }
+            PlusRow(Sign.TakePhoto.icon, R.string.compose_action_camera) { pick(PlusAction.Camera) }
+            PlusRow(Sign.AddFile.icon, R.string.compose_action_file) { pick(PlusAction.File) }
             if (view.clipboardHasPicture) {
                 PlusRow(PaiIcons.contentPaste, R.string.compose_action_paste) { pick(PlusAction.PastePicture) }
             }
         }
         SectionLabel(stringResource(R.string.compose_plus_bring_back), inset = 4.dp)
         PaiGroup {
-            PlusRow(PaiIcons.history, R.string.compose_past_messages_title, RowOpens.Place) {
+            PlusRow(Sign.PastMessages.icon, R.string.compose_past_messages_title, RowOpens.Place) {
                 pick(PlusAction.PastMessages)
             }
             PlusRow(
-                PaiIcons.mic,
+                Sign.PastRecordings.icon,
                 R.string.sessiontools_past_recordings_title,
                 RowOpens.Place,
                 value = view.recordings.takeIf { it > 0 }?.toString(),
             ) { pick(PlusAction.PastRecordings) }
-            PlusRow(PaiIcons.stickyNote2, R.string.compose_note_title, RowOpens.Place) { pick(PlusAction.Note) }
+            PlusRow(Sign.TemporaryNote.icon, R.string.compose_note_title, RowOpens.Place) { pick(PlusAction.Note) }
         }
         if (view.hasSession) {
             SectionLabel(stringResource(R.string.compose_plus_session), inset = 4.dp)
@@ -86,17 +87,20 @@ fun PlusSheet(
                         it,
                         onReadAloud,
                         Modifier.testTag(ComposerTags.PLAYBACK),
-                        leading = { Leading(PaiIcons.volumeUp) },
+                        leading = { Leading(Sign.ReadRepliesAloud.icon) },
                     )
                 }
                 if (view.canSendNow) {
-                    PlusRow(PaiIcons.arrowUpward, R.string.compose_plus_send_waiting) { pick(PlusAction.SendNow) }
+                    PlusRow(Sign.SendNow.icon, R.string.compose_action_send_now) { pick(PlusAction.SendNow) }
                 }
                 if (view.canUndoSend) {
-                    PlusRow(PaiIcons.undo, R.string.compose_action_undo_send) { pick(PlusAction.UndoSend) }
+                    PlusRow(Sign.UndoSend.icon, R.string.compose_action_undo_send) { pick(PlusAction.UndoSend) }
                 }
                 if (view.canMoveToBackground) {
-                    PlusRow(PaiIcons.moveDown, R.string.compose_plus_background) { pick(PlusAction.Background) }
+                    PlusRow(
+                        Sign.MoveToBackground.icon,
+                        R.string.compose_action_background,
+                    ) { pick(PlusAction.Background) }
                 }
             }
         }

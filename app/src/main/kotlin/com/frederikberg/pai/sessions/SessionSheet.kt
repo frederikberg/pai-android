@@ -48,6 +48,7 @@ import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.ReportProblemEntry
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import kotlinx.coroutines.launch
@@ -147,7 +148,7 @@ fun SessionActionsSheet(
                     tag(SessionsTags.ACTION_RENAME),
                 ),
                 ActionTile(
-                    PaiIcons.iosShare,
+                    Sign.ExportTranscript.icon,
                     stringResource(R.string.sessions_export),
                     callbacks.onExport,
                     tag(SessionsTags.ACTION_EXPORT),
@@ -179,7 +180,7 @@ private fun Settings(
             state.readAloud,
             callbacks.onReadAloud,
             tag(SessionsTags.ACTION_READ_ALOUD),
-            leading = { PaiIcon(PaiIcons.volumeUp, null) },
+            leading = { PaiIcon(Sign.ReadRepliesAloud.icon, null) },
         )
         Entry(R.string.sessions_copy_link, PaiIcons.link, SessionsTags.ACTION_LINK, onClick = callbacks.onCopyLink)
         PaiRow(
@@ -202,7 +203,7 @@ private fun MoreSettings(
     Column {
         Entry(
             R.string.sessions_model,
-            R.drawable.ic_neurology,
+            Sign.Model.icon,
             SessionsTags.ACTION_MODEL,
             value = state.model,
             place = true,
@@ -213,7 +214,7 @@ private fun MoreSettings(
             session.imagesAsText,
             callbacks.onPicturesAsText,
             tag(SessionsTags.ACTION_PICTURES_AS_TEXT),
-            leading = { PaiIcon(PaiIcons.image, null) },
+            leading = { PaiIcon(Sign.PicturesAsText.icon, null) },
         )
         val idle = session.idleTimeoutMinutes ?: session.effectiveIdleTimeoutMinutes
         Entry(
@@ -234,7 +235,7 @@ private fun MoreSettings(
         if (state.helpers > 0) {
             PaiRow(
                 title = stringResource(R.string.sessions_helpers, state.helpers),
-                leading = { PaiIcon(PaiIcons.supportAgent, null) },
+                leading = { PaiIcon(Sign.Subagents.icon, null) },
                 opens = RowOpens.Place,
                 modifier = tag(SessionsTags.ACTION_HELPERS),
                 onClick = callbacks.onHelpers,
@@ -243,7 +244,7 @@ private fun MoreSettings(
         if (state.terminal) {
             Entry(
                 R.string.sessions_terminal,
-                PaiIcons.terminal,
+                Sign.Terminal.icon,
                 SessionsTags.ACTION_TERMINAL,
                 place = true,
                 onClick = callbacks.onTerminal,
@@ -252,7 +253,7 @@ private fun MoreSettings(
         if (SessionActionRules.canCompactAndClose(session)) {
             Entry(
                 R.string.sessions_summarise_close,
-                R.drawable.ic_call_merge,
+                Sign.SummariseAndClose.icon,
                 SessionsTags.ACTION_COMPACT,
                 onClick = callbacks.onCompact,
             )
@@ -280,7 +281,7 @@ private fun Ends(
             val deletes = SessionActionRules.closeDeletes(session)
             Entry(
                 if (deletes) R.string.sessions_close_delete else R.string.sessions_close,
-                PaiIcons.doNotDisturbOn,
+                Sign.CloseSession.icon,
                 SessionsTags.ACTION_CLOSE,
                 onClick = callbacks.onClose,
             )

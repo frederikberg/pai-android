@@ -239,9 +239,9 @@ fun ReportProblemEntry(
         modifier = modifier,
         leading = {
             if (squareIcon) {
-                IconSquare(PaiIcons.feedbackFill, PaiHue.Amber, size = 32.dp)
+                IconSquare(Sign.ReportProblem.filled, PaiHue.Amber, size = 32.dp)
             } else {
-                PaiIcon(PaiIcons.feedbackFill, null, tint = amber.text)
+                PaiIcon(Sign.ReportProblem.filled, null, tint = amber.text)
             }
         },
         second = if (header?.reportWaiting == true) stringResource(R.string.kit_report_waiting) else null,

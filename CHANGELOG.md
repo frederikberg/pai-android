@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The same thing has the same icon, name and colour here, on the web and on the iPhone: Ultra-fast is a green hare,
+  Quick Actions a tapping hand, a working session a still green ring, a waiting one a question mark beside its dot,
+  and "Waiting on you", "Subagents", "Horizon" and "Drop" are what those are called everywhere. Pinned launcher
+  shortcuts and Quick Settings tiles stay where they are.
+- A session without memory says so in the list and in its bar.
+- Stop and Snooze on a ringing alarm are large, Return on a hardware keyboard saves a todo's title, and the hour
+  fields come into view as a whole above the keyboard.
 - A message that did not get through offers Try again and stays in sight even when its conversation cannot be loaded.
 - An ultra-fast chat tells a guest in its bar when little of the month is left; New session and Usage always say how much.
 - While PAI works, the conversation's folded line names what it is doing right now ("Searching the web · 2 steps") and
