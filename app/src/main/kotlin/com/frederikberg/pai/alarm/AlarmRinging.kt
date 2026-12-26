@@ -15,6 +15,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.frederikberg.pai.R
+import com.frederikberg.pai.ui.kit.Sign
 
 /**
  * The entry point of a ringing alarm: a full-screen notification that opens [RingingActivity] over
@@ -62,7 +63,7 @@ object AlarmRinging {
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_alarm_fill)
+                .setSmallIcon(Sign.Alarm.filled)
                 .setContentTitle(
                     "⏰ ${name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.places_alarm_default_name)}",
                 ).setContentText(context.getString(R.string.places_alarm_ringing))

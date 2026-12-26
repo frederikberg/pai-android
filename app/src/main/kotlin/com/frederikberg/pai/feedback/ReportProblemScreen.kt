@@ -58,6 +58,7 @@ import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTone
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -170,7 +171,7 @@ fun ReportScreen(
                         stringResource(R.string.feedback_include_session),
                         draft.includeSession,
                         onInclude,
-                        leading = { PaiIcon(PaiIcons.forum, null) },
+                        leading = { PaiIcon(Sign.Session.icon, null) },
                         second = state.sessionName ?: stringResource(R.string.feedback_session_unnamed),
                     )
                 }

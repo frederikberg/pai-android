@@ -1,5 +1,6 @@
 package com.frederikberg.pai.ui.kit
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,7 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,6 +75,7 @@ fun PaiButton(
     style: PaiButtonStyle = PaiButtonStyle.Filled,
     icon: Int? = null,
     enabled: Boolean = true,
+    textStyle: TextStyle = PaiType.button,
 ) {
     val colors = PaiColors.current
     val (fill, ink) =
@@ -100,7 +106,7 @@ fun PaiButton(
             PaiIcon(icon, null, size = 20.dp)
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = PaiType.button, textAlign = TextAlign.Center)
+        Text(text, style = textStyle, textAlign = TextAlign.Center)
     }
 }
 
@@ -353,6 +359,27 @@ fun StateDot(
     size: Dp = 9.dp,
 ) {
     Box(modifier.size(size).background(color, CircleShape))
+}
+
+/** A working session: a still ring, three quarters closed, in the place and at the size of the dot. */
+@Composable
+fun StateRing(
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 9.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val width = this.size.width / 4
+        drawArc(
+            color,
+            startAngle = -90f,
+            sweepAngle = 270f,
+            useCenter = false,
+            topLeft = Offset(width / 2, width / 2),
+            size = Size(this.size.width - width, this.size.height - width),
+            style = Stroke(width, cap = StrokeCap.Round),
+        )
+    }
 }
 
 /** How many wait: the red number on the bell and on an app. */

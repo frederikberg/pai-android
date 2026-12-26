@@ -46,7 +46,7 @@ object SettingsFixtures {
               {"id":"states","title":"The dot says what it is doing","text":"Each session in the list has a coloured dot.","symbol":null,"entries":[
                 {"id":"state-working","name":"Working","text":"PAI is busy with your message. You can close the app meanwhile; it carries on.","symbol":"state:working","app":null},
                 {"id":"state-done","name":"Done","text":"PAI has answered and waits for your next message.","symbol":"state:done","app":null},
-                {"id":"state-blocked","name":"Waiting for you","text":"PAI asked you something and cannot go on until you answer.","symbol":"state:blocked","app":null},
+                {"id":"state-blocked","name":"Waiting on you","text":"PAI asked you something and cannot go on until you answer.","symbol":"state:blocked","app":null},
                 {"id":"state-closed","name":"Closed","text":"Nothing is running. Write to it and it picks up where it left off. Sessions close by themselves after a quiet while.","symbol":"state:closed","app":null}
               ]},
               {"id":"apps","title":"Your apps","text":"Todos, Alarm, Weather and more are one tap away under Apps.","symbol":"apps","entries":[
@@ -63,7 +63,7 @@ object SettingsFixtures {
                 {"id":"new-session","name":"New session","text":"Starts a fresh conversation. Write your first message and send it; PAI names the session by itself.","symbol":"new-session","app":null},
                 {"id":"state-working","name":"Working","text":"PAI is busy with your message. You can close the app meanwhile; it carries on.","symbol":"state:working","app":null},
                 {"id":"state-done","name":"Done","text":"PAI has answered and waits for your next message.","symbol":"state:done","app":null},
-                {"id":"state-blocked","name":"Waiting for you","text":"PAI asked you something and cannot go on until you answer.","symbol":"state:blocked","app":null},
+                {"id":"state-blocked","name":"Waiting on you","text":"PAI asked you something and cannot go on until you answer.","symbol":"state:blocked","app":null},
                 {"id":"state-error","name":"Needs attention","text":"Something went wrong in this session. Open it to see what happened.","symbol":"state:error","app":null},
                 {"id":"state-starting","name":"Starting","text":"The session is being set up. This takes a few seconds.","symbol":"state:starting","app":null},
                 {"id":"state-closed","name":"Closed","text":"Nothing is running. Write to it and it picks up where it left off. Sessions close by themselves after a quiet while.","symbol":"state:closed","app":null},

@@ -63,6 +63,7 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.markdown.MarkdownBlocks
 import com.frederikberg.pai.ui.markdown.Monospaced
@@ -317,7 +318,7 @@ private fun Step(
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     val state = stringResource(if (open) R.string.transcript_step_open else R.string.transcript_step_closed)
     OnRail(
-        if (step.failed) PaiIcons.error else icon(step.kind),
+        if (step.failed) Sign.Attention.icon else icon(step.kind),
         step.failed,
         last,
         Modifier
@@ -466,12 +467,12 @@ private fun icon(kind: StepKind): Int =
     when (kind) {
         StepKind.Thought -> PaiIcons.psychology
         StepKind.WebSearch -> PaiIcons.travelExplore
-        StepKind.WebPage, StepKind.File -> PaiIcons.description
+        StepKind.WebPage, StepKind.File -> PaiIcons.draft
         StepKind.FileSearch -> PaiIcons.search
         StepKind.Change -> PaiIcons.editNote
-        StepKind.Command -> PaiIcons.terminal
-        StepKind.Helper -> PaiIcons.supportAgent
-        StepKind.Skill -> PaiIcons.autoAwesome
+        StepKind.Command -> Sign.Terminal.icon
+        StepKind.Helper -> Sign.Subagents.icon
+        StepKind.Skill -> Sign.Skill.icon
         StepKind.Tool -> PaiIcons.build
         StepKind.Checks -> PaiIcons.rule
         StepKind.Note -> PaiIcons.info

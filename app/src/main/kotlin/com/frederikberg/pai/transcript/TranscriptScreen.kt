@@ -42,6 +42,8 @@ import com.frederikberg.pai.kit.transcript.TranscriptPhase
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptSearch
 import com.frederikberg.pai.kit.transcript.TranscriptState
+import com.frederikberg.pai.sessions.NoMemoryMark
+import com.frederikberg.pai.sessions.StateSignMark
 import com.frederikberg.pai.ui.AppsButton
 import com.frederikberg.pai.ui.kit.CountBadge
 import com.frederikberg.pai.ui.kit.EmptyState
@@ -54,7 +56,9 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiMenu
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.StateDot
+import com.frederikberg.pai.ui.kit.StateRing
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -176,7 +180,7 @@ fun TranscriptScreen(
                         )
                     TranscriptPhase.Gone ->
                         EmptyState(
-                            PaiIcons.forum,
+                            Sign.Session.icon,
                             stringResource(R.string.transcript_gone_title),
                             stringResource(R.string.transcript_gone),
                         )
@@ -241,12 +245,12 @@ private fun Status(
     val look =
         when (header.displayState) {
             DisplayState.Starting ->
-                StatusLook(colors.accent, stringResource(R.string.sessions_state_starting), colors.on2)
+                StatusLook(PaiColors.roles.dotStarting, stringResource(R.string.sessions_state_starting), colors.on2)
             DisplayState.Working -> {
                 val word = stringResource(R.string.sessions_state_working)
                 val time = turnBegan?.let { runningFor(it) }
                 StatusLook(
-                    colors.accent,
+                    PaiColors.roles.dotWorking,
                     time?.let { stringResource(R.string.transcript_joined, word, it) } ?: word,
                     colors.on2,
                 )
@@ -282,14 +286,17 @@ private fun Status(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.testTag(TranscriptTags.STATUS),
     ) {
-        StateDot(look.dot)
+        if (header.displayState == DisplayState.Working) StateRing(look.dot) else StateDot(look.dot)
+        StateSignMark(header.displayState, size = 14.dp)
         Text(
             look.text,
             style = if (look.strong) PaiType.meta.copy(fontWeight = FontWeight.SemiBold) else PaiType.meta,
             color = look.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
+        if (header.noMemory) NoMemoryMark()
     }
 }
 
@@ -359,7 +366,7 @@ private fun SearchBar(
                             PaiIcons.search,
                         ) { actions.onSearchKind(null) }
                         SEARCH_KINDS.forEach { (id, label) ->
-                            Item(stringResource(label), if (id == search.kind) PaiIcons.check else PaiIcons.forum) {
+                            Item(stringResource(label), if (id == search.kind) PaiIcons.check else Sign.Session.icon) {
                                 actions.onSearchKind(id)
                             }
                         }

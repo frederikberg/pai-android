@@ -18,6 +18,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 
@@ -95,7 +96,7 @@ private fun Folder(
     onFavorite: () -> Unit,
 ) = PaiRow(
     title = label,
-    leading = { PaiIcon(PaiIcons.folder, null) },
+    leading = { PaiIcon(Sign.Folder.icon, null) },
     trailing = {
         PaiIconButton(
             if (favorite) PaiIcons.starFill else PaiIcons.star,

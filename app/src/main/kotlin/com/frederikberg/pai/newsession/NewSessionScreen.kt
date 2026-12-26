@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.GuestCreditShare
 import com.frederikberg.pai.contract.GuestCreditState
+import com.frederikberg.pai.contract.SessionType
 import com.frederikberg.pai.kit.composer.GuestSpace
 import com.frederikberg.pai.kit.composer.GuestSpaces
 import com.frederikberg.pai.kit.composer.NewSessionPickers
@@ -50,6 +51,7 @@ import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -154,15 +156,15 @@ fun NewSessionScreen(
                             stringResource(R.string.compose_claude_signed_out),
                             Modifier.testTag(NewSessionTags.CLAUDE_BANNER),
                             hue = PaiHue.Red,
-                            icon = PaiIcons.warning,
+                            icon = Sign.Warning.icon,
                         )
                     }
-                    state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = PaiIcons.warning) }
+                    state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = Sign.Warning.icon) }
                     state.credit?.takeIf { it.state != GuestCreditState.Ok }?.let {
                         NoticeCard(
                             creditSentence(it),
                             Modifier.testTag(NewSessionTags.CREDIT),
-                            icon = PaiIcons.hourglassTop,
+                            icon = Sign.GuestShare.icon,
                         )
                     }
                     if (state.takeOver.isNotEmpty()) TakeOver(state.takeOver, onLeaveOut)
@@ -175,7 +177,7 @@ fun NewSessionScreen(
                             PaiRow(
                                 title = stringResource(R.string.sessions_new_options),
                                 second = differences(state, pickers),
-                                leading = { PaiIcon(PaiIcons.tune, null) },
+                                leading = { PaiIcon(PaiIcons.moreHoriz, null) },
                                 opens = RowOpens.Here(options),
                                 modifier = Modifier.testTag(NewSessionTags.OPTIONS),
                                 onClick = { options = !options },
@@ -284,7 +286,7 @@ private fun Choices(
                 },
                 Modifier.testTag(NewSessionTags.ULTRAFAST),
                 second = listOfNotNull(explained, left).joinToString(" "),
-                leading = { PaiIcon(PaiIcons.bolt, null) },
+                leading = { KindIcon(ultrafast) },
             )
         } else if (pickers.types.size > 1) {
             PaiRow(
@@ -295,7 +297,14 @@ private fun Choices(
                     } else {
                         pickers.types.firstOrNull { it.id == pickers.selectedType }?.name
                     },
-                leading = { PaiIcon(PaiIcons.forum, null) },
+                leading = {
+                    val chosen = pickers.types.firstOrNull { it.id == pickers.selectedType }
+                    if (state.workingDir != null) {
+                        PaiIcon(Sign.Folder.icon, null)
+                    } else {
+                        chosen?.let { KindIcon(it) }
+                    }
+                },
                 opens = RowOpens.Place,
                 modifier = Modifier.testTag(NewSessionTags.KIND),
                 onClick = { onChoose(Choosing.Kind) },
@@ -305,7 +314,7 @@ private fun Choices(
             title = stringResource(R.string.sessions_new_model),
             value = modelValue(pickers),
             marks = { usageBadge() },
-            leading = { PaiIcon(R.drawable.ic_neurology, null) },
+            leading = { PaiIcon(Sign.Model.icon, null) },
             opens = RowOpens.Place,
             modifier = Modifier.testTag(NewSessionTags.MODEL),
             onClick = { onChoose(Choosing.Model) },
@@ -313,7 +322,7 @@ private fun Choices(
         PaiRow(
             title = stringResource(R.string.sessions_new_folder),
             value = state.workingDir?.let(::folderName) ?: stringResource(R.string.sessions_new_folder_default),
-            leading = { PaiIcon(PaiIcons.folder, null) },
+            leading = { PaiIcon(Sign.Folder.icon, null) },
             opens = RowOpens.Place,
             modifier = Modifier.testTag(NewSessionTags.FOLDER),
             onClick = onPickFolder,
@@ -324,7 +333,7 @@ private fun Choices(
             onNoMemory,
             Modifier.testTag(NewSessionTags.NO_MEMORY),
             second = stringResource(R.string.sessions_new_no_memory_explained),
-            leading = { PaiIcon(PaiIcons.visibilityOff, null) },
+            leading = { PaiIcon(Sign.NoMemory.icon, null) },
         )
     }
 }
@@ -391,7 +400,7 @@ private fun TakeOver(
             rows.forEach { row ->
                 PaiRow(
                     title = row.title,
-                    leading = { PaiIcon(if (row.isReport) PaiIcons.article else PaiIcons.help, null) },
+                    leading = { PaiIcon(if (row.isReport) Sign.Reports.icon else Sign.Question.icon, null) },
                     trailing = {
                         PaiButton(
                             stringResource(R.string.sessions_new_leave),
@@ -417,6 +426,7 @@ private fun KindSheet(
             pickers.types.forEach { type ->
                 PaiRow(
                     title = type.name,
+                    leading = { KindIcon(type) },
                     trailing = { PaiRadio(state.workingDir == null && pickers.selectedType == type.id) },
                     modifier = Modifier.testTag(NewSessionTags.type(type.id)),
                     onClick = { sheet.close { onType(type.id) } },
@@ -424,6 +434,13 @@ private fun KindSheet(
             }
         }
     }
+}
+
+/** A kind of session by its sign, in the sign's colour; a kind without one by the server's own emoji. */
+@Composable
+private fun KindIcon(type: SessionType) {
+    val sign = Sign.ofSessionType(type.id, type.sign)
+    if (sign != null) PaiIcon(sign.icon, null, tint = sign.tint) else Text(type.icon, style = PaiType.row)
 }
 
 /** The model a launch runs on, as the row names it. */

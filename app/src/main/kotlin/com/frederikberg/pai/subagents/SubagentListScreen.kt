@@ -28,12 +28,12 @@ import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.ui.kit.EmptyState
 import com.frederikberg.pai.ui.kit.LoadingText
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -108,7 +108,7 @@ fun SubagentListScreen(
                 state.subagents.isEmpty() && state.error == null ->
                     item(key = "empty") {
                         EmptyState(
-                            PaiIcons.neurology,
+                            Sign.Subagents.icon,
                             stringResource(R.string.openitems_subagents_empty),
                             "",
                             Modifier.testTag(SubagentListTags.EMPTY),

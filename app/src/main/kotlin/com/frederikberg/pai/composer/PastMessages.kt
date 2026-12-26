@@ -19,11 +19,11 @@ import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.ui.kit.EmptyState
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -61,7 +61,7 @@ fun PastMessagesScreen(
 ) = PaiScaffold(topBar = { PushedBar(stringResource(R.string.compose_past_messages_title), onBack) }) { padding ->
     if (messages.isEmpty()) {
         EmptyState(
-            PaiIcons.history,
+            Sign.PastMessages.icon,
             stringResource(R.string.compose_past_messages_empty_title),
             stringResource(R.string.compose_past_messages_empty_text),
             Modifier.padding(padding),

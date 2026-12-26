@@ -45,6 +45,7 @@ import com.frederikberg.pai.kit.todos.repeatOf
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -168,7 +169,7 @@ private fun marksOf(
             val done = todo.childrenTotal - todo.childrenOpen
             add {
                 Mark(
-                    PaiIcons.checklist,
+                    Sign.Todos.icon,
                     stringResource(R.string.todos_done_of, done, todo.childrenTotal),
                     description =
                         pluralStringResource(
@@ -184,7 +185,7 @@ private fun marksOf(
         if (todo.hasNudge) {
             add {
                 Mark(
-                    PaiIcons.notifications,
+                    Sign.Reminder.icon,
                     null,
                     description = stringResource(R.string.todos_has_reminder),
                 )

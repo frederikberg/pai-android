@@ -431,7 +431,7 @@
     <string name="todos_group_by">Group by</string>
     <string name="todos_sort_by">Sort by</string>
     <string name="todos_group_none">Nothing</string>
-    <string name="todos_group_horizon">How soon</string>
+    <string name="todos_group_horizon">Horizon</string>
     <string name="todos_group_tag">Tag</string>
     <string name="todos_sort_hand">By hand</string>
     <string name="todos_sort_newest">Newest first</string>
@@ -557,7 +557,7 @@
     <string name="todos_history_description_removed">Description removed</string>
     <string name="todos_history_ticked">Ticked</string>
     <string name="todos_history_ticked_again">Ticked, comes again</string>
-    <string name="todos_history_dropped">Won\'t do</string>
+    <string name="todos_history_dropped">Dropped</string>
     <string name="todos_history_deleted">Deleted</string>
     <string name="todos_history_restored">Restored</string>
     <string name="todos_history_reopened">Opened again</string>
@@ -565,7 +565,7 @@
     <string name="todos_history_time">Time</string>
     <string name="todos_history_length">Length</string>
     <string name="todos_history_deadline">Deadline</string>
-    <string name="todos_history_horizon">How soon</string>
+    <string name="todos_history_horizon">Horizon</string>
     <string name="todos_history_moved">%1$s moved from %2$s to %3$s</string>
     <string name="todos_history_set">%1$s set to %2$s</string>
     <string name="todos_history_removed">%1$s removed</string>

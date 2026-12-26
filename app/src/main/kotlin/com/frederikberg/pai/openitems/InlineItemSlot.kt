@@ -140,7 +140,7 @@ private fun Closed(
                 second = closedPhrase(item),
                 leading = {
                     PaiIcon(
-                        if (answered) PaiIcons.checkCircleFill else PaiIcons.doNotDisturbOn,
+                        if (answered) PaiIcons.checkCircleFill else PaiIcons.close,
                         null,
                         tint = if (answered) PaiColors.current.green.text else PaiColors.current.on3,
                     )

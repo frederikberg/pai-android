@@ -8,6 +8,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.quickactions.QuickAction
 import com.frederikberg.pai.kit.quickactions.QuickItem
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiTokens
@@ -81,21 +82,21 @@ private fun QuickAction.look(): ActionLook =
             ActionLook(
                 R.string.quickactions_ultrafast,
                 R.string.quickactions_does_ultrafast,
-                R.drawable.ic_bolt_fill,
+                Sign.Ultrafast.filled,
                 PaiHue.Green,
             )
         QuickAction.Camera ->
             ActionLook(
                 R.string.quickactions_camera,
                 R.string.quickactions_does_camera,
-                R.drawable.ic_photo_camera_fill,
+                Sign.TakePhoto.filled,
                 PaiHue.Green,
             )
         QuickAction.Session ->
             ActionLook(
                 R.string.quickactions_session,
                 R.string.quickactions_does_session,
-                R.drawable.ic_edit_square_fill,
+                Sign.Session.filled,
                 PaiHue.Blue,
                 false,
             )
@@ -103,7 +104,7 @@ private fun QuickAction.look(): ActionLook =
             ActionLook(
                 R.string.quickactions_new_todo,
                 null,
-                R.drawable.ic_add_task,
+                Sign.NewTodo.icon,
                 PaiHue.Green,
                 false,
             )
@@ -111,14 +112,14 @@ private fun QuickAction.look(): ActionLook =
             ActionLook(
                 R.string.app_todos,
                 null,
-                R.drawable.ic_checklist,
+                Sign.Todos.icon,
                 PaiHue.Green,
                 false,
             )
         QuickAction.Alarm ->
-            ActionLook(R.string.app_alarm, null, R.drawable.ic_alarm_fill, PaiHue.Amber)
+            ActionLook(R.string.app_alarm, null, Sign.Alarm.filled, PaiHue.Amber)
         QuickAction.Weather ->
-            ActionLook(R.string.app_weather, null, R.drawable.ic_rainy_fill, PaiHue.Sky)
+            ActionLook(R.string.app_weather, null, Sign.Weather.filled, PaiHue.Sky)
         QuickAction.SearchTodos ->
             ActionLook(
                 R.string.quickactions_search_todos,
@@ -131,7 +132,7 @@ private fun QuickAction.look(): ActionLook =
             ActionLook(
                 R.string.quickactions_goto,
                 R.string.quickactions_does_goto,
-                R.drawable.ic_move_item,
+                Sign.GoTo.icon,
                 PaiHue.Green,
                 false,
             )
@@ -139,7 +140,7 @@ private fun QuickAction.look(): ActionLook =
             ActionLook(
                 R.string.quickactions_desk,
                 R.string.quickactions_does_desk,
-                R.drawable.ic_keep_fill,
+                Sign.Desk.filled,
                 PaiHue.Green,
                 false,
             )
@@ -147,17 +148,17 @@ private fun QuickAction.look(): ActionLook =
             ActionLook(
                 R.string.app_open_items,
                 R.string.quickactions_does_open_items,
-                R.drawable.ic_inbox,
+                Sign.OpenItems.icon,
                 PaiHue.Indigo,
                 false,
             )
         QuickAction.Usage ->
-            ActionLook(R.string.app_usage, null, R.drawable.ic_speed, PaiHue.Teal, false)
+            ActionLook(R.string.app_usage, null, Sign.Usage.icon, PaiHue.Teal, false)
         QuickAction.PausePush ->
             ActionLook(
                 R.string.quickactions_pause,
                 R.string.quickactions_does_phone,
-                R.drawable.ic_notifications_paused,
+                Sign.PausePush.icon,
                 PaiHue.Rose,
                 false,
             )
@@ -189,7 +190,7 @@ fun QuickItem.look(): TileLook =
             TileLook(
                 page.name,
                 stringResource(R.string.app_todos),
-                R.drawable.ic_checklist,
+                Sign.Todos.icon,
                 PaiHue.Green,
                 solid = false,
             )

@@ -47,14 +47,15 @@ import com.frederikberg.pai.contract.HelpEntry
 import com.frederikberg.pai.contract.HelpGuideStep
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.HelpStore
+import com.frederikberg.pai.sessions.STATE_SLOT
+import com.frederikberg.pai.sessions.StateSign
 import com.frederikberg.pai.settings.helpStore
 import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiGroup
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
-import com.frederikberg.pai.ui.kit.StateDot
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -186,7 +187,7 @@ private fun Page(step: HelpGuideStep) {
                     .widthIn(max = 480.dp)
                     .padding(horizontal = 24.dp, vertical = 32.dp),
         ) {
-            if (step.id == WELCOME) PaiMark(size = 96.dp) else GuideIcon(step)
+            GuideIcon(step)
             Text(
                 step.title,
                 style = PaiType.headline,
@@ -208,17 +209,15 @@ private fun Page(step: HelpGuideStep) {
     }
 }
 
+/** The sign the server names for the card, so that a card and the screen it speaks of show the same thing. */
 @Composable
 private fun GuideIcon(step: HelpGuideStep) {
-    val (icon, hue) =
-        when (step.id) {
-            "talk" -> PaiIcons.forumFill to PaiHue.Blue
-            "states" -> PaiIcons.checkCircleFill to PaiHue.Green
-            "apps" -> PaiIcons.apps to PaiHue.Violet
-            "help" -> PaiIcons.helpFill to PaiHue.Teal
-            else -> PaiIcons.autoAwesomeFill to PaiHue.Blue
-        }
-    IconSquare(icon, hue, size = 96.dp)
+    val sign = step.symbol?.let(Sign::of)
+    when {
+        sign != null -> IconSquare(sign.filled, sign.hue.paiHue ?: PaiHue.Blue, size = 96.dp)
+        step.id == STATES -> IconSquare(Sign.Read.filled, PaiHue.Green, size = 96.dp)
+        else -> PaiMark(size = 96.dp)
+    }
 }
 
 @Composable
@@ -229,9 +228,9 @@ private fun Entry(entry: HelpEntry) {
         second = entry.text,
         secondLines = Int.MAX_VALUE,
         atFirstLine = true,
-        leading = state?.let { { StateDot(PaiColors.roles.dot(DisplayState(it))) } },
+        leading = state?.let { { StateSign(DisplayState(it), Modifier.width(STATE_SLOT)) } },
     )
 }
 
-private const val WELCOME = "welcome"
+private const val STATES = "states"
 private const val STATE = "state:"

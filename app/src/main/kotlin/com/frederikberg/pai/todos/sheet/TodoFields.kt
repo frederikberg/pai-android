@@ -56,6 +56,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PressMenu
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
@@ -196,7 +197,7 @@ private fun reminder(ui: TodoSheetUi): Field =
     Field(
         "reminder",
         stringResource(R.string.todos_reminder),
-        PaiIcons.notifications,
+        Sign.Reminder.icon,
         when (ui.nudges.size) {
             0 -> null
             1 -> momentOf(ui.nudges[0], ui.todo, ui.look.today)
@@ -467,14 +468,14 @@ internal fun Files(
 private fun PaiMenuScope.AddFileMenu(acts: FileActions) {
     Item(stringResource(R.string.todos_one_photo), PaiIcons.photoLibrary, onClick = acts.onPhoto)
     Item(stringResource(R.string.todos_one_camera), PaiIcons.photoCamera, onClick = acts.onCamera)
-    Item(stringResource(R.string.todos_one_file), PaiIcons.folder, onClick = acts.onFile)
+    Item(stringResource(R.string.todos_one_file), Sign.AddFile.icon, onClick = acts.onFile)
 }
 
 private fun iconOf(contentType: String): Int =
     when {
         contentType.startsWith("image/") -> PaiIcons.image
         contentType == "application/pdf" -> PaiIcons.pictureAsPdf
-        else -> PaiIcons.description
+        else -> PaiIcons.draft
     }
 
 /** What the todo points at. */
@@ -491,7 +492,7 @@ internal fun Links(
         PaiRow(
             link.label ?: if (session) stringResource(R.string.todos_one_session) else link.target,
             Modifier.hairlineAbove(index > 0).padding(horizontal = 4.dp),
-            leading = { PaiIcon(if (session) PaiIcons.forum else PaiIcons.link, null) },
+            leading = { PaiIcon(if (session) Sign.Session.icon else PaiIcons.link, null) },
             trailing = {
                 if (ui.canChange) {
                     MoreButton {

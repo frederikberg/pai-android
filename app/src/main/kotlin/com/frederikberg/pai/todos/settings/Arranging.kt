@@ -74,6 +74,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiTimeInput
 import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
@@ -311,7 +312,7 @@ internal fun LookRows(
     PaiRow(
         stringResource(R.string.todos_symbol),
         Modifier.testTag(TodosTags.SYMBOL),
-        leading = { PaiIcon(ICONS[look.icon] ?: PaiIcons.checklist, null, tint = look.color.onPage) },
+        leading = { PaiIcon(ICONS[look.icon] ?: Sign.Todos.icon, null, tint = look.color.onPage) },
         value = iconName(look.icon),
         opens = com.frederikberg.pai.ui.kit.RowOpens.Place,
         onClick = onIcon,

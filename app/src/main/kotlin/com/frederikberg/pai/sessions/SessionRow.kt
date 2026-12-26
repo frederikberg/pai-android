@@ -1,7 +1,12 @@
 package com.frederikberg.pai.sessions
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -12,14 +17,16 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.sessions.Dot
 import com.frederikberg.pai.kit.sessions.SessionRows
+import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiTime
-import com.frederikberg.pai.ui.kit.StateDot
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
@@ -89,7 +96,7 @@ fun SessionRow(
                     said(state, SpanStyle(color = colors.amber.text, fontWeight = FontWeight.SemiBold))
                 }
             Dot.Working, Dot.Starting ->
-                said(state, SpanStyle(color = colors.accentText, fontWeight = FontWeight.SemiBold))
+                said(state, SpanStyle(color = colors.green.text, fontWeight = FontWeight.SemiBold))
             Dot.Error -> said(state, SpanStyle(color = colors.red.text, fontWeight = FontWeight.SemiBold))
             Dot.Closed -> preview?.let { said(it, SpanStyle(color = colors.on3)) }
             Dot.Done -> preview?.let(::AnnotatedString)
@@ -112,7 +119,12 @@ fun SessionRow(
             modifier.semantics {
                 stateDescription = if (pinned) "$state, $pinnedWords" else state
             },
-        leading = { StateDot(PaiColors.roles.dot(session.displayState)) },
+        leading = { SessionDot(session.displayState) },
+        trailing =
+            stateSign(
+                session.displayState,
+            ).takeIf { it.icon != 0 }?.let { { StateSignMark(session.displayState) } },
+        marks = noMemoryPill(session.noMemory),
         second = second,
         // What the session is doing is read in full; its first words are only a hint and take one line.
         secondLines = if (dot == Dot.Done || dot == Dot.Closed || !saysWaiting) 1 else Int.MAX_VALUE,
@@ -123,6 +135,25 @@ fun SessionRow(
         onLongClick = onLongClick,
         onClick = onClick,
     )
+}
+
+private fun noMemoryPill(noMemory: Boolean): (@Composable FlowRowScope.() -> Unit)? =
+    if (noMemory) {
+        { NoMemoryMark() }
+    } else {
+        null
+    }
+
+/** That a session neither reads nor leaves anything in PAI's memory. */
+@Composable
+fun NoMemoryMark() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PaiIcon(Sign.NoMemory.icon, null, tint = PaiColors.current.on2, size = 14.dp)
+        Text(stringResource(R.string.compose_no_memory), style = PaiType.meta, color = PaiColors.current.on2)
+    }
 }
 
 private fun said(

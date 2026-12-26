@@ -31,8 +31,8 @@ import com.frederikberg.pai.start.PaiMark
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -143,7 +143,7 @@ private fun Problem(state: SignInUiState) {
             failed.message,
             Modifier.testTag(SignInTags.STATUS),
             hue = PaiHue.Red,
-            icon = PaiIcons.errorFill,
+            icon = Sign.Attention.filled,
         )
         return
     }
@@ -158,7 +158,7 @@ private fun Problem(state: SignInUiState) {
             modifier = Modifier.testTag(SignInTags.REJECTION),
             title = refused.takeIf { detail != null },
             hue = PaiHue.Red,
-            icon = PaiIcons.errorFill,
+            icon = Sign.Attention.filled,
         )
     }
 }

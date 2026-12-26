@@ -40,6 +40,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 
@@ -276,7 +277,7 @@ private fun Replies(
                     when {
                         isCurrent ->
                             PaiIcon(
-                                PaiIcons.volumeUp,
+                                Sign.ReadRepliesAloud.icon,
                                 stringResource(R.string.sessiontools_playback_playing_cd),
                                 tint = colors.accentText,
                             )

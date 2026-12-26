@@ -29,8 +29,8 @@ import com.frederikberg.pai.kit.alarm.AlarmTime
 import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiTheme
@@ -96,7 +96,7 @@ private fun Ringing(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            IconSquare(PaiIcons.alarmFill, PaiHue.Amber, size = 96.dp)
+            IconSquare(Sign.Alarm.filled, PaiHue.Amber, size = 96.dp)
             Text(
                 name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.places_alarm_default_name),
                 style = PaiType.display,
@@ -134,17 +134,19 @@ private fun Ringing(
             onStop,
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .heightIn(min = 96.dp)
                 .testTag(RingingTags.STOP),
             enabled = acting == null,
+            textStyle = PaiType.display,
         )
         if (onSnooze != null) {
             PaiButton(
                 stringResource(R.string.places_alarm_snooze, AlarmStore.SNOOZE_MINUTES),
                 onSnooze,
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(RingingTags.SNOOZE),
+                Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag(RingingTags.SNOOZE),
                 PaiButtonStyle.Tonal,
                 enabled = acting == null,
+                textStyle = PaiType.headline,
             )
         }
     }

@@ -29,6 +29,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.ServiceNotice
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiHue
 import java.time.Instant
@@ -85,7 +86,7 @@ fun StartScreen(
             ) {
                 if (state.sleepUntil == null) NotificationsBell(state.unread, onNotifications)
                 PaiIconButton(
-                    PaiIcons.settings,
+                    Sign.Settings.icon,
                     stringResource(R.string.start_settings),
                     onSettings,
                     Modifier.testTag(StartTags.SETTINGS),
@@ -107,7 +108,7 @@ fun StartScreen(
             ) {
                 Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.offline?.let { OfflineCapsule(it, Modifier.align(Alignment.CenterHorizontally)) }
-                    state.service?.let { NoticeCard(it.text, icon = PaiIcons.warningFill, action = it.action) }
+                    state.service?.let { NoticeCard(it.text, icon = Sign.Warning.filled, action = it.action) }
                     val until = state.sleepUntil
                     if (until == null) {
                         AskPill(

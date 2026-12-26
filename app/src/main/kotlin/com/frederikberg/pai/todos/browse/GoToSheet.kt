@@ -42,6 +42,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 
@@ -143,7 +144,7 @@ internal fun GoToContent(
                 PaiGroup(Modifier.padding(vertical = 16.dp)) {
                     PaiRow(
                         settings,
-                        leading = { PaiIcon(PaiIcons.settings, null, tint = PaiColors.current.on2) },
+                        leading = { PaiIcon(Sign.Settings.icon, null, tint = PaiColors.current.on2) },
                         opens = RowOpens.Place,
                         onClick = { sheet.close(onSettings) },
                     )

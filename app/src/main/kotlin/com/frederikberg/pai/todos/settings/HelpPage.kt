@@ -14,6 +14,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.ReportProblemEntry
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 
@@ -27,13 +28,13 @@ internal fun HelpPage(nav: AppNavigator) =
             R.array.todos_help_todo_terms,
             R.array.todos_help_todo_texts,
             listOf(
-                PaiIcons.description,
-                PaiIcons.checklist,
+                PaiIcons.draft,
+                Sign.Todos.icon,
                 PaiIcons.sell,
                 PaiIcons.calendarMonth,
                 PaiIcons.bedtime,
                 PaiIcons.flag,
-                PaiIcons.notifications,
+                Sign.Reminder.icon,
                 PaiIcons.repeat,
                 PaiIcons.subdirectoryArrowRight,
                 PaiIcons.attachFile,

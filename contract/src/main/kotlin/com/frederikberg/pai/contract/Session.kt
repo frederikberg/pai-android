@@ -119,6 +119,8 @@ data class SessionType(
     val id: String,
     val name: String,
     val icon: String,
+    /** The id in the shared vocabulary of the sign drawn instead of [icon]. */
+    val sign: String? = null,
     @SerialName("working_dir") val workingDir: String? = null,
     /** On a guest's namespace type: others read that namespace's sessions too. */
     val shared: Boolean = false,

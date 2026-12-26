@@ -61,6 +61,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PressMenu
 import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.kit.isLargeText
@@ -198,8 +199,8 @@ private fun Bar(
                 MoreButton(Modifier.testTag(ReportsTags.LIST_MENU)) {
                     if (!onTab) {
                         // What it leaves out stands as chips under the bar.
-                        Item(filterWords, PaiIcons.tune, Modifier.testTag(ReportsTags.FILTER), onClick = onFilter)
-                        Item(markAll, PaiIcons.markEmailRead, Modifier.testTag(ReportsTags.MARK_ALL)) {
+                        Item(filterWords, Sign.Filter.icon, Modifier.testTag(ReportsTags.FILTER), onClick = onFilter)
+                        Item(markAll, Sign.Read.icon, Modifier.testTag(ReportsTags.MARK_ALL)) {
                             callbacks.onMarkAllRead()
                         }
                     } else if (openItems.suggestions > 0) {
@@ -315,7 +316,7 @@ private fun Rows(
             state.loadError != null && !state.loaded ->
                 item(key = "~failed") {
                     EmptyState(
-                        PaiIcons.warning,
+                        Sign.Warning.icon,
                         stringResource(R.string.reports_load_failed),
                         state.loadError.orEmpty(),
                         Modifier.testTag(ReportsTags.ERROR),
@@ -352,7 +353,7 @@ private fun Empty(query: ReportListQuery) {
     val filtered = query.types.isNotEmpty() || query.text.isNotBlank()
     val inbox = !filtered && query.view == ReportListView.Inbox
     EmptyState(
-        PaiIcons.article,
+        Sign.Reports.icon,
         stringResource(
             when {
                 filtered -> R.string.reports_empty_filtered
@@ -399,7 +400,7 @@ private fun ReportRowItem(
         items = {
             Item(
                 readWords,
-                if (row.unread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                if (row.unread) Sign.Read.icon else Sign.Unread.icon,
                 Modifier.testTag(ReportsTags.ACTION_READ),
             ) { callbacks.onToggleRead(row) }
             Item(archiveWords, PaiIcons.archive, Modifier.testTag(ReportsTags.ACTION_ARCHIVE)) {
@@ -420,7 +421,7 @@ private fun ReportRowItem(
                 when (swipe.dismissDirection) {
                     SwipeToDismissBoxValue.StartToEnd ->
                         SwipeHint(
-                            if (row.unread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                            if (row.unread) Sign.Read.icon else Sign.Unread.icon,
                             readWords,
                             PaiColors.current.accentContainer,
                             PaiColors.current.onAccentContainer,
@@ -436,7 +437,7 @@ private fun ReportRowItem(
                 PaiRow(
                     title = row.title,
                     leading = {
-                        UnreadIcon(PaiIcons.article, if (isPai) PaiHue.Teal else PaiHue.Indigo, row.unread)
+                        UnreadIcon(Sign.Reports.icon, if (isPai) PaiHue.Teal else PaiHue.Indigo, row.unread)
                     },
                     second = listOfNotNull(source, whenWords, asked).joinToString(" · "),
                     titleStyle = if (row.unread) PaiType.row.copy(fontWeight = FontWeight.SemiBold) else PaiType.row,

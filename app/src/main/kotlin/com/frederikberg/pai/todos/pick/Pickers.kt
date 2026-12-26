@@ -52,6 +52,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiTimeInput
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
@@ -425,7 +426,7 @@ fun ReminderSheet(
             if (ownTime) {
                 PaiRow(
                     stringResource(R.string.todos_reminder_at_time),
-                    leading = { PaiIcon(PaiIcons.notifications, null) },
+                    leading = { PaiIcon(Sign.Reminder.icon, null) },
                     onClick = { sheet.close { onDone(ReminderChoice.AtItsTime) } },
                 )
             }

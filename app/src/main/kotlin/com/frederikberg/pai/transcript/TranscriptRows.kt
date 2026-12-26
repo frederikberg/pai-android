@@ -57,6 +57,7 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiMenuScope
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.markdown.LocalOpenTable
 import com.frederikberg.pai.ui.markdown.MarkdownBlocks
@@ -195,19 +196,19 @@ private fun PaiMenuScope.MessageItems(
     }
     Item(
         stringResource(R.string.transcript_select_text),
-        PaiIcons.article,
+        PaiIcons.selectAll,
         Modifier.testTag(PressTags.SELECT),
     ) { context.onShowAll(key) }
     if (messageId == null) return
     if (answer) {
-        Item(stringResource(R.string.transcript_listen), PaiIcons.volumeUp, Modifier.testTag(PressTags.LISTEN)) {
+        Item(stringResource(R.string.transcript_listen), Sign.Listen.icon, Modifier.testTag(PressTags.LISTEN)) {
             context.onListen(messageId)
         }
     }
     context.onFork?.let { fork ->
         Item(
             stringResource(R.string.transcript_fork),
-            PaiIcons.subdirectoryArrowRight,
+            Sign.FromHere.icon,
             Modifier.testTag(PressTags.FORK),
         ) {
             fork(messageId)
@@ -403,10 +404,10 @@ private fun Card(
         }
     val icon =
         when {
-            failed -> PaiIcons.error
-            row.kind == CardKind.Notified -> PaiIcons.notifications
-            row.kind == CardKind.AgentReport -> PaiIcons.supportAgent
-            row.facts == StepFacts.Scheduled -> PaiIcons.schedule
+            failed -> Sign.Attention.icon
+            row.kind == CardKind.Notified -> Sign.Bell.icon
+            row.kind == CardKind.AgentReport -> Sign.Subagents.icon
+            row.facts == StepFacts.Scheduled -> Sign.Scheduled.icon
             else -> PaiIcons.info
         }
     Row(

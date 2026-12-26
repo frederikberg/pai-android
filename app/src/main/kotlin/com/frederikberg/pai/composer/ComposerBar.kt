@@ -46,6 +46,7 @@ import com.frederikberg.pai.ui.kit.PaiCircleButton
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PressMenu
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -219,7 +220,7 @@ private fun Pill(
         val other =
             stringResource(if (view.transcribesLater) R.string.compose_mic_live else R.string.compose_mic_later)
         PressMenu({
-            Item(other, if (view.transcribesLater) PaiIcons.mic else PaiIcons.hourglassTop) { actions.onDictate(true) }
+            Item(other, if (view.transcribesLater) PaiIcons.mic else Sign.GuestShare.icon) { actions.onDictate(true) }
         }) {
             PaiIconButton(
                 PaiIcons.mic,
@@ -241,7 +242,7 @@ private fun SendOrStop(
     val colors = PaiColors.current
     if (view.turnRuns && !view.canSend) {
         PaiCircleButton(
-            PaiIcons.stopFill,
+            Sign.Stop.filled,
             stringResource(R.string.compose_action_stop),
             actions.onStop,
             Modifier.testTag(ComposerTags.STOP),
@@ -251,11 +252,11 @@ private fun SendOrStop(
         return
     }
     PressMenu({
-        Item(stringResource(R.string.compose_action_send_now), PaiIcons.arrowUpward, onClick = actions.onSendNow)
+        Item(stringResource(R.string.compose_action_send_now), Sign.SendNow.icon, onClick = actions.onSendNow)
         Item(stringResource(R.string.compose_action_queue), PaiIcons.schedule, onClick = actions.onSend)
     }) { open ->
         PaiCircleButton(
-            PaiIcons.arrowUpward,
+            Sign.Send.icon,
             stringResource(R.string.compose_send),
             actions.onSend,
             Modifier.testTag(ComposerTags.SEND),

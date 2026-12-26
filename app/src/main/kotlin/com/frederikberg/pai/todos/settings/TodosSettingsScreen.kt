@@ -30,6 +30,7 @@ import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.StateDot
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -126,10 +127,10 @@ internal fun SettingsHomeContent(
             "reminders",
             R.string.todos_reminders,
             R.string.todos_reminders_hint,
-            PaiIcons.notificationsFill,
+            Sign.Reminder.icon,
             PaiHue.Rose,
         )
-        row("lists", R.string.todos_lists, R.string.todos_lists_hint, PaiIcons.checklist, PaiHue.Blue)
+        row("lists", R.string.todos_lists, R.string.todos_lists_hint, Sign.Todos.icon, PaiHue.Blue)
         row("tags", R.string.todos_tags, R.string.todos_tags_hint, PaiIcons.sell, PaiHue.Violet)
         row("views", R.string.todos_views, R.string.todos_views_hint, PaiIcons.starFill, PaiHue.Amber)
         PaiRow(
@@ -143,7 +144,7 @@ internal fun SettingsHomeContent(
             opens = RowOpens.Place,
             onClick = onCalendar,
         )
-        row("help", R.string.todos_help, R.string.todos_help_hint, PaiIcons.helpFill, PaiHue.Green)
+        row("help", R.string.todos_help, R.string.todos_help_hint, Sign.Help.filled, PaiHue.Green)
     }
 }
 

@@ -10,7 +10,7 @@
     <string name="feedback_discard">Discard</string>
     <string name="feedback_pictures">Pictures</string>
     <string name="feedback_add_picture">Add a picture</string>
-    <string name="feedback_take_photo">Take a photo</string>
+    <string name="feedback_take_photo">Take photo</string>
     <string name="feedback_screen_before">The screen before</string>
     <string name="feedback_picture">Picture %1$d</string>
     <string name="feedback_remove_picture">Remove %1$s</string>

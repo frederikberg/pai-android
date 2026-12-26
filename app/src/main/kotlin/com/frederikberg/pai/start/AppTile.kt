@@ -3,7 +3,7 @@ package com.frederikberg.pai.start
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.nav.Route
-import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiHue
 
 /** How an app of [AppRegistry] looks wherever it is named, and where it opens. */
@@ -27,64 +27,64 @@ data class AppTile(
                     AppRegistry.SESSIONS,
                     R.string.app_sessions,
                     Route.Sessions,
-                    PaiIcons.forum,
-                    PaiIcons.forumFill,
+                    Sign.Session.icon,
+                    Sign.Session.filled,
                     PaiHue.Blue,
                 ),
                 AppTile(
                     AppRegistry.TODOS,
                     R.string.app_todos,
                     Route.Todos(),
-                    PaiIcons.checklist,
-                    PaiIcons.checklist,
+                    Sign.Todos.icon,
+                    Sign.Todos.filled,
                     PaiHue.Green,
                 ),
                 AppTile(
                     AppRegistry.QUICK_ACTIONS,
                     R.string.app_quick_actions,
                     Route.QuickActions(),
-                    PaiIcons.bolt,
-                    PaiIcons.boltFill,
+                    Sign.QuickActions.icon,
+                    Sign.QuickActions.filled,
                     PaiHue.Violet,
                 ),
                 AppTile(
                     AppRegistry.NOTIFICATIONS,
                     R.string.app_notifications,
                     Route.Notifications(),
-                    PaiIcons.notifications,
-                    PaiIcons.notificationsFill,
+                    Sign.NotificationsApp.icon,
+                    Sign.NotificationsApp.filled,
                     PaiHue.Rose,
                 ),
                 AppTile(
                     AppRegistry.ALARM,
                     R.string.app_alarm,
                     Route.Alarm(),
-                    PaiIcons.alarm,
-                    PaiIcons.alarmFill,
+                    Sign.Alarm.icon,
+                    Sign.Alarm.filled,
                     PaiHue.Amber,
                 ),
                 AppTile(
                     AppRegistry.WEATHER,
                     R.string.app_weather,
                     Route.Weather,
-                    PaiIcons.rainy,
-                    PaiIcons.rainyFill,
+                    Sign.Weather.icon,
+                    Sign.Weather.filled,
                     PaiHue.Sky,
                 ),
                 AppTile(
                     AppRegistry.USAGE,
                     R.string.app_usage,
                     Route.Usage,
-                    PaiIcons.speed,
-                    PaiIcons.speed,
+                    Sign.Usage.icon,
+                    Sign.Usage.filled,
                     PaiHue.Teal,
                 ),
                 AppTile(
                     AppRegistry.REPORTS,
                     R.string.app_reports,
                     Route.Reports(),
-                    PaiIcons.article,
-                    PaiIcons.articleFill,
+                    Sign.Reports.icon,
+                    Sign.Reports.filled,
                     PaiHue.Indigo,
                 ),
             ).associateBy { it.id }

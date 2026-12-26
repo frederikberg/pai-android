@@ -43,7 +43,7 @@ import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.LocalNoticeBoard
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiIcon
-import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
@@ -156,7 +156,7 @@ fun AlarmStrip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PaiIcon(PaiIcons.alarmFill, null, tint = red.text)
+        PaiIcon(Sign.Alarm.filled, null, tint = red.text)
         Text(
             name?.let { stringResource(R.string.notifications_alarm_ringing, it) }
                 ?: stringResource(R.string.notifications_alarm_ringing_unnamed),

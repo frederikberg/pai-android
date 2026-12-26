@@ -66,6 +66,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -166,7 +167,7 @@ fun UsageScreen(
                     state.isLoading && state.usage == null -> LoadingText(Modifier.testTag(UsageTags.LOADING))
                     state.error != null && state.usage == null ->
                         EmptyState(
-                            PaiIcons.speed,
+                            Sign.Usage.icon,
                             stringResource(R.string.usage_loading_failed_title),
                             state.error.orEmpty(),
                             Modifier.testTag(UsageTags.RETRY),
@@ -189,7 +190,7 @@ fun UsageScreen(
                                 stringResource(R.string.usage_guest_alert, planAlertWords(resources, guest.planAlert)),
                                 Modifier.testTag(UsageTags.PLAN_ALERT),
                                 hue = PaiHue.Red,
-                                icon = PaiIcons.warning,
+                                icon = Sign.Warning.icon,
                             )
                         }
                         state.credit?.let { Credit(it) }
@@ -284,9 +285,9 @@ private fun Summary(
     val (hue, icon) =
         when (level) {
             UsageLevel.Plenty -> colors.green to PaiIcons.checkCircle
-            UsageLevel.OnTrack -> colors.green to PaiIcons.speed
-            UsageLevel.Low -> colors.amber to PaiIcons.warning
-            UsageLevel.UsedUp -> colors.red to PaiIcons.hourglassTop
+            UsageLevel.OnTrack -> colors.green to Sign.Usage.icon
+            UsageLevel.Low -> colors.amber to Sign.Warning.icon
+            UsageLevel.UsedUp -> colors.red to Sign.GuestShare.icon
         }
     val sentence =
         when {

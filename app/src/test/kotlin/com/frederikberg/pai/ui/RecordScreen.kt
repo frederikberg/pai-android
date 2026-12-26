@@ -33,10 +33,13 @@ fun ComposeTestRule.recordScreen(
     name: String,
     looks: List<Look> = Look.entries,
     prepare: ComposeTestRule.() -> Unit = {},
+    /** For a page taller than a phone, to be looked through in one picture. */
+    heightDp: Int? = null,
     content: @Composable () -> Unit,
 ) {
     looks.forEach { look ->
-        RuntimeEnvironment.setQualifiers("${look.size}-${if (look.dark) "night" else "notnight"}-xhdpi")
+        val size = heightDp?.let { look.size.substringBefore("-h") + "-h${it}dp" } ?: look.size
+        RuntimeEnvironment.setQualifiers("$size-${if (look.dark) "night" else "notnight"}-xhdpi")
         RuntimeEnvironment.setFontScale(look.fontScale)
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

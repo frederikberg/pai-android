@@ -40,11 +40,11 @@ import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiChip
 import com.frederikberg.pai.ui.kit.PaiIconButton
-import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRefresh
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -129,7 +129,7 @@ fun NotificationsScreen(
                     withBell = false,
                     before = {
                         PaiIconButton(
-                            PaiIcons.tune,
+                            Sign.Filter.icon,
                             stringResource(
                                 if (filtered) {
                                     R.string.notifications_filters_active
@@ -146,14 +146,14 @@ fun NotificationsScreen(
                         MoreButton(Modifier.testTag(NotificationsTags.MORE)) {
                             Item(
                                 markWords,
-                                PaiIcons.markEmailRead,
+                                Sign.Read.icon,
                                 Modifier.testTag(NotificationsTags.MARK_SHOWN),
                                 enabled = state.shownUnread > 0,
                                 onClick = callbacks.onMarkShownRead,
                             )
                             Item(
                                 settingsWords,
-                                PaiIcons.settings,
+                                Sign.Settings.icon,
                                 Modifier.testTag(NotificationsTags.SETTINGS),
                                 onClick = callbacks.onOpenSettings,
                             )
@@ -318,7 +318,7 @@ private fun Rows(
             state.loadError != null && !state.loaded ->
                 item(key = "~failed") {
                     EmptyState(
-                        PaiIcons.warning,
+                        Sign.Warning.icon,
                         stringResource(R.string.notifications_load_failed),
                         state.loadError.orEmpty(),
                         Modifier.testTag(NotificationsTags.ERROR),
@@ -346,7 +346,7 @@ private fun Empty(state: NotificationsState) {
             else -> stringResource(R.string.notifications_empty)
         }
     EmptyState(
-        PaiIcons.notifications,
+        Sign.Bell.icon,
         title,
         stringResource(R.string.notifications_empty_text),
         Modifier.testTag(NotificationsTags.EMPTY),

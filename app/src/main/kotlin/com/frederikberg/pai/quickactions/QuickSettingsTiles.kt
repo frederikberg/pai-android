@@ -8,6 +8,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.frederikberg.pai.R
+import com.frederikberg.pai.ui.kit.Sign
 
 /** One of the app's tiles of Android's Quick Settings, as the request to add it names it. */
 data class QuickSettingsTile(
@@ -22,14 +23,14 @@ data class QuickSettingsTile(
                 QuickSettingsTile(
                     UltraFastTileService::class.java,
                     R.string.quickactions_tile_ultrafast,
-                    R.drawable.ic_bolt,
+                    Sign.Ultrafast.icon,
                 ).takeIf { ultraFast },
                 QuickSettingsTile(
                     NewTodoTileService::class.java,
                     R.string.quickactions_tile_todo,
-                    R.drawable.ic_add_task,
+                    Sign.NewTodo.icon,
                 ),
-                QuickSettingsTile(AlarmTileService::class.java, R.string.quickactions_tile_alarm, R.drawable.ic_alarm),
+                QuickSettingsTile(AlarmTileService::class.java, R.string.quickactions_tile_alarm, Sign.Alarm.icon),
             )
     }
 }

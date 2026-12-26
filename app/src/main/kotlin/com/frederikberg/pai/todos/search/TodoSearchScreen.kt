@@ -88,6 +88,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -306,7 +307,7 @@ internal fun SearchScreen(
                             PaiIcons.star,
                             enabled = ui.keep != null,
                         ) { ui.keep?.let(acts.onKeep) }
-                        Item(stringResource(R.string.todos_search_help), PaiIcons.help, onClick = acts.onHelp)
+                        Item(stringResource(R.string.todos_search_help), Sign.Help.icon, onClick = acts.onHelp)
                     }
                 },
             ) { field { keyboard?.hide() } }
@@ -365,7 +366,7 @@ private fun LazyListScope.before(
             PaiGroup(Modifier.padding(top = 16.dp)) {
                 PaiRow(
                     stringResource(R.string.todos_search_help),
-                    leading = { PaiIcon(PaiIcons.help, null, tint = PaiColors.current.on2) },
+                    leading = { PaiIcon(Sign.Help.icon, null, tint = PaiColors.current.on2) },
                     opens = RowOpens.Place,
                     onClick = acts.onHelp,
                 )

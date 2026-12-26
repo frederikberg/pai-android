@@ -40,6 +40,7 @@ import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
@@ -194,7 +195,7 @@ internal fun StripLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PaiIcon(PaiIcons.helpFill, null, tint = PaiColors.current.amber.text, size = 20.dp)
+        PaiIcon(Sign.Question.filled, null, tint = PaiColors.current.amber.text, size = 20.dp)
         Text(words, style = PaiType.label, color = PaiColors.current.on, modifier = Modifier.weight(1f))
         when {
             ready > 0 -> PaiButton(stringResource(R.string.openitems_send), onSend, Modifier.testTag(PinTags.SEND))
