@@ -102,7 +102,7 @@ fun PaiField(
                     verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier =
-                        (if (footer == null) Modifier else Modifier.weight(1f, fill = false)).heightIn(
+                        (if (footer == null) Modifier else Modifier.weight(1f)).heightIn(
                             min =
                                 if (footer ==
                                     null
