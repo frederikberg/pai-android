@@ -83,6 +83,8 @@ data class TodosPageUi(
     val list: Boolean = false,
     /** A view of the person's, which can be edited. */
     val view: Boolean = false,
+    /** Whether several of its todos can be chosen. */
+    val selects: Boolean = true,
     val desk: List<DeskRow> = emptyList(),
     val deskOpen: Boolean = false,
     val arranging: Boolean = false,
@@ -186,7 +188,9 @@ private fun PageBar(
             },
             after = {
                 MoreButton(Modifier.testTag(TodosTags.MORE)) {
-                    Item(stringResource(R.string.todos_select), PaiIcons.checkCircle) { acts.onSelect(null) }
+                    if (ui.selects) {
+                        Item(stringResource(R.string.todos_select), PaiIcons.checkCircle) { acts.onSelect(null) }
+                    }
                     if (ui.list) Item(stringResource(R.string.todos_order), PaiIcons.swapHoriz, onClick = acts.onOrder)
                     if (ui.view) {
                         Item(

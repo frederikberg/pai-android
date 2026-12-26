@@ -6,10 +6,10 @@ import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.todos.TodoSearchScreen
 import com.frederikberg.pai.todos.TodosRoute
-import com.frederikberg.pai.todos.TodosSettingsScreen
 import com.frederikberg.pai.todos.calendar.CalendarRoute
+import com.frederikberg.pai.todos.search.TodoSearchScreen
+import com.frederikberg.pai.todos.settings.TodosSettingsScreen
 
 /** The Todos app: its home and one view or list. */
 fun NavGraphBuilder.todosDestinations(

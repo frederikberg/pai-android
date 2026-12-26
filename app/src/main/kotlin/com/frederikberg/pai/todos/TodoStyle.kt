@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoHorizon
 import com.frederikberg.pai.contract.TodoRepeat
 import com.frederikberg.pai.contract.TodoWhen
@@ -39,6 +40,10 @@ data class TodoRowLook(
     val tags: TagColors,
     /** The page is today's: a row does not say "Today" again. */
     val onToday: Boolean = false,
+    /** The day a row stands under, which the row does not say again. */
+    val day: LocalDate? = null,
+    /** Rows say by how many days they are late instead of the day they were for. */
+    val countLate: Boolean = false,
 ) {
     companion object {
         fun of(
@@ -170,6 +175,17 @@ object TodoWords {
             )
         return DateTimeFormatter.ofPattern(pattern).format(day)
     }
+
+    /** By how many days the earlier of [todo]'s day and deadline has passed; null when neither has. */
+    fun daysLate(
+        todo: Todo,
+        today: LocalDate,
+    ): Int? =
+        listOfNotNull(todo.whenDay?.date, todo.deadline?.date)
+            .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+            .minOrNull()
+            ?.let { ChronoUnit.DAYS.between(it, today).toInt() }
+            ?.takeIf { it > 0 }
 
     /** "17:00", or "17:00–18:30" for a todo with a length. */
     fun time(

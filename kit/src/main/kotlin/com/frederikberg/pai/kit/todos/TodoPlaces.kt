@@ -54,7 +54,8 @@ data class TodoPlaces(
                             view.name,
                             TodoLook.of(view, colors),
                             TodoPlace.Kind.View,
-                            counts[view.id],
+                            // A page of days shows other todos than the query counts.
+                            counts[view.id].takeIf { view.isPlainList },
                             broken = broken[view.id],
                         )
                 }

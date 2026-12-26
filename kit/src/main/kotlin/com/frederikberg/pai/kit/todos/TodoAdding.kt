@@ -424,3 +424,14 @@ fun carriedTokens(
         }
     }
 }
+
+/** Adds a todo whose title is [words] as they are, in the person's own list or the one they chose for new todos. */
+fun TodosStore.addAsTyped(words: String): String {
+    val op =
+        buildJsonObject {
+            put("op", "todo.create")
+            put("id", newId())
+            put("title", words.trim())
+        }
+    return submit(listOf(op), "Added: ${words.trim()}")
+}
