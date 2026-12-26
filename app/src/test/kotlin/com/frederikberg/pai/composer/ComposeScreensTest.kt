@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -64,6 +65,32 @@ class ComposeScreensTest {
         compose.onNodeWithTag(ComposerTags.SEND).performClick()
         compose.onNodeWithText("beds.pdf").performClick()
         assertEquals(listOf("stop", "send:the beds", "retry:a2"), calls)
+    }
+
+    @Test
+    fun aTapInTheMiddleOfAThumbnailOpensThePictureAndOnlyTheCrossRemovesIt() {
+        compose.setContent {
+            PaiTheme {
+                ComposerBar(
+                    TextFieldState(""),
+                    ComposerView(
+                        chips =
+                            listOf(
+                                AttachmentChip(
+                                    "a1",
+                                    "garden.jpg",
+                                    ChipState.Ready,
+                                    picture = PictureBytes(ByteArray(0)),
+                                ),
+                            ),
+                    ),
+                    ComposerActions(onOpenChip = { calls += "open:$it" }, onRemoveChip = { calls += "remove:$it" }),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("garden.jpg").performClick()
+        compose.onNodeWithContentDescription("Remove garden.jpg").performClick()
+        assertEquals(listOf("open:a1", "remove:a1"), calls)
     }
 
     @Test
