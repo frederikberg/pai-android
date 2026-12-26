@@ -21,7 +21,8 @@ internal fun dictationTitle(state: DictationState): Int =
     }
 
 /** Whether a take's target is a session's message box (or the new-session one) rather than another field's name. */
-internal fun isSessionTarget(key: String): Boolean = key == NEW_DRAFT_KEY || runCatching { UUID.fromString(key) }.isSuccess
+internal fun isSessionTarget(key: String): Boolean =
+    key == NEW_DRAFT_KEY || runCatching { UUID.fromString(key) }.isSuccess
 
 /**
  * Where a take's words go, as a person says it: "Into <the session's title>", "Into a new session"; null for a field

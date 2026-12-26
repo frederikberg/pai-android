@@ -185,7 +185,9 @@ fun NewSessionRoute(
                     // What the pickers show is what is sent: a model the screen no longer offers goes as Default.
                     newSessionTarget = {
                         val target = it.newSessionTarget(noMemory, namespace)
-                        pickers?.let { shown -> target.copy(model = shown.selectedModel, thinking = shown.selectedThinking) }
+                        pickers?.let { shown ->
+                            target.copy(model = shown.selectedModel, thinking = shown.selectedThinking)
+                        }
                             ?: target
                     },
                     onQueued = {

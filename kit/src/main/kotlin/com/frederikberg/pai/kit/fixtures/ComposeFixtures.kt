@@ -13,7 +13,8 @@ object ComposeFixtures {
             """"model_id":"claude-opus-5-6","version_label":"Opus 5.6","badge_label":"Opus","payer":"claude_plan",""" +
             """"payer_label":"Claude plan","payer_tag":null,"preview":false,"preview_note":null},""" +
             """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude",""" +
-            """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6","badge_label":"Sonnet","payer":"claude_plan",""" +
+            """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6","badge_label":"Sonnet",""" +
+            """"payer":"claude_plan",""" +
             """"payer_label":"Claude plan","payer_tag":null,"preview":false,"preview_note":null},""" +
             mistralEntry("large", "Mistral Large 4", """["low","medium","high"]""", preview = false) + "," +
             mistralEntry("flash", "Mistral 5 Flash (Preview)", """["off","high"]""", preview = true) + "]," +
