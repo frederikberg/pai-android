@@ -69,6 +69,12 @@ object AnswerLines {
      */
     fun oneLine(answer: String): String = answer.replace(lineBreaks, " ").trim()
 
+    /** [message] without the labels, as its writer reads it, where it is answers and nothing else. */
+    fun withoutLabels(message: String): String {
+        val answers = message.lines().filter { it.isNotBlank() }.map { parse(it)?.second.orEmpty() }
+        return if (answers.isEmpty() || answers.any { it.isEmpty() }) message else answers.joinToString("\n")
+    }
+
     private fun parse(line: String): Pair<String, String>? =
         itemLine.find(line)?.let { it.groupValues[1] to it.groupValues[2].trim(' ', '\t') }
 }

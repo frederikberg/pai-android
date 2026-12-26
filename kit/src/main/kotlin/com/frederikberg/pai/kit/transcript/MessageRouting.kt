@@ -5,6 +5,7 @@ import com.frederikberg.pai.contract.Message
 import com.frederikberg.pai.contract.MessageType
 import com.frederikberg.pai.kit.markdown.FileMarkers
 import com.frederikberg.pai.kit.markdown.MarkdownParser
+import com.frederikberg.pai.kit.openitems.AnswerLines
 import com.frederikberg.pai.kit.openitems.DecisionMarkers
 import com.frederikberg.pai.kit.openitems.ReplyPart
 import java.time.Instant
@@ -97,7 +98,8 @@ object MessageRouting {
         content: String,
     ): List<TranscriptRow> {
         val parsed = AttachmentPaths.extract(content)
-        val text = parsed.text
+        val own = kind == BubbleKind.Own || kind == BubbleKind.Resent
+        val text = if (own) AnswerLines.withoutLabels(parsed.text) else parsed.text
         val paths = parsed.paths
         if (text.isEmpty() && paths.isEmpty() && label == null) return emptyList()
         return listOf(

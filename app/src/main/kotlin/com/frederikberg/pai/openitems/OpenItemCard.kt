@@ -182,7 +182,7 @@ internal fun AskCard(
 
 /**
  * A question of the agent, or a suggestion, the same card wherever it is answered. Tapping an answer only marks it;
- * the button under the list sends it. Where no session takes the message the mark stays on the server, and Add to
+ * the button under the list sends it. A single answer is that button itself. Where no session takes the message the mark stays on the server, and Add to
  * message writes it into the next one. [showId] adds the label ("D1"), which only the Open items tab wants.
  */
 @Composable
@@ -223,7 +223,9 @@ fun QuestionCard(
         if (item.context.isNotBlank()) {
             CompositionLocalProvider(LocalContentColor provides PaiColors.current.on2) { MarkdownText(item.context) }
         }
-        item.options.forEach { option ->
+        // One answer to give needs no marking first: it is the button.
+        val only = item.options.singleOrNull()?.takeIf { answerable && item.ownWords == null }
+        item.options.filter { it != only }.forEach { option ->
             Answer(
                 text = option,
                 selected = item.isPicked(option),
@@ -236,7 +238,14 @@ fun QuestionCard(
             Answer(own, selected = true, recommended = false, enabled = false) {}
         }
         Status(item, draftState, answerable)
-        if (item.pick != null && answerable) {
+        if (only != null) {
+            PaiButton(
+                only,
+                { actions.onSend(only) },
+                Modifier.fillMaxWidth().testTag(OpenItemTags.option(item, only)),
+                enabled = !busy,
+            )
+        } else if (item.pick != null && answerable) {
             PaiButton(
                 stringResource(R.string.openitems_send_answer),
                 { actions.onSend(null) },

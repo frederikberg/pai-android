@@ -21,12 +21,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.kit.openitems.InlineItemDisplay
 import com.frederikberg.pai.kit.openitems.ItemMarker
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.ui.kit.PaiCard
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
@@ -74,8 +76,12 @@ fun InlineItemSlot(
             lineOf = state::lineOf,
             reopened = reopened.toSet(),
         )
+    val session by remember(graph, connection, sessionId) {
+        graph.sessionDirectory(connection).session(sessionId)
+    }.collectAsState()
     InlineItem(
         display = display,
+        working = session?.displayState == DisplayState.Working,
         modifier = modifier,
         onToggleReopened = { id -> reopened = if (id in reopened) reopened - id else reopened + id },
         openCard = { item -> OpenItemCardRoute(graph, connection, item) },
@@ -89,6 +95,8 @@ fun InlineItem(
     onToggleReopened: (String) -> Unit,
     openCard: @Composable (OpenItem) -> Unit,
     modifier: Modifier = Modifier,
+    /** The session goes on with something else meanwhile, so nobody is told that it stands still. */
+    working: Boolean = false,
 ) {
     when (display) {
         InlineItemDisplay.Loading -> Unit
@@ -97,7 +105,7 @@ fun InlineItem(
         is InlineItemDisplay.Open ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 openCard(display.item)
-                if (display.item.blocks) {
+                if (display.item.blocks && !working) {
                     Text(
                         stringResource(R.string.openitems_continues),
                         style = PaiType.meta,

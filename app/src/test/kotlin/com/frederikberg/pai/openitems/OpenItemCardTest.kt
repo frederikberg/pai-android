@@ -97,6 +97,14 @@ class OpenItemCardTest {
     }
 
     @Test
+    fun theOnlyAnswerThereIsGoesWithOneTap() {
+        val one = item().copy(options = listOf("Do it"))
+        show(one)
+        compose.onNodeWithTag(OpenItemTags.option(one, "Do it")).performClick()
+        assertEquals(listOf("send:Do it"), calls)
+    }
+
+    @Test
     fun whereNoSessionTakesAMessageThereIsNoSendButtonAndTheCardSaysWhereTheMarkGoes() {
         show(item(pick = "no"), answerable = false)
         compose.onNodeWithTag(OpenItemTags.send(item())).assertDoesNotExist()
