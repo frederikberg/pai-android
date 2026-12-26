@@ -46,6 +46,9 @@ data class PaiRoles(
     /** A usage bar's fill by its pace level. */
     fun paceFill(level: UsagePaceLevel?): Color = pace(level).solid
 
+    /** Words about a budget by its pace level, readable on the screen's and a card's ground. */
+    fun paceText(level: UsagePaceLevel?): Color = pace(level).text
+
     private fun pace(level: UsagePaceLevel?): PaiHueColors =
         when (level) {
             UsagePaceLevel.SlightlyOver -> tokens.amber

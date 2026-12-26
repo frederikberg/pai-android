@@ -1,20 +1,26 @@
 package com.frederikberg.pai.reports
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.kit.openitems.AddToMessage
 import com.frederikberg.pai.kit.reports.ReportOwnerState
 import com.frederikberg.pai.openitems.AddToMessageTags
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,10 +63,13 @@ class ReportViewerScreenTest {
         phase: AddToMessage = AddToMessage.Add(2),
         sent: Boolean = false,
         resumable: Boolean = false,
+        owner: String = "Plan the garden",
+        note: String? = null,
     ) = PaiTheme {
         ReportOwnerBarContent(
             state = state,
-            ownerTitle = "Plan the garden",
+            ownerTitle = owner,
+            note = note,
             sent = sent,
             resumable = resumable,
             resuming = false,
@@ -131,11 +140,10 @@ class ReportViewerScreenTest {
     }
 
     @Test
-    fun `a closed session offers Resume and a new session, and Move to in its menu`() {
+    fun `a closed session offers Resume, a new session and Move to`() {
         compose.setContent { Bar(ReportOwnerState.Closed, resumable = true) }
         compose.onNodeWithTag(ReportBarTags.RESUME).performClick()
         compose.onNodeWithTag(ReportBarTags.NEW_SESSION).performClick()
-        compose.onNodeWithTag(ReportBarTags.MORE).performClick()
         compose.onNodeWithTag(ReportBarTags.MOVE).performClick()
         compose.onNodeWithTag(AddToMessageTags.BUTTON).assertDoesNotExist()
         assertEquals(listOf("resume", "new session", "move"), said)
@@ -158,5 +166,32 @@ class ReportViewerScreenTest {
         compose.onNodeWithText("and 2 more").performClick()
         compose.onNodeWithTag(ReportBarTags.TAKE_OFF).performClick()
         assertEquals(listOf("options", "options", "take off"), said)
+    }
+
+    @Test
+    fun `on a narrow phone each line of the bar starts at one edge and its buttons share a line`() {
+        compose.setContent {
+            Box(Modifier.width(360.dp)) {
+                Bar(
+                    ReportOwnerState.Closed,
+                    resumable = true,
+                    owner = "Widerspruch gegen den Grundsteuerbescheid der Gemeinde",
+                    note = "This session is closed. Send your 2 answers to a new one, or resume it.",
+                )
+            }
+        }
+        val owner = compose.onNodeWithTag(ReportBarTags.OWNER).getUnclippedBoundsInRoot()
+        val line = compose.onNodeWithTag(ReportBarTags.CLOSED_LINE).getUnclippedBoundsInRoot()
+        val move = compose.onNodeWithTag(ReportBarTags.MOVE).getUnclippedBoundsInRoot()
+        val resume = compose.onNodeWithTag(ReportBarTags.RESUME).getUnclippedBoundsInRoot()
+        val new = compose.onNodeWithTag(ReportBarTags.NEW_SESSION).getUnclippedBoundsInRoot()
+        assertEquals(owner.left, line.left)
+        assertTrue("a long name leaves Move to its place", owner.right <= move.left && move.right <= 360.dp)
+        assertTrue(
+            "the sentence stands between where it is and what to do",
+            owner.bottom <= line.top && line.bottom <= new.top,
+        )
+        assertEquals(resume.top, new.top)
+        assertTrue(resume.right <= new.left)
     }
 }

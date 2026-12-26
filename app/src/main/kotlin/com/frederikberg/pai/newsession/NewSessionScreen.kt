@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -139,6 +140,7 @@ fun NewSessionScreen(
 ) {
     var choosing by rememberSaveable { mutableStateOf<Choosing?>(null) }
     var options by rememberSaveable { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
     PaiScaffold(
         topBar = { PushedBar(stringResource(R.string.sessions_new_title), onBack) },
         bottomBar = { composer(Modifier) },
@@ -187,7 +189,11 @@ fun NewSessionScreen(
                                         leading = { PaiIcon(PaiIcons.moreHoriz, null) },
                                         opens = RowOpens.Here(options),
                                         modifier = Modifier.testTag(NewSessionTags.OPTIONS),
-                                        onClick = { options = !options },
+                                        onClick = {
+                                            options = !options
+                                            // The choices need the room the keyboard holds.
+                                            if (options) keyboard?.hide()
+                                        },
                                     )
                                     if (options) {
                                         Choices(state, pickers, usageBadge, onSpace, onType, onNoMemory, onPickFolder) {
@@ -319,7 +325,8 @@ private fun Choices(
         }
         PaiRow(
             title = stringResource(R.string.sessions_new_model),
-            value = modelValue(pickers),
+            // Under the name, since what is left of a budget is a sentence and needs the row's width.
+            second = modelValue(pickers),
             marks = { usageBadge() },
             leading = { PaiIcon(Sign.Model.icon, null) },
             opens = RowOpens.Place,
