@@ -39,6 +39,13 @@ data class ReportsState(
     val waiting: Boolean get() = draft.isWorthKeeping || queue.isNotEmpty()
 }
 
+/** Reports begun somewhere this store does not write, to be taken over once. */
+interface LeftBehind {
+    fun read(): List<Report>
+
+    fun forget()
+}
+
 /** What pressing Send came to. */
 sealed interface SendOutcome {
     data object Sent : SendOutcome
@@ -61,6 +68,7 @@ class ReportStore(
     private val disk: DiskStore,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val leftBehind: LeftBehind? = null,
 ) {
     private val _state = MutableStateFlow(ReportsState(Report(newId())))
     val state: StateFlow<ReportsState> = _state.asStateFlow()
@@ -91,7 +99,28 @@ class ReportStore(
             withContext(io) {
                 disk.read(DRAFT, Report.serializer()) to disk.read(QUEUE, ListSerializer(Report.serializer()))
             }
-        _state.update { it.copy(draft = draft ?: it.draft, queue = queue.orEmpty(), restored = true) }
+        val kept = draft ?: _state.value.draft
+        val old = withContext(io) { leftBehind?.read().orEmpty() }
+        val merged = adopted(kept, old)
+        // On disk before the old place is emptied, so the words are never nowhere.
+        if (old.isNotEmpty()) {
+            withContext(io) {
+                disk.write(DRAFT, Report.serializer(), merged)
+                leftBehind?.forget()
+            }
+        }
+        _state.update { it.copy(draft = merged, queue = queue.orEmpty(), restored = true) }
+    }
+
+    /** One draft of what was kept and what was found: a single find into an empty draft stays the report it was. */
+    private fun adopted(
+        kept: Report,
+        old: List<Report>,
+    ): Report {
+        if (old.isEmpty()) return kept
+        val base = if (kept.isWorthKeeping) kept else old.first().copy(files = kept.files)
+        val texts = (if (kept.isWorthKeeping) listOf(kept.text) else emptyList()) + old.map { it.text }
+        return base.copy(text = texts.filter { it.isNotBlank() }.joinToString("\n\n"))
     }
 
     fun setText(text: String) = draft { it.copy(text = text, refusal = null) }

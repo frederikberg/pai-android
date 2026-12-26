@@ -29,9 +29,9 @@ class ReportStoreTest {
         server.close()
     }
 
-    private fun store(): ReportStore {
+    private fun store(leftBehind: LeftBehind? = null): ReportStore {
         val api = ApiClient(RequestFactory(server.baseUrl, "Test phone") { AuthMode.None }, OkHttpClient())
-        val store = ReportStore(scope, api, disk, io = Dispatchers.Unconfined)
+        val store = ReportStore(scope, api, disk, io = Dispatchers.Unconfined, leftBehind = leftBehind)
         runBlocking { store.state.first { it.restored } }
         return store
     }
@@ -112,6 +112,26 @@ class ReportStoreTest {
             assertTrue("gone-session" in sent(0))
             assertFalse("gone-session" in sent(1))
         }
+
+    @Test
+    fun `words left in the old sheet become the draft once, under their own id`() {
+        val old =
+            object : LeftBehind {
+                var left = listOf(Report("old-id", "half written", sessionId = "s1"))
+
+                override fun read() = left
+
+                override fun forget() {
+                    left = emptyList()
+                }
+            }
+        store(old)
+        val draft = store(old).state.value.draft
+
+        assertEquals("old-id", draft.id)
+        assertEquals("half written", draft.text)
+        assertEquals("s1", draft.sessionId)
+    }
 
     @Test
     fun `a refusal brings the text back with the server's sentence`() =
