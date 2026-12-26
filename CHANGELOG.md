@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An alarm rings until somebody stops it; before, it could stop itself after a second when the app was still open.
 - A link to a message lands on it also when the app is just starting, and the message stays in place while the rows around it fill in.
 - A long thought of a single paragraph can be opened. A question at the end of a long answer is no longer cut off with it.
 - A start in dark mode no longer flashes white.

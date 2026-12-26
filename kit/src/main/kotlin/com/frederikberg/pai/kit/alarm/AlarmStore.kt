@@ -77,22 +77,24 @@ data class AlarmUiState(
     val alarms: List<Alarm> = emptyList(),
     val ringing: List<RingingAlarm> = emptyList(),
     val loaded: Boolean = false,
+    /** How often the server has answered: what was read before a ring says nothing about it. */
+    val reads: Int = 0,
     val error: String? = null,
 )
 
 /**
  * The Alarm app's state. The server owns every change; the store reads again after each action and
- * on every signal. Being at the Alarm screen with the app in front stops every ringing alarm, with
- * nothing to press, as on the web and the iPhone; a ring that could not be stopped (offline) stays
- * in [state] for the screen to offer a Stop button. While the screen is up, a slow poll covers
- * what the stream does not say (a fixture run has no stream).
+ * on every signal. Only a press on Stop or Snooze ends a ring here: a full-screen alarm turns the
+ * phone on with whatever was open last behind it, so a screen being in front does not say that
+ * somebody is looking at it. While the Alarm screen is up, a slow poll covers what the stream does
+ * not say (a fixture run has no stream).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AlarmStore(
     private val remote: AlarmRemote,
     scope: CoroutineScope,
     signals: Flow<Unit>,
-    private val inFront: StateFlow<Boolean>,
+    inFront: StateFlow<Boolean>,
     private val now: () -> Instant = Instant::now,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val pollMs: Long = POLL_MS,
@@ -126,12 +128,10 @@ class AlarmStore(
     suspend fun refresh() {
         reading.withLock {
             try {
-                var answer = remote.state()
-                if (viewing.value && inFront.value && answer.ringing.isNotEmpty()) {
-                    remote.dismissRinging()
-                    answer = remote.state()
+                val answer = remote.state()
+                _state.update {
+                    it.copy(alarms = answer.alarms, ringing = answer.ringing, loaded = true, reads = it.reads + 1)
                 }
-                _state.update { it.copy(alarms = answer.alarms, ringing = answer.ringing, loaded = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

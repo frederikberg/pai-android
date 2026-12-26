@@ -79,37 +79,24 @@ class AlarmStoreTest {
             )
     }
 
+    /** A full-screen alarm resumes whatever screen was left open: nobody has to be looking at it. */
     @Test
-    fun beingAtTheScreenWithTheAppInFrontStopsARingWithNothingToPress() =
+    fun aRingGoesOnUntilSomebodyPressesStopEvenAtTheAlarmScreen() =
         runTest {
             val rig = Rig(this)
             rig.remote.ringing = listOf(ring("r1"))
 
             rig.store.setViewing(true)
             runCurrent()
+            assertEquals(0, rig.remote.dismissals)
+            assertEquals(1, rig.store.state.value.ringing.size)
 
+            rig.store.dismissRinging()
             assertEquals(1, rig.remote.dismissals)
             assertTrue(
                 rig.store.state.value.ringing
                     .isEmpty(),
             )
-        }
-
-    @Test
-    fun aRingIsLeftAloneWhileThePersonIsNotAtTheScreenOrTheAppIsInTheBackground() =
-        runTest {
-            val rig = Rig(this)
-            rig.remote.ringing = listOf(ring("r1"))
-
-            rig.signals.send(Unit)
-            runCurrent()
-            assertEquals("not at the screen", 0, rig.remote.dismissals)
-            assertEquals(1, rig.store.state.value.ringing.size)
-
-            rig.inFront.value = false
-            rig.store.setViewing(true)
-            runCurrent()
-            assertEquals("app in the background", 0, rig.remote.dismissals)
         }
 
     @Test
@@ -119,8 +106,7 @@ class AlarmStoreTest {
             rig.remote.ringing = listOf(ring("r1"))
             rig.remote.failDismiss = true
 
-            rig.store.setViewing(true)
-            runCurrent()
+            rig.store.dismissRinging()
 
             assertEquals(
                 0,
