@@ -104,7 +104,7 @@ class ControllerNavigator(
     ) = open(Route.Session(id, messageId, notificationId))
 
     override fun returnToSession(id: String) {
-        val open = controller.currentBackStack.value.lastOrNull { it.destination.hasRoute<Route.Session>() }
+        val open = runCatching { controller.getBackStackEntry<Route.Session>() }.getOrNull()
         if (open != null && open.toRoute<Route.Session>().id == id) {
             controller.popBackStack<Route.Session>(inclusive = false)
         } else {
