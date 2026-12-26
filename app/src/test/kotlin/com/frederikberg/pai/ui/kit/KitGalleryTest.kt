@@ -23,6 +23,7 @@ import com.frederikberg.pai.ui.recordScreen
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +121,7 @@ class KitGalleryTest {
             PaiRow(
                 "Geburtstagskarte für Tante Renate schreiben",
                 Modifier.hairlineAbove(),
+                titleStyle = PaiType.row.written,
                 leading = { PaiRadio(false) },
                 value = "Yesterday",
                 valueStyle = PaiType.meta.copy(color = colors.red.text, fontWeight = FontWeight.SemiBold),

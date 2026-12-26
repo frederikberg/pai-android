@@ -25,6 +25,7 @@ import com.frederikberg.pai.sessions.sessionsStatus
 import com.frederikberg.pai.todos.todosStatus
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.WRITTEN_WORDS
 import com.frederikberg.pai.usage.usageStatus
 import com.frederikberg.pai.weather.weatherStatus
 import kotlinx.coroutines.flow.filter
@@ -73,7 +74,8 @@ fun StatusLine.text(): AnnotatedString {
                     StatusTone.Warn -> colors.amber.text
                     StatusTone.Late -> colors.red.text
                 }
-            withStyle(SpanStyle(color = color)) {
+            val language = WRITTEN_WORDS.takeIf { part is StatusPart.Words }
+            withStyle(SpanStyle(color = color, localeList = language)) {
                 append(if (part is StatusPart.Words) part.text else part.words(context).replaceFirst(" ", NO_BREAK))
             }
         }

@@ -131,7 +131,8 @@ class PaiTypeStyles(
     }
 }
 
-private val WRITTEN_WORDS = LocaleList("de")
+/** The language [written] divides by, for a span of such words inside a line of the app's own. */
+internal val WRITTEN_WORDS = LocaleList("de")
 
 /** This style for words that are not the app's own: a message, a title, a name, whatever stands in a field. */
 val TextStyle.written: TextStyle get() = copy(localeList = WRITTEN_WORDS)
