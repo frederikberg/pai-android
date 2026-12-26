@@ -38,7 +38,10 @@ import com.frederikberg.pai.start.AppTile
 import com.frederikberg.pai.start.AppsSheetTags
 import com.frederikberg.pai.start.StartTags
 import com.frederikberg.pai.ui.AppHeaderTags
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,9 +52,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalTime
 
 /** The whole signed-in path on canned data: the start screen, every app, settings, sign-out back to the sign-in screen. */
+@OptIn(ExperimentalRoborazziApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -107,6 +110,20 @@ class MainActivityFlowTest {
             compose.waitUntil(timeoutMillis = 10_000) {
                 compose.onAllNodes(hasTestTag(SignInTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty()
             }
+        }
+    }
+
+    @Test
+    fun theQuestionThatHoldsPaiUpIsAnsweredOverHome() {
+        launchFixture().use {
+            waitForStart()
+            waitForTag(StartTags.WAITING)
+            compose.mainClock.advanceTimeBy(1_000)
+            captureScreenRoboImage("build/outputs/roborazzi/home-waiting.png")
+            compose.onNodeWithTag(StartTags.WAITING).performClick()
+            waitForText("Own answer")
+            captureScreenRoboImage("build/outputs/roborazzi/home-waiting-answer.png")
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.TODOS)).assertExists()
         }
     }
 

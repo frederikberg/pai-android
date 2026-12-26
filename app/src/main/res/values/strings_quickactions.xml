@@ -6,7 +6,7 @@
     <string name="quickactions_tile_alarm">Alarm</string>
 
     <string name="quickactions_ultrafast">Ultra-fast</string>
-    <string name="quickactions_camera">Ask with a photo</string>
+    <string name="quickactions_camera">Camera</string>
     <string name="quickactions_session">New session</string>
     <string name="quickactions_new_todo">New todo</string>
     <string name="quickactions_search_todos">Search todos</string>
@@ -16,6 +16,7 @@
     <string name="quickactions_does_goto">A view or a list of your todos</string>
     <string name="quickactions_does_desk">What you set out to do</string>
     <string name="quickactions_does_ultrafast">A quick question</string>
+    <string name="quickactions_does_camera">Ask with a photo</string>
     <string name="quickactions_does_session">For anything bigger</string>
     <string name="quickactions_does_open_items">What PAI asked you</string>
     <string name="quickactions_does_phone">On this phone</string>
