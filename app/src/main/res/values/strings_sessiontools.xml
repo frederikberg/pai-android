@@ -103,7 +103,7 @@
     <string name="sessiontools_recording_nothing_heard">No words were heard in it</string>
     <string name="sessiontools_recording_failed">It could not be written down just now. Try again later.</string>
     <string name="sessiontools_recording_insert">Insert</string>
-    <string name="sessiontools_recording_again">Transcribe again</string>
+    <string name="sessiontools_recording_again">Write down again</string>
     <string name="sessiontools_recording_delete">Delete</string>
     <string name="sessiontools_recording_deleted">Recording deleted</string>
     <string name="sessiontools_recording_row">%1$s · %2$s</string>
@@ -112,5 +112,5 @@
     <string name="sessiontools_playback_stop">Stop</string>
     <string name="sessiontools_playback_stop_reading">Stop reading</string>
     <string name="sessiontools_playback_autoplay">Read new replies by itself</string>
-    <string name="sessiontools_recording_transcribe">Transcribe</string>
+    <string name="sessiontools_recording_transcribe">Write down</string>
 </resources>

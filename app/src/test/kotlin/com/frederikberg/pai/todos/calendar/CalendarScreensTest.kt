@@ -111,12 +111,9 @@ class CalendarScreensTest {
         showSection(CalendarState(overview = overview, loaded = true))
         compose.onNodeWithText("Calendar “Aufgaben”").assertExists()
         compose.onNodeWithText("Syncing").assertExists()
-        compose.onNodeWithText("Up to date, checked 40\u00A0s ago").assertExists()
-        // Each number carries its noun.
-        compose
-            .onNodeWithText(
-                "40 todos in step · 1 held back · 2 events left alone · 3 done todos kept",
-            ).assertExists()
+        compose.onNodeWithText("In sync. 40 todos are in your calendar, checked 40\u00A0s ago.").assertExists()
+        compose.onNodeWithText("1 todo could not be synced").assertExists()
+        compose.onNodeWithText("3 done todos kept").assertDoesNotExist()
         compose.onNodeWithTag(CalendarTags.sync(TodosFixtures.LINK)).performClick()
         compose.onNodeWithTag(CalendarTags.pause(TodosFixtures.LINK)).performClick()
         compose.onNodeWithTag(CalendarTags.disconnect(TodosFixtures.LINK)).performScrollTo().performClick()
@@ -156,7 +153,13 @@ class CalendarScreensTest {
     @Test
     fun aLeftAloneEventBecomesATodoOnlyByTheMakeButton() {
         showSection(CalendarState(overview = overview, loaded = true))
-        compose.onNodeWithText("In the calendar before syncing started (1)", substring = true).performClick()
+        compose.onNodeWithText("Details").performScrollTo().performClick()
+        compose
+            .onNodeWithText(
+                "In the calendar before syncing started (1)",
+                substring = true,
+            ).performScrollTo()
+            .performClick()
         compose.onNodeWithTag(CalendarTags.makeTodo("abc-3")).performClick()
         assertEquals(listOf("make:abc-3"), calls)
     }
@@ -164,7 +167,8 @@ class CalendarScreensTest {
     @Test
     fun anEventTheServerSaysCannotBecomeATodoOffersNoButtonAndAnUntitledOneSaysSo() {
         showSection(CalendarState(overview = overview, loaded = true))
-        compose.onNodeWithText("Repeating events (2)", substring = true).performClick()
+        compose.onNodeWithText("Details").performScrollTo().performClick()
+        compose.onNodeWithText("Repeating events (2)", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("Chorprobe").assertExists()
         compose.onNodeWithTag(CalendarTags.makeTodo("abc-1")).assertDoesNotExist()
     }
@@ -180,7 +184,13 @@ class CalendarScreensTest {
                     },
             )
         showSection(CalendarState(overview = untitled, loaded = true))
-        compose.onNodeWithText("In the calendar before syncing started (1)", substring = true).performClick()
+        compose.onNodeWithText("Details").performScrollTo().performClick()
+        compose
+            .onNodeWithText(
+                "In the calendar before syncing started (1)",
+                substring = true,
+            ).performScrollTo()
+            .performClick()
         compose.onNodeWithText("Untitled event").assertExists()
     }
 
@@ -343,13 +353,13 @@ class CalendarScreensTest {
     }
 
     @Test
-    fun theFirstStepOffersTheAccountsAlreadyConnectedAndTheCopyNamesICloudAndFastmail() {
+    fun theFirstStepOffersTheAccountsAlreadyConnectedAndTheProvidersByName() {
         connect(ConnectForm(), around = overview)
         compose.onNodeWithText("An account you already connected").assertExists()
         compose.onNodeWithTag(CalendarTags.account(overview.accounts.single().id)).performClick()
         assertEquals(listOf("use:${overview.accounts.single().id}"), calls)
-        compose.onNodeWithText("caldav.icloud.com", substring = true).assertExists()
-        compose.onNodeWithText("caldav.fastmail.com", substring = true).assertExists()
+        compose.onNodeWithTag(CalendarTags.provider("ICloud")).assertExists()
+        compose.onNodeWithTag(CalendarTags.provider("Fastmail")).assertExists()
     }
 
     @Test
@@ -516,7 +526,7 @@ class CalendarScreensTest {
                     "The sync tries again every hour by itself, and nothing is lost meanwhile. " +
                     "Check that your calendar server is up, then press Sync now.",
             ).assertExists()
-        compose.onNodeWithText("Up to date", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("In sync", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Last successful check 40\u00A0s ago").assertExists()
     }
 
@@ -533,7 +543,7 @@ class CalendarScreensTest {
                 links = overview.links.map { it.copy(counts = it.counts.copy(waiting = 7)) },
             )
         showSection(CalendarState(overview = waiting, loaded = true))
-        compose.onNodeWithText("Up to date", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("In sync", substring = true).assertDoesNotExist()
         compose.onNodeWithText("7 changes are waiting for the calendar, checked 40\u00A0s ago").assertExists()
     }
 
@@ -763,7 +773,13 @@ class CalendarScreensTest {
         val group =
             CalendarLeftAloneGroup("existing_at_start", 1, listOf(CalendarLeftAloneItem("e1", "Dentist", "2026-12-24")))
         connect(ConnectForm(step = ConnectStep.Review, preview = preview.copy(leftAlone = listOf(group))))
-        compose.onNodeWithText("In the calendar before syncing started (1)", substring = true).performClick()
+        compose.onNodeWithText("Details").performScrollTo().performClick()
+        compose
+            .onNodeWithText(
+                "In the calendar before syncing started (1)",
+                substring = true,
+            ).performScrollTo()
+            .performClick()
         compose
             .onNodeWithText(
                 "These events are in the calendar already and are not made into todos.",

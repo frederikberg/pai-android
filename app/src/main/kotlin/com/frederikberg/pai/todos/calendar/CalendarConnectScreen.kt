@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.ConnectForm
 import com.frederikberg.pai.kit.todos.ConnectStep
 import com.frederikberg.pai.kit.todos.PreviewStale
+import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiChip
@@ -152,6 +154,22 @@ fun CalendarConnectScreen(
     }
 }
 
+private enum class Provider(
+    val label: Int,
+    val note: Int,
+    val host: String? = null,
+) {
+    ICloud(R.string.todos_cal_icloud, R.string.todos_cal_icloud_note, "caldav.icloud.com"),
+    Fastmail(R.string.todos_cal_fastmail, R.string.todos_cal_fastmail_note, "caldav.fastmail.com"),
+    Nextcloud(R.string.todos_cal_nextcloud, R.string.todos_cal_nextcloud_note),
+    Other(R.string.todos_cal_other, R.string.todos_cal_address_note),
+    ;
+
+    companion object {
+        fun of(address: String): Provider? = entries.firstOrNull { it.host == address && it.host != null }
+    }
+}
+
 @Composable
 private fun AccountStep(
     form: ConnectForm,
@@ -217,6 +235,20 @@ private fun AccountStep(
     }
     var suggestion by remember { mutableStateOf<String?>(null) }
     val ready = form.url.isNotBlank() && form.username.isNotBlank() && password.isNotEmpty() && !form.busy
+    var provider by rememberSaveable { mutableStateOf(Provider.of(form.url)) }
+    ChipRow {
+        Provider.entries.forEach { choice ->
+            PaiChip(
+                stringResource(choice.label),
+                Modifier.testTag(CalendarTags.provider(choice.name)),
+                selected = provider == choice,
+            ) {
+                provider = choice
+                suggestion = choice.host ?: ""
+                actions.onEdit { it.copy(url = choice.host ?: "") }
+            }
+        }
+    }
     PaiField(
         form.url,
         { v -> actions.onEdit { it.copy(url = v) } },
@@ -241,7 +273,7 @@ private fun AccountStep(
         }
     }
     Text(
-        stringResource(R.string.todos_cal_address_note),
+        stringResource(provider?.note ?: R.string.todos_cal_address_note),
         style = PaiType.body2,
         color = PaiColors.current.on2,
     )

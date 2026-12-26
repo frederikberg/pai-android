@@ -379,7 +379,13 @@ private fun PaiMenuScope.TodoMenu(
     }
     if (may && open) {
         if (repeatOf(todo) != null) act(R.string.todos_one_skip, PaiIcons.skipNext, TodoAct.Skip)
+        choose(R.string.todos_one_done_earlier, R.drawable.ic_event_available, Choice.DoneOn)
         if (todo.parentId == null) choose(R.string.todos_one_move_list, PaiIcons.moveItem, Choice.List)
+    }
+    if (may) act(R.string.todos_one_duplicate, PaiIcons.contentCopy, TodoAct.Duplicate)
+    if (todo.number != null) act(R.string.todos_one_share, PaiIcons.iosShare, TodoAct.Share)
+    Divider()
+    if (may && open) {
         choose(R.string.todos_one_move_under, PaiIcons.subdirectoryArrowRight, Choice.Parent)
         if (todo.parentId != null) act(R.string.todos_one_move_out, PaiIcons.checklist, TodoAct.MoveOut)
     }
@@ -392,15 +398,11 @@ private fun PaiMenuScope.TodoMenu(
                 act(R.string.e2e_encrypt, PaiIcons.lock, TodoAct.Encrypt)
             }
         }
-        act(R.string.todos_one_duplicate, PaiIcons.contentCopy, TodoAct.Duplicate)
     }
     choose(R.string.todos_history, PaiIcons.history, Choice.History)
-    if (todo.number != null) act(R.string.todos_one_share, PaiIcons.iosShare, TodoAct.Share)
     if (may) {
-        if (open) {
-            choose(R.string.todos_one_done_earlier, R.drawable.ic_event_available, Choice.DoneOn)
-            act(R.string.todos_one_drop, PaiIcons.block, TodoAct.Drop)
-        }
+        Divider()
+        if (open) act(R.string.todos_one_drop, PaiIcons.block, TodoAct.Drop)
         act(R.string.todos_one_delete, PaiIcons.delete, TodoAct.Delete, danger = true)
     }
 }

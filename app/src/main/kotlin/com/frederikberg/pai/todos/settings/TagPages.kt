@@ -40,6 +40,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.isLargeText
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -98,17 +99,21 @@ private fun Tags(
     tags.forEach { tag ->
         val list = lists[tag.listId]
         val may = ListRules.editsTags(list)
+        val open = pluralStringResource(R.plurals.todos_open, tag.openCount, tag.openCount)
+        // In large text a count beside the name would squeeze it, so it goes under it.
+        val below = isLargeText()
         PaiRow(
             tag.name,
             Modifier.testTag(TodosTags.settings(tag.id)),
             leading = { PaiIcon(PaiIcons.sell, null, tint = colors.of(tag.name).onPage) },
             second =
                 listOfNotNull(
+                    open.takeIf { below },
                     // Its list tells two tags of one name apart, and says whose tag it is.
                     list?.takeIf { it.kind != "personal" || lists.size > 1 }?.name,
                     stringResource(R.string.todos_quiet).takeIf { tag.quiet },
                 ).joinToString(" · ").ifEmpty { null },
-            value = pluralStringResource(R.plurals.todos_open, tag.openCount, tag.openCount),
+            value = open.takeUnless { below },
             opens = if (may) RowOpens.Place else RowOpens.Nothing,
             onClick = if (may) ({ onOpen(tag) }) else null,
         )

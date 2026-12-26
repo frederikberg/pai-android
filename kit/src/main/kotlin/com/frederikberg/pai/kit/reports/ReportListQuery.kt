@@ -52,8 +52,11 @@ fun reportTypeName(type: String): String =
     when (type) {
         "session" -> "Session reports"
         "pai" -> "PAI reports"
-        else -> type
+        else -> familyName(type)
     }
+
+/** A family's short form as a name: "wochen-rueckblick" reads "Wochen rueckblick". */
+private fun familyName(family: String): String = family.replace('-', ' ').replaceFirstChar(Char::uppercase)
 
 /** What one row of the list says besides its date. */
 data class ReportRow(
@@ -84,7 +87,7 @@ data class ReportRow(
                 )
             return ReportRow(
                 id = report.id,
-                chip = if (isPai) report.family ?: report.slug ?: "PAI" else "Session",
+                chip = if (isPai) (report.family ?: report.slug)?.let(::familyName) ?: "PAI" else "Session",
                 source = if (isPai) null else report.sessionTitle ?: report.writerSessionTitle,
                 title = report.title,
                 lead =

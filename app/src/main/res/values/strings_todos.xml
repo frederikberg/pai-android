@@ -19,6 +19,18 @@
     <string name="todos_close">Close</string>
     <string name="todos_sheet_failed">This todo could not be opened. It may have been deleted.</string>
     <string name="todos_page_missing">This view or list is not available.</string>
+    <plurals name="todos_cal_in_sync">
+        <item quantity="one">In sync. %1$d todo is in your calendar, checked %2$s ago.</item>
+        <item quantity="other">In sync. %1$d todos are in your calendar, checked %2$s ago.</item>
+    </plurals>
+    <string name="todos_cal_details">Details</string>
+    <string name="todos_cal_icloud">iCloud</string>
+    <string name="todos_cal_fastmail">Fastmail</string>
+    <string name="todos_cal_nextcloud">Nextcloud</string>
+    <string name="todos_cal_other">Other</string>
+    <string name="todos_cal_icloud_note">Sign in with your Apple ID and an app-specific password from appleid.apple.com.</string>
+    <string name="todos_cal_fastmail_note">Sign in with your Fastmail address and an app password from Fastmail\'s settings.</string>
+    <string name="todos_cal_nextcloud_note">Type the address you open Nextcloud at. Make an app password there under Settings, Security.</string>
     <string name="todos_cal_title">Calendar</string>
     <string name="todos_cal_entry_hint">Show your dated todos as events in a calendar</string>
     <string name="todos_cal_entry_attention">Needs your attention</string>
@@ -26,14 +38,13 @@
     <string name="todos_cal_load_failed">Your calendar settings could not be loaded.</string>
     <string name="todos_cal_empty_title">Connect a calendar</string>
     <string name="todos_cal_empty_body">Todos with a day appear as events in a calendar you already look at. Moving, resizing or renaming an event changes the todo, and a new event in that calendar becomes a todo.</string>
-    <string name="todos_cal_empty_providers">Works with any CalDAV calendar: Nextcloud (your server\'s address), iCloud (enter caldav.icloud.com and an app-specific password from appleid.apple.com) or Fastmail (enter caldav.fastmail.com and an app password).</string>
+    <string name="todos_cal_empty_providers">Works with iCloud, Fastmail, Nextcloud and other CalDAV calendars.</string>
     <string name="todos_cal_help">Changes reach Todos within about a minute. Your phone shows them when it next syncs its calendars.</string>
     <string name="todos_cal_connect">Connect a calendar</string>
     <string name="todos_cal_connect_another">Connect another calendar</string>
     <string name="todos_cal_scope">Todos from %1$s</string>
     <string name="todos_cal_scope_tag">Todos from %1$s tagged #%2$s</string>
     <string name="todos_cal_account_line">Account %1$s</string>
-    <string name="todos_cal_in_step">Up to date, checked %1$s ago</string>
     <string name="todos_cal_fold_open">Expanded</string>
     <string name="todos_cal_fold_closed">Collapsed</string>
     <string name="todos_cal_card_title">Calendar “%1$s”</string>
@@ -77,7 +88,7 @@
     <string name="todos_cal_syncing">Syncing…</string>
     <string name="todos_cal_pause">Pause</string>
     <string name="todos_cal_resume">Resume</string>
-    <string name="todos_cal_undo_since">Undo since…</string>
+    <string name="todos_cal_undo_since">Undo recent changes…</string>
     <string name="todos_cal_undo_since_pick">Takes back what the calendar “%1$s” changed in your todos, from one point on. Choose the oldest change to take back; it and every change above it are taken back.</string>
     <string name="todos_cal_disconnect">Disconnect</string>
     <string name="todos_cal_cancel">Cancel</string>
@@ -134,7 +145,7 @@
     <string name="todos_cal_why_existing_preview">These events are in the calendar already and are not made into todos. Once syncing runs you can make a todo from one.</string>
     <string name="todos_cal_untitled_event">Untitled event</string>
     <string name="todos_cal_untitled">Untitled</string>
-    <string name="todos_cal_held_note">These are not synced until what holds them is gone.</string>
+    <string name="todos_cal_held_note">Each says why. Put that right and it syncs by itself.</string>
     <string name="todos_cal_held_repeat">The event repeats in the calendar.</string>
     <string name="todos_cal_held_guests">The event has guests or an organiser.</string>
     <string name="todos_cal_held_other_calendar">The event was found in another calendar of yours.</string>
@@ -165,13 +176,13 @@
     <string name="todos_cal_step">Step %1$d of 4</string>
     <string name="todos_cal_address">Server address</string>
     <string name="todos_cal_address_hint">cloud.example.com</string>
-    <string name="todos_cal_address_note">A host name is enough. The server must be reachable from the internet over https; one that only your home network can see cannot be used. iCloud: caldav.icloud.com with an app-specific password from appleid.apple.com. Fastmail: caldav.fastmail.com with a Fastmail app password.</string>
+    <string name="todos_cal_address_note">The address of your calendar server, for example cloud.example.com. It must be reachable from the internet over https.</string>
     <string name="todos_cal_user">User name</string>
     <string name="todos_cal_password">App password</string>
     <string name="todos_cal_password_show">Show</string>
     <string name="todos_cal_password_hide">Hide</string>
     <string name="todos_cal_err_password">The server refused that password. Use an app password if the account has two-step sign-in. The field is empty again.</string>
-    <string name="todos_cal_password_help">Use an app password, made in your calendar provider\'s security settings, so you can revoke it on its own. It is sent to this server and the hosts it points to, kept encrypted, and never shown again.</string>
+    <string name="todos_cal_password_help">Use an app password, made in your calendar provider\'s security settings. It is kept encrypted and never shown again.</string>
     <string name="todos_cal_sign_in">Sign in</string>
     <string name="todos_cal_signing_in">Signing in…</string>
     <string name="todos_cal_accounts_known">An account you already connected</string>
@@ -236,7 +247,7 @@
     <string name="todos_cal_pv_guard_title">This is an unusually large change</string>
     <string name="todos_cal_start">Start syncing</string>
     <string name="todos_cal_read_again">Read again</string>
-    <string name="todos_cal_back_scope">Back: change the list or options</string>
+    <string name="todos_cal_back_scope">Change the list or options</string>
     <string name="todos_cal_discard">Discard</string>
     <string name="todos_cal_discard_note">Discarding removes this connection before it started. Nothing is written to your todos or the calendar, and the calendar stays in your account.</string>
     <string name="todos_cal_disconnect_title">Disconnect the calendar “%1$s”?</string>
@@ -265,21 +276,9 @@
         <item quantity="one">%1$d change is waiting for the calendar.</item>
         <item quantity="other">%1$d changes are waiting for the calendar.</item>
     </plurals>
-    <plurals name="todos_cal_count_synced">
-        <item quantity="one">%1$d todo in step</item>
-        <item quantity="other">%1$d todos in step</item>
-    </plurals>
-    <plurals name="todos_cal_count_held">
-        <item quantity="one">%1$d held back</item>
-        <item quantity="other">%1$d held back</item>
-    </plurals>
-    <plurals name="todos_cal_count_left">
-        <item quantity="one">%1$d event left alone</item>
-        <item quantity="other">%1$d events left alone</item>
-    </plurals>
     <plurals name="todos_cal_held_heading">
-        <item quantity="one">Held todos: %1$d</item>
-        <item quantity="other">Held todos: %1$d</item>
+        <item quantity="one">%1$d todo could not be synced</item>
+        <item quantity="other">%1$d todos could not be synced</item>
     </plurals>
     <plurals name="todos_cal_items">
         <item quantity="one">%1$d item</item>
@@ -432,7 +431,7 @@
     <string name="todos_group_by">Group by</string>
     <string name="todos_sort_by">Sort by</string>
     <string name="todos_group_none">Nothing</string>
-    <string name="todos_group_horizon">Horizon</string>
+    <string name="todos_group_horizon">How soon</string>
     <string name="todos_group_tag">Tag</string>
     <string name="todos_sort_hand">By hand</string>
     <string name="todos_sort_newest">Newest first</string>
@@ -558,7 +557,7 @@
     <string name="todos_history_description_removed">Description removed</string>
     <string name="todos_history_ticked">Ticked</string>
     <string name="todos_history_ticked_again">Ticked, comes again</string>
-    <string name="todos_history_dropped">Dropped</string>
+    <string name="todos_history_dropped">Won\'t do</string>
     <string name="todos_history_deleted">Deleted</string>
     <string name="todos_history_restored">Restored</string>
     <string name="todos_history_reopened">Opened again</string>
@@ -566,7 +565,7 @@
     <string name="todos_history_time">Time</string>
     <string name="todos_history_length">Length</string>
     <string name="todos_history_deadline">Deadline</string>
-    <string name="todos_history_horizon">Horizon</string>
+    <string name="todos_history_horizon">How soon</string>
     <string name="todos_history_moved">%1$s moved from %2$s to %3$s</string>
     <string name="todos_history_set">%1$s set to %2$s</string>
     <string name="todos_history_removed">%1$s removed</string>
@@ -601,8 +600,8 @@
     <string name="todos_history_redo">Redo</string>
     <string name="todos_history_undoing">Taking it back…</string>
     <string name="todos_history_undone_now">Taken back</string>
-    <string name="todos_history_reverted">This took an earlier change back.</string>
-    <string name="todos_history_undone">Taken back since.</string>
+    <string name="todos_history_reverted">Undid an earlier change.</string>
+    <string name="todos_history_undone">Undone later.</string>
     <string name="todos_history_refused_changed">This was changed again later, so it stays. Undo the later change first.</string>
     <string name="todos_history_refused_already">This was already taken back.</string>
     <string name="todos_history_refused_allowed">You may not change the todos of this list any more.</string>
