@@ -167,6 +167,38 @@ class NewSessionOpeningTest {
         }
 
     @Test
+    fun aKindALinkNamedOutlastsTheEmptyRowTheServerKeepsOfIt() =
+        runTest {
+            val screen = screen()
+            screen.hub.drafts.adopt(emptyList())
+            screen.open()
+            screen.hub.drafts.askSessionType(ULTRAFAST)
+            testScheduler.advanceTimeBy(5_000)
+            testScheduler.runCurrent()
+
+            screen.hub.drafts.adopt(listOf(Draft(NEW_DRAFT_KEY, "", version = 99)))
+
+            assertEquals(ULTRAFAST, screen.draft.sessionType)
+        }
+
+    @Test
+    fun aFirstMessageTakenBackBringsItsKindAlong() =
+        runTest {
+            val screen = screen()
+            screen.hub.drafts.adopt(emptyList())
+            screen.chooseUltrafast()
+            screen.hub.drafts.setText(NEW_DRAFT_KEY, "wie spät ist es")
+            val sent = screen.hub.send(screen.hub.newSessionTarget(noMemory = true))!!
+            screen.open()
+
+            screen.hub.outbox.putBackInComposer(sent.id)
+
+            assertEquals(ULTRAFAST, screen.draft.sessionType)
+            assertEquals("a/b", screen.draft.model)
+            assertTrue(screen.hub.outbox.takeNoMemory())
+        }
+
+    @Test
     fun aDraftFromElsewhereWithWordsBringsItsKind() =
         runTest {
             val screen = screen()

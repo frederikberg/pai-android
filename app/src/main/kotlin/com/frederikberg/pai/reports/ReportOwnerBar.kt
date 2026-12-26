@@ -503,6 +503,9 @@ private fun SlotComposer(
     val drafts by hub.drafts.drafts.collectAsState()
     val draft = drafts[NEW_DRAFT_KEY] ?: hub.drafts.get(NEW_DRAFT_KEY)
     val loaded = catalog as? CatalogState.Loaded
+    val noMemoryReturned by hub.outbox.noMemoryReturned.collectAsState()
+    LaunchedEffect(noMemoryReturned) { if (hub.outbox.takeNoMemory()) store.setNoMemory(true) }
+
     // What is shown is what is sent: a type the screen would preselect stands in the draft.
     LaunchedEffect(loaded, draft.sessionType, draft.workingDir) {
         val now = hub.drafts.get(NEW_DRAFT_KEY)

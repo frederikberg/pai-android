@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -125,6 +126,7 @@ private enum class Choosing { Kind, Model }
 /** The most of the room above the message box that what goes along takes, and the least it needs for a row. */
 private const val BLOCK_SHARE = 0.6f
 private val BLOCK_LEAST = 144.dp
+private val STRIP_FULL_FROM = 360.dp
 
 /**
  * Starting a session is writing the first message. Above the message box stands only what has to be known before it is
@@ -158,6 +160,8 @@ fun NewSessionScreen(
         if (state.starting) return@PaiScaffold
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val room = maxOf(maxHeight * BLOCK_SHARE, BLOCK_LEAST)
+            // With the keyboard up on a small phone, or large text, the strip must leave the choices their room.
+            val short = maxHeight < STRIP_FULL_FROM * LocalDensity.current.fontScale
             Column(Modifier.fillMaxSize().padding(padding)) {
                 BoxWithConstraints(Modifier.weight(1f)) {
                     AboveMessageBox(
@@ -210,7 +214,7 @@ fun NewSessionScreen(
                 }
                 // Outside the scroll, like what goes along: in sight whenever it is there, keyboard or not.
                 if (state.isUltrafast) {
-                    UltrafastStrip(state.credit, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                    UltrafastStrip(state.credit, short, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
                         options = true
                         keyboard?.hide()
                     }
@@ -286,6 +290,8 @@ private fun Invitation() {
 @Composable
 private fun UltrafastStrip(
     credit: GuestCreditShare?,
+    /** Little room: the name and the month only. */
+    short: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -296,7 +302,7 @@ private fun UltrafastStrip(
             .clip(PaiShapes.card)
             .background(colors.green.container)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = if (short) 8.dp else 10.dp)
             .testTag(NewSessionTags.STRIP),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -307,7 +313,9 @@ private fun UltrafastStrip(
                 style = PaiType.body2.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.green.text,
             )
-            Text(stringResource(R.string.sessions_kind_ultrafast_about), style = PaiType.body2, color = colors.on)
+            if (!short) {
+                Text(stringResource(R.string.sessions_kind_ultrafast_about), style = PaiType.body2, color = colors.on)
+            }
             credit?.let {
                 Text(
                     creditSentence(it),
