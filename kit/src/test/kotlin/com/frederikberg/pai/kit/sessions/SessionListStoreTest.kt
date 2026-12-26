@@ -331,7 +331,10 @@ class SessionListStoreTest {
             runCurrent()
             val events = mutableListOf<SessionListEvent>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.events.toList(events) }
-            fun row() = store.state.value.rows.single { it.id == "b" }
+
+            fun row() =
+                store.state.value.rows
+                    .single { it.id == "b" }
 
             val hidden = store.setHidden("b", true)
             assertTrue("marked before the server answers", row().hiddenAt != null)
