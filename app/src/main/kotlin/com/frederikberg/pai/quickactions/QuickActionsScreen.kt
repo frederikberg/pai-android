@@ -49,6 +49,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PressMenu
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -202,7 +203,7 @@ private fun PaiMenuScope.TileMenu(
             callbacks.onMove(item, Placement.Grid)
         }
     }
-    Item(stringResource(R.string.quickactions_hide), R.drawable.ic_playlist_remove) {
+    Item(stringResource(R.string.quickactions_hide), Sign.HideSession.icon) {
         callbacks.onMove(item, Placement.Hidden)
     }
 }

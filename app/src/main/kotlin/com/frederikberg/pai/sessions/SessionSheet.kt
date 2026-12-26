@@ -230,7 +230,7 @@ private fun MoreSettings(
             val hidden = session.hiddenAt != null
             Entry(
                 if (hidden) R.string.sessions_unhide else R.string.sessions_hide,
-                if (hidden) PaiIcons.visibility else PaiIcons.visibilityOff,
+                Sign.HideSession.icon,
                 SessionsTags.ACTION_HIDE,
                 onClick = callbacks.onHide,
             )

@@ -166,7 +166,6 @@ object PaiIcons {
     val undo = R.drawable.ic_undo
     val unfoldMore = R.drawable.ic_unfold_more
     val visibility = R.drawable.ic_visibility
-    val visibilityOff = R.drawable.ic_visibility_off
     val volumeUp = R.drawable.ic_volume_up
     val warning = R.drawable.ic_warning
     val warningFill = R.drawable.ic_warning_fill

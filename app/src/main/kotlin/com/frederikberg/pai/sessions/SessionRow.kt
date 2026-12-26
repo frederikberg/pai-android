@@ -138,7 +138,7 @@ fun SessionRow(
         value = time.takeUnless { large },
         atFirstLine = true,
         // A session is never both pinned and hidden: hiding unpins it.
-        titleIcon = if (pinned) PaiIcons.keepFill else PaiIcons.visibilityOff.takeIf { hidden },
+        titleIcon = if (pinned) PaiIcons.keepFill else Sign.HideSession.icon.takeIf { hidden },
         titleStyle = if (closed || hidden) PaiType.row.copy(color = colors.on2) else PaiType.row,
         onLongClick = onLongClick,
         onClick = onClick,
