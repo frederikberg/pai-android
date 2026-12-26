@@ -137,7 +137,11 @@ data class TodoList(
     /** A key of the shared symbols and of the shared colours; null while nobody chose one. */
     val icon: String? = null,
     val color: String? = null,
+    /** `list`, or `checklist` for things that are ticked again and again. */
+    val layout: String = "list",
     val counts: TodoListCounts = TodoListCounts(),
+    /** Everyone who sees the list, the person included. */
+    val members: List<TodoMember> = emptyList(),
 ) {
     /** Whether the role may create and tick todos here. A filer creates but sees only its own todos. */
     val canWrite: Boolean get() = !locked && role in WRITE_ROLES
@@ -179,6 +183,9 @@ data class TodoPrefs(
     val timezone: String = "UTC",
     @SerialName("day_rollover") val dayRollover: String = "03:30",
     @SerialName("default_list_id") val defaultListId: String? = null,
+    /** How many days before its deadline a todo is in Today, unless the todo says otherwise. */
+    @SerialName("deadline_lead_days") val deadlineLeadDays: Int = 0,
+    @SerialName("default_nudges") val defaultNudges: TodoDefaultNudges = TodoDefaultNudges(),
 )
 
 @Serializable
@@ -187,6 +194,9 @@ data class TodoTag(
     @SerialName("list_id") val listId: String,
     val name: String,
     val color: String? = null,
+    /** Its todos stay out of views that do not name it. */
+    val quiet: Boolean = false,
+    @SerialName("open_count") val openCount: Int = 0,
 )
 
 /** The caller's lists, views and settings, and the feed position they were read at. */
@@ -268,6 +278,8 @@ data class TodoOpResult(
     val id: String? = null,
     val ref: String? = null,
     val error: TodosErrorBody? = null,
+    /** What a view saved without defaults could give its new todos; a proposal, nothing is stored. */
+    val defaults: TodoViewDefaults? = null,
 )
 
 @Serializable

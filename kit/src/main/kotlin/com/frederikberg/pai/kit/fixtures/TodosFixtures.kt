@@ -5,9 +5,14 @@ package com.frederikberg.pai.kit.fixtures
  * reads at the pinned instant, and the calendar sync's answers, which no write changes.
  */
 object TodosFixtures {
+    /** The query for everything late, as the app asks it. */
+    const val LATE_QUERY = "when:<today OR deadline:<today"
+
     const val PERSONAL = "00000000-0000-4000-8000-0000000000f1"
     const val HOUSEHOLD = "00000000-0000-4000-8000-0000000000f2"
     const val VIEW_TODAY = "00000000-0000-4000-8000-0000000000f3"
+    const val VIEW_UPCOMING = "00000000-0000-4000-8000-000000f00002"
+    const val VIEW_LOGBOOK = "00000000-0000-4000-8000-000000f00005"
     const val TODO_BREAD = "00000000-0000-4000-8000-0000000000f5"
     const val TODO_PLANTS = "00000000-0000-4000-8000-0000000000f6"
     const val TODO_SUB = "00000000-0000-4000-8000-0000000000f7"
