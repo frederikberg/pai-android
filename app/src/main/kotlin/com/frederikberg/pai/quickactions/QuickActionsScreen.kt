@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.quickactions.Placement
 import com.frederikberg.pai.kit.quickactions.QuickItem
+import com.frederikberg.pai.ui.AppHeaderActions
+import com.frederikberg.pai.ui.kit.FirstScreenBar
 import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.MoreButton
 import com.frederikberg.pai.ui.kit.PaiButton
@@ -83,7 +85,7 @@ fun QuickActionsScreen(
     var showingMore by rememberSaveable { mutableStateOf(false) }
     PaiScaffold(
         topBar = {
-            PlaceBar(stringResource(R.string.quickactions_title), callbacks.onBack) {
+            FirstScreenBar(stringResource(R.string.quickactions_title), onBack = callbacks.onBack) {
                 PaiButton(
                     stringResource(R.string.quickactions_edit),
                     callbacks.onEdit,
@@ -91,6 +93,7 @@ fun QuickActionsScreen(
                     PaiButtonStyle.Text,
                 )
                 MoreButton { ReportProblem() }
+                AppHeaderActions()
             }
         },
     ) { padding ->

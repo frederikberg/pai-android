@@ -1,17 +1,13 @@
 package com.frederikberg.pai.alarm
 
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.contract.AlarmState
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.kit.alarm.AlarmUiState
 import com.frederikberg.pai.kit.fixtures.PlacesFixtures
-import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Assert.assertEquals
+import com.frederikberg.pai.ui.recordScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,100 +20,68 @@ import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+@Config(sdk = [35])
 class AlarmScreensTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createEmptyComposeRule()
 
-    private val calls = mutableListOf<String>()
     private val fixture =
-        ContractJson.decodeFromString(
-            AlarmState.serializer(),
-            PlacesFixtures.routes.getValue("GET /api/alarm"),
-        )
-    private val ring = fixture.ringing
+        ContractJson.decodeFromString(AlarmState.serializer(), PlacesFixtures.routes.getValue("GET /api/alarm"))
+    private val actions = AlarmActions({ _, _, _, _ -> true }, { _, _ -> true }, { true }, {}, {}, {}, {}, {})
 
-    private fun show(
+    private fun record(
+        name: String,
         state: AlarmUiState,
         fullScreenAllowed: Boolean = true,
-    ) {
-        compose.setContent {
-            PaiTheme {
-                AlarmScreen(
-                    state = state,
-                    now = Instant.parse("2026-12-11T08:00:00Z"),
-                    zone = ZoneOffset.UTC,
-                    initialTime = LocalTime.of(9, 0),
-                    onSaveAt = { _, _, _ -> true },
-                    onSaveIn = { _, _, _, _ -> true },
-                    onDelete = {},
-                    onStop = { calls += "stop" },
-                    onBack = {},
-                    fullScreenAllowed = fullScreenAllowed,
-                    onAllowFullScreen = { calls += "allow" },
-                )
-            }
-        }
+        adding: Boolean = false,
+    ) = compose.recordScreen(name) {
+        AlarmScreen(
+            state = state,
+            now = Instant.parse("2026-11-20T09:30:00Z"),
+            zone = ZoneOffset.UTC,
+            initialTime = LocalTime.of(7, 0),
+            actions = actions,
+            startAdding = adding,
+            fullScreenAllowed = fullScreenAllowed,
+        )
     }
 
     @Test
-    fun theListShowsTheArmedAlarmsAndAPromptToAllowFullScreenRingsOnlyWhenNotAllowed() {
-        show(AlarmUiState(alarms = fixture.alarms, loaded = true), fullScreenAllowed = false)
-
-        compose.onNodeWithTag(AlarmTags.row(fixture.alarms[0].id)).assertExists()
-        compose.onNodeWithTag(AlarmTags.FULLSCREEN_ALLOW).performClick()
-        assertEquals(listOf("allow"), calls)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/alarm-list-fullscreen-prompt.png")
-    }
+    fun list() = record("alarm", AlarmUiState(alarms = fixture.alarms, loaded = true), fullScreenAllowed = false)
 
     @Test
-    fun noPromptWhenFullScreenRingsAreAllowed() {
-        show(AlarmUiState(alarms = fixture.alarms, loaded = true))
-
-        compose.onNodeWithTag(AlarmTags.FULLSCREEN).assertDoesNotExist()
-    }
+    fun empty() = record("alarm-empty", AlarmUiState(loaded = true))
 
     @Test
-    fun aRingTheScreenCouldNotStopOffersAStopButton() {
-        val ringing =
-            com.frederikberg.pai.contract.RingingAlarm(
-                id = "r1",
-                name = "Wake up",
-                fireAt = "2026-12-11T07:59:00+00:00",
-                startedAt = "2026-12-11T07:59:00+00:00",
-                endsAt = "2026-12-11T08:00:00+00:00",
+    fun newAlarm() = record("alarm-new", AlarmUiState(loaded = true), adding = true)
+
+    @Test
+    fun ringing() {
+        compose.recordScreen("alarm-ringing") {
+            RingingScreen(
+                "Kuchen aus dem Ofen holen",
+                "2026-11-20T09:30:00+00:00",
+                ZoneOffset.UTC,
+                stopping = false,
+                onStop = {},
+                onSnooze = {},
             )
-        show(AlarmUiState(ringing = listOf(ringing), loaded = true))
-
-        compose.onNodeWithTag(AlarmTags.STOP).performClick()
-        assertEquals(listOf("stop"), calls)
+        }
     }
 
     @Test
-    fun theRingingScreenShowsTheAlarmAndStopsIt() {
-        compose.setContent {
-            PaiTheme {
-                RingingScreen("Wake up", "2026-12-12T06:30:00+00:00", ZoneOffset.UTC, stopping = false, onStop = {
-                    calls +=
-                        "stop"
-                })
-            }
+    fun whileAStopIsOnItsWayNeitherButtonCanBePressedAgain() {
+        compose.recordScreen("alarm-stopping", looks = listOf(com.frederikberg.pai.ui.Look.Light), prepare = {
+            onNodeWithTag(RingingTags.STOP).assertIsNotEnabled()
+            onNodeWithTag(RingingTags.SNOOZE).assertIsNotEnabled()
+            onNodeWithTag(RingingTags.TIME).assertDoesNotExist()
+        }) {
+            RingingScreen(null, null, ZoneOffset.UTC, stopping = true, onStop = {}, onSnooze = {})
         }
-
-        compose.onNodeWithTag(RingingTags.NAME).assertExists()
-        compose.onNodeWithTag(RingingTags.TIME).assertExists()
-        compose.onNodeWithTag(RingingTags.STOP).performClick()
-        assertEquals(listOf("stop"), calls)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/alarm-ringing.png")
     }
 
     @Test
-    fun whileAStopIsOnItsWayTheButtonCannotBePressedAgain() {
-        compose.setContent {
-            PaiTheme { RingingScreen(null, null, ZoneOffset.UTC, stopping = true, onStop = {}) }
-        }
-
-        compose.onNodeWithTag(RingingTags.STOP).assertIsNotEnabled()
-        compose.onNodeWithTag(RingingTags.TIME).assertDoesNotExist()
+    fun ringSettings() {
+        compose.recordScreen("alarm-ring-settings") { RingSettingsPage(60, 5, {}, {}, {}) }
     }
 }

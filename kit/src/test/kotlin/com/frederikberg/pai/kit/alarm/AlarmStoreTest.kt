@@ -42,10 +42,12 @@ class AlarmStoreTest {
         override suspend fun create(
             fireAt: Instant,
             name: String?,
-        ) {
+        ): Alarm {
             if (failCreate) throw IOException("The server could not be reached.")
             created += fireAt to name
-            alarms = alarms + alarm("n${created.size}", name ?: "Alarm")
+            val armed = alarm("n${created.size}", name ?: "Alarm")
+            alarms = alarms + armed
+            return armed
         }
 
         override suspend fun delete(id: String) {
@@ -135,6 +137,27 @@ class AlarmStoreTest {
         }
 
     @Test
+    fun aSnoozeTheServerRefusesLeavesTheAlarmRinging() =
+        runTest {
+            val rig = Rig(this)
+            rig.remote.ringing = listOf(ring("r1"))
+            rig.remote.failCreate = true
+
+            assertFalse(rig.store.snooze("Kuchen"))
+            assertEquals(0, rig.remote.dismissals)
+
+            rig.remote.failCreate = false
+            assertTrue(rig.store.snooze("Kuchen"))
+            assertEquals(
+                Instant.parse("2026-12-11T07:05:00Z"),
+                rig.remote.created
+                    .single()
+                    .first,
+            )
+            assertEquals(1, rig.remote.dismissals)
+        }
+
+    @Test
     fun theScreenReadsAgainEveryFewSecondsWhileItIsUpAndNotAfterItLeaves() =
         runTest {
             val rig = Rig(this)
@@ -176,7 +199,7 @@ class AlarmStoreTest {
         runTest {
             val rig = Rig(this)
 
-            assertTrue(rig.store.addAt(9, 30, "   "))
+            assertNotNull(rig.store.addAt(9, 30, "   "))
             assertNull(
                 rig.remote.created
                     .single()
@@ -190,9 +213,9 @@ class AlarmStoreTest {
             )
 
             rig.remote.failCreate = true
-            assertFalse(rig.store.addIn(0, 5, 0, "x"))
+            assertNull(rig.store.addIn(0, 5, 0, "x"))
             assertNotNull(rig.store.state.value.error)
-            assertFalse("a zero duration is not sent at all", rig.store.addIn(0, 0, 0, "x"))
+            assertNull("a zero duration is not sent at all", rig.store.addIn(0, 0, 0, "x"))
         }
 
     @Test
