@@ -2,6 +2,7 @@ package com.frederikberg.pai.weather
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -72,7 +73,7 @@ class WeatherScreensTest {
             }
         }
 
-        compose.onNodeWithTag(WeatherTags.RETRY).performClick()
+        compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
     }
 

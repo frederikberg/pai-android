@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.AppGraph
@@ -59,8 +61,19 @@ fun WeatherRoute(
             store.errorShown()
         }
     }
+    var refreshing by remember { mutableStateOf(false) }
     WeatherScreen(
         state = state,
+        refreshing = refreshing,
+        onRefresh = {
+            scope.launch {
+                refreshing = true
+                // Where the phone is now, then the weather there.
+                reporter.report(true)
+                store.load()
+                refreshing = false
+            }
+        },
         now = Instant.now(),
         zone = ZoneId.systemDefault(),
         onShare = {
