@@ -773,7 +773,6 @@ class CalendarScreensTest {
         val group =
             CalendarLeftAloneGroup("existing_at_start", 1, listOf(CalendarLeftAloneItem("e1", "Dentist", "2026-12-24")))
         connect(ConnectForm(step = ConnectStep.Review, preview = preview.copy(leftAlone = listOf(group))))
-        compose.onNodeWithText("Details").performScrollTo().performClick()
         compose
             .onNodeWithText(
                 "In the calendar before syncing started (1)",
