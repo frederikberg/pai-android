@@ -47,7 +47,7 @@ class ComposeScreensTest {
     fun theComposerSendsOnlyWhenThereIsSomethingAndMarksWhatThePromptAsks() {
         val field = TextFieldState("")
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 val text = field.text.toString()
                 ComposerBar(
                     field = field,
@@ -87,7 +87,7 @@ class ComposeScreensTest {
     fun thePlusMenuOffersThePlaybackSwitchOnlyWhereThereIsASessionAndNamesWhatItDoes() {
         var playbackOn by mutableStateOf<Boolean?>(null)
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 ComposerBar(
                     field = TextFieldState(""),
                     chips = emptyList(),
@@ -126,7 +126,7 @@ class ComposeScreensTest {
     @Test
     fun aClosedSessionOffersResumeInsteadOfTheComposer() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) { ResumeBar(NotDrivable.Resume, onResume = { calls += "resume" }) }
+            PaiTheme { ResumeBar(NotDrivable.Resume, onResume = { calls += "resume" }) }
         }
         compose.onNodeWithText("Resume here").performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/composer_resume.png")
@@ -144,7 +144,7 @@ class ComposeScreensTest {
             )
         var shown by mutableStateOf(closed.copy(closedAt = "2026-12-15T14:12:00+00:00", closeReason = "idle"))
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 ResumeBar(NotDrivable.Resume, onResume = {}, closeNote = closeNoteText(shown))
             }
         }
@@ -163,7 +163,7 @@ class ComposeScreensTest {
                 noMemory = false,
             )
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 NewSessionScreen(
                     state = NewSessionState(pickers = pickers, claudeSignedOut = true),
                     onBack = {},
@@ -188,7 +188,7 @@ class ComposeScreensTest {
     @Test
     fun sharingOffersANewSessionAndTheSessionsToPutItIn() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 ShareScreen(
                     state =
                         ShareState(

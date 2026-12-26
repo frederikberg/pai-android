@@ -674,6 +674,16 @@ class TodosStore(
 
     fun noticeShown() = _state.update { it.copy(notice = null) }
 
+    /**
+     * Queues [ops], one change of the person's, and returns its id, which [undo] takes back. The one way a write
+     * leaves this phone: it is kept across restarts, sent in order, and repeated until the server has answered.
+     * [summary] is what the server's log calls it.
+     */
+    internal fun submit(
+        ops: List<JsonObject>,
+        summary: String,
+    ): String = enqueue(ops, summary)
+
     private fun enqueue(
         ops: List<JsonObject>,
         summary: String,

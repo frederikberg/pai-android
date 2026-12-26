@@ -19,6 +19,7 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
 import com.frederikberg.pai.transcript.TranscriptRoute
 import com.frederikberg.pai.transcript.transcripts
+import com.frederikberg.pai.ui.PlaceholderScreen
 import kotlinx.coroutines.launch
 
 /** One session: its transcript, and a file it names. */
@@ -28,6 +29,8 @@ fun NavGraphBuilder.transcriptDestinations(
     nav: AppNavigator,
 ) {
     composable<Route.Session> { entry -> TranscriptRoute(graph, connection, nav, entry.toRoute()) }
+    composable<Route.FullText> { PlaceholderScreen(stringResource(R.string.transcript_full_text_title), nav::back) }
+    composable<Route.TableViewer> { PlaceholderScreen(stringResource(R.string.transcript_table_title), nav::back) }
     composable<Route.FileViewer> { entry -> FileViewerRoute(graph, connection, nav, entry.toRoute()) }
 }
 

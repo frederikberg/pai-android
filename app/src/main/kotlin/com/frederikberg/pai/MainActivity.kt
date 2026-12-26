@@ -1,14 +1,19 @@
 package com.frederikberg.pai
 
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.frederikberg.pai.kit.nav.DeepLink
@@ -31,14 +36,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val theme by graph.preferences.theme.collectAsState()
             val sessionState by graph.session.state.collectAsState()
-            PaiTheme(
-                darkTheme =
-                    when (theme) {
-                        ThemeChoice.System -> isSystemInDarkTheme()
-                        ThemeChoice.Light -> false
-                        ThemeChoice.Dark -> true
-                    },
-            ) {
+            val dark =
+                when (theme) {
+                    ThemeChoice.System -> isSystemInDarkTheme()
+                    ThemeChoice.Light -> false
+                    ThemeChoice.Dark -> true
+                }
+            LaunchedEffect(theme, dark) { followTheme(theme, dark) }
+            PaiTheme(darkTheme = dark) {
                 when (val state = sessionState) {
                     is SessionState.SignedOut ->
                         SignInRoute(
@@ -53,6 +58,27 @@ class MainActivity : ComponentActivity() {
                         AppNavigation(graph = graph, connection = state.connection)
                 }
             }
+        }
+    }
+
+    /**
+     * The status bar's symbols follow the theme drawn, and the system learns of a pinned one, so the window of the next
+     * start already has its colour (Android 12 and later; before, a pinned theme starts in the phone's own).
+     */
+    private fun followTheme(
+        choice: ThemeChoice,
+        dark: Boolean,
+    ) {
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(bars, bars)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                when (choice) {
+                    ThemeChoice.System -> UiModeManager.MODE_NIGHT_AUTO
+                    ThemeChoice.Light -> UiModeManager.MODE_NIGHT_NO
+                    ThemeChoice.Dark -> UiModeManager.MODE_NIGHT_YES
+                },
+            )
         }
     }
 

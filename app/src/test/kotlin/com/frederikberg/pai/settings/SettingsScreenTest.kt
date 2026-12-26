@@ -35,7 +35,7 @@ class SettingsScreenTest {
         isOwner: Boolean = false,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SettingsScreen(
                     pages = SettingsPage.entries,
                     serverUrl = "https://pai.example.com",

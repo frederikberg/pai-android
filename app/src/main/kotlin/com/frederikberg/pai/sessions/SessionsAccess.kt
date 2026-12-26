@@ -2,6 +2,11 @@ package com.frederikberg.pai.sessions
 
 import android.content.SharedPreferences
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.contract.DisplayState
+import com.frederikberg.pai.kit.nav.AppStatus
+import com.frederikberg.pai.kit.nav.DerivedStatus
+import com.frederikberg.pai.kit.nav.StatusLine
+import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.ApiSessionsRemote
 import com.frederikberg.pai.kit.sessions.DiskSessionListCache
@@ -10,6 +15,7 @@ import com.frederikberg.pai.kit.sessions.SessionListScope
 import com.frederikberg.pai.kit.sessions.SessionListSettings
 import com.frederikberg.pai.kit.sessions.SessionListStore
 import com.frederikberg.pai.kit.sessions.SessionSearchStore
+import kotlinx.coroutines.flow.map
 
 /** The session list of [connection], read once and kept for as long as the sign-in lasts; its first page is cached across launches. */
 fun AppGraph.sessionList(connection: Connection): SessionListStore =
@@ -50,3 +56,28 @@ private class PreferencesSessionListSettings(
         const val HIDE_CLOSED = "hide_closed"
     }
 }
+
+/** Home's line for Sessions: how many wait for the person, else the title of the latest one that is open. */
+fun AppGraph.sessionsStatus(connection: Connection): AppStatus =
+    connectionStores.get(connection, "status.sessions") { scope ->
+        val store = sessionList(connection)
+        DerivedStatus(
+            scope,
+            store.state.map { state ->
+                val waiting = state.rows.count { it.displayState == DisplayState.Blocked }
+                val latest =
+                    state.rows
+                        .filter {
+                            it.displayState != DisplayState.Closed
+                        }.maxByOrNull {
+                            it.lastActivityAt
+                                .orEmpty()
+                        }
+                when {
+                    waiting > 0 -> StatusLine(StatusPart.WaitingForAnswer(waiting))
+                    else -> latest?.title?.let { StatusLine(StatusPart.Words(it)) }
+                }
+            },
+            store::refreshNow,
+        )
+    }

@@ -97,7 +97,7 @@ fun OpenItemsRoute(
         onDismissAll = { store.dismissAll(it.items) },
         onOpenReport = { nav.open(Route.Report(it)) },
         onOpenSession = { nav.openSession(it) },
-        onNewSession = { nav.open(Route.NewSession) },
+        onNewSession = { nav.open(Route.NewSession()) },
         onBack = nav::back,
         card = { item -> OpenItemCardRoute(graph, connection, item) },
     )

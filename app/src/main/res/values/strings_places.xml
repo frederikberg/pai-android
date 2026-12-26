@@ -46,4 +46,5 @@
     <string name="places_location_stored">Stored position: %1$s, %2$s</string>
     <string name="places_location_stored_unnamed">a position without a name</string>
     <string name="places_location_stored_none">No position stored yet.</string>
+    <string name="places_ring_title">Ring settings</string>
 </resources>

@@ -68,7 +68,7 @@ class OpenItemCardTest {
         transferable: Boolean = false,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 OpenItemCard(
                     item = item,
                     draftState = draftState,
@@ -177,7 +177,7 @@ class OpenItemCardTest {
         initial: String = item.ownWords.orEmpty(),
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 var text by remember { mutableStateOf(initial) }
                 OwnWordsForm(
                     item,

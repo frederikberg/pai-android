@@ -74,7 +74,7 @@ class PlaybackScreensTest {
     @Test
     fun theChipSaysListenThenTheClockWhileItPlaysThenListenAgain() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     ListenChipContent(ListenChipState(), onClick = { calls += "tap" })
                     ListenChipContent(ListenChipState(heard = true), onClick = {})
@@ -95,9 +95,7 @@ class PlaybackScreensTest {
     @Test
     fun theBarOfASessionWithPlaybackOffDrawsNothing() {
         compose.setContent {
-            PaiTheme(
-                dynamicColor = false,
-            ) { PlaybackBarContent(PlaybackBarState(on = false), actions()) }
+            PaiTheme { PlaybackBarContent(PlaybackBarState(on = false), actions()) }
         }
         compose.onAllNodesWithTag(PlaybackTags.BAR).assertCountEquals(0)
     }
@@ -105,9 +103,7 @@ class PlaybackScreensTest {
     @Test
     fun theIdleBarOffersAutoplayAndTurningPlaybackOff() {
         compose.setContent {
-            PaiTheme(
-                dynamicColor = false,
-            ) { PlaybackBarContent(PlaybackBarState(on = true), actions()) }
+            PaiTheme { PlaybackBarContent(PlaybackBarState(on = true), actions()) }
         }
         compose.onNodeWithText("Playback is on").assertIsDisplayed()
         compose.onNodeWithTag(PlaybackTags.BAR_TURN_OFF).performClick()
@@ -119,9 +115,7 @@ class PlaybackScreensTest {
     @Test
     fun thePlayingBarNamesTheReplyAndSkipsTenSeconds() {
         compose.setContent {
-            PaiTheme(
-                dynamicColor = false,
-            ) { PlaybackBarContent(PlaybackBarState(on = true, current = playing), actions()) }
+            PaiTheme { PlaybackBarContent(PlaybackBarState(on = true, current = playing), actions()) }
         }
         compose.onNodeWithText("Both halves are done.").assertIsDisplayed()
         compose.onNodeWithText("1:05 / 2:30").assertIsDisplayed()
@@ -136,9 +130,7 @@ class PlaybackScreensTest {
     fun aRefusalIsShownInPlaceOfTheClock() {
         val refused = playing.copy(status = PlaybackStatus.Error, notice = "It starts over at midnight.")
         compose.setContent {
-            PaiTheme(
-                dynamicColor = false,
-            ) { PlaybackBarContent(PlaybackBarState(on = true, current = refused), actions()) }
+            PaiTheme { PlaybackBarContent(PlaybackBarState(on = true, current = refused), actions()) }
         }
         compose.onNodeWithText("It starts over at midnight.").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/playback-bar-refused.png")
@@ -157,7 +149,7 @@ class PlaybackScreensTest {
 
     @Test
     fun theSheetListsTheRepliesNewestFirstAndStepsBetweenThem() {
-        compose.setContent { PaiTheme(dynamicColor = false) { PlaybackSheetContent(sheet(), actions()) } }
+        compose.setContent { PaiTheme { PlaybackSheetContent(sheet(), actions()) } }
         compose.onNodeWithText("Playback · Backups").assertIsDisplayed()
         compose.onAllNodesWithTag(PlaybackTags.SHEET_REPLY)[0].assertIsDisplayed()
         // The reply in hand is the newest: there is no later one to step to, and an earlier one to go back to.
@@ -171,7 +163,7 @@ class PlaybackScreensTest {
 
     @Test
     fun theSheetWithNothingPlayingSaysSoAndKeepsPlayDisabled() {
-        compose.setContent { PaiTheme(dynamicColor = false) { PlaybackSheetContent(sheet(current = null), actions()) } }
+        compose.setContent { PaiTheme { PlaybackSheetContent(sheet(current = null), actions()) } }
         compose.onNodeWithText("Nothing playing. Pick a reply below.").assertIsDisplayed()
         compose.onNodeWithTag(PlaybackTags.SHEET_TOGGLE).assertIsNotEnabled()
     }
@@ -183,7 +175,7 @@ class PlaybackScreensTest {
     fun theVoicesPageNamesTheDefaultVoiceAndTriesTheOneHeard() {
         val state = VoicesState(voices = voices, preferences = PlaybackPreferences(null, 1.0))
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 VoicesScreen(state, { calls += "pick $it" }, { calls += "speed $it" }, { calls += "try" }, {}, {})
             }
         }
@@ -200,9 +192,7 @@ class PlaybackScreensTest {
     fun aVoiceListThatCouldNotBeReadOffersAnotherTryInsteadOfWaitingForever() {
         val state = VoicesState(loadError = "HTTP 503: Service Unavailable", sample = VoiceSampleState.Idle)
         compose.setContent {
-            PaiTheme(
-                dynamicColor = false,
-            ) { VoicesScreen(state, {}, {}, {}, { calls += "retry" }, {}) }
+            PaiTheme { VoicesScreen(state, {}, {}, {}, { calls += "retry" }, {}) }
         }
         compose.onNodeWithText("HTTP 503: Service Unavailable").assertIsDisplayed()
         compose.onNodeWithText("Try again").performClick()

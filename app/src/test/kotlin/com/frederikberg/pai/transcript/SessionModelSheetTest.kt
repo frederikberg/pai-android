@@ -29,7 +29,7 @@ class SessionModelSheetTest {
     @Test
     fun theModelChipOpensThePickerAndNamesDefaultWhenTheSessionNamesNoModel() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SessionHeaderStrip(header(null), dot = {}, usage = {}, onModel = { calls += "open" })
             }
         }
@@ -45,7 +45,7 @@ class SessionModelSheetTest {
         busy: Boolean = false,
         error: String? = null,
     ) = compose.setContent {
-        PaiTheme(dynamicColor = false) {
+        PaiTheme {
             SessionModelSheet(
                 models = listOf(ModelChoice("opus", "Opus"), ModelChoice("sonnet", "Sonnet")),
                 selectedModel = "opus",
@@ -78,7 +78,7 @@ class SessionModelSheetTest {
     @Test
     fun aMovedNamesNoteShowsBesideTheCatchUpRow() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SessionModelSheet(
                     models = listOf(ModelChoice("opus", "Opus · update to 5.6")),
                     selectedModel = "opus",

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="quickactions_title">Quick Actions</string>
+    <string name="quickactions_tile_ultrafast">Ultra-fast</string>
+    <string name="quickactions_tile_todo">New todo</string>
+    <string name="quickactions_tile_alarm">Alarm</string>
+</resources>

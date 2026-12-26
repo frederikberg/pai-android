@@ -4,6 +4,10 @@ import android.content.SharedPreferences
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.kit.live.NotificationEvent
 import com.frederikberg.pai.kit.live.healSignals
+import com.frederikberg.pai.kit.nav.AppStatus
+import com.frederikberg.pai.kit.nav.DerivedStatus
+import com.frederikberg.pai.kit.nav.StatusLine
+import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.reports.ApiReportsRemote
 import com.frederikberg.pai.kit.reports.ReportListSettings
 import com.frederikberg.pai.kit.reports.ReportListStore
@@ -64,3 +68,17 @@ private class PreferencesReportListSettings(
 /** Where the reader was in each report of [connection], for as long as the sign-in lasts. */
 fun AppGraph.reportPositions(connection: Connection): ReportPositions =
     connectionStores.get(connection, ReportPositions::class) { ReportPositions() }
+
+/** Home's line for Reports: how many are unread. */
+fun AppGraph.reportsStatus(connection: Connection): AppStatus =
+    connectionStores.get(connection, "status.reports") { scope ->
+        val store = reportList(connection)
+        val lines =
+            store.state.map { state ->
+                state.facets
+                    ?.unread
+                    ?.takeIf { it > 0 }
+                    ?.let { StatusLine(StatusPart.Unread(it)) }
+            }
+        DerivedStatus(scope, lines) { store.refresh() }
+    }

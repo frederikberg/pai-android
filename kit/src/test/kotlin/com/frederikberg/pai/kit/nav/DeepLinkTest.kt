@@ -13,7 +13,7 @@ class DeepLinkTest {
         assertEquals(DeepLink.Session(sid), DeepLink.parse("pai:///session/$sid"))
         assertEquals(DeepLink.Notification("n1"), DeepLink.parse("pai://notification/n1"))
         assertEquals(DeepLink.Sessions, DeepLink.parse("pai://sessions"))
-        assertEquals(DeepLink.CreateSession, DeepLink.parse("PAI://createsession"))
+        assertEquals(DeepLink.CreateSession(), DeepLink.parse("PAI://createsession"))
         assertEquals(DeepLink.Notifications, DeepLink.parse("pai://notifications"))
         assertEquals(DeepLink.Reports(), DeepLink.parse("pai://reports"))
         assertEquals(DeepLink.Reports("r1"), DeepLink.parse("pai://reports/r1"))
@@ -83,5 +83,21 @@ class DeepLinkTest {
         assertEquals(DeepLink.Todos(), DeepLink.parse("/apps/todos/t/zero"))
         assertEquals(DeepLink.Todos(TodoPage.Calendar), DeepLink.parse("/apps/todos/settings/calendar"))
         assertEquals(DeepLink.Todos(), DeepLink.parse("/apps/todos/settings/lists"))
+    }
+
+    @Test
+    fun aLinkOpensOnePartOfAnApp() {
+        assertEquals(DeepLink.CreateSession("ultrafast"), DeepLink.parse("pai://createsession/ultrafast"))
+        assertEquals(DeepLink.Todos(door = TodoDoor.Add), DeepLink.parse("pai://todos/add"))
+        assertEquals(DeepLink.Todos(door = TodoDoor.Desk), DeepLink.parse("pai://todos/desk"))
+        assertEquals(DeepLink.Todos(TodoPage.View("a/b")), DeepLink.parse("pai://todos/v/a%2Fb"))
+        assertEquals(DeepLink.Alarm(create = true), DeepLink.parse("pai://alarm/new"))
+        assertEquals(DeepLink.QuickActions, DeepLink.parse("pai://quickactions"))
+    }
+
+    @Test
+    fun aPartTheAppDoesNotHaveIsNoLink() {
+        listOf("pai://todos/nope", "pai://todos/v", "pai://todos/t/zero", "pai://alarm/old", "pai://createsession/a/b")
+            .forEach { assertNull(it, DeepLink.parse(it)) }
     }
 }

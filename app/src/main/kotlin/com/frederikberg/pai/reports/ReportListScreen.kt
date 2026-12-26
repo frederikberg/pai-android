@@ -96,6 +96,7 @@ object ReportsTags {
 
     fun transferTo(id: String) = "reports-transfer-to-$id"
 
+    const val OPEN_ITEMS = "reports-open-items"
     const val ACTION_READ = "reports-action-read"
     const val ACTION_ARCHIVE = "reports-action-archive"
     const val ACTION_TRANSFER = "reports-action-transfer"
@@ -114,6 +115,7 @@ class ReportListCallbacks(
     val onToggleArchived: (ReportRow) -> Unit,
     val onTransfer: (ReportRow) -> Unit,
     val onDelete: (ReportRow) -> Unit,
+    val onOpenItems: () -> Unit = {},
 )
 
 /**
@@ -163,6 +165,14 @@ fun ReportListScreen(
                                         callbacks.onMarkAllRead()
                                     },
                                     modifier = Modifier.testTag(ReportsTags.MARK_ALL),
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.app_open_items)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        callbacks.onOpenItems()
+                                    },
+                                    modifier = Modifier.testTag(ReportsTags.OPEN_ITEMS),
                                 )
                             }
                         },

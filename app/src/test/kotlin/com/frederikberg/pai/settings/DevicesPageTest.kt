@@ -67,7 +67,7 @@ class DevicesPageTest {
         keys: WatchKeysState? = WatchKeysState(keys = listOf(key)),
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     DevicesPage(
                         signIns = signIns,

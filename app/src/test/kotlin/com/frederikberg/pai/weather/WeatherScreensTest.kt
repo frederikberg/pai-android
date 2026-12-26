@@ -43,7 +43,7 @@ class WeatherScreensTest {
     @Test
     fun theWeatherShowsBothRainRowsAndTheFooterNamingThePlace() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 WeatherScreen(
                     WeatherUiState(weather = answer, loading = false, arrivedAt = now),
                     now,
@@ -64,7 +64,7 @@ class WeatherScreensTest {
     @Test
     fun aFailedFirstReadOffersToTryAgain() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 WeatherScreen(WeatherUiState(loading = false), now, ZoneOffset.UTC, onShare = {}, onRetry = {
                     calls +=
                         "retry"
@@ -87,7 +87,7 @@ class WeatherScreensTest {
         permitted: Boolean = true,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 LocationSettingsScreen(
                     state = state,
                     now = now,

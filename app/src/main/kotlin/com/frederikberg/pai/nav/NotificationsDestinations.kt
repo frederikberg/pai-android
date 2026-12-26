@@ -1,9 +1,9 @@
 package com.frederikberg.pai.nav
 
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.notifications.NotificationsRoute
 
@@ -13,7 +13,7 @@ fun NavGraphBuilder.notificationsDestinations(
     connection: Connection,
     nav: AppNavigator,
 ) {
-    composable<Route.Notifications> { entry ->
+    firstScreen<Route.Notifications>(AppRegistry.NOTIFICATIONS) { entry ->
         NotificationsRoute(graph, connection, entry.toRoute<Route.Notifications>().notificationId, nav)
     }
 }

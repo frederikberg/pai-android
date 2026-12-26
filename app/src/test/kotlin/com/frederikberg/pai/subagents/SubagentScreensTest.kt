@@ -65,7 +65,7 @@ class SubagentListScreenTest {
         parentTitle: String? = "Plan the garden",
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SubagentListScreen(state, parentTitle, onOpen = { opened += it.id }, onLoadMore = {}, onBack = {
                     opened +=
                         "back"
@@ -137,7 +137,7 @@ class SubagentBarTest {
 
     private fun show(state: SubagentControlsState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SubagentBarContent(
                     state = state,
                     label = "Scout",

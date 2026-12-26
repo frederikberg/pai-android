@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of the shared parts, which every area uses. -->
+<resources>
+    <string name="kit_close">Close</string>
+    <string name="kit_more">More</string>
+    <string name="kit_remove">Remove %1$s</string>
+    <string name="kit_loading">Loading…</string>
+    <string name="kit_ask">Ask PAI anything</string>
+    <string name="kit_ask_by_voice">Ask by voice</string>
+    <string name="kit_report_problem">Report a problem</string>
+    <string name="kit_report_waiting">One report has not been sent yet</string>
+    <string name="kit_reorder">Move %1$s</string>
+    <string name="kit_move_up">Move up</string>
+    <string name="kit_move_down">Move down</string>
+    <string name="kit_today">Today</string>
+    <string name="kit_tomorrow">Tomorrow</string>
+    <string name="kit_yesterday">Yesterday</string>
+    <!-- "Today 17:00": a day, then a time. -->
+    <string name="kit_day_and_time">%1$s %2$s</string>
+</resources>

@@ -43,7 +43,7 @@ class PushSectionTest {
         systemAllowed: Boolean = true,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 PushSection(backend, status, notice = null, systemAllowed = systemAllowed, callbacks = callbacks)
             }
         }

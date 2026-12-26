@@ -6,6 +6,10 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.kit.api.reportPresence
 import com.frederikberg.pai.kit.live.NotificationEvent
 import com.frederikberg.pai.kit.live.healSignals
+import com.frederikberg.pai.kit.nav.AppStatus
+import com.frederikberg.pai.kit.nav.DerivedStatus
+import com.frederikberg.pai.kit.nav.StatusLine
+import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.notifications.ApiNotificationsRemote
 import com.frederikberg.pai.kit.notifications.ArrivalBanners
 import com.frederikberg.pai.kit.notifications.FilterMemory
@@ -118,3 +122,10 @@ private class PreferencesFilterMemory(
         const val UNREAD_ONLY = "filter_unread_only"
     }
 }
+
+/** Home's line for Notifications: how many are new. */
+fun AppGraph.notificationsStatus(connection: Connection): AppStatus =
+    connectionStores.get(connection, "status.notifications") { scope ->
+        val lines = unreadNotifications(connection).map { if (it > 0) StatusLine(StatusPart.New(it)) else null }
+        DerivedStatus(scope, lines)
+    }

@@ -25,7 +25,7 @@ class TransferSheetTest {
 
     private fun show(offersNewSession: Boolean = true) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TransferSheetContent(
                     title = "Move D1",
                     candidates = listOf(TransferCandidate("s1", "Garden plan", isLive = true, isScheduled = false)),

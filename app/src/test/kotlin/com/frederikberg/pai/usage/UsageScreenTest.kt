@@ -44,7 +44,7 @@ class UsageScreenTest {
 
     private fun show(state: UsageState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 UsageScreen(state, onRetry = { calls += "retry" }, onBack = {
                     calls +=
                         "back"
@@ -95,7 +95,7 @@ class UsageScreenTest {
 
     @Test
     fun theBadgeNamesBothPlanWindows() {
-        compose.setContent { PaiTheme(dynamicColor = false) { UsageBadgeContent(usage(owner)) } }
+        compose.setContent { PaiTheme { UsageBadgeContent(usage(owner)) } }
 
         compose
             .onNodeWithTag(UsageBadgeTags.BADGE)
@@ -104,7 +104,7 @@ class UsageScreenTest {
 
     @Test
     fun aGuestsBadgeNamesTheirShareAndTheWarning() {
-        compose.setContent { PaiTheme(dynamicColor = false) { UsageBadgeContent(usage(guest)) } }
+        compose.setContent { PaiTheme { UsageBadgeContent(usage(guest)) } }
 
         compose
             .onNodeWithTag(UsageBadgeTags.BADGE)
@@ -115,7 +115,7 @@ class UsageScreenTest {
 
     @Test
     fun noReportMeansNoBadge() {
-        compose.setContent { PaiTheme(dynamicColor = false) { UsageBadgeContent(usage("{}")) } }
+        compose.setContent { PaiTheme { UsageBadgeContent(usage("{}")) } }
 
         compose.onNodeWithTag(UsageBadgeTags.BADGE).assertDoesNotExist()
     }

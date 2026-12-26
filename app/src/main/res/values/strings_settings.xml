@@ -101,9 +101,5 @@
     <string name="settings_help_guide_text">The short tour PAI shows the first time you sign in on this phone.</string>
     <string name="settings_help_show_guide">Show the welcome guide</string>
     <string name="settings_help_load_failed">Help could not be loaded: %1$s</string>
-    <string name="settings_guide_skip">Skip</string>
-    <string name="settings_guide_next">Next</string>
-    <string name="settings_guide_back">Back</string>
-    <string name="settings_guide_done">Got it</string>
-    <string name="settings_guide_progress">Card %1$d of %2$d</string>
+    <string name="settings_account_title">Account</string>
 </resources>

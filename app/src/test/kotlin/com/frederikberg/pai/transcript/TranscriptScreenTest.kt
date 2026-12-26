@@ -83,7 +83,7 @@ class TranscriptScreenTest {
     ) {
         val source = AttachmentSource { RawBody(ByteArray(0), "image/png", null) }
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TranscriptScreen(
                     title = "Plan the garden",
                     state = state,

@@ -1,13 +1,11 @@
 package com.frederikberg.pai.ui
 
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
+import com.frederikberg.pai.ui.kit.NoticeBoard
+import com.frederikberg.pai.ui.kit.PaiSnackbarHost
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -21,7 +19,7 @@ data class Notice(
 
 /**
  * The app's one line of words for the person: undo after an action, a retry after a failure, a
- * refusal explained. Any part of the app shows one through [show]; [NoticeHost] draws them one at a
+ * refusal explained. Any part of the app shows one through [show]; [NoticesOn] draws them one at a
  * time, in order, over whatever screen is open.
  */
 class Notices {
@@ -38,17 +36,16 @@ class Notices {
     }
 }
 
-/** Draws [notices] as snackbars; mounted once, above the navigation. */
+/** Shows [notices] on [board], one after the other, for as long as the app is on screen; [PaiSnackbarHost] draws them. */
 @Composable
-fun NoticeHost(
+fun NoticesOn(
+    board: NoticeBoard,
     notices: Notices,
-    modifier: Modifier = Modifier,
 ) {
-    val host = remember { SnackbarHostState() }
-    LaunchedEffect(notices) {
+    LaunchedEffect(notices, board) {
         notices.pending.collect { notice ->
             val result =
-                host.showSnackbar(
+                board.host.showSnackbar(
                     message = notice.text,
                     actionLabel = notice.actionLabel,
                     duration = if (notice.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
@@ -56,5 +53,4 @@ fun NoticeHost(
             if (result == SnackbarResult.ActionPerformed) notice.onAction?.invoke()
         }
     }
-    SnackbarHost(host, modifier)
 }

@@ -85,4 +85,6 @@
     <string name="transcript_model_chip">Model: %s. Tap to change it.</string>
     <string name="transcript_model_loading">Loading the models…</string>
     <string name="transcript_model_done">Done</string>
+    <string name="transcript_full_text_title">Full text</string>
+    <string name="transcript_table_title">Table</string>
 </resources>

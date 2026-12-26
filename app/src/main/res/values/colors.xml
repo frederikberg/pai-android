@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1E3A5F</color>
+    <color name="ic_launcher_background">#2563EB</color>
+    <!-- The screen background (PaiTokens.bg): what the window shows before the first frame. -->
+    <color name="window_background">#F5F7FB</color>
 </resources>

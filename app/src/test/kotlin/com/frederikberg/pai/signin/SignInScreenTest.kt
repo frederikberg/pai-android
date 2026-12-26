@@ -6,13 +6,11 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.kit.session.Rejection
 import com.frederikberg.pai.kit.session.SignInStatus
 import com.frederikberg.pai.kit.session.Waiting
 import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +30,7 @@ class SignInScreenTest {
 
     private fun show(state: SignInUiState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SignInScreen(
                     state = state,
                     onSignIn = { calls += "sign-in" },
@@ -52,7 +50,6 @@ class SignInScreenTest {
         show(state())
 
         compose.onNodeWithTag(SignInTags.SIGN_IN).assertIsEnabled()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/signin-first-launch.png")
     }
 
     @Test
@@ -114,7 +111,6 @@ class SignInScreenTest {
 
         compose.onNodeWithText("Your sign-in was refused. Sign in again.").assertExists()
         compose.onNodeWithText("token_expired").assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/signin-rejected.png")
     }
 
     @Test
@@ -132,6 +128,5 @@ class SignInScreenTest {
         compose.onNodeWithText("This device was signed out", substring = true).assertExists()
         compose.onNodeWithText("Your sign-in was refused. Sign in again.").assertDoesNotExist()
         compose.onNodeWithText("device_revoked").assertDoesNotExist()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/signin-device-revoked.png")
     }
 }

@@ -22,19 +22,18 @@ object AppRegistry {
     const val REPORTS = "reports"
     const val NOTIFICATIONS = "notifications"
 
-    /** Open items has no tile on the iPhone, where it is a tab of Reports; here it is one until Reports is. */
-    const val OPEN_ITEMS = "open-items"
+    const val QUICK_ACTIONS = "quick-actions"
 
     val all: List<AppEntry> =
         listOf(
             AppEntry(SESSIONS),
             AppEntry(TODOS) { it.canOpenTodos },
+            AppEntry(QUICK_ACTIONS),
+            AppEntry(NOTIFICATIONS) { it.canOpenNotifications },
             AppEntry(ALARM) { it.canOpenAlarm },
             AppEntry(WEATHER) { it.canOpenWeather },
             AppEntry(USAGE),
             AppEntry(REPORTS) { it.canOpenReports },
-            AppEntry(NOTIFICATIONS) { it.canOpenNotifications },
-            AppEntry(OPEN_ITEMS) { it.canOpenOpenItems },
         )
 
     /** The apps this person may open, in the default order. */

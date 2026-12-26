@@ -2,12 +2,45 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_shortcut_session"
         android:shortcutId="new_session"
         android:shortcutShortLabel="@string/shortcut_new_session">
         <intent
             android:action="android.intent.action.VIEW"
             android:data="pai://createsession"
+            android:targetClass="com.frederikberg.pai.MainActivity"
+            android:targetPackage="com.frederikberg.pai" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_todo"
+        android:shortcutId="new_todo"
+        android:shortcutShortLabel="@string/shortcut_new_todo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pai://todos/add"
+            android:targetClass="com.frederikberg.pai.MainActivity"
+            android:targetPackage="com.frederikberg.pai" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ultrafast"
+        android:shortcutId="ultrafast"
+        android:shortcutShortLabel="@string/shortcut_ultrafast">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pai://createsession/ultrafast"
+            android:targetClass="com.frederikberg.pai.MainActivity"
+            android:targetPackage="com.frederikberg.pai" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_alarm"
+        android:shortcutId="alarm"
+        android:shortcutShortLabel="@string/shortcut_alarm">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pai://alarm"
             android:targetClass="com.frederikberg.pai.MainActivity"
             android:targetPackage="com.frederikberg.pai" />
     </shortcut>

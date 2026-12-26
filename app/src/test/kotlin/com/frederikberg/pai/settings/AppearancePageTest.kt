@@ -38,7 +38,7 @@ class AppearancePageTest {
                 },
             )
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     AppearancePage(
                         theme = ThemeChoice.System,
