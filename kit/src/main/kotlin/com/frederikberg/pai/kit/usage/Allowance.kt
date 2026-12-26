@@ -5,22 +5,26 @@ import com.frederikberg.pai.contract.GuestCreditState
 import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import java.time.Instant
-import kotlin.math.ceil
-import kotlin.math.max
+import kotlin.math.roundToInt
 
-/** What of [used] percent is left, rounded up so that 0 only ever means nothing is left. */
-fun percentLeftOf(used: Double): Int = max(0, ceil(100 - used).toInt())
+/** [used] percent as a whole number, so that 0 only ever means nothing was used and 100 that it is used up. */
+fun percentUsedOf(used: Double): Int =
+    when {
+        used <= 0 -> 0
+        used >= 100 -> 100
+        else -> used.roundToInt().coerceIn(1, 99)
+    }
 
-/** From this share left, in percent, on there is little left. */
-const val LITTLE_LEFT = 20
+/** From this share used, in percent, on much of a budget is used up, where the server says nothing of it itself. */
+const val MUCH_USED = 80
 
 /** What a person may use up, in the order in which the first of two equally full ones is named. */
 enum class Budget { Ultrafast, Mistral, Claude, FiveHours, Week, ModelWeek }
 
-/** One budget as every place that speaks of it says it: by what is left of it. */
+/** One budget as every place that speaks of it says it: by what is used of it. */
 data class Allowance(
     val budget: Budget,
-    val percentLeft: Int,
+    val percentUsed: Int,
     val resetsAt: Instant? = null,
     val level: UsagePaceLevel? = null,
     /** The model a scoped weekly cap is for. */
@@ -29,18 +33,24 @@ data class Allowance(
     val credit: GuestCreditState? = null,
     val forecastPercent: Double? = null,
     val fullAt: Instant? = null,
+    /** The server's verdict that the month of ultra-fast is past its warning. */
+    val warning: Boolean = false,
 ) {
     val isUsedUp: Boolean get() =
-        percentLeft == 0 ||
+        percentUsed >= 100 ||
             credit == GuestCreditState.Economy ||
             credit == GuestCreditState.Paused
 
-    val isLow: Boolean
+    val isMuch: Boolean
         get() =
             isUsedUp ||
-                percentLeft <= LITTLE_LEFT ||
-                level == UsagePaceLevel.Over ||
-                level == UsagePaceLevel.FarOver
+                if (budget == Budget.Ultrafast) {
+                    warning
+                } else {
+                    percentUsed >= MUCH_USED ||
+                        level == UsagePaceLevel.Over ||
+                        level == UsagePaceLevel.FarOver
+                }
 }
 
 /** The month of ultra-fast; null where the person has none. */
@@ -49,10 +59,11 @@ fun ultrafastAllowance(credit: GuestCredit?): Allowance? {
     val state = share.state.takeIf { it == GuestCreditState.Economy || it == GuestCreditState.Paused }
     return Allowance(
         Budget.Ultrafast,
-        if (state != null) 0 else percentLeftOf(share.percent),
+        if (state != null) 100 else percentUsedOf(share.percent),
         parseIsoInstant(share.resetsAt),
         share.level,
         credit = state,
+        warning = share.state != GuestCreditState.Ok,
     )
 }
 
@@ -65,7 +76,7 @@ fun UsageState.allowances(): List<Allowance> {
         guest?.share?.let {
             Allowance(
                 Budget.Claude,
-                percentLeftOf(it.percent),
+                percentUsedOf(it.percent),
                 parseIsoInstant(it.resetsAt),
                 it.level,
                 forecastPercent = it.forecastPercent,
@@ -76,7 +87,7 @@ fun UsageState.allowances(): List<Allowance> {
             val share = guest.share ?: return@let null
             Allowance(
                 Budget.Mistral,
-                if (guest.available) percentLeftOf(share.percent) else 0,
+                if (guest.available) percentUsedOf(share.percent) else 100,
                 parseIsoInstant(guest.until) ?: parseIsoInstant(share.resetsAt),
                 share.level,
             )
@@ -92,7 +103,7 @@ fun UsageState.allowances(): List<Allowance> {
                         UsageRow.Window.SevenDay -> Budget.Week
                         UsageRow.Window.SevenDayModel -> Budget.ModelWeek
                     },
-                    percentLeftOf(it.percent),
+                    percentUsedOf(it.percent),
                     it.resetsAt,
                     it.level,
                     it.model,
@@ -104,5 +115,6 @@ fun UsageState.allowances(): List<Allowance> {
     return listOfNotNull(ultrafastAllowance(credit), mistral, claude) + windows
 }
 
-/** The one a single line names: the least left, the hard stops first among equals. */
-fun UsageState.tightest(): Allowance? = allowances().minWithOrNull(compareBy({ it.percentLeft }, { it.budget }))
+/** The one a single line names: the most used, the hard stops first among equals. */
+fun UsageState.tightest(): Allowance? =
+    allowances().minWithOrNull(compareByDescending<Allowance> { it.percentUsed }.thenBy { it.budget })

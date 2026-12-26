@@ -1,9 +1,12 @@
 package com.frederikberg.pai.newsession
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,11 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -61,6 +67,7 @@ import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
 import com.frederikberg.pai.usage.usageSentence
 
@@ -72,6 +79,7 @@ object NewSessionTags {
     const val NO_MEMORY = "new-session-no-memory"
     const val READERS = "new-session-readers"
     const val CREDIT = "new-session-credit"
+    const val STRIP = "new-session-strip"
     const val OPTIONS = "new-session-options"
     const val ULTRAFAST = "new-session-ultrafast"
     const val START_NOTE = "new-session-start-note"
@@ -154,7 +162,7 @@ fun NewSessionScreen(
                 BoxWithConstraints(Modifier.weight(1f)) {
                     AboveMessageBox(
                         least = maxHeight,
-                        invitation = { Invitation(state.isUltrafast) },
+                        invitation = { Invitation() },
                         modifier =
                             Modifier
                                 // From its end: what stands right above the message box is seen first where not all of it fits.
@@ -172,13 +180,6 @@ fun NewSessionScreen(
                                 )
                             }
                             state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = Sign.Warning.icon) }
-                            state.credit?.takeIf { it.state != GuestCreditState.Ok }?.let {
-                                NoticeCard(
-                                    creditSentence(it),
-                                    Modifier.testTag(NewSessionTags.CREDIT),
-                                    icon = Sign.GuestShare.icon,
-                                )
-                            }
                             val pickers = state.pickers
                             if (pickers == null) {
                                 if (state.loadError == null) LoadingText()
@@ -207,7 +208,13 @@ fun NewSessionScreen(
                         }
                     }
                 }
-                // Outside the scroll, so it is in sight whenever it is there, keyboard or not.
+                // Outside the scroll, like what goes along: in sight whenever it is there, keyboard or not.
+                if (state.isUltrafast) {
+                    UltrafastStrip(state.credit, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                        options = true
+                        keyboard?.hide()
+                    }
+                }
                 if (state.goesAlong.isNotEmpty()) {
                     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
                         GoesAlongBlock(state.goesAlong, state.addPicks, room, onOpenThing, onTakeOff, onAddPicks)
@@ -254,9 +261,9 @@ private fun AboveMessageBox(
     }
 }
 
-/** What the empty screen says: that anything can be asked, and what an ultra-fast chat is good for. */
+/** What the empty screen says: that anything can be asked. */
 @Composable
-private fun Invitation(ultrafast: Boolean) {
+private fun Invitation() {
     Column(
         Modifier.fillMaxWidth().padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -269,13 +276,46 @@ private fun Invitation(ultrafast: Boolean) {
             color = PaiColors.current.on,
             textAlign = TextAlign.Center,
         )
-        if (ultrafast) {
+    }
+}
+
+/**
+ * That the message will start an ultra-fast chat, above the message box: what that is, and for a guest the month.
+ * A tap opens the choices.
+ */
+@Composable
+private fun UltrafastStrip(
+    credit: GuestCreditShare?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = PaiColors.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(PaiShapes.card)
+            .background(colors.green.container)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag(NewSessionTags.STRIP),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PaiIcon(Sign.Ultrafast.icon, null, tint = colors.green.text, size = 20.dp)
+        Column {
             Text(
-                stringResource(R.string.sessions_new_ultrafast_explained),
-                style = PaiType.body2,
-                color = PaiColors.current.on2,
-                textAlign = TextAlign.Center,
+                stringResource(R.string.sessions_kind_ultrafast_chat),
+                style = PaiType.body2.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.green.text,
             )
+            Text(stringResource(R.string.sessions_kind_ultrafast_about), style = PaiType.body2, color = colors.on)
+            credit?.let {
+                Text(
+                    creditSentence(it),
+                    style = PaiType.meta,
+                    color = if (it.state == GuestCreditState.Ok) colors.on2 else PaiColors.roles.paceText(it.level),
+                    modifier = Modifier.testTag(NewSessionTags.CREDIT),
+                )
+            }
         }
     }
 }
@@ -291,9 +331,6 @@ private fun differences(
         listOfNotNull(
             state.workingDir?.let(::folderName),
             kind?.takeIf { state.workingDir == null && pickers.types.size > 1 && (state.isUltrafast || !state.simple) },
-            state.credit
-                ?.takeIf { it.state == GuestCreditState.Ok }
-                ?.let { creditSentence(it) },
             pickers.models.firstOrNull { it.id != null && it.id == pickers.selectedModel }?.label,
             stringResource(R.string.compose_no_memory).takeIf { pickers.noMemory },
         )
@@ -314,8 +351,6 @@ private fun Choices(
     Column {
         val ultrafast = pickers.types.firstOrNull { it.id == GuestSpaces.ULTRAFAST_TYPE }
         if (state.simple && ultrafast != null) {
-            val left = state.credit?.takeIf { it.state == GuestCreditState.Ok }?.let { creditSentence(it) }
-            val explained = stringResource(R.string.sessions_new_ultrafast_explained)
             PaiSwitchRow(
                 ultrafast.name,
                 state.isUltrafast,
@@ -330,7 +365,7 @@ private fun Choices(
                     }
                 },
                 Modifier.testTag(NewSessionTags.ULTRAFAST),
-                second = listOfNotNull(explained, left).joinToString(" "),
+                second = stringResource(R.string.sessions_new_ultrafast_explained),
                 leading = { KindIcon(ultrafast) },
             )
         } else if (pickers.types.size > 1) {

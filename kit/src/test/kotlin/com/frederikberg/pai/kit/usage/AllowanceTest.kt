@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.GuestCredit
 import com.frederikberg.pai.contract.Usage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,17 +31,24 @@ class AllowanceTest {
            "resets_at":"2027-01-01T00:00:00+00:00"}}"""
 
     @Test
-    fun whatIsLeftRoundsUpSoThatNothingLeftMeansNothing() {
-        assertEquals(1, percentLeftOf(99.4))
-        assertEquals(0, percentLeftOf(100.0))
-        assertEquals(0, percentLeftOf(312.0))
+    fun noneAndAllAreOnlySaidWhenTrue() {
+        assertEquals(
+            listOf(0, 1, 79, 99, 100, 100),
+            listOf(0.0, 0.2, 79.0, 99.6, 100.0, 312.0).map { percentUsedOf(it) },
+        )
+    }
+
+    @Test
+    fun aMonthSpeaksFromTheServersWarningAndNotFromANumberOfThePhones() {
+        assertFalse(ultrafastAllowance(state("{}", month(95.0)).credit)!!.isMuch)
+        assertTrue(ultrafastAllowance(state("{}", month(40.0, "warning")).credit)!!.isMuch)
     }
 
     @Test
     fun theOwnersTightestIsTheFullestWindow() {
         val tightest = state("{$windows}").tightest()!!
         assertEquals(Budget.Week, tightest.budget)
-        assertEquals(8, tightest.percentLeft)
+        assertEquals(92, tightest.percentUsed)
     }
 
     @Test
@@ -56,9 +64,9 @@ class AllowanceTest {
     }
 
     @Test
-    fun aSpentMonthHasNothingLeftWhateverItsNumberSays() {
+    fun aSpentMonthIsUsedUpWhateverItsNumberSays() {
         val tightest = state("{$guest}", month(80.0, "economy")).tightest()!!
-        assertEquals(0, tightest.percentLeft)
+        assertEquals(100, tightest.percentUsed)
         assertTrue(tightest.isUsedUp)
     }
 }

@@ -1,13 +1,18 @@
 package com.frederikberg.pai.sessions
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -20,6 +25,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.kit.sessions.Dot
 import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.ui.kit.PaiIcon
@@ -126,6 +132,7 @@ fun SessionRow(
                 stateDescription =
                     listOfNotNull(
                         state,
+                        Sign.Ultrafast.title.takeIf { session.kind == SessionKind.Ultrafast },
                         pinnedWords.takeIf { pinned },
                         hiddenWords.takeIf { hidden },
                     ).joinToString(", ")
@@ -135,7 +142,7 @@ fun SessionRow(
             stateSign(
                 session.displayState,
             ).takeIf { it.icon != 0 }?.let { { StateSignMark(session.displayState) } },
-        marks = noMemoryPill(session.noMemory),
+        marks = marksOf(session),
         second = second,
         // What the session is doing is read in full; its first words are only a hint and take one line.
         secondLines = if (dot == Dot.Done || dot == Dot.Closed || !saysWaiting) 1 else Int.MAX_VALUE,
@@ -149,12 +156,36 @@ fun SessionRow(
     )
 }
 
-private fun noMemoryPill(noMemory: Boolean): (@Composable FlowRowScope.() -> Unit)? =
-    if (noMemory) {
-        { NoMemoryMark() }
-    } else {
-        null
+private fun marksOf(session: Session): (@Composable FlowRowScope.() -> Unit)? {
+    val ultrafast = session.kind == SessionKind.Ultrafast
+    if (!ultrafast && !session.noMemory) return null
+    return {
+        if (ultrafast) KindMark()
+        if (session.noMemory) NoMemoryMark()
     }
+}
+
+/**
+ * That a session is an ultra-fast chat: the hare and the word on a capsule of the kind's hue. Where the month has
+ * something to say, the capsule carries its sentence in the pace's colour instead.
+ */
+@Composable
+fun KindMark(
+    words: String = Sign.Ultrafast.title,
+    ink: Color = PaiColors.current.green.text,
+    container: Color = PaiColors.current.green.container,
+    /** A capsule for the one word; a sentence that may wrap takes a chip's corners. */
+    shape: Shape = CircleShape,
+) {
+    Row(
+        Modifier.background(container, shape).padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PaiIcon(Sign.Ultrafast.icon, null, tint = ink, size = 14.dp)
+        Text(words, style = PaiType.meta.copy(fontWeight = FontWeight.SemiBold), color = ink)
+    }
+}
 
 /** That a session neither reads nor leaves anything in PAI's memory. */
 @Composable

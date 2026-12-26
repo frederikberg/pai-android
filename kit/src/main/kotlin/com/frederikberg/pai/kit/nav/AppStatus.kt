@@ -98,6 +98,6 @@ sealed interface StatusPart {
     data class Usage(
         val allowance: Allowance,
     ) : StatusPart {
-        override val tone get() = if (allowance.isLow) StatusTone.Warn else StatusTone.Plain
+        override val tone get() = if (allowance.isMuch) StatusTone.Warn else StatusTone.Plain
     }
 }

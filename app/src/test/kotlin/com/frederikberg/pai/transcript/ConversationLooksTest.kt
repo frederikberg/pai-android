@@ -19,6 +19,7 @@ import com.frederikberg.pai.contract.MessageType
 import com.frederikberg.pai.contract.SessionState
 import com.frederikberg.pai.contract.ToolCall
 import com.frederikberg.pai.contract.ToolResult
+import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.transcript.Bounded
 import com.frederikberg.pai.kit.transcript.CardKind
@@ -29,6 +30,7 @@ import com.frederikberg.pai.kit.transcript.TranscriptSearch
 import com.frederikberg.pai.kit.transcript.TranscriptState
 import com.frederikberg.pai.ui.markdown.LocalSearchWords
 import com.frederikberg.pai.ui.recordScreen
+import com.frederikberg.pai.usage.MonthSays
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.junit.Rule
@@ -135,8 +137,10 @@ class ConversationLooksTest {
         failed: Boolean = blocked,
         marked: Long? = null,
         words: List<String> = emptyList(),
+        ultrafast: Boolean = false,
+        month: MonthSays? = null,
     ) = CompositionLocalProvider(LocalSearchWords provides words) {
-        val header = ConversationParts.header(display)
+        val header = ConversationParts.header(display).copy(ultrafast = ultrafast)
         TranscriptScreen(
             title = "Gewürze für veganen Braten",
             state = state,
@@ -164,8 +168,25 @@ class ConversationLooksTest {
             actions = ConversationParts.actions(),
             slots = TranscriptSlots(),
             turnBegan = Instant.now().minusSeconds(12),
+            month = month,
         )
     }
+
+    @Test
+    fun theBarSaysThatAChatIsUltraFast() =
+        compose.recordScreen("conversation_ultrafast") {
+            Conversation(ConversationParts.rows(recipe), ultrafast = true)
+        }
+
+    @Test
+    fun theBarSaysWhatTheMonthSaysInTheMarksPlace() =
+        compose.recordScreen("conversation_ultrafast_month") {
+            Conversation(
+                ConversationParts.rows(recipe),
+                ultrafast = true,
+                month = MonthSays("Ultra-fast: 84% used this month", UsagePaceLevel.SlightlyOver),
+            )
+        }
 
     @Test
     fun anAnswerWithATable() =

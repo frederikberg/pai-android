@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +43,7 @@ import com.frederikberg.pai.kit.transcript.TranscriptPhase
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptSearch
 import com.frederikberg.pai.kit.transcript.TranscriptState
+import com.frederikberg.pai.sessions.KindMark
 import com.frederikberg.pai.sessions.NoMemoryMark
 import com.frederikberg.pai.sessions.StateSignMark
 import com.frederikberg.pai.ui.AppsButton
@@ -65,6 +67,7 @@ import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
 import com.frederikberg.pai.ui.theme.written
+import com.frederikberg.pai.usage.MonthSays
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -130,7 +133,7 @@ fun TranscriptScreen(
     /** When the turn now being answered began; the bar counts from it. */
     turnBegan: Instant? = null,
     /** What a guest should know of their month in an ultra-fast session, beside the state. */
-    month: String? = null,
+    month: MonthSays? = null,
 ) {
     BackHandler(enabled = state.search.open, onBack = actions.onCloseSearch)
     PaiScaffold(
@@ -207,7 +210,7 @@ private fun Title(
     title: String,
     header: SessionHeader,
     turnBegan: Instant?,
-    month: String?,
+    month: MonthSays?,
     onOpen: () -> Unit,
 ) {
     Column(
@@ -240,11 +243,9 @@ private class StatusLook(
 private fun Status(
     header: SessionHeader,
     turnBegan: Instant?,
-    month: String?,
+    month: MonthSays?,
 ) {
     val colors = PaiColors.current
-    // What is left of a budget stands for "done", with no dot or sign beside it: a green one would call it fine.
-    val budget = month?.takeIf { header.displayState == DisplayState.Done }
     val look =
         when (header.displayState) {
             DisplayState.Starting ->
@@ -259,11 +260,7 @@ private fun Status(
                 )
             }
             DisplayState.Done ->
-                if (budget != null) {
-                    StatusLook(colors.amber.solid, budget, colors.amber.text)
-                } else {
-                    StatusLook(colors.green.solid, stringResource(R.string.sessions_state_done), colors.on2)
-                }
+                StatusLook(colors.green.solid, stringResource(R.string.sessions_state_done), colors.on2)
             DisplayState.Blocked ->
                 StatusLook(
                     colors.amber.solid,
@@ -282,26 +279,39 @@ private fun Status(
                 StatusLook(colors.outline, stringResource(R.string.sessions_state_closed), colors.on2)
             else -> return
         }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.testTag(TranscriptTags.STATUS),
     ) {
-        if (budget == null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             if (header.displayState == DisplayState.Working) StateRing(look.dot) else StateDot(look.dot)
             StateSignMark(header.displayState, size = 14.dp)
+            Text(
+                look.text,
+                style = if (look.strong) PaiType.meta.copy(fontWeight = FontWeight.SemiBold) else PaiType.meta,
+                color = look.ink,
+                maxLines = if (isLargeText()) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Text(
-            look.text,
-            style = if (look.strong) PaiType.meta.copy(fontWeight = FontWeight.SemiBold) else PaiType.meta,
-            color = look.ink,
-            maxLines = if (isLargeText()) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
+        if (header.ultrafast) {
+            if (month == null) {
+                KindMark()
+            } else {
+                val ink = PaiColors.roles.paceText(month.level)
+                KindMark(month.words, ink, ink.copy(alpha = MARK_TINT), PaiShapes.chip)
+            }
+        }
         if (header.noMemory) NoMemoryMark()
     }
 }
+
+private const val MARK_TINT = 0.14f
 
 /**
  * "0:12", "59:09": the time since [since], counted as text once a second; null from an hour on. Work that long went on

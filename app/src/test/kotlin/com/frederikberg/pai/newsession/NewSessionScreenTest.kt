@@ -73,6 +73,7 @@ class NewSessionScreenTest {
 
         compose.onNodeWithTag(NewSessionTags.CLAUDE_BANNER).assertExists()
         compose.onNodeWithTag(NewSessionTags.MODEL).assertDoesNotExist()
+        compose.onNodeWithTag(NewSessionTags.STRIP).assertDoesNotExist()
         compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
         compose.onNodeWithTag(NewSessionTags.FOLDER).performScrollTo().performClick()
         compose.onNodeWithTag(NewSessionTags.NO_MEMORY).performScrollTo().performClick()
@@ -94,6 +95,7 @@ class NewSessionScreenTest {
             ),
         )
 
+        compose.onNodeWithTag(NewSessionTags.STRIP).assertIsDisplayed()
         compose.onNodeWithText("Everyone in Familie can read this chat").assertIsDisplayed()
         compose.onNodeWithTag(NewSessionTags.space("anja")).performClick()
         assertEquals(listOf("space:anja"), calls)

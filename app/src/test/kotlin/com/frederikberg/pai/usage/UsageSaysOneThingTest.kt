@@ -58,7 +58,7 @@ class UsageSaysOneThingTest {
                "resets_at":"2027-01-01T00:00:00+00:00"}}""",
         )
     private val state = UsageState(usage, isLoading = false, credit = credit)
-    private val sentence = "Ultra-fast: 17% left this month"
+    private val sentence = "Ultra-fast: 84% used this month"
 
     private enum class Place { Home, Page, Card, Bar }
 
@@ -104,7 +104,13 @@ class UsageSaysOneThingTest {
                         NewSessionScreen(
                             state =
                                 NewSessionState(
-                                    pickers = NewSessionRules.pickers(DraftEntry(), emptyList(), null, false),
+                                    pickers =
+                                        NewSessionRules.pickers(
+                                            DraftEntry(sessionType = "ultrafast"),
+                                            emptyList(),
+                                            null,
+                                            false,
+                                        ),
                                     guest = true,
                                     spaces = listOf(GuestSpace("anja", "Anja", shared = false)),
                                     credit = credit.share,
@@ -120,7 +126,7 @@ class UsageSaysOneThingTest {
                             onSpace = {},
                         )
                     Place.Bar ->
-                        androidx.compose.material3.Text(monthSentence(LocalContext.current, state.credit).orEmpty())
+                        androidx.compose.material3.Text(monthSays(LocalContext.current, state.credit)?.words.orEmpty())
                 }
             }
         }
@@ -129,9 +135,9 @@ class UsageSaysOneThingTest {
         place = Place.Page
         says(sentence).assertExists()
         compose.onNodeWithTag(UsageTags.DETAILS).performScrollTo().performClick()
-        says("40% left").assertExists()
+        says("60% used").assertExists()
         place = Place.Card
-        compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo()
+        compose.onNodeWithTag(NewSessionTags.STRIP).assertExists()
         says(sentence).assertExists()
         place = Place.Bar
         says(sentence).assertExists()

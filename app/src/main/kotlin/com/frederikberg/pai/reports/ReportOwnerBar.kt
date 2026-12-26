@@ -39,6 +39,7 @@ import com.frederikberg.pai.composer.newSessionStore
 import com.frederikberg.pai.composer.sayTakenOff
 import com.frederikberg.pai.contract.DynamicReport
 import com.frederikberg.pai.contract.UserRole
+import com.frederikberg.pai.dictation.dictation
 import com.frederikberg.pai.kit.composer.CatalogState
 import com.frederikberg.pai.kit.composer.GoingAlong
 import com.frederikberg.pai.kit.composer.GuestSpaces
@@ -489,6 +490,12 @@ private fun SlotComposer(
     val hub = graph.composerHub(connection)
     val store = graph.newSessionStore(connection)
     LaunchedEffect(store) { store.load() }
+    val alongStore = remember(connection) { graph.goesAlong(connection) }
+    val dictation = remember(connection) { graph.dictation(connection) }
+    rememberSaveable {
+        hub.openNewSession(store, dictation.state.value.isTaking(NEW_DRAFT_KEY), alongStore.holdsChoices)
+        true
+    }
     val catalog by store.state.collectAsState()
     val noMemory by store.noMemory.collectAsState()
     val chosenSpace by store.space.collectAsState()
@@ -496,11 +503,12 @@ private fun SlotComposer(
     val drafts by hub.drafts.drafts.collectAsState()
     val draft = drafts[NEW_DRAFT_KEY] ?: hub.drafts.get(NEW_DRAFT_KEY)
     val loaded = catalog as? CatalogState.Loaded
-    // What is shown is what is sent: a type the screen would preselect is written into the draft.
+    // What is shown is what is sent: a type the screen would preselect stands in the draft.
     LaunchedEffect(loaded, draft.sessionType, draft.workingDir) {
-        if (loaded == null || draft.workingDir != null) return@LaunchedEffect
-        val wanted = NewSessionRules.typeToSelect(NewSessionRules.offeredTypes(loaded.types), draft.sessionType)
-        if (wanted != draft.sessionType) hub.drafts.selectSessionType(wanted)
+        val now = hub.drafts.get(NEW_DRAFT_KEY)
+        if (loaded == null || now.workingDir != null) return@LaunchedEffect
+        val wanted = NewSessionRules.typeToSelect(NewSessionRules.offeredTypes(loaded.types), now.sessionType)
+        if (wanted != now.sessionType) hub.drafts.applyDefault { it.copy(sessionType = wanted) }
     }
     val namespace =
         GuestSpaces

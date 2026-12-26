@@ -154,6 +154,8 @@ class DraftStore(
 
     private val unlistedRewrites = HashMap<String, UnlistedRewrite>()
 
+    private var pendingAsk: String? = null
+
     init {
         if (disk != null) {
             scope.launch {
@@ -247,19 +249,41 @@ class DraftStore(
 
     /** A launch choice that makes a working directory moot: the directory only belongs to the custom type. */
     fun selectSessionType(id: String?) {
-        val previous = get(NEW_DRAFT_KEY).sessionType
+        edit(NEW_DRAFT_KEY) { it.ofType(id) }
+        bumpRevision()
+    }
+
+    /**
+     * The kind a tile, shortcut or link names. Before the first listing it is only shown: written now it would
+     * stand ahead of the text another device left, so it is chosen again on top of that text once listed.
+     */
+    fun askSessionType(id: String) {
+        val held = synchronized(lock) { if (listed) false else true.also { pendingAsk = id } }
+        if (held) applyDefault { it.ofType(id) } else selectSessionType(id)
+    }
+
+    /**
+     * A default of the new-session screen: shown and sent with the message, but never written by itself, and
+     * no edit that would keep another device's draft from arriving.
+     */
+    fun applyDefault(change: (DraftEntry) -> DraftEntry) {
+        _drafts.update { map -> map + (NEW_DRAFT_KEY to change(map[NEW_DRAFT_KEY] ?: DraftEntry())) }
+        bumpRevision()
+    }
+
+    /** Back to the default kind, model and effort with no folder, for a new session nothing was put into. */
+    fun resetChoices() = applyDefault { it.copy(sessionType = null, workingDir = null, model = null, thinking = null) }
+
+    private fun DraftEntry.ofType(id: String?): DraftEntry {
         // Models of an API session kind are named by wire id and each kind has its own default, so a
         // choice never crosses from one of them to another type.
-        val crossesApiKind = id != previous && (id in API_SESSION_KINDS || previous in API_SESSION_KINDS)
-        edit(NEW_DRAFT_KEY) {
-            it.copy(
-                sessionType = id,
-                workingDir = null,
-                model = if (crossesApiKind) null else it.model,
-                thinking = if (crossesApiKind) null else it.thinking,
-            )
-        }
-        bumpRevision()
+        val crossesApiKind = id != sessionType && (id in API_SESSION_KINDS || sessionType in API_SESSION_KINDS)
+        return copy(
+            sessionType = id,
+            workingDir = null,
+            model = if (crossesApiKind) null else model,
+            thinking = if (crossesApiKind) null else thinking,
+        )
     }
 
     /** A chosen directory is what makes a session custom, so the two move together. */
@@ -322,13 +346,25 @@ class DraftStore(
                     }
                     continue
                 }
+                // A new-session draft with nothing in it is no session being started: its choices say nothing here.
+                val chosen =
+                    if (row.key == NEW_DRAFT_KEY && row.text.isBlank() && row.attachments.isEmpty()) {
+                        local ?: DraftEntry()
+                    } else {
+                        DraftEntry(
+                            sessionType = row.sessionType,
+                            workingDir = row.workingDir,
+                            model = row.model,
+                            thinking = row.thinking,
+                        )
+                    }
                 val adopted =
                     DraftEntry(
                         text = row.text,
-                        sessionType = row.sessionType,
-                        workingDir = row.workingDir,
-                        model = row.model,
-                        thinking = row.thinking,
+                        sessionType = chosen.sessionType,
+                        workingDir = chosen.workingDir,
+                        model = chosen.model,
+                        thinking = chosen.thinking,
                         knownVersion = row.version,
                         dirty = false,
                         previousText = row.previousText,
@@ -353,6 +389,7 @@ class DraftStore(
                 awaitingListing.toList().also { awaitingListing.clear() }
             }
         waiting.forEach(::flush)
+        synchronized(lock) { pendingAsk.also { pendingAsk = null } }?.let(::selectSessionType)
     }
 
     /**
