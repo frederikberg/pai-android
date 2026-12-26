@@ -126,7 +126,14 @@ private fun RecordingCard(
     onTranscribe: (KeptRecording) -> Unit,
     onDelete: (KeptRecording) -> Unit,
 ) {
-    val again = stringResource(R.string.sessiontools_recording_again)
+    val again =
+        stringResource(
+            if (recording.words.isEmpty() && !recording.complete) {
+                R.string.sessiontools_recording_transcribe
+            } else {
+                R.string.sessiontools_recording_again
+            },
+        )
     val delete = stringResource(R.string.sessiontools_recording_delete)
     val facts =
         stringResource(
@@ -162,6 +169,7 @@ private fun RecordingCard(
                     PaiType.body
                 },
             titleLines = 3,
+            secondLines = 4,
             atFirstLine = true,
             marks = {
                 if (recording.words.isNotEmpty()) {

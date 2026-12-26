@@ -112,4 +112,5 @@
     <string name="sessiontools_playback_stop">Stop</string>
     <string name="sessiontools_playback_stop_reading">Stop reading</string>
     <string name="sessiontools_playback_autoplay">Read new replies by itself</string>
+    <string name="sessiontools_recording_transcribe">Transcribe</string>
 </resources>

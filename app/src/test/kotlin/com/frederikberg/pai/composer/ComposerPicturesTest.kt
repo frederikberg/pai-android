@@ -2,6 +2,7 @@ package com.frederikberg.pai.composer
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
@@ -12,6 +13,13 @@ import com.frederikberg.pai.dictation.RecordingBarContent
 import com.frederikberg.pai.dictation.RecordingView
 import com.frederikberg.pai.kit.composer.SentMessage
 import com.frederikberg.pai.kit.dictation.KeptRecording
+import com.frederikberg.pai.kit.playback.PlaybackCurrent
+import com.frederikberg.pai.kit.playback.PlaybackStatus
+import com.frederikberg.pai.playback.PlaybackActions
+import com.frederikberg.pai.playback.PlaybackBarContent
+import com.frederikberg.pai.playback.PlaybackBarState
+import com.frederikberg.pai.playback.PlaybackSheet
+import com.frederikberg.pai.playback.PlaybackSheetState
 import com.frederikberg.pai.share.ShareScreen
 import com.frederikberg.pai.share.ShareState
 import com.frederikberg.pai.share.ShareTarget
@@ -172,6 +180,29 @@ class ComposerPicturesTest {
         compose.recordScreen(
             "temporary-note",
         ) { NoteScreen(TextFieldState("WLAN im Ferienhaus: Seeblick"), {}, {}, {}) }
+    }
+
+    @Test
+    fun readingAloud() {
+        val now =
+            PlaybackCurrent("s", 1, "Die Grundmischung passt zu fast allem.", PlaybackStatus.Playing, 65_000, 150_000)
+        compose.recordScreen("playback-line") {
+            PaiScaffold(
+                bottomBar = {
+                    Column {
+                        PlaybackBarContent(PlaybackBarState(on = true), PlaybackActions())
+                        PlaybackBarContent(PlaybackBarState(on = true, current = now), PlaybackActions())
+                        ComposerBar(TextFieldState(""), ComposerView(), ComposerActions())
+                    }
+                },
+            ) {}
+        }
+        compose.recordScreen("playback-player") {
+            PlaybackSheet(
+                PlaybackSheetState("Gewürze für veganen Braten", true, true, now, 1.25, emptyList(), emptySet()),
+                PlaybackActions(),
+            )
+        }
     }
 
     @Test
