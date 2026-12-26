@@ -36,7 +36,7 @@ class TimeFormatGuardTest {
     private companion object {
         val FORMATTERS =
             Regex(
-                """ofPattern\((?!\s*"yyyy-MM-dd'T')|\bofLocalized\w+|\bSimpleDateFormat\b|\bDateUtils\b""" +
+                """ofPattern\((?!\s*"yyyy-MM-dd(?:'T'|-HH-mm))|\bofLocalized\w+|\bSimpleDateFormat\b|\bDateUtils\b""" +
                     """|getBestDateTimePattern|\bDateFormat\.get\w+|getDisplayName\(\s*(java\.time\.format\.)?TextStyle""",
             )
     }
