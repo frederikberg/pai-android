@@ -7,122 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The app's own words break at English syllables; what somebody wrote still breaks at German ones.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
 
-- The same thing has the same icon, name and colour here, on the web and on the iPhone: Ultra-fast is a green hare,
-  Quick Actions a tapping hand, a working session a still green ring, a waiting one a question mark beside its dot,
-  and "Waiting on you", "Subagents", "Horizon" and "Drop" are what those are called everywhere. Pinned launcher
-  shortcuts and Quick Settings tiles stay where they are.
-- A session without memory says so in the list and in its bar.
-- Stop and Snooze on a ringing alarm are large, Return on a hardware keyboard saves a todo's title, and the hour
-  fields come into view as a whole above the keyboard.
-- Mistral models for guests: the model choices sit in groups with who pays, a preview model says what Mistral may do
-  with a message, and a model that cannot be had right now stays in its group with the reason. Usage shows the guests'
-  Mistral share, and a Mistral chat whose share is used up says when it refills and offers Switch to Claude.
-- Sessions can be hidden from the list and shown again with Show hidden in the filters; a hidden session carries a mark.
-- Settings has New sessions, where the model and thinking a new session starts with are chosen.
-- Recording a message into a session shows a strip on the other screens that takes you back to it.
-- A message that did not get through offers Try again and stays in sight even when its conversation cannot be loaded.
-- An ultra-fast chat tells a guest in its bar when little of the month is left; New session and Usage always say how much.
-- While PAI works, the conversation's folded line names what it is doing right now ("Searching the web · 2 steps") and
-  sums up once the answer is there. Steps that did not work are counted in words.
-- Home shows the one thing that waits: a question to answer right there, a conversation that stands still, an alarm within
-  the hour, or a todo that is late. Nothing else on the page moves for it.
-- The session list is headed by what waits for you, what is pinned, today and earlier.
-- New session starts with the message: above it only who can read the chat, with the other choices folded under Options.
-- What a session asks before it goes on has the same card as every other question. A message that did not get through can
-  be put back into the message box.
-- Formulas in answers read as text (2 · 23 kg).
-- What is shared into the app while sleep mode is on is kept in the message box, and says so.
-- Reports has Open items as a tab; a question is answered on its card and sent with one button, or in your own
-  words. Reports are archived or marked read with a swipe, both with Undo, and a long press on a row opens the rest.
-- Notifications show the kind's icon and two lines of text, with filters in a sheet. A notification arriving while
-  the app is open drops in under the bar, and a ringing alarm shows a strip with Stop on every screen.
-- One todo shows everything it holds and lets you change it: day, time and length, reminders, tags, deadline, repeat,
-  horizon, list, files with photos and the camera, and links to sessions. Subtasks are added one after the other with
-  the keyboard open. Its menu puts it on the desk, moves it to a list or under another todo, duplicates, drops or deletes
-  it, or ticks it for an earlier day. A changed field and everything in the menu come with an Undo.
-- A todo's description is written on a page of its own, by hand or by dictation, and saves itself. If it was changed
-  elsewhere meanwhile, you choose which one stays.
-- A deadline and a repeat can be chosen while adding a todo.
-- History in a todo's menu: what changed, who did it and when, by day, with Undo for each change and the reason when
-  one can no longer be taken back.
-- Todos: go to any view, list or tag from the title, search with the matching words marked, see the days ahead and what
-  is late, and look back in the logbook.
-- Todos settings: lists and the people on them, tags (merging included), views, reminders every todo gets by itself,
-  where Todos opens and when the day starts, and a help page.
-- Todos opens on the page you were on last, with a row for each todo that shows its day, tags, subtasks, reminder and
-  repeat, and the desk above it. Adding stays open for the next todo and shows what will be saved; several todos can be
-  chosen and ticked, planned, moved, tagged or deleted at once, with one Undo. Home says how many are for today.
-- Home greets by name, says in a line what goes on in each app, and has one place to ask something, by typing or by voice.
-- A navigation bar with Home and up to three of your first apps, one tap from each other; each keeps its place. Inside any other page the Apps button opens a sheet with every app, and Back returns to the page.
-- "Alarm", "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
-- While you dictate, a bar shows the time and how loud you are, with Cancel (and Undo) and Done; hold the microphone to have the words written down after you stop.
-- The plus button brings back what you sent before, your last ten recordings and a temporary note. A recording made without a connection is kept and can be written down later.
-- Share from another app straight into a new todo, with its files.
-- Pictures on a message show as thumbnails and open large.
-- "Alarm" (opening on a new one), "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
-- Home says when PAI cannot answer because its account is signed out.
-- One sheet for everything that can be done with a session: find, pin, rename, export (whole or from a time), model, read aloud, pictures as text, when to close it for sitting idle, a link to it, details, close, resume and delete.
-- Guests can start an ultra-fast chat, choose which of their spaces keeps it, and see how much of the month's allowance is left.
-- A new session says which reports and questions move into it, and each can be left out.
-- "Report a problem": a page for words, dictation and pictures, the screen it was opened from offered as the first one. A report is kept on the phone until the server has it.
-- After a crash the next start offers to send what the app noted.
-- Settings in the new look, with new pages: your account, microphone and dictation (which microphone, ignore silence, language, words PAI should know), history (past recordings and messages) and this phone (version, last crash, background use). Apps are ordered by dragging them, with the line that decides what stands on Home.
-- Sleep mode, guarded by a PIN: every day between two times the sessions are put away on this phone and no notification reaches it, and "Pause on this phone" holds notifications back for a while.
-
-- In a conversation, a long press on a message, an answer or a link copies it, selects in it, or shares the link. A long text and a wide table open on a page of their own, and a PDF is shown inside the app.
-- Searching a conversation marks the words it found.
-- Quick Actions: tiles that do one thing with one tap, arranged by dragging, with your own links and Todos views as tiles. A tile can be put on the home screen, and the app asks Android to add its Quick Settings tiles. Ultra-fast and Camera are there only while the server offers you ultra-fast chats.
-- A ringing alarm can be snoozed for five minutes, and Alarm has a page for how long it rings and how often it reminds again.
+- The whole app is redrawn, and what a guest does on the web or the iPhone can be done here too.
+- Home greets by name, says in a line what goes on in each app, shows the one thing that waits for you, and has one
+  place to ask something by typing or by voice. Home and up to three of your apps stand in a navigation bar; the Apps
+  button opens the others from anywhere.
+- Todos is complete: the day, time and length, deadline, repeat, reminders, tags, horizon, files, links, subtasks and
+  description of a todo; the desk, the days ahead, search and the logbook; several todos changed at once; a todo's history;
+  lists shared with others, views and settings. Every change has an Undo.
+- Open items are a tab of Reports: a question is answered on its card and sent with one button, or in your own words.
+- Ultra-fast chats for guests, with the choice of where they are kept and how much of the month is left.
+- Dictation has a bar with time, level, Cancel and Done, and can write the words down after you stop. The plus brings
+  back past messages, the last ten recordings and a temporary note.
+- Quick Actions: tiles that do one thing with one tap, yours to arrange and to put on the home screen. "Alarm",
+  "New todo" and "Ultra-fast" are also Quick Settings tiles and entries of a long press on the app icon.
+- Report a problem with words, dictation and pictures; after a crash the next start offers to send what was noted.
+- Alarm can be snoozed, says how long until it rings, and has a page for how long it rings and how often it reminds.
+- Sleep mode, guarded by a PIN, puts the sessions away between two times and keeps notifications from this phone;
+  "Pause on this phone" holds them back for a while.
+- Settings has pages for your account, microphone and dictation, history and this phone.
+- Share from another app into a new todo. Pictures on a message show as thumbnails, and a PDF opens inside the app.
+- In a conversation a long press copies, selects or shares; searching marks the words it found.
+- One sheet holds everything that can be done with a session, exporting from a time and a link to it included.
+- Mistral models: the choices of a model stand in groups with who pays, and Usage and the chat say when the shared part of
+  Mistral is used up. Settings has a page for the model a new session starts with.
+- Sessions can be hidden from the list and shown again. A recording shows on every other screen and leads back to its
+  session.
 
 ### Changed
 
-- Notifications settings are one list of what may notify you, each with one switch that opens to this phone and mail. Sleep mode has its own page.
-- A ringing alarm shows its name and time large, with Stop and Snooze at the bottom, and says when it is stopping.
+- The app has its own look in light and dark: its own colours, typeface and icons, filled fields and buttons, and room for
+  large text. The same thing has the same icon, name and colour as on the web and the iPhone.
+- A conversation shows answers as plain text, with tables drawn as tables, changed files in colour and formulas as
+  readable text. Everything done on the way to an answer is one line that opens to its steps and says what is being done
+  while PAI works.
+- What a session asks before it goes on looks like every other question. A message that did not get through offers Try
+  again or goes back into the message box.
+- The session list says in words what each session is doing and is headed by what waits for you, what is pinned, today and
+  earlier. Swipe right pins, swipe left closes.
+- New session starts with the message and who can read it; the other choices are folded under Options.
+- Weather, Usage, Alarm, Notifications, the sign-in screen and the welcome guide are redrawn. Usage says first in one
+  sentence how much is left.
 - Connecting a calendar starts with your provider and says only what that one needs.
-- Times and dates are written the same way everywhere and follow the phone's 12 or 24 hour setting.
-- Long words break at German syllables, also on a phone set to another language.
-- At large text the button over a list shows its icon alone, and a number stays on the line of its unit.
-- A conversation shows answers as plain text. Everything done on the way to one is a single line, "Thought and looked things up · 4 steps · 19 s", that always opens to the steps. Only what ends in an arrow or is a button opens.
-- Tables are drawn as tables, changed files line by line in colour, and formulas are kept as they are written.
-- What was scattered over a conversation's title bar is one line of words for its state, and one menu.
-- The message box is one pill with plus, text and microphone; an empty box stops a running reply, and holding Send chooses between now and after it.
-- A message the server refuses comes back into its box with the reason above it.
-- Sharing opens a small sheet over the other app instead of a page of its own.
-- The app has its own look: the web app's blue and slate in light and dark, its own typeface and icons, filled fields and buttons. The wallpaper's colours are not used.
-- The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
-- Open items is reached from the menu of Reports.
-- The session list says what each session is doing in words. Swipe right pins, swipe left closes, both with Undo.
-- Weather is redrawn: the next hours side by side, the days with a bar of their temperatures, the radar picture full screen on a tap.
-- Usage says first in one sentence how much is left, then a card for each limit and for a guest's month of ultra-fast; the explanations are on a page of their own.
-- Alarm is redrawn: a card for each alarm with how long until it rings, a sheet for a new one (at a time of a day, or in a while), and swiping a card away deletes it.
-- A new message at the bottom of the screen takes the place of the one before it, so Undo belongs to what was done last.
-- The model pickers decide from each entry's own capability fields what it may do: the session types it runs in and whether a no-memory session may use it. A route of an engine the app does not know is handled the same way, and thinking level "off" has a name.
+- Times and dates follow the phone's 12 or 24 hour setting everywhere. Long words break at German syllables.
 
 ### Fixed
 
 - The first message of a new session stays in sight until its session opens. Without a connection it says what it waits
-  for, can be tried again or taken back, and goes out once; what is typed meanwhile moves into the new conversation.
-- A message that never found a connection can be taken back while still offline.
+  for, can be tried again or taken back, and goes out once.
 - The large title of an app comes back when its list is scrolled to the top again, and in Todos the small title opens the
-  same menu of views, lists and tags.
-- An alarm wakes the phone and opens its screen also while other notifications of the app are showing.
-- A reminder proposes a moment that is still ahead, on the day of the todo, and one that has passed cannot be chosen.
-- "New list" in Go to opens the page for its name; a new tag that was typed is kept by Done.
-- A report without words is not sent with only the automatic picture of the screen.
-- The time and the battery stay readable above a description and an opened picture.
-- Todos settings say when they could not be read instead of loading for ever.
-- One press asks for all Quick Settings tiles, one after the other.
-- A photo taken in the app is named by its day and time.
-- An alarm rings until somebody stops it; before, it could stop itself after a second when the app was still open.
-- A link to a message lands on it also when the app is just starting, and the message stays in place while the rows around it fill in.
-- A long thought of a single paragraph can be opened. A question at the end of a long answer is no longer cut off with it.
-- A start in dark mode no longer flashes white.
-- With the keyboard open, the message box sits directly on it and the top bar stays in place, instead of the box floating high up over an empty gap. The same goes for every other screen with a text field.
-- Adding a subtask, or searching for the session to move a question to, no longer puts the field behind the keyboard.
+  same menu.
+- An alarm rings until somebody stops it, and wakes the phone also while other notifications of the app are showing.
+- With the keyboard open, the message box and every other field sit directly on it, with no gap and nothing covered.
+- A start in dark mode does not flash white.
+- A link to a message lands on it also when the app is just starting.
+- A long thought of a single paragraph can be opened, and a question at the end of a long answer is not cut off with it.
 
 ## [0.8.0] - 2026-12-25
 
