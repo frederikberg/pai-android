@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.alarm.alarmStore
-import com.frederikberg.pai.kit.alarm.AlarmStore
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.notifications.Arrival
 import com.frederikberg.pai.kit.notifications.NotificationTarget
@@ -171,7 +170,7 @@ fun AlarmStrip(
     val buttons: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PaiButton(
-                stringResource(R.string.places_alarm_snooze, AlarmStore.SNOOZE_MINUTES),
+                stringResource(R.string.notifications_alarm_snooze),
                 onSnooze,
                 Modifier.testTag(ArrivalBannerTags.ALARM_SNOOZE),
                 style = PaiButtonStyle.Text,

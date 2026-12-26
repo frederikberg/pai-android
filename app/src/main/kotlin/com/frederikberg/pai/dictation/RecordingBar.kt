@@ -119,6 +119,7 @@ internal fun TakeBar(
     var takeId by rememberSaveable(target) { mutableStateOf<String?>(null) }
     var asked by rememberSaveable(target) { mutableStateOf(false) }
     var refused by rememberSaveable(target) { mutableStateOf(false) }
+    var askable by rememberSaveable(target) { mutableStateOf(false) }
     val hand by rememberUpdatedState(onWords)
     val end by rememberUpdatedState(onEnd)
 
@@ -147,6 +148,10 @@ internal fun TakeBar(
 
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // Asked after every answer: a second no is the one Android takes for good.
+            askable =
+                !granted &&
+                activity?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
             if (granted) begin() else refused = true
         }
     LaunchedEffect(target) {
@@ -174,7 +179,6 @@ internal fun TakeBar(
             }
         }
     }
-    val askable = refused && activity?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
     // Allowed in the phone's settings meanwhile: the recording that was asked for begins.
     LifecycleResumeEffect(target) {
         if (refused && MicrophoneCapture(context).hasPermission) begin()
@@ -219,7 +223,7 @@ internal fun TakeBar(
         onCancel = { if (mine) dictation.cancel() else end(false) },
         onDone = {
             when {
-                askable -> permission.launch(Manifest.permission.RECORD_AUDIO)
+                refused && askable -> permission.launch(Manifest.permission.RECORD_AUDIO)
                 refused -> context.startActivity(appSettings(context.packageName))
                 over != null -> conclude(over)
                 else -> dictation.stop()

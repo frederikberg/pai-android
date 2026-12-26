@@ -63,7 +63,7 @@
     <string name="todos_one_drop">Drop</string>
     <string name="todos_one_delete">Delete</string>
     <string name="todos_one_encrypt_title">Encrypt this todo?</string>
-    <string name="todos_one_decrypt">Decrypt</string>
+    <string name="todos_one_decrypt">Turn off encryption</string>
 
     <string name="todos_said_title">Title changed</string>
     <string name="todos_said_day">Planned for %1$s</string>

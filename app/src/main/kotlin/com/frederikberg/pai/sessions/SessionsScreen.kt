@@ -271,9 +271,17 @@ fun SessionsScreen(
                 }
             },
     ) { padding ->
-        // What was searched for is marked where it stands in a name; a search by meaning looks for no word.
-        val words = search.committed.takeIf { search.open && !search.semantic }.orEmpty()
-        CompositionLocalProvider(LocalSearchWords provides listOf(words).filter { it.isNotBlank() }) {
+        // What was searched for is marked where it stands in a name.
+        val words =
+            if (search.open) {
+                search.committed
+                    .split(
+                        ' ',
+                    ).filter { it.length >= SHORTEST_MARKED }
+            } else {
+                emptyList()
+            }
+        CompositionLocalProvider(LocalSearchWords provides words) {
             SessionRowList(list, search, content, now, viewport, padding, callbacks) { confirm = it }
         }
     }
@@ -292,6 +300,9 @@ fun SessionsScreen(
         SessionConfirmDialog(asked, onYes = { callbacks.onClose(asked.session) }, onDismiss = { confirm = null })
     }
 }
+
+/** Shorter words stand in many names and say nothing about why a session was found. */
+private const val SHORTEST_MARKED = 3
 
 @Composable
 private fun SearchBar(

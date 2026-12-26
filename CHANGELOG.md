@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A problem report sent from a conversation's menu leads back to the conversation, keeps its words until the page has
+  gone, and its thanks stay long enough to be read.
+- Making an encryption key says once what went wrong; a key the server refuses at once leaves nothing to finish.
+- A session that works on beside its question no longer says that it waits for the answer, and its clock ends after an
+  hour. An answer to a question stands in the conversation without its label, and a single answer is one tap.
+- A microphone refused once can be allowed from the message box.
+- The strip of a ringing alarm has Snooze beside Stop and stands apart from what is under it.
+- A search marks the words it found in the sessions' names; "Yours" and "Scheduled" carry a check while they are on.
 - The app's own words break at English syllables; what somebody wrote still breaks at German ones.
 
 ## [0.9.0] - 2026-12-26
@@ -60,14 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- A problem report sent from a conversation's menu leads back to the conversation, keeps its words until the page has
-  gone, and its thanks stay long enough to be read.
-- Making an encryption key says once what went wrong; a key the server refuses at once leaves nothing to finish.
-- A session that works on beside its question no longer says that it waits for the answer, and its clock ends after an
-  hour. An answer to a question stands in the conversation without its label, and a single answer is one tap.
-- A microphone refused once can be allowed from the message box.
-- The strip of a ringing alarm has Snooze beside Stop and stands apart from what is under it.
-- A search marks the words it found in the sessions' names; "Yours" and "Scheduled" carry a check while they are on.
 - The first message of a new session stays in sight until its session opens. Without a connection it says what it waits
   for, can be tried again or taken back, and goes out once.
 - The large title of an app comes back when its list is scrolled to the top again, and in Todos the small title opens the
