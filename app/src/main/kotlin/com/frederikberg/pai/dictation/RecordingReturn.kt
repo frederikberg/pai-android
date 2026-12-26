@@ -75,7 +75,7 @@ fun RecordingReturnHost(
     val key = state.draftKey
     val away = isElsewhere(state, front)
     val title = stringResource(dictationTitle(state))
-    val calm = state.phase == DictationPhase.Recording && !state.muted
+    val calm = state.phase == DictationPhase.Recording
     val board = LocalNoticeBoard.current
     DisposableEffect(board, key, away, title, calm) {
         val strip: (@Composable () -> Unit)? =
