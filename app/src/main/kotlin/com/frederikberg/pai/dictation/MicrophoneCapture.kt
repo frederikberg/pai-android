@@ -3,6 +3,7 @@ package com.frederikberg.pai.dictation
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -18,6 +19,7 @@ import timber.log.Timber
  */
 class MicrophoneCapture(
     private val context: Context,
+    private val preferred: () -> AudioDeviceInfo? = { null },
 ) {
     private var record: AudioRecord? = null
     private var reader: Thread? = null
@@ -57,6 +59,7 @@ class MicrophoneCapture(
             opened.release()
             return false
         }
+        preferred()?.let(opened::setPreferredDevice)
         opened.startRecording()
         if (opened.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             opened.release()

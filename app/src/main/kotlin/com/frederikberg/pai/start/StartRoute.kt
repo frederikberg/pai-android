@@ -9,17 +9,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.live.OfflineNotice
 import com.frederikberg.pai.kit.nav.AppEntry
 import com.frederikberg.pai.kit.nav.AppOrder
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.settings.SleepStore
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.notifications.unreadNotifications
+import com.frederikberg.pai.settings.PinSheet
 import com.frederikberg.pai.settings.appOrder
+import com.frederikberg.pai.settings.sleepStore
 import com.frederikberg.pai.ui.kit.ServiceNotice
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -42,6 +48,9 @@ fun StartRoute(
     val inFront by graph.lifecycle.inFront.collectAsState()
     val now by minuteClock(inFront)
     val scope = rememberCoroutineScope()
+    val sleep = remember(connection) { graph.sleepStore(connection) }
+    val sleeping by sleep.state.collectAsState()
+    var waking by rememberSaveable { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     val shown = arranged.first + arranged.rest
 
@@ -68,6 +77,7 @@ fun StartRoute(
                 service = service,
                 unread = unread,
                 refreshing = refreshing,
+                sleepUntil = sleeping.until,
             ),
         onOpen = { tile ->
             if (arranged.first.any { it.id == tile.id }) nav.switchTo(tile.id) else nav.open(tile.route)
@@ -75,6 +85,7 @@ fun StartRoute(
         onSettings = { nav.open(Route.Settings) },
         onNotifications = { nav.open(Route.Notifications()) },
         onAsk = { dictate -> nav.open(Route.NewSession(dictate = dictate)) },
+        onWake = { waking = true },
         onRefresh = {
             scope.launch {
                 refreshing = true
@@ -87,6 +98,15 @@ fun StartRoute(
             }
         },
     )
+    if (waking) {
+        PinSheet(
+            title = stringResource(R.string.settings_sleep_wake),
+            check = sleep::check,
+            onDismiss = { waking = false },
+        ) {
+            graph.appScope.launch { sleep.wakeEarly() }
+        }
+    }
 }
 
 /** The apps this person may open, arranged as they want them on every device. */
@@ -97,8 +117,12 @@ fun arrangedApps(
 ): State<AppOrder.Arranged> {
     val capabilities by connection.me.capabilities.collectAsState()
     val order by graph.appOrder(connection).collectAsState()
-    return remember(capabilities, order) {
-        mutableStateOf(AppOrder.arrange(order, AppRegistry.listed(capabilities)))
+    val asleep by remember(connection) { graph.sleepStore(connection) }.state.collectAsState()
+    return remember(capabilities, order, asleep.asleep) {
+        val listed = AppRegistry.listed(capabilities)
+        // Sleep mode puts the apps about the sessions away, from Home, the bar and the Apps sheet alike.
+        val awake = if (asleep.asleep) listed.filterNot { it.id in SleepStore.NIGHT_APPS } else listed
+        mutableStateOf(AppOrder.arrange(order, awake))
     }
 }
 

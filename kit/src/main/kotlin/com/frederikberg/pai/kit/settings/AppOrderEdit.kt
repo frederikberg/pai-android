@@ -9,20 +9,24 @@ import com.frederikberg.pai.kit.nav.AppOrder
  */
 object AppOrderEdit {
     /**
-     * The sequence to store once the app at [index] of [arranged] (all apps in the order shown) moved
-     * one place up or down; unchanged at either end.
+     * [sequence] (the ids on screen with the line among them) after the entry [from] was dragged onto [over]; null when
+     * that would leave more than [AppOrder.MOST_FIRST] apps above the line, which neither Home nor the bar can show.
      */
-    fun move(
-        arranged: AppOrder.Arranged,
-        index: Int,
-        up: Boolean,
-    ): List<String> {
-        val ids = arranged.all.map { it.id }.toMutableList()
-        val to = if (up) index - 1 else index + 1
-        if (index in ids.indices && to in ids.indices) ids.add(to, ids.removeAt(index))
-        val lineAt = arranged.pinned.size
-        return ids.take(lineAt) + AppOrder.LINE + ids.drop(lineAt)
+    fun dragged(
+        sequence: List<String>,
+        from: String,
+        over: String,
+    ): List<String>? {
+        val at = sequence.indexOf(from)
+        val to = sequence.indexOf(over)
+        if (at < 0 || to < 0) return null
+        val next = sequence.toMutableList().apply { add(to, removeAt(at)) }
+        return next.takeIf { it.indexOf(AppOrder.LINE) <= AppOrder.MOST_FIRST }
     }
+
+    /** What the list to arrange holds: the first apps, the line, the others; exactly what Home and the bar show. */
+    fun shown(arranged: AppOrder.Arranged): List<String> =
+        arranged.first.map { it.id } + AppOrder.LINE + arranged.rest.map { it.id }
 
     /**
      * The setting's value once the person arranged what they see as [sequence]. An id the stored order

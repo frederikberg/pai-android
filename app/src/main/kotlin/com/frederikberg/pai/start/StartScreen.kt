@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,7 @@ import com.frederikberg.pai.notifications.NotificationsBell
 import com.frederikberg.pai.ui.OfflineCapsule
 import com.frederikberg.pai.ui.kit.AskPill
 import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
@@ -27,11 +29,14 @@ import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.ServiceNotice
 import com.frederikberg.pai.ui.kit.isLargeText
+import com.frederikberg.pai.ui.theme.PaiHue
+import java.time.Instant
 import java.time.LocalDateTime
 
 object StartTags {
     const val SETTINGS = "start-settings"
     const val ASK = "start-ask"
+    const val SLEEP = "start-sleep"
 
     fun tile(id: String) = "start-tile-$id"
 }
@@ -50,6 +55,8 @@ data class StartUiState(
     /** Unread notifications of the whole inbox: the bell's count. */
     val unread: Int = 0,
     val refreshing: Boolean = false,
+    /** Set while sleep mode is on: when it ends. */
+    val sleepUntil: Instant? = null,
 )
 
 /** Home: a greeting, the way into a new conversation, and what goes on in each app. */
@@ -61,6 +68,7 @@ fun StartScreen(
     onNotifications: () -> Unit,
     onAsk: (dictate: Boolean) -> Unit,
     onRefresh: () -> Unit,
+    onWake: () -> Unit = {},
 ) {
     val large = isLargeText()
     PaiScaffold(
@@ -69,7 +77,7 @@ fun StartScreen(
                 title = greeting(state),
                 subtitle = if (large) null else PaiTime.longDay(state.now.toLocalDate()),
             ) {
-                NotificationsBell(state.unread, onNotifications)
+                if (state.sleepUntil == null) NotificationsBell(state.unread, onNotifications)
                 PaiIconButton(
                     PaiIcons.settings,
                     stringResource(R.string.start_settings),
@@ -90,11 +98,22 @@ fun StartScreen(
                 Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.offline?.let { OfflineCapsule(it, Modifier.align(Alignment.CenterHorizontally)) }
                     state.service?.let { NoticeCard(it.text, icon = PaiIcons.warningFill, action = it.action) }
-                    AskPill(
-                        onTap = { onAsk(false) },
-                        onMic = { onAsk(true) },
-                        modifier = Modifier.testTag(StartTags.ASK),
-                    )
+                    val until = state.sleepUntil
+                    if (until == null) {
+                        AskPill(
+                            onTap = { onAsk(false) },
+                            onMic = { onAsk(true) },
+                            modifier = Modifier.testTag(StartTags.ASK),
+                        )
+                    } else {
+                        NoticeCard(
+                            stringResource(R.string.start_sleep_until, PaiTime.clock(LocalContext.current, until)),
+                            Modifier.testTag(StartTags.SLEEP),
+                            hue = PaiHue.Indigo,
+                            icon = PaiIcons.bedtime,
+                            action = NoticeAction(stringResource(R.string.start_sleep_wake), onWake),
+                        )
+                    }
                 }
                 if (large) {
                     Column(Modifier.padding(top = 12.dp)) { AppRows(state.first + state.rest, onOpen) }

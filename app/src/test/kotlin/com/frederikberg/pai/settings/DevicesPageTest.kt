@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.contract.SignIn
@@ -16,7 +15,6 @@ import com.frederikberg.pai.contract.WatchKeyCreated
 import com.frederikberg.pai.kit.settings.SignInsState
 import com.frederikberg.pai.kit.settings.WatchKeysState
 import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -88,9 +86,10 @@ class DevicesPageTest {
     fun onlyAnotherActiveDeviceCanBeSignedOutAndAskingComesFirst() {
         show()
 
-        compose.onNodeWithTag(DevicesTags.signOut("pixel")).assertDoesNotExist()
-        compose.onNodeWithTag(DevicesTags.signOut("old")).assertDoesNotExist()
-        compose.onNodeWithTag(DevicesTags.signOut("browsers")).assertExists()
+        compose.onNodeWithTag(DevicesTags.menu("pixel")).assertDoesNotExist()
+        compose.onNodeWithTag(DevicesTags.menu("old")).assertDoesNotExist()
+        compose.onNodeWithTag(DevicesTags.menu("browsers")).assertExists()
+        compose.onNodeWithTag(DevicesTags.menu("iphone")).performClick()
         compose.onNodeWithTag(DevicesTags.signOut("iphone")).performClick()
         assertEquals(emptyList<String>(), calls)
 
@@ -101,7 +100,6 @@ class DevicesPageTest {
     @Test
     fun signingOutEverywhereSaysThisPhoneGoesToo() {
         show()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/devices-page.png")
 
         compose.onNodeWithTag(DevicesTags.EVERYWHERE).performClick()
         compose.onNode(hasText("this phone included", substring = true)).assertExists()
@@ -121,6 +119,7 @@ class DevicesPageTest {
     fun aBusyListOffersNoSecondSignOut() {
         show(signIns = SignInsState(rows = listOf(signIn("iphone")), busy = true))
 
+        compose.onNodeWithTag(DevicesTags.menu("iphone")).performClick()
         compose.onNodeWithTag(DevicesTags.signOut("iphone")).assertIsNotEnabled()
         compose.onNodeWithTag(DevicesTags.EVERYWHERE).assertIsNotEnabled()
     }
@@ -141,6 +140,7 @@ class DevicesPageTest {
     fun revokingAKeyAsksFirst() {
         show()
 
+        compose.onNodeWithTag(DevicesTags.menu("k1")).performClick()
         compose.onNodeWithTag(DevicesTags.revokeKey("k1")).performClick()
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithTag(DevicesTags.REVOKE_KEY_CONFIRM).performClick()
@@ -151,7 +151,6 @@ class DevicesPageTest {
     @Test
     fun aNewKeyIsShownOnceWithNothingToDismissItButDone() {
         show(keys = WatchKeysState(keys = listOf(key), justCreated = WatchKeyCreated("k2", "edge", "pw_plain-secret")))
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/devices-new-key.png")
 
         compose.onNodeWithTag(DevicesTags.KEY_PLAIN).assertExists()
         compose.onNodeWithTag(DevicesTags.KEY_COPY).performClick()

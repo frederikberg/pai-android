@@ -1,24 +1,21 @@
 package com.frederikberg.pai.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -28,8 +25,16 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.HelpState
 import com.frederikberg.pai.kit.settings.HelpStore
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.ReportProblemEntry
+import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.theme.PaiHue
 import kotlinx.coroutines.launch
 
 object HelpTags {
@@ -37,6 +42,8 @@ object HelpTags {
     const val RETRY = "help-retry"
 
     fun section(id: String) = "help-section-$id"
+
+    fun entry(id: String) = "help-entry-$id"
 }
 
 /** Settings > Help wired to the connection: the words are read once and kept for the sign-in. */
@@ -61,8 +68,8 @@ fun HelpRoute(
 }
 
 /**
- * What every part of PAI is, as the server words it for this person, each entry with the glyph it
- * has on this phone; first the way back into the welcome guide.
+ * What every part of PAI is, as the server words it for this person, each entry with the glyph it has on this phone and
+ * opening in place; then the welcome guide again and the way to report a problem.
  */
 @Composable
 fun ColumnScope.HelpPage(
@@ -71,58 +78,46 @@ fun ColumnScope.HelpPage(
     onShowGuide: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    PageSection(stringResource(R.string.settings_help_guide), stringResource(R.string.settings_scope_this_phone)) {
-        Text(stringResource(R.string.settings_help_guide_text), style = MaterialTheme.typography.bodyMedium)
-        Button(
-            onClick = onShowGuide,
-            enabled = state.document?.guide?.isNotEmpty() == true,
-            modifier = Modifier.testTag(HelpTags.SHOW_GUIDE),
-        ) { Text(stringResource(R.string.settings_help_show_guide)) }
-    }
     if (state.document == null) {
-        if (state.error == null) {
-            Text(stringResource(R.string.settings_loading))
+        val error = state.error
+        if (error == null) {
+            LoadingText()
         } else {
-            Text(
-                stringResource(R.string.settings_help_load_failed, state.error.orEmpty()),
-                color = MaterialTheme.colorScheme.error,
+            NoticeCard(
+                stringResource(R.string.settings_help_load_failed, error),
+                Modifier.testTag(HelpTags.RETRY),
+                hue = PaiHue.Red,
+                action = NoticeAction(stringResource(R.string.settings_retry), onRetry),
             )
-            OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(HelpTags.RETRY)) {
-                Text(stringResource(R.string.settings_retry))
-            }
         }
     }
     sections.forEach { section ->
-        Column(Modifier.testTag(HelpTags.section(section.id)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PageSection(section.title, scope = null, footer = null) {
-                Text(
-                    section.lead,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                section.entries.forEach { HelpEntryRow(it) }
-            }
+        PageSection(section.title, section.lead, Modifier.testTag(HelpTags.section(section.id))) {
+            section.entries.forEach { HelpEntryRow(it) }
         }
     }
-    PaiGroup { ReportProblemEntry(squareIcon = true) }
+    PaiButton(
+        stringResource(R.string.settings_help_show_guide),
+        onShowGuide,
+        Modifier.fillMaxWidth().padding(top = 20.dp).testTag(HelpTags.SHOW_GUIDE),
+        style = PaiButtonStyle.Tonal,
+        enabled = state.document?.guide?.isNotEmpty() == true,
+    )
+    PageIntro(stringResource(R.string.settings_help_report), Modifier.padding(top = 20.dp))
+    PaiGroup(Modifier.padding(bottom = 16.dp)) { ReportProblemEntry(squareIcon = true) }
 }
 
-/** One entry: its glyph in a fixed column, its name, and what it is. */
+/** One entry: its glyph, its name, and under it, once opened, what it is. */
 @Composable
 fun HelpEntryRow(entry: HelpEntry) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.semantics(mergeDescendants = true) {},
-    ) {
-        Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) { HelpSymbol(entry.symbol) }
-        Column(Modifier.weight(1f)) {
-            Text(entry.name, style = MaterialTheme.typography.titleSmall)
-            Text(
-                entry.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    var open by rememberSaveable(entry.id) { mutableStateOf(false) }
+    PaiRow(
+        title = entry.name,
+        modifier = Modifier.testTag(HelpTags.entry(entry.id)),
+        leading = { Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) { HelpSymbol(entry.symbol) } },
+        second = if (open) entry.text else null,
+        secondLines = Int.MAX_VALUE,
+        opens = RowOpens.Here(open),
+        onClick = { open = !open },
+    )
 }

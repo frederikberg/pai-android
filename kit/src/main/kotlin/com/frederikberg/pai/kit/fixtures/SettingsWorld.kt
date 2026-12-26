@@ -170,6 +170,14 @@ internal class SettingsWorld(
                 ),
         )
 
+    private fun said(
+        kind: String,
+        default: Any?,
+        label: String,
+        help: String,
+        vararg more: Pair<String, Any?>,
+    ) = obj("scope" to "person", "kind" to kind, "default" to default, "label" to label, "help" to help, *more)
+
     private fun settings(): JsonObject {
         fun bool(
             label: String,
@@ -190,6 +198,28 @@ internal class SettingsWorld(
                     "notify_todos" to bool("Todos"),
                     "notify_reports" to bool("Reports"),
                     "notify_alarm" to bool("Alarms"),
+                    "recording_mode" to
+                        said(
+                            "enum",
+                            "live",
+                            "Default recording",
+                            "Whether dictation transcribes while you speak (live) or after you stop (batch).",
+                            "choices" to listOf("live", "batch"),
+                        ),
+                    "stt_language" to said("string", null, "Language", "Empty detects the language."),
+                    "stt_no_verbatim" to
+                        said("bool", false, "Drop filler words", "Leaves out filler words and false starts."),
+                    "stt_batch_pause_s" to
+                        said(
+                            "int",
+                            3,
+                            "Pause after",
+                            "What was said so far is transcribed during a pause this long.",
+                            "min" to 1,
+                            "max" to 30,
+                        ),
+                    "stt_keyterms" to
+                        said("string_list", emptyList<String>(), "Words", "Words dictation listens out for."),
                     "app_order" to
                         obj(
                             "scope" to "person",

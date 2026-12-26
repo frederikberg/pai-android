@@ -22,3 +22,19 @@ suspend fun ApiClient.patchPersonSettings(patch: JsonObject): JsonObject {
         )
     return answer["person"] as? JsonObject ?: JsonObject(emptyMap())
 }
+
+/**
+ * Writes what only a phone says about itself: its sleep window and the end of a "wake early" (`sleep`,
+ * `sleep_skip_until`), each null to clear it.
+ */
+suspend fun ApiClient.patchSleep(
+    deviceId: String,
+    choice: JsonObject,
+) {
+    send(
+        JsonObject.serializer(),
+        "/push/devices/$deviceId",
+        method = "PATCH",
+        body = encode(JsonObject.serializer(), choice),
+    )
+}

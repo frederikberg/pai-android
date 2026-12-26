@@ -3,7 +3,6 @@ package com.frederikberg.pai.settings
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.MeResponse
@@ -11,7 +10,6 @@ import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.notifications.NOTIFICATION_SETTINGS_CATEGORY
 import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -43,8 +41,9 @@ class SettingsScreenTest {
                     me = me,
                     isOwner = isOwner,
                     versionName = "0.1.0",
+                    themeLabel = "Auto",
                     onPage = { calls += "page:${it.id}" },
-                    onSignOut = { calls += "sign-out" },
+                    onAccount = { calls += "account" },
                     onBack = { calls += "back" },
                 )
             }
@@ -52,29 +51,13 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theConnectionSectionNamesTheServerThePersonAndTheirRole() {
+    fun thePersonCardNamesThemTheirRoleAndTheServerAndOpensTheAccount() {
         show()
 
-        compose.onNodeWithText("https://pai.example.com").assertExists()
         compose.onNodeWithText("Alex Example").assertExists()
-        compose.onNodeWithText("Guest").assertExists()
-        compose.onNodeWithText("0.1.0").assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings.png")
-    }
-
-    @Test
-    fun beforeTheServerHasSaidWhoTheyAreOnlyTheServerShows() {
-        show(me = null)
-
-        compose.onNodeWithText("Signed in as").assertDoesNotExist()
-        compose.onNodeWithText("https://pai.example.com").assertExists()
-    }
-
-    @Test
-    fun theOwnerIsLabelledAsOne() {
-        show(me.copy(role = UserRole.Owner), isOwner = true)
-
-        compose.onNodeWithText("Owner").assertExists()
+        compose.onNodeWithText("Guest · pai.example.com").assertExists()
+        compose.onNodeWithTag(SettingsTags.ACCOUNT).performClick()
+        assertEquals(listOf("account"), calls)
     }
 
     @Test
@@ -86,31 +69,23 @@ class SettingsScreenTest {
     fun everyPageOfTheListOpensItself() {
         show()
 
-        SettingsPage.entries.forEach { compose.onNodeWithTag(SettingsTags.page(it)).performClick() }
+        SettingsPage.entries.forEach { compose.onNodeWithTag(SettingsTags.page(it)).performScrollTo().performClick() }
 
         assertEquals(SettingsPage.entries.map { "page:${it.id}" }, calls)
     }
 
     @Test
     fun signingOutAsksFirstAndOnlyThenSignsOut() {
-        show()
+        compose.setContent {
+            PaiTheme { AccountPage("https://pai.example.com", me, false, { calls += "sign-out" }, {}) }
+        }
 
-        compose.onNodeWithTag(SettingsTags.SIGN_OUT).performScrollTo().performClick()
+        compose.onNodeWithTag(AccountTags.SIGN_OUT).performScrollTo().performClick()
+        compose.onNodeWithText("Stay").performClick()
         assertEquals(emptyList<String>(), calls)
-        compose.onNodeWithText("Sign out?").assertExists()
-        compose.onNodeWithTag(SettingsTags.CONFIRM_SIGN_OUT).performClick()
+        compose.onNodeWithTag(AccountTags.SIGN_OUT).performClick()
+        compose.onNodeWithTag(AccountTags.CONFIRM_SIGN_OUT).performClick()
 
         assertEquals(listOf("sign-out"), calls)
-    }
-
-    @Test
-    fun cancellingTheConfirmationKeepsThePersonSignedIn() {
-        show()
-
-        compose.onNodeWithTag(SettingsTags.SIGN_OUT).performScrollTo().performClick()
-        compose.onNodeWithText("Cancel").performClick()
-
-        assertEquals(emptyList<String>(), calls)
-        compose.onNodeWithText("Sign out?").assertDoesNotExist()
     }
 }

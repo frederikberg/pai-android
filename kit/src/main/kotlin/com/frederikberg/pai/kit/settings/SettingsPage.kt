@@ -9,18 +9,22 @@ import com.frederikberg.pai.kit.stores.Capabilities
 enum class SettingsPage(
     val id: String,
 ) {
+    Microphone("microphone"),
     Notifications("notifications"),
-    Appearance("appearance"),
     Voices("voices"),
+    Appearance("appearance"),
     Location("location"),
     Devices("devices"),
     Encryption("encryption"),
+    History("history"),
+    ThisPhone("this-phone"),
     Help("help"),
     ;
 
     /** Whether this person has the page. */
     fun isAvailable(capabilities: Capabilities): Boolean =
         when (this) {
+            Microphone, History, ThisPhone -> true
             Notifications -> capabilities.canRegisterPush
             Appearance -> true
             Voices -> capabilities.canOpenVoices

@@ -6,21 +6,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,8 +24,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -37,14 +35,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.e2e.E2EProblem
@@ -52,9 +47,24 @@ import com.frederikberg.pai.kit.e2e.E2EState
 import com.frederikberg.pai.kit.e2e.ServerKey
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.parseIsoInstant
-import com.frederikberg.pai.settings.PageSection
+import com.frederikberg.pai.settings.KeyBlock
+import com.frederikberg.pai.settings.KeyDialog
+import com.frederikberg.pai.settings.PageIntro
 import com.frederikberg.pai.settings.SettingsPageFrame
 import com.frederikberg.pai.settings.shortText
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiDialog
+import com.frederikberg.pai.ui.kit.PaiField
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 object EncryptionTags {
@@ -138,38 +148,42 @@ fun EncryptionPage(
     onRetry: () -> Unit,
     onTyping: () -> Unit,
 ) {
-    Text(stringResource(R.string.e2e_intro), style = MaterialTheme.typography.bodyLarge)
+    PageIntro(stringResource(R.string.e2e_intro))
     state.problem?.let {
-        Text(
+        NoticeCard(
             stringResource(it.words),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag(EncryptionTags.PROBLEM),
+            Modifier.padding(vertical = 4.dp).testTag(EncryptionTags.PROBLEM),
+            hue = PaiHue.Red,
         )
     }
     when {
         state.onPhone -> OnPhone(state, onCopy, onReveal, onHide, onForget)
         state.server == ServerKey.Exists -> EnterKey(state.busy, onEnter, onTyping)
         state.unfinished ->
-            PageSection(stringResource(R.string.e2e_none_title), scope = null) {
-                Text(stringResource(R.string.e2e_unfinished))
-                Button(onClick = onCreate, enabled = !state.busy, modifier = Modifier.testTag(EncryptionTags.CREATE)) {
-                    Text(stringResource(R.string.e2e_finish))
-                }
-            }
+            NoKey(stringResource(R.string.e2e_unfinished), stringResource(R.string.e2e_finish), state.busy, onCreate)
         state.server == ServerKey.None ->
-            PageSection(stringResource(R.string.e2e_none_title), scope = null) {
-                Text(stringResource(R.string.e2e_none_text))
-                Button(onClick = onCreate, enabled = !state.busy, modifier = Modifier.testTag(EncryptionTags.CREATE)) {
-                    Text(stringResource(R.string.e2e_create))
-                }
-            }
-        state.loadFailed -> {
-            Text(stringResource(R.string.e2e_check_failed), color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.e2e_retry)) }
-        }
-        else -> Text(stringResource(R.string.e2e_checking))
+            NoKey(stringResource(R.string.e2e_none_text), stringResource(R.string.e2e_create), state.busy, onCreate)
+        state.loadFailed ->
+            NoticeCard(
+                stringResource(R.string.e2e_check_failed),
+                hue = PaiHue.Red,
+                action = NoticeAction(stringResource(R.string.e2e_retry), onRetry),
+            )
+        else -> LoadingText()
     }
     state.justCreated?.let { NewKeyDialog(it, onCopy, onSaved) }
+}
+
+@Composable
+private fun NoKey(
+    text: String,
+    action: String,
+    busy: Boolean,
+    onCreate: () -> Unit,
+) {
+    SectionLabel(stringResource(R.string.e2e_none_title), inset = 4.dp)
+    PageIntro(text)
+    PaiButton(action, onCreate, Modifier.fillMaxWidth().testTag(EncryptionTags.CREATE), enabled = !busy)
 }
 
 @Composable
@@ -181,54 +195,51 @@ private fun OnPhone(
     onForget: () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    PageSection(
-        stringResource(R.string.e2e_on_phone_title),
-        scope = null,
-        footer = stringResource(R.string.e2e_sign_out_note),
-    ) {
-        Text(stringResource(R.string.e2e_on_phone_text))
-        parseIsoInstant(state.createdAt)?.let {
-            Text(
-                stringResource(R.string.e2e_created, it.shortText()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    SectionLabel(stringResource(R.string.e2e_on_phone_title), inset = 4.dp)
+    PageIntro(stringResource(R.string.e2e_on_phone_text))
+    parseIsoInstant(state.createdAt)?.let { PageIntro(stringResource(R.string.e2e_created, it.shortText())) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shown = state.shown
         if (shown != null) {
-            SelectionContainer { Text(shown, fontFamily = FontFamily.Monospace) }
+            KeyBlock(shown)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onCopy(shown) }) { Text(stringResource(R.string.e2e_copy)) }
-                TextButton(onClick = onHide) { Text(stringResource(R.string.e2e_hide)) }
+                PaiButton(
+                    stringResource(R.string.e2e_copy),
+                    { onCopy(shown) },
+                    style = PaiButtonStyle.Tonal,
+                    icon = PaiIcons.contentCopy,
+                )
+                PaiButton(stringResource(R.string.e2e_hide), onHide, style = PaiButtonStyle.Text)
             }
         } else {
-            OutlinedButton(onClick = onReveal, modifier = Modifier.testTag(EncryptionTags.REVEAL)) {
-                Text(stringResource(R.string.e2e_reveal))
-            }
+            PaiButton(
+                stringResource(R.string.e2e_reveal),
+                onReveal,
+                Modifier.testTag(EncryptionTags.REVEAL),
+                style = PaiButtonStyle.Tonal,
+                icon = PaiIcons.visibility,
+            )
         }
-        TextButton(onClick = { confirming = true }, modifier = Modifier.testTag(EncryptionTags.FORGET)) {
-            Text(stringResource(R.string.e2e_forget), color = MaterialTheme.colorScheme.error)
-        }
+        PaiButton(
+            stringResource(R.string.e2e_forget),
+            { confirming = true },
+            Modifier.testTag(EncryptionTags.FORGET),
+            style = PaiButtonStyle.Danger,
+        )
     }
+    PageIntro(stringResource(R.string.e2e_sign_out_note), Modifier.padding(top = 12.dp))
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.e2e_forget_title)) },
-            text = { Text(stringResource(R.string.e2e_forget_text)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = false
-                        onForget()
-                    },
-                    modifier = Modifier.testTag(EncryptionTags.FORGET_CONFIRM),
-                ) { Text(stringResource(R.string.e2e_forget), color = MaterialTheme.colorScheme.error) }
+        PaiDialog(
+            title = stringResource(R.string.e2e_forget_title),
+            text = stringResource(R.string.e2e_forget_text),
+            confirm = stringResource(R.string.e2e_forget),
+            dismiss = stringResource(R.string.e2e_cancel),
+            onConfirm = {
+                confirming = false
+                onForget()
             },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirming = false },
-                ) { Text(stringResource(R.string.e2e_cancel)) }
-            },
+            onDismiss = { confirming = false },
+            confirmModifier = Modifier.testTag(EncryptionTags.FORGET_CONFIRM),
         )
     }
 }
@@ -240,44 +251,41 @@ private fun EnterKey(
     onTyping: () -> Unit,
 ) {
     // The typed key is not kept in saved state: a half-typed secret is retyped rather than written to disk.
-    var text by remember { mutableStateOf("") }
+    val typed = remember { TextFieldState() }
     var visible by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
-    PageSection(stringResource(R.string.e2e_enter_title), scope = null) {
-        Text(stringResource(R.string.e2e_enter_text))
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                onTyping()
-            },
-            label = { Text(stringResource(R.string.e2e_key_field)) },
-            placeholder = { Text("pai-key-v1.…") },
-            singleLine = true,
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+    val problemShown by rememberUpdatedState(onTyping)
+    LaunchedEffect(typed) { snapshotFlow { typed.text.toString() }.drop(1).collect { problemShown() } }
+    SectionLabel(stringResource(R.string.e2e_enter_title), inset = 4.dp)
+    PageIntro(stringResource(R.string.e2e_enter_text))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PaiField(
+            state = typed,
+            placeholder = "pai-key-v1.…",
+            label = stringResource(R.string.e2e_key_field),
+            modifier = Modifier.semantics { contentType = ContentType.Password }.testTag(EncryptionTags.KEY_FIELD),
+            secure = !visible,
+            textStyle = PaiType.mono,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .semantics { contentType = ContentType.Password }
-                    .testTag(EncryptionTags.KEY_FIELD),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(
-                onClick = { onEnter(text) },
-                enabled = text.isNotBlank() && !busy,
-                modifier = Modifier.testTag(EncryptionTags.USE_KEY),
-            ) { Text(stringResource(R.string.e2e_use_key)) }
-            OutlinedButton(onClick = {
-                clipboard.getText()?.text?.let {
-                    text = it.trim()
-                    onTyping()
-                }
-            }) { Text(stringResource(R.string.e2e_paste)) }
-            TextButton(onClick = { visible = !visible }) {
-                Text(stringResource(if (visible) R.string.e2e_hide_typed else R.string.e2e_show_typed))
-            }
+        PaiButton(
+            stringResource(R.string.e2e_use_key),
+            { onEnter(typed.text.toString()) },
+            Modifier.fillMaxWidth().testTag(EncryptionTags.USE_KEY),
+            enabled = typed.text.isNotBlank() && !busy,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaiButton(
+                stringResource(R.string.e2e_paste),
+                { clipboard.getText()?.text?.let { typed.setTextAndPlaceCursorAtEnd(it.trim()) } },
+                style = PaiButtonStyle.Soft,
+                icon = PaiIcons.contentPaste,
+            )
+            PaiButton(
+                stringResource(if (visible) R.string.e2e_hide_typed else R.string.e2e_show_typed),
+                { visible = !visible },
+                style = PaiButtonStyle.Text,
+            )
         }
     }
 }
@@ -290,35 +298,36 @@ private fun NewKeyDialog(
 ) {
     var saved by rememberSaveable { mutableStateOf(false) }
     // Only Done closes it, and only once the person says the key is saved: there is no way to recover a lost key.
-    AlertDialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(stringResource(R.string.e2e_saved_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.e2e_saved_text))
-                SelectionContainer {
-                    Text(key, fontFamily = FontFamily.Monospace, modifier = Modifier.testTag(EncryptionTags.NEW_KEY))
-                }
-                OutlinedButton(onClick = { onCopy(key) }, modifier = Modifier.testTag(EncryptionTags.COPY)) {
-                    Text(stringResource(R.string.e2e_copy))
-                }
-                Text(stringResource(R.string.e2e_lose_warning), color = MaterialTheme.colorScheme.error)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { saved = !saved }.testTag(EncryptionTags.SAVED),
-                ) {
-                    Checkbox(checked = saved, onCheckedChange = { saved = it })
-                    Text(stringResource(R.string.e2e_saved_check))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onSaved, enabled = saved, modifier = Modifier.testTag(EncryptionTags.DONE)) {
-                Text(stringResource(R.string.e2e_done))
-            }
-        },
-    )
+    KeyDialog(
+        title = stringResource(R.string.e2e_saved_title),
+        done = stringResource(R.string.e2e_done),
+        doneEnabled = saved,
+        doneModifier = Modifier.testTag(EncryptionTags.DONE),
+        onDone = onSaved,
+    ) {
+        Text(stringResource(R.string.e2e_saved_text), style = PaiType.body2, color = PaiColors.current.on2)
+        KeyBlock(key, Modifier.testTag(EncryptionTags.NEW_KEY))
+        PaiButton(
+            stringResource(R.string.e2e_copy),
+            { onCopy(key) },
+            Modifier.testTag(EncryptionTags.COPY),
+            style = PaiButtonStyle.Tonal,
+            icon = PaiIcons.contentCopy,
+        )
+        Text(stringResource(R.string.e2e_lose_warning), style = PaiType.body2, color = PaiColors.current.red.text)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(saved, role = Role.Checkbox) { saved = it }
+                    .testTag(EncryptionTags.SAVED),
+        ) {
+            Checkbox(checked = saved, onCheckedChange = null)
+            Text(stringResource(R.string.e2e_saved_check), style = PaiType.body2, color = PaiColors.current.on)
+        }
+    }
 }
 
 private val E2EProblem.words: Int

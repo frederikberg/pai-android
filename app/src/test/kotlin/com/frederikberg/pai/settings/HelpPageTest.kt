@@ -10,8 +10,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.frederikberg.pai.contract.ContractJson
@@ -22,7 +22,6 @@ import com.frederikberg.pai.kit.settings.HelpState
 import com.frederikberg.pai.kit.settings.HelpStore
 import com.frederikberg.pai.kit.stores.Capabilities
 import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -57,11 +56,9 @@ class HelpPageTest {
                 }
             }
         }
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-help.png")
-
-        compose.onNodeWithTag(HelpTags.SHOW_GUIDE).performClick()
+        compose.onNodeWithTag(HelpTags.SHOW_GUIDE).performScrollTo().performClick()
         assertEquals(1, opened)
-        compose.onNodeWithTag(HelpTags.section("sessions")).assertIsDisplayed()
+        compose.onNodeWithTag(HelpTags.section("sessions")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
