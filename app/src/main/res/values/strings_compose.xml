@@ -50,6 +50,8 @@
     <string name="compose_pull_back_too_late">PAI already has it</string>
     <string name="compose_pull_back_unreachable">Could not reach the server: nothing was pulled back</string>
     <string name="compose_send_failed">A message was not sent</string>
+    <string name="compose_first_starting">Starting the session…</string>
+    <string name="compose_first_waits">Waiting for a connection. It is sent by itself, then you can write more.</string>
     <string name="compose_send_failed_reason">Not sent: %1$s</string>
     <string name="compose_send_failed_edit">Open</string>
 

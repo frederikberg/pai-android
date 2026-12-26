@@ -272,6 +272,7 @@ private fun SlotComposer(
     LaunchedEffect(created) {
         if (created != null) {
             waitingFor = null
+            hub.followInto(created)
             onSent()
         }
     }

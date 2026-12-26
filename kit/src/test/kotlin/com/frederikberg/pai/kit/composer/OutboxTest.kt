@@ -22,11 +22,15 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxTest {
@@ -410,5 +414,24 @@ class OutboxTest {
             assertEquals(1, summary.restored)
             assertEquals("hello", drafts.get("s1").text)
             assertTrue(outbox.entries.value.isEmpty())
+        }
+
+    @Test
+    fun onlyAMessageThatNeverFoundAConnectionIsKnownToBeOnThisPhoneAlone() =
+        runTest {
+            suspend fun afterFailing(error: ApiError): OutboxEntry {
+                val storage = InMemoryOutboxStorage()
+                val outbox = outbox(FakeMessages().apply { failWith = error }, storage)
+                outbox.startSession("first")
+                runCurrent()
+                return storage.loadAll().single()
+            }
+            val halfway = UnknownHostException().apply { addSuppressed(IOException("connection reset")) }
+
+            assertFalse(afterFailing(ApiError.Transport("away", UnknownHostException())).mayHaveLeft)
+            assertFalse(afterFailing(ApiError.Transport("away", ConnectException())).mayHaveLeft)
+            assertTrue(afterFailing(ApiError.Transport("slow", SocketTimeoutException())).mayHaveLeft)
+            assertTrue(afterFailing(ApiError.Transport("retried", halfway)).mayHaveLeft)
+            assertTrue(afterFailing(ApiError.Http(503, "Service Unavailable")).mayHaveLeft)
         }
 }

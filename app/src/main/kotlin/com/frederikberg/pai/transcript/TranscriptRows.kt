@@ -29,7 +29,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +79,7 @@ object TranscriptRowTags {
     const val ANSWER_END = "transcript-answer-end"
     const val PENDING = "transcript-pending"
     const val RETRY = "transcript-pending-retry"
+    const val TAKE_BACK = "transcript-pending-take-back"
     const val SHOW_ALL = "transcript-show-all"
     const val MARKED = "transcript-marked"
     const val SENT_AS = "transcript-sent-as"
@@ -451,7 +455,6 @@ private fun Pending(
     row: TranscriptRow.Pending,
     context: RowContext,
 ) {
-    val colors = PaiColors.current
     val failed = row.state == PendingState.Failed
     val note =
         when {
@@ -460,46 +463,71 @@ private fun Pending(
             failed -> stringResource(R.string.transcript_pending_failed)
             else -> stringResource(R.string.transcript_pending_queued)
         }
-    Column(Modifier.onTheRight().testTag(TranscriptRowTags.PENDING), horizontalAlignment = Alignment.End) {
+    val own = row.ownId
+    PendingMessage(
+        row.text.shown,
+        row.attachmentCount,
+        note,
+        Modifier.testTag(TranscriptRowTags.PENDING),
+        failed = failed,
+        onRetry = own?.takeIf { failed }?.let { { context.onRetry(it) } },
+        onTakeBack = own?.takeIf { row.canPullBack }?.let { { context.onPullBack(it) } },
+    )
+}
+
+/** What the person wrote and the conversation does not hold yet: their bubble, and in [note] what it waits for. */
+@Composable
+internal fun PendingMessage(
+    text: String,
+    files: Int,
+    note: String,
+    modifier: Modifier = Modifier,
+    failed: Boolean = false,
+    lines: Int = RowBounds.USER_LINES,
+    onRetry: (() -> Unit)? = null,
+    onTakeBack: (() -> Unit)? = null,
+) {
+    val colors = PaiColors.current
+    Column(modifier.onTheRight(), horizontalAlignment = Alignment.End) {
         BubbleBox(colors.accent, Modifier.alpha(0.6f)) {
-            if (row.text.shown.isNotEmpty()) {
+            if (text.isNotEmpty()) {
                 Text(
-                    row.text.shown,
+                    text,
                     style = PaiType.body,
                     color = colors.onAccent,
-                    maxLines = RowBounds.USER_LINES,
+                    maxLines = lines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (row.attachmentCount > 0) {
+            if (files > 0) {
                 Text(
-                    pluralStringResource(R.plurals.transcript_pending_files, row.attachmentCount, row.attachmentCount),
+                    pluralStringResource(R.plurals.transcript_pending_files, files, files),
                     style = PaiType.meta,
                     color = colors.onAccent,
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
             Text(
                 note,
                 style = PaiType.meta,
                 color = if (failed) colors.red.text else colors.on3,
-                modifier = Modifier.padding(vertical = 6.dp),
+                modifier = Modifier.padding(vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
-            val own = row.ownId
-            if (own != null && failed) {
+            if (onRetry != null) {
                 PaiButton(
                     stringResource(R.string.transcript_retry),
-                    { context.onRetry(own) },
+                    onRetry,
                     Modifier.testTag(TranscriptRowTags.RETRY),
                     PaiButtonStyle.Text,
                 )
             }
-            if (own != null && row.canPullBack) {
+            if (onTakeBack != null) {
                 PaiButton(
                     stringResource(R.string.transcript_pending_pull_back),
-                    { context.onPullBack(own) },
-                    style = PaiButtonStyle.Text,
+                    onTakeBack,
+                    Modifier.testTag(TranscriptRowTags.TAKE_BACK),
+                    PaiButtonStyle.Text,
                 )
             }
         }

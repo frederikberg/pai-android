@@ -368,8 +368,8 @@ terminal repaints from a canned pane on every reconnect.
 adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
 ```
 
-`--es fixture_state <name>` starts the data in another state: `empty`, `offline`, `error` (the server
-answers 500), `ringing` (an alarm that keeps ringing) or `over_limit` (usage and guest credit spent).
+`--es fixture_state <name>` starts the data in another state: `empty`, `offline`, `phone_network` (offline
+while the phone is, so losing and finding the network can be tried), `error` (the server answers 500), `ringing` (an alarm that keeps ringing) or `over_limit` (usage and guest credit spent).
 The state holds until the process ends, so stop the app (`adb shell am force-stop com.frederikberg.pai`)
 before starting it in another. Single sessions are reached by link, `-d pai://session/<id>` with an id
 from `SessionsFixtures`: working, waiting on a question, needing attention, starting, closed, a subagent

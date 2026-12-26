@@ -4,6 +4,9 @@ import com.frederikberg.pai.contract.ContractJson
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 
 /**
  * What went wrong with a request, classified by what the caller must do about it.
@@ -39,7 +42,17 @@ sealed class ApiError(
     class Transport(
         message: String,
         cause: Throwable? = null,
-    ) : ApiError(message, cause)
+    ) : ApiError(message, cause) {
+        /**
+         * Whether the request certainly did not reach the server: no connection was made, in none of the attempts
+         * OkHttp folded into this failure. False where it cannot be told, a timeout above all.
+         */
+        val neverLeft: Boolean
+            get() = cause?.let { listOf(it, *it.suppressed).all(::isWithoutConnection) } == true
+
+        private fun isWithoutConnection(failure: Throwable) =
+            failure is UnknownHostException || failure is ConnectException || failure is NoRouteToHostException
+    }
 
     /** The answer arrived but is not the shape the app expected. */
     class Decoding(

@@ -143,11 +143,20 @@ class AppGraph private constructor(
             fixtureMode: Boolean,
             scenario: FixtureScenario = FixtureScenario.Normal,
         ): AppGraph {
+            val sampleNetwork =
+                when (scenario) {
+                    FixtureScenario.Offline -> NeverOnline
+                    FixtureScenario.PhoneNetwork -> AndroidConnectivity(context)
+                    else -> AlwaysOnline
+                }
             val client =
                 OkHttpClient
                     .Builder()
                     .apply {
-                        if (fixtureMode) addInterceptor(Fixtures.interceptor(FixtureWorld(scenario = scenario)))
+                        if (fixtureMode) {
+                            val world = FixtureWorld(scenario = scenario) { sampleNetwork.isOnline }
+                            addInterceptor(Fixtures.interceptor(world))
+                        }
                     }.build()
             val preferences = AppPreferences(context, fixtureMode)
             val deviceName = DeviceNames.of(context)
@@ -180,7 +189,7 @@ class AppGraph private constructor(
                         client,
                         InMemoryTokenStore(AuthMode.Oidc(FIXTURE_TOKENS)),
                         PaiEnvironment.production.copy(serverUrl = FIXTURE_SERVER),
-                        if (scenario == FixtureScenario.Offline) NeverOnline else AlwaysOnline,
+                        sampleNetwork,
                         deviceName,
                         deviceCleanup,
                         keptWork,
