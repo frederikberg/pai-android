@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -30,6 +31,7 @@ import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.transcript.ActivityStep
 import com.frederikberg.pai.kit.transcript.ActivitySummary
 import com.frederikberg.pai.kit.transcript.Bounded
+import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.SessionHeader
 import com.frederikberg.pai.kit.transcript.StepKind
 import com.frederikberg.pai.kit.transcript.TranscriptPhase
@@ -38,6 +40,7 @@ import com.frederikberg.pai.kit.transcript.TranscriptState
 import com.frederikberg.pai.ui.markdown.MarkdownTableTags
 import com.frederikberg.pai.ui.theme.PaiTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -60,6 +63,8 @@ class TranscriptScreenTest {
         state: TranscriptState = ConversationParts.state(rows),
         header: SessionHeader = ConversationParts.header(),
         moved: Moved? = null,
+        delivery: DeliveryProblem? = null,
+        terminal: Boolean = true,
     ) = compose.setContent {
         PaiTheme {
             TranscriptScreen(
@@ -67,10 +72,11 @@ class TranscriptScreenTest {
                 state = state,
                 header = header,
                 moved = moved,
+                delivery = delivery,
                 listState = LazyListState(),
                 list = ConversationParts.list { calls += it },
                 rows = ConversationParts.rowContext { calls += it },
-                actions = ConversationParts.actions { calls += it },
+                actions = ConversationParts.actions(terminal) { calls += it },
                 slots = TranscriptSlots(),
             )
         }
@@ -89,14 +95,37 @@ class TranscriptScreenTest {
 
     @Test
     fun severalNoticesAreOneCardThatCountsTheOthers() {
-        show(header = blocked.copy(lastError = "The session did not take the message."), moved = Moved(null))
+        show(
+            header = blocked,
+            moved = Moved(null),
+            delivery = DeliveryProblem("The session did not start.", retries = false, text = "Hallo"),
+        )
         compose.onNodeWithTag(SessionBannerTags.DELIVERY).assertExists()
         compose.onAllNodesWithTag(SessionBannerTags.MOVED).assertCountEquals(0)
 
-        compose.onNodeWithText("2 more notices").performClick()
+        compose.onNodeWithText("1 more notice").performClick()
         compose.onNodeWithTag(SessionBannerTags.MOVED).assertExists()
+        compose.onNodeWithTag(SessionBannerTags.PUT_BACK).performScrollTo().performClick()
+        assertEquals("put-back:Hallo", calls.last())
+    }
+
+    @Test
+    fun whatTheSessionAsksIsMarkedFirstAndSentByTheButton() {
+        show(header = blocked)
+        compose.onNodeWithTag(SessionBannerTags.SEND).assertDoesNotExist()
         compose.onNodeWithTag(SessionBannerTags.option("1")).performClick()
+        assertFalse(calls.any { it.startsWith("answer") })
+
+        compose.onNodeWithTag(SessionBannerTags.SEND).performScrollTo().performClick()
         assertEquals("answer:1", calls.last())
+    }
+
+    @Test
+    fun whoeverHasNoTerminalIsOfferedAReportInstead() {
+        show(header = blocked.copy(state = SessionState.Attention, blocker = null), terminal = false)
+        compose.onNodeWithTag(SessionBannerTags.TERMINAL).assertDoesNotExist()
+        compose.onNodeWithTag(SessionBannerTags.REPORT).performClick()
+        assertEquals("report", calls.last())
     }
 
     @Test

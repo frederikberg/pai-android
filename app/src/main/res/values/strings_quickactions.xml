@@ -6,23 +6,20 @@
     <string name="quickactions_tile_alarm">Alarm</string>
 
     <string name="quickactions_ultrafast">Ultra-fast</string>
-    <string name="quickactions_camera">Camera</string>
-    <string name="quickactions_session">Session</string>
+    <string name="quickactions_camera">Ask with a photo</string>
+    <string name="quickactions_session">New session</string>
     <string name="quickactions_new_todo">New todo</string>
     <string name="quickactions_search_todos">Search todos</string>
     <string name="quickactions_goto">Go to</string>
     <string name="quickactions_desk">Desk</string>
-    <string name="quickactions_pause">Pause push</string>
-    <string name="quickactions_does_type">Type</string>
-    <string name="quickactions_does_add">Add</string>
-    <string name="quickactions_does_open">Open</string>
-    <string name="quickactions_does_find">Find</string>
-    <string name="quickactions_does_goto">View or list</string>
-    <string name="quickactions_does_desk">In full</string>
-    <string name="quickactions_does_phone">This phone</string>
-    <string name="quickactions_does_link">Link</string>
+    <string name="quickactions_pause">Pause notifications</string>
+    <string name="quickactions_does_goto">A view or a list of your todos</string>
+    <string name="quickactions_does_desk">What you set out to do</string>
+    <string name="quickactions_does_ultrafast">A quick question</string>
+    <string name="quickactions_does_session">For anything bigger</string>
+    <string name="quickactions_does_open_items">What PAI asked you</string>
+    <string name="quickactions_does_phone">On this phone</string>
     <string name="quickactions_more">More</string>
-    <string name="quickactions_more_does">Other actions</string>
     <string name="quickactions_nothing">Nothing on the grid. Press Edit to put actions on it.</string>
 
     <string name="quickactions_edit">Edit</string>
@@ -63,8 +60,8 @@
     <string name="quickactions_lists">Lists</string>
     <string name="quickactions_page_failed">Your todos could not be loaded.</string>
 
-    <string name="quickactions_pause_title">Pause push</string>
-    <string name="quickactions_pause_no_push">This phone gets no push yet. Turn it on in Settings, Notifications.</string>
+    <string name="quickactions_pause_title">Pause notifications</string>
+    <string name="quickactions_pause_no_push">This phone gets no notifications yet. Turn it on in Settings, Notifications.</string>
 
     <string name="quickactions_hue_rose">Rose</string>
     <string name="quickactions_hue_amber">Amber</string>

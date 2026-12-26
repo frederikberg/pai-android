@@ -20,6 +20,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.StateDot
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import java.time.Instant
@@ -50,7 +51,9 @@ fun momentOf(iso: String?): Instant? =
 
 /**
  * One session: its dot, its name (a pin after it when pinned), when it last did anything, and under the name what it
- * is doing: waiting for the person, working or stopped say so in words, otherwise the line is how it began.
+ * is doing: waiting for the person, working or in need of attention say so in words, otherwise the line is how it
+ * began. A closed one is told by its grey dot and name. Large text gives the name the whole width: the time then opens
+ * the line under it.
  */
 @Composable
 fun SessionRow(
@@ -58,6 +61,8 @@ fun SessionRow(
     now: Instant,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    /** False under the heading that says it for all its rows. */
+    saysWaiting: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val colors = PaiColors.current
@@ -70,17 +75,36 @@ fun SessionRow(
         }
     val preview = SessionRows.preview(session)
     val closed = dot == Dot.Closed
-    val closedLine = preview?.let { stringResource(R.string.sessions_closed_line, it) } ?: state
     val pinned = session.pinnedAt != null
     val pinnedWords = stringResource(R.string.sessions_pinned)
-    val second: AnnotatedString? =
+    val large = isLargeText()
+    val line: AnnotatedString? =
         when (dot) {
-            Dot.Blocked -> said(state, SpanStyle(color = colors.amber.text, fontWeight = FontWeight.SemiBold))
+            Dot.Blocked ->
+                if (!saysWaiting) {
+                    preview?.let(
+                        ::AnnotatedString,
+                    )
+                } else {
+                    said(state, SpanStyle(color = colors.amber.text, fontWeight = FontWeight.SemiBold))
+                }
             Dot.Working, Dot.Starting ->
                 said(state, SpanStyle(color = colors.accentText, fontWeight = FontWeight.SemiBold))
             Dot.Error -> said(state, SpanStyle(color = colors.red.text, fontWeight = FontWeight.SemiBold))
-            Dot.Closed -> said(closedLine, SpanStyle(color = colors.on3))
+            Dot.Closed -> preview?.let { said(it, SpanStyle(color = colors.on3)) }
             Dot.Done -> preview?.let(::AnnotatedString)
+        }
+    val apart = stringResource(R.string.sessions_line, "", "")
+    val second =
+        if (large && time != null) {
+            buildAnnotatedString {
+                val inWords = dot != Dot.Done && dot != Dot.Closed && (saysWaiting || dot != Dot.Blocked)
+                if (inWords && line != null) append(line + AnnotatedString(apart))
+                append(time)
+                if (!inWords && line != null) append(AnnotatedString(apart) + line)
+            }
+        } else {
+            line
         }
     PaiRow(
         title = AnnotatedString(sessionName(session)),
@@ -91,8 +115,8 @@ fun SessionRow(
         leading = { StateDot(PaiColors.roles.dot(session.displayState)) },
         second = second,
         // What the session is doing is read in full; its first words are only a hint and take one line.
-        secondLines = if (dot == Dot.Done || dot == Dot.Closed) 1 else Int.MAX_VALUE,
-        value = time,
+        secondLines = if (dot == Dot.Done || dot == Dot.Closed || !saysWaiting) 1 else Int.MAX_VALUE,
+        value = time.takeUnless { large },
         atFirstLine = true,
         titleIcon = PaiIcons.keepFill.takeIf { pinned },
         titleStyle = if (closed) PaiType.row.copy(color = colors.on2) else PaiType.row,

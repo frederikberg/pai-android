@@ -11,6 +11,8 @@ import kotlinx.serialization.builtins.ListSerializer
 data class SentMessage(
     val text: String,
     val atMs: Long,
+    /** The session it went to; null for the first message of a new one. */
+    val sessionId: String? = null,
 )
 
 /** The last messages sent from this phone, newest first, to use again. They stay on the phone. */
@@ -25,9 +27,10 @@ class SentMessages(
     fun add(
         text: String,
         atMs: Long,
+        sessionId: String? = null,
     ) {
         if (text.isBlank()) return
-        val next = (listOf(SentMessage(text, atMs)) + _messages.value.filter { it.text != text }).take(KEEP)
+        val next = (listOf(SentMessage(text, atMs, sessionId)) + _messages.value.filter { it.text != text }).take(KEEP)
         _messages.value = next
         disk.write(NAME, SERIALIZER, next)
     }

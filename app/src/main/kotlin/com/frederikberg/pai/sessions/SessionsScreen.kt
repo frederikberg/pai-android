@@ -49,6 +49,7 @@ import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.sessions.ListEmpty
 import com.frederikberg.pai.kit.sessions.SemanticPhase
 import com.frederikberg.pai.kit.sessions.SessionActionRules
+import com.frederikberg.pai.kit.sessions.SessionGroup
 import com.frederikberg.pai.kit.sessions.SessionListContent
 import com.frederikberg.pai.kit.sessions.SessionListItem
 import com.frederikberg.pai.kit.sessions.SessionListPhase
@@ -74,6 +75,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRefresh
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -150,8 +152,16 @@ private sealed interface Entry {
         override val key = "~divider-$before"
     }
 
+    data class Heading(
+        val group: SessionGroup,
+    ) : Entry {
+        override val key = "~group-${group.name}"
+    }
+
     data class Row(
         val item: SessionListItem,
+        val first: Boolean,
+        val group: SessionGroup?,
     ) : Entry {
         override val key = item.id
     }
@@ -184,9 +194,12 @@ private fun entriesOf(
             content.empty == ListEmpty.NoMatchingSessions -> add(Entry.Empty(content.empty))
             else -> Unit
         }
-        content.items.forEach { item ->
+        var group: SessionGroup? = null
+        content.items.forEachIndexed { index, item ->
+            group = item.startsGroup ?: group
             if (item.startsLessLikely) add(Entry.Divider(item.id))
-            add(Entry.Row(item))
+            item.startsGroup?.let { add(Entry.Heading(it)) }
+            add(Entry.Row(item, first = index == 0 || item.startsGroup != null, group))
         }
         if (content.loadingMore) add(Entry.Loading("~loading-more"))
     }
@@ -474,11 +487,13 @@ private fun SessionRowList(
                         SwipeableRow(
                             session = entry.item.session,
                             now = now,
-                            first = entry.item.id == content.items.firstOrNull()?.id,
+                            first = entry.first,
+                            saysWaiting = entry.group != SessionGroup.Waiting,
                             callbacks = callbacks,
                             onConfirm = onConfirm,
                             modifier = Modifier.animateItem(),
                         )
+                    is Entry.Heading -> SectionLabel(groupLabel(entry.group), Modifier.animateItem())
                     is Entry.Note ->
                         Text(
                             entry.text,
@@ -521,6 +536,17 @@ private fun SessionRowList(
 }
 
 @Composable
+private fun groupLabel(group: SessionGroup): String =
+    stringResource(
+        when (group) {
+            SessionGroup.Waiting -> R.string.sessions_state_blocked
+            SessionGroup.Pinned -> R.string.sessions_group_pinned
+            SessionGroup.Today -> R.string.sessions_group_today
+            SessionGroup.Earlier -> R.string.sessions_group_earlier
+        },
+    )
+
+@Composable
 private fun EmptyList(
     why: ListEmpty,
     callbacks: SessionsCallbacks,
@@ -545,6 +571,7 @@ private fun SwipeableRow(
     session: Session,
     now: Instant,
     first: Boolean,
+    saysWaiting: Boolean,
     callbacks: SessionsCallbacks,
     onConfirm: (SessionConfirmation) -> Unit,
     modifier: Modifier = Modifier,
@@ -574,6 +601,7 @@ private fun SwipeableRow(
             now = now,
             onClick = { callbacks.onOpenSession(session.id) },
             onLongClick = { callbacks.onActions(session.id) },
+            saysWaiting = saysWaiting,
             modifier = Modifier.background(PaiColors.current.bg).testTag(SessionsTags.row(session.id)),
         )
     }

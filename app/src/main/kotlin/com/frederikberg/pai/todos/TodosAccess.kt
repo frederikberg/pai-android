@@ -13,6 +13,7 @@ import com.frederikberg.pai.kit.todos.ApiTodosRemote
 import com.frederikberg.pai.kit.todos.CalendarStore
 import com.frederikberg.pai.kit.todos.TodoBrowseStore
 import com.frederikberg.pai.kit.todos.TodoDates
+import com.frederikberg.pai.kit.todos.TodoRow
 import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.TodoUploads
 import com.frederikberg.pai.kit.todos.TodosState
@@ -51,6 +52,24 @@ fun AppGraph.todoBrowseStore(connection: Connection): TodoBrowseStore =
 fun AppGraph.calendarStore(connection: Connection): CalendarStore =
     connectionStores.get(connection, CalendarStore::class) { _ -> CalendarStore(ApiCalendarRemote(connection.api)) }
 
+/** The page of the Today view, null until the person's views are read. */
+private fun todayKey(state: TodosState): String? =
+    state.me
+        ?.views
+        ?.firstOrNull { it.builtin == "today" }
+        ?.let { "v/${it.id}" }
+
+/** The rows of the Today page whose day has passed; empty until that page is read. */
+internal fun lateToday(state: TodosState): List<TodoRow> {
+    val key = todayKey(state) ?: return emptyList()
+    val page = state.pages[key]?.takeIf { it.loaded } ?: return emptyList()
+    val day = TodoDates.today(state.me?.prefs).toString()
+    return TodoRows.sections(page, state, key).flatMap { it.rows }.distinctBy { it.todo.id }.filter { row ->
+        val date = row.todo.whenDay?.date
+        !row.done && date != null && date < day
+    }
+}
+
 /**
  * Home's line for Todos: how many the Today page holds and how many of them are late, read off that page's own rows, so
  * the line says what opening the app shows.
@@ -58,23 +77,12 @@ fun AppGraph.calendarStore(connection: Connection): CalendarStore =
 fun AppGraph.todosStatus(connection: Connection): AppStatus =
     connectionStores.get(connection, "status.todos") { scope ->
         val store = todosStore(connection)
-
-        fun today(state: TodosState) =
-            state.me
-                ?.views
-                ?.firstOrNull { it.builtin == "today" }
-                ?.let { "v/${it.id}" }
         DerivedStatus(
             scope,
             store.state.map { state ->
-                val key = today(state) ?: return@map null
+                val key = todayKey(state) ?: return@map null
                 val page = state.pages[key]?.takeIf { it.loaded } ?: return@map null
-                val day = TodoDates.today(state.me?.prefs)
-                val late =
-                    TodoRows.sections(page, state, key).flatMap { it.rows }.distinctBy { it.todo.id }.count { row ->
-                        val date = row.todo.whenDay?.date
-                        !row.done && date != null && date < day.toString()
-                    }
+                val late = lateToday(state).size
                 StatusLine(
                     listOfNotNull(
                         StatusPart.TodosToday(TodoRows.count(page, state, key)),
@@ -84,6 +92,6 @@ fun AppGraph.todosStatus(connection: Connection): AppStatus =
             },
         ) {
             store.loadMe()
-            today(store.state.value)?.let { store.load(it) }
+            todayKey(store.state.value)?.let { store.load(it) }
         }
     }

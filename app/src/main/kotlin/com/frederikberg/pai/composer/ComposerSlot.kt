@@ -55,7 +55,6 @@ import com.frederikberg.pai.nav.LocalAppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.playback.playback
 import com.frederikberg.pai.sessions.sessionDirectory
-import com.frederikberg.pai.sessions.sessionList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -335,7 +334,6 @@ internal fun ComposerPanel(
                     clipboardHasPicture = remember { clipboardPictures(context).isNotEmpty() },
                     recordings = recordings.size,
                     readAloud = sessionId?.let { playbackState?.value?.isOn(it) },
-                    picturesAsText = session?.imagesAsText,
                     canSendNow = processActions && waiting && runs,
                     canUndoSend = waiting,
                     canMoveToBackground = processActions && runs,
@@ -364,7 +362,6 @@ internal fun ComposerPanel(
                 }
             },
             onReadAloud = { on -> if (sessionId != null) playback?.setSessionPlayback(sessionId, on) },
-            onPicturesAsText = { on -> sessionId?.let { graph.sessionList(connection).setImagesAsText(it, on) } },
             onDismiss = { plusOpen = false },
         )
     }

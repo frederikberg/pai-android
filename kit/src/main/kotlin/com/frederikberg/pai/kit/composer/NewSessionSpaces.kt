@@ -29,6 +29,14 @@ object GuestSpaces {
             .filter { it.id.startsWith(TYPE_PREFIX) }
             .map { GuestSpace(it.id.removePrefix(TYPE_PREFIX), it.name, it.shared) }
 
+    /** The type that starts an ordinary chat kept in the namespace [slug]. */
+    fun typeOf(slug: String): String = TYPE_PREFIX + slug
+
+    /** Whether [types] ask a guest only two things: which of their namespaces, and whether it is ultra-fast. */
+    fun areAll(types: List<SessionType>): Boolean =
+        types.any { it.id.startsWith(TYPE_PREFIX) } &&
+            types.all { it.id.startsWith(TYPE_PREFIX) || it.id == ULTRAFAST_TYPE }
+
     /**
      * Where the next chat is kept: the chosen namespace while the guest still has it, else their only one, else the
      * first nobody else reads. Null when all of several are shared: that is theirs to say.

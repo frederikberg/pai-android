@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="openitems_nothing_waiting">Nothing is waiting on you.</string>
+    <string name="openitems_nothing_waiting">Nothing is waiting for you.</string>
     <string name="openitems_empty_title">All answered</string>
     <string name="openitems_group_session_untitled">Untitled session</string>
     <string name="openitems_group_slot">New session</string>
@@ -13,7 +13,6 @@
 
     <string name="openitems_question">Question</string>
     <string name="openitems_suggestion">Suggestion</string>
-    <string name="openitems_waits">Waits for you</string>
     <string name="openitems_recommended">Recommended</string>
     <string name="openitems_send_answer">Send answer</string>
     <string name="openitems_send">Send</string>
@@ -59,8 +58,8 @@
 
     <string name="openitems_sheet_title">Waiting for you</string>
     <plurals name="openitems_strip_questions">
-        <item quantity="one">%1$d question waits for you</item>
-        <item quantity="other">%1$d questions wait for you</item>
+        <item quantity="one">%1$d question is waiting for you</item>
+        <item quantity="other">%1$d questions are waiting for you</item>
     </plurals>
     <plurals name="openitems_strip_suggestions">
         <item quantity="one">%1$d suggestion for you</item>

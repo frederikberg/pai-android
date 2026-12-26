@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -61,7 +60,6 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiSheet
-import com.frederikberg.pai.ui.kit.StateDot
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.markdown.MarkdownBlocks
 import com.frederikberg.pai.ui.markdown.Monospaced
@@ -119,8 +117,8 @@ private fun summaryWords(
 
 /**
  * All the work between two messages as one quiet line that opens the sheet. Its height is fixed for the
- * text size, so it stays the same while steps arrive: what does not fit is left out from the end, the
- * length first, then the number of steps; both are in the sheet.
+ * text size, so it stays the same while steps arrive: what does not fit is left out, the length first, then the number
+ * of steps, and last how many of them did not work; all of it is in the sheet.
  */
 @Composable
 internal fun ActivityLine(
@@ -133,9 +131,19 @@ internal fun ActivityLine(
     val summary = summaryWords(row, running)
     val counted = stringResource(R.string.transcript_joined, summary, steps(row.steps.size))
     val took = row.tookSeconds?.takeUnless { running && row.trailing }?.let { duration(it, long = false) }
-    val candidates =
-        listOfNotNull(took?.let { stringResource(R.string.transcript_joined, counted, it) }, counted, summary)
-    val problem = stringResource(R.string.transcript_activity_problem)
+    val timed = took?.let { stringResource(R.string.transcript_joined, counted, it) }
+    val red = colors.red.text
+    val failed =
+        row.steps.count { it.failed }.takeIf { it > 0 }?.let {
+            val words = pluralStringResource(R.plurals.transcript_steps_failed, it, it).replace(' ', '\u00A0')
+            val apart = stringResource(R.string.transcript_joined, "", "")
+            buildAnnotatedString {
+                append(apart)
+                withStyle(SpanStyle(color = red)) { append(words) }
+            }
+        }
+    val lengths = listOfNotNull(timed, counted, summary).map(::AnnotatedString)
+    val candidates = failed?.let { said -> lengths.map { it + said } + lengths.last() } ?: lengths
     val lines = if (isLargeText()) 2 else 1
     val tall = with(LocalDensity.current) { (style.lineHeight * lines).toDp() }
     val measurer = rememberTextMeasurer()
@@ -162,11 +170,10 @@ internal fun ActivityLine(
                                 maxLines = lines,
                                 constraints = Constraints(maxWidth = width),
                             ).hasVisualOverflow
-                    } ?: summary
+                    } ?: lengths.last()
                 }
             Text(shown, style = style, color = colors.on2, maxLines = lines, overflow = TextOverflow.Ellipsis)
         }
-        if (row.failed) StateDot(colors.red.solid, Modifier.semantics { contentDescription = problem }, size = 6.dp)
         PaiIcon(PaiIcons.expandMore, null, tint = colors.on3, size = 20.dp)
     }
 }

@@ -1,7 +1,11 @@
 package com.frederikberg.pai.sessions
 
 import androidx.compose.material3.Text
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.GuestCreditShare
 import com.frederikberg.pai.contract.GuestCreditState
@@ -16,9 +20,11 @@ import com.frederikberg.pai.kit.drafts.DraftEntry
 import com.frederikberg.pai.kit.sessions.SessionListContents
 import com.frederikberg.pai.kit.sessions.SessionListPhase
 import com.frederikberg.pai.kit.sessions.SessionListState
+import com.frederikberg.pai.kit.sessions.SessionPlace
 import com.frederikberg.pai.kit.sessions.SessionSearchState
 import com.frederikberg.pai.newsession.NewSessionScreen
 import com.frederikberg.pai.newsession.NewSessionState
+import com.frederikberg.pai.newsession.NewSessionTags
 import com.frederikberg.pai.newsession.TakeOverRow
 import com.frederikberg.pai.ui.recordScreen
 import org.junit.Rule
@@ -39,6 +45,7 @@ class SessionPicturesTest {
     val compose = createEmptyComposeRule()
 
     private val now = Instant.parse("2026-11-20T17:30:00Z")
+    private val today = Instant.parse("2026-11-20T00:00:00Z")
 
     private fun session(
         id: String,
@@ -64,8 +71,13 @@ class SessionPicturesTest {
 
     private val rows =
         listOf(
-            session("a", "Einkaufsliste für Sonntag", DisplayState.Blocked, "2026-11-20T17:12:00+00:00"),
-            session("b", "Zugverbindung nach Hamburg vergleichen", DisplayState.Working, "2026-11-20T17:05:00+00:00"),
+            session(
+                "a",
+                "Einkaufsliste für Sonntag",
+                DisplayState.Blocked,
+                "2026-11-20T17:12:00+00:00",
+                "Was fehlt uns noch für das Essen am Sonntag?",
+            ),
             session(
                 "c",
                 "Gewürze für veganen Braten",
@@ -74,6 +86,7 @@ class SessionPicturesTest {
                 "Welche Gewürze passen zu einem veganen Braten?",
                 pinned = true,
             ),
+            session("b", "Zugverbindung nach Hamburg vergleichen", DisplayState.Working, "2026-11-20T17:05:00+00:00"),
             session(
                 "d",
                 "Balkonpflanzen im Winter",
@@ -109,10 +122,23 @@ class SessionPicturesTest {
 
     @Test
     fun theSessionList() {
-        val list = SessionListState(SessionListPhase.Ready, rows, hasMore = false)
+        val list =
+            SessionListState(
+                SessionListPhase.Ready,
+                rows,
+                places =
+                    rows.associate {
+                        it.id to
+                            when {
+                                it.displayState == DisplayState.Blocked -> SessionPlace.Waiting
+                                it.pinnedAt != null -> SessionPlace.Pinned
+                                else -> SessionPlace.ByTime
+                            }
+                    },
+            )
         val search = SessionSearchState()
         compose.recordScreen("sessions") {
-            SessionsScreen(list, search, SessionListContents.of(list, search), now, null, SessionsCallbacks())
+            SessionsScreen(list, search, SessionListContents.of(list, search, today), now, null, SessionsCallbacks())
         }
     }
 
@@ -120,7 +146,21 @@ class SessionPicturesTest {
     fun theSessionSheet() {
         compose.recordScreen("session-sheet") {
             SessionActionsSheet(
-                SessionSheetState(rows[2], model = "Opus 5.5", now = now),
+                SessionSheetState(rows[1], model = "Opus 5.5", now = now),
+                SessionSheetCallbacks(),
+                onDismiss = {},
+            )
+        }
+    }
+
+    @Test
+    fun theSessionSheetWithTheRest() {
+        compose.recordScreen(
+            "session-sheet-more",
+            prepare = { onNodeWithTag(SessionsTags.ACTION_MORE).performScrollTo().performClick() },
+        ) {
+            SessionActionsSheet(
+                SessionSheetState(rows[1], model = "Opus 5.5", now = now),
                 SessionSheetCallbacks(),
                 onDismiss = {},
             )
@@ -130,16 +170,31 @@ class SessionPicturesTest {
     @Test
     fun theRenameSheet() {
         compose.recordScreen("session-rename") {
-            SessionRenameSheet(rows[2].copy(titleLocked = true), onRename = { _, _ -> null }, onDismiss = {})
+            SessionRenameSheet(rows[1].copy(titleLocked = true), onRename = { _, _ -> null }, onDismiss = {})
         }
     }
 
     @Test
-    fun newUltraFastSessionOfAGuest() {
+    fun newUltraFastSessionOfAGuest() = newSession("new-session")
+
+    @Test
+    fun newSessionWithItsOptions() =
+        newSession("new-session-options") {
+            onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
+        }
+
+    private fun newSession(
+        name: String,
+        prepare: ComposeTestRule.() -> Unit = {},
+    ) {
         val types =
-            listOf(SessionType("ns-waltraud", "Waltraud", "home"), SessionType("ultrafast", "Ultra-fast", "bolt"))
+            listOf(
+                SessionType("ns-waltraud", "Waltraud", "home"),
+                SessionType("ns-familie", "Familie", "home", shared = true),
+                SessionType("ultrafast", "Ultra-fast", "bolt"),
+            )
         val pickers = NewSessionRules.pickers(DraftEntry(sessionType = "ultrafast"), types, null, false)
-        compose.recordScreen("new-session") {
+        compose.recordScreen(name, prepare = prepare) {
             NewSessionScreen(
                 state =
                     NewSessionState(

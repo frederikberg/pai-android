@@ -21,6 +21,7 @@ object SessionsTags {
     const val ACTION_PIN = "sessions-action-pin"
     const val ACTION_RENAME = "sessions-action-rename"
     const val ACTION_EXPORT = "sessions-action-export"
+    const val ACTION_MORE = "sessions-action-more"
     const val ACTION_MODEL = "sessions-action-model"
     const val ACTION_READ_ALOUD = "sessions-action-read-aloud"
     const val ACTION_PICTURES_AS_TEXT = "sessions-action-pictures-as-text"

@@ -25,10 +25,9 @@ data class SessionHeader(
     val tasks: Int,
     val workingDir: String?,
     val lastError: String?,
+    /** Messages the server holds and has not handed over yet; it goes on trying by itself. */
+    val heldAtServer: Int = 0,
 ) {
-    /** The reason a send failed for good, or null; the server's own words. */
-    val deliveryFailure: String? get() = lastError?.takeIf { it.isNotBlank() }
-
     companion object {
         fun of(
             session: Session?,
@@ -50,7 +49,8 @@ data class SessionHeader(
                 agents = (status?.activityCounts ?: session?.activityCounts)?.agents ?: 0,
                 tasks = (status?.activityCounts ?: session?.activityCounts)?.tasks ?: 0,
                 workingDir = session?.workingDir?.takeIf { it.isNotEmpty() },
-                lastError = status?.lastError,
+                lastError = status?.lastError?.takeIf { it.isNotBlank() },
+                heldAtServer = status?.queuedTexts?.size ?: 0,
             )
     }
 }

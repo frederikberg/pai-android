@@ -3,6 +3,7 @@ package com.frederikberg.pai.kit.sessions
 import com.frederikberg.pai.contract.DisplayState
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
 
 class SessionListContentsTest {
     private val manual = session("manual", activity = "2026-11-03T00:00:00+00:00")
@@ -98,5 +99,46 @@ class SessionListContentsTest {
         val item = SessionListContents.of(list(rows = listOf(pinned)), SessionSearchState()).items.single()
 
         assertEquals(DisplayState.Blocked, item.session.displayState)
+    }
+
+    @Test
+    fun theListIsHeadedByWhatWaitsThenPinnedTodayAndEarlier() {
+        fun at(
+            id: String,
+            activity: String,
+            pinnedAt: String? = null,
+        ) = session(id, activity = activity, pinnedAt = pinnedAt)
+        val rows =
+            listOf(
+                at("asks", "2026-11-02T09:00:00+00:00"),
+                at("pin", "2026-11-20T09:00:00+00:00", pinnedAt = "2026-11-01T00:00:00+00:00"),
+                at("today", "2026-11-20T08:00:00+00:00"),
+                at("older", "2026-11-19T08:00:00+00:00"),
+                // Active just now, and still held below until the list is quiet.
+                at("held", "2026-11-20T10:00:00+00:00"),
+            )
+        val places = mapOf("asks" to SessionPlace.Waiting, "pin" to SessionPlace.Pinned)
+        val today = Instant.parse("2026-11-20T00:00:00Z")
+
+        fun heads(search: SessionSearchState) =
+            SessionListContents
+                .of(list(rows = rows).copy(places = places), search, today)
+                .items
+                .mapNotNull { item -> item.startsGroup?.let { item.id to it } }
+
+        assertEquals(
+            listOf(
+                "asks" to SessionGroup.Waiting,
+                "pin" to SessionGroup.Pinned,
+                "today" to SessionGroup.Today,
+                "older" to SessionGroup.Earlier,
+            ),
+            heads(SessionSearchState()),
+        )
+        assertEquals(
+            "a search has its own order",
+            emptyList<Any>(),
+            heads(SessionSearchState(text = "x", committed = "x")),
+        )
     }
 }

@@ -24,16 +24,19 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.composer.ComposerSlot
 import com.frederikberg.pai.composer.ComposerTarget
+import com.frederikberg.pai.composer.composerHub
 import com.frederikberg.pai.composer.pendingSends
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.ForkResponse
 import com.frederikberg.pai.contract.SessionKind
+import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.api.ForkAction
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.Jump
 import com.frederikberg.pai.kit.transcript.MessageFork
 import com.frederikberg.pai.kit.transcript.ReadAnchor
@@ -130,6 +133,22 @@ fun TranscriptRoute(
 
     val running = header.displayState == DisplayState.Working || (header.displayState == null && state.processing)
     val turnBegan = remember(state.rows) { state.rows.lastOrNull { it is TranscriptRow.Bubble }?.at }
+    val hub = graph.composerHub(connection)
+    val sentMessages by hub.sentMessages.messages.collectAsState()
+    val sent = sentMessages.firstOrNull { it.sessionId == id }
+    val delivery =
+        remember(header, sent, state.rows, session?.initialMessage) {
+            DeliveryProblem.of(
+                header,
+                sent,
+                session?.initialMessage,
+                lastArrivedAt = state.rows.lastOrNull { it is TranscriptRow.Bubble }?.at,
+                onItsWay = state.rows.any { it is TranscriptRow.Pending },
+            )
+        }
+    // The message whose words went back into the message box: nothing more to say about it.
+    var putBackOf by rememberSaveable(id) { mutableStateOf<Long?>(UNTOUCHED) }
+    val me by connection.me.me.collectAsState()
     val visibleItems = remember(id) { mutableStateOf(emptySet<ShownItem>()) }
     VisibleItems(listState, state.rows, visibleItems)
     val items = remember(id) { ConversationItems(visibleItems) { item -> store.showItem(item.messageId, item.marker) } }
@@ -151,6 +170,7 @@ fun TranscriptRoute(
                         ServerTime.instant(it.transferredAt),
                     )
                 },
+            delivery = delivery.takeIf { it?.text == null || sent?.atMs != putBackOf },
             turnBegan = turnBegan,
             month = session?.let { ultrafastMonth(graph, connection, it, running) },
             listState = listState,
@@ -227,11 +247,13 @@ fun TranscriptRoute(
                             onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
                             onOpenTerminal =
                                 session
-                                    ?.takeIf {
-                                        SessionRows.isDrivable(
-                                            it,
-                                        )
-                                    }?.let { { nav.open(Route.Terminal(id)) } },
+                                    ?.takeIf { SessionRows.isDrivable(it) && me?.role != UserRole.Guest }
+                                    ?.let { { nav.open(Route.Terminal(id)) } },
+                            onPutBack = { words ->
+                                putBackOf = sent?.atMs
+                                hub.drafts.appendLines(id, listOf(words))
+                            },
+                            onReport = { nav.open(Route.ReportProblem(sessionId = id)) },
                         ),
                 ),
             slots =
@@ -308,6 +330,9 @@ fun TranscriptRoute(
         )
     }
 }
+
+/** Before anything was put back; null is a message this phone has no record of sending. */
+private const val UNTOUCHED = -1L
 
 private val WHITESPACE = Regex("\\s+")
 

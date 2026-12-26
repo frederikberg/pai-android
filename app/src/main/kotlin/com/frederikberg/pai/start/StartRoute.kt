@@ -18,11 +18,13 @@ import com.frederikberg.pai.kit.live.OfflineNotice
 import com.frederikberg.pai.kit.nav.AppEntry
 import com.frederikberg.pai.kit.nav.AppOrder
 import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.kit.nav.WaitingThing
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.SleepStore
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.notifications.unreadNotifications
+import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.settings.PinSheet
 import com.frederikberg.pai.settings.appOrder
 import com.frederikberg.pai.settings.sleepStore
@@ -32,6 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** Home wired to the connection: the apps this person may open, in their order, with what each says. */
 @Composable
@@ -54,8 +57,29 @@ fun StartRoute(
     var refreshing by remember { mutableStateOf(false) }
     val shown = arranged.first + arranged.rest
 
-    suspend fun readAll() =
-        coroutineScope { shown.forEach { app -> launch { graph.appStatus(connection, app.id).refresh() } } }
+    // Until everything was read once, what waits would change under the person's eyes as the answers come in.
+    var read by rememberSaveable { mutableStateOf(false) }
+
+    suspend fun readAll() {
+        coroutineScope {
+            shown.forEach { app -> launch { graph.appStatus(connection, app.id).refresh() } }
+            launch { graph.openItems(connection).refresh() }
+        }
+        read = true
+    }
+    LaunchedEffect(Unit) {
+        delay(READ_AT_MOST_MS)
+        read = true
+    }
+    val waiting =
+        waitingThing(
+            graph,
+            connection,
+            shown.map { it.id }.toSet(),
+            awake = !sleeping.asleep,
+            now.atZone(ZoneId.systemDefault()).toInstant(),
+        )
+    var answering by rememberSaveable { mutableStateOf<String?>(null) }
     // Each time Home comes into view, once it is known what this person has.
     LaunchedEffect(shown.map { it.id }, inFront) {
         connection.me.me.first { it != null }
@@ -78,6 +102,7 @@ fun StartRoute(
                 unread = unread,
                 refreshing = refreshing,
                 sleepUntil = sleeping.until,
+                waiting = waiting.takeIf { read },
             ),
         onOpen = { tile ->
             if (arranged.first.any { it.id == tile.id }) nav.switchTo(tile.id) else nav.open(tile.route)
@@ -86,6 +111,14 @@ fun StartRoute(
         onNotifications = { nav.open(Route.Notifications()) },
         onAsk = { dictate -> nav.open(Route.NewSession(dictate = dictate)) },
         onWake = { waking = true },
+        onWaiting = { thing ->
+            when (thing) {
+                is WaitingThing.Question -> answering = thing.item.id
+                is WaitingThing.Conversation -> nav.openSession(thing.sessionId)
+                is WaitingThing.Ring -> nav.open(Route.Alarm())
+                is WaitingThing.Late -> nav.open(Route.Todos(todo = thing.todo))
+            }
+        },
         onRefresh = {
             scope.launch {
                 refreshing = true
@@ -98,6 +131,9 @@ fun StartRoute(
             }
         },
     )
+    answering?.let { id ->
+        QuestionSheet(graph, connection, id, onConversation = nav::openSession) { answering = null }
+    }
     if (waking) {
         PinSheet(
             title = stringResource(R.string.settings_sleep_wake),
@@ -108,6 +144,9 @@ fun StartRoute(
         }
     }
 }
+
+/** How long Home waits for a slow answer before it says what waits from what it has. */
+private const val READ_AT_MOST_MS = 4_000L
 
 /** The apps this person may open, arranged as they want them on every device. */
 @Composable

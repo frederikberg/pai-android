@@ -12,7 +12,7 @@ data class Span(
 
 enum class ColumnAlignment { Start, Center, End }
 
-/** A piece of a message the renderer draws as one unit. Math is not interpreted: it stays the text it was written as. */
+/** A piece of a message the renderer draws as one unit. A formula is text, said by [FormulaText]. */
 sealed interface MarkdownBlock {
     data class Paragraph(
         val spans: List<Span>,

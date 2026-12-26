@@ -67,7 +67,9 @@ object InlineParser {
                         i++
                     } else {
                         flush()
-                        out += base.copy(text = text.substring(i, end), code = true)
+                        val written = text.substring(i, end)
+                        val said = FormulaText.of(written.trim('$'))
+                        out += base.copy(text = said ?: written, code = base.code || said == null)
                         i = end
                     }
                 }

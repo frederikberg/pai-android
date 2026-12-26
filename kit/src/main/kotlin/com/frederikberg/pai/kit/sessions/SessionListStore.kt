@@ -50,7 +50,7 @@ sealed interface SessionListPhase {
 
 data class SessionListState(
     val phase: SessionListPhase = SessionListPhase.Loading,
-    /** Every loaded session that belongs in the list, pinned first, in their held order. Scope and "hide closed" are applied where rows are built. */
+    /** Every loaded session that belongs in the list, in their held order ([SessionOrder]). Scope and "hide closed" are applied where rows are built. */
     val rows: List<Session> = emptyList(),
     val scope: SessionListScope = SessionListScope.Manual,
     val hideClosed: Boolean = false,
@@ -58,6 +58,8 @@ data class SessionListState(
     val loadingMore: Boolean = false,
     /** The last background read failed; the rows shown are what was read before. */
     val refreshError: String? = null,
+    /** The part of the list each row is held in, by session id. */
+    val places: Map<String, SessionPlace> = emptyMap(),
 )
 
 /** A row that changed or went away, for whatever else shows the same session (the search results). */
@@ -689,7 +691,13 @@ class SessionListStore(
             val changed = change(_state.value)
             _state.value =
                 if (rebuild) {
-                    changed.copy(rows = ordered(), hasMore = cursor != null)
+                    ordered().let { rows ->
+                        changed.copy(
+                            rows = rows,
+                            places = rows.associate { it.id to order.placeOf(it) },
+                            hasMore = cursor != null,
+                        )
+                    }
                 } else {
                     changed
                 }
@@ -698,7 +706,6 @@ class SessionListStore(
         }
     }
 
-    /** Pinned first, in the order they were pinned, then the held order. */
     private fun ordered(): List<Session> = sessions.values.sortedWith(order.comparator)
 
     private fun scheduleCacheWrite() {

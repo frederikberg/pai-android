@@ -105,7 +105,7 @@ class SessionsScreenTest {
 
         compose.onNodeWithText("Plan the garden").assertIsDisplayed()
         compose.onNodeWithText("Working").assertIsDisplayed()
-        compose.onNodeWithText("Waiting for your answer").assertIsDisplayed()
+        compose.onNodeWithText("Waiting for you").assertIsDisplayed()
         // No counts and no tokens in the list.
         compose.onNodeWithText("18k", substring = true).assertDoesNotExist()
 

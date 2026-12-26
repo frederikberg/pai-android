@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import com.frederikberg.pai.contract.Blocker
@@ -21,6 +22,7 @@ import com.frederikberg.pai.contract.ToolResult
 import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.transcript.Bounded
 import com.frederikberg.pai.kit.transcript.CardKind
+import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.FullText
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptSearch
@@ -130,6 +132,7 @@ class ConversationLooksTest {
         state: TranscriptState = ConversationParts.state(rows),
         display: DisplayState = DisplayState.Done,
         blocked: Boolean = false,
+        failed: Boolean = blocked,
         marked: Long? = null,
         words: List<String> = emptyList(),
     ) = CompositionLocalProvider(LocalSearchWords provides words) {
@@ -141,7 +144,6 @@ class ConversationLooksTest {
                 if (blocked) {
                     header.copy(
                         state = SessionState.Blocked,
-                        lastError = "Die Sitzung hat die Nachricht nicht angenommen.",
                         blocker =
                             Blocker(
                                 BlockerKind.PermissionPrompt,
@@ -153,10 +155,13 @@ class ConversationLooksTest {
                     header
                 },
             moved = null,
+            delivery =
+                DeliveryProblem("The session did not start.", retries = false, text = "Und für Gulasch?")
+                    .takeIf { failed },
             listState = rememberLazyListState(),
             list = ConversationParts.list(),
             rows = ConversationParts.rowContext(running = display == DisplayState.Working, marked = marked),
-            actions = ConversationParts.actions(),
+            actions = ConversationParts.actions(terminal = false),
             slots = TranscriptSlots(),
             turnBegan = Instant.now().minusSeconds(12),
         )
@@ -196,10 +201,16 @@ class ConversationLooksTest {
     }
 
     @Test
+    fun aQuestionByItself() =
+        compose.recordScreen("conversation_asks") {
+            Conversation(ConversationParts.rows(recipe), display = DisplayState.Blocked, blocked = true, failed = false)
+        }
+
+    @Test
     fun whatKeepsTheSessionFromGoingOn() =
         compose.recordScreen(
             "conversation_banners",
-            prepare = { onNodeWithTag(SessionBannerTags.MORE).performClick() },
+            prepare = { onNodeWithTag(SessionBannerTags.option("1")).performScrollTo().performClick() },
         ) { Conversation(ConversationParts.rows(recipe), display = DisplayState.Blocked, blocked = true) }
 
     @Test

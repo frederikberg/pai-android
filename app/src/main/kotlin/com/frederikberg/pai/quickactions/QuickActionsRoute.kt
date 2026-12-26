@@ -32,6 +32,7 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.settings.pushDevicesStore
+import com.frederikberg.pai.start.appStatus
 import kotlinx.coroutines.launch
 
 /** The Quick Actions app: tiles that do one thing each. [camera] takes a picture for a new session at once. */
@@ -132,9 +133,21 @@ fun QuickActionsRoute(
         val tileNames = tiles.map { stringResource(it.label) }.joinToString()
         val allThere = stringResource(R.string.quickactions_qs_all_there)
         val tileFailed = stringResource(R.string.quickactions_qs_failed)
+        val grid = arrangement.items(Placement.Grid).filter(usable)
+        val more = arrangement.items(Placement.More).filter(usable)
+        val lines = (grid + more).mapNotNull { it.appWithLine }.associateWith { graph.appStatus(connection, it) }
+        LaunchedEffect(lines.keys) { lines.values.forEach { launch { it.refresh() } } }
         QuickActionsScreen(
-            grid = arrangement.items(Placement.Grid).filter(usable),
-            more = arrangement.items(Placement.More).filter(usable),
+            grid = grid,
+            more = more,
+            lines =
+                lines
+                    .mapNotNull { (app, status) ->
+                        status.line
+                            .collectAsState()
+                            .value
+                            ?.let { app to it }
+                    }.toMap(),
             tileNames = tileNames,
             callbacks =
                 QuickActionsCallbacks(

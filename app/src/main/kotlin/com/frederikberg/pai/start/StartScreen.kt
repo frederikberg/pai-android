@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.live.OfflineNotice
+import com.frederikberg.pai.kit.nav.WaitingThing
 import com.frederikberg.pai.notifications.NotificationsBell
 import com.frederikberg.pai.ui.OfflineCapsule
 import com.frederikberg.pai.ui.kit.AskPill
@@ -32,11 +33,13 @@ import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiHue
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 object StartTags {
     const val SETTINGS = "start-settings"
     const val ASK = "start-ask"
     const val SLEEP = "start-sleep"
+    const val WAITING = "start-waiting"
 
     fun tile(id: String) = "start-tile-$id"
 }
@@ -57,9 +60,11 @@ data class StartUiState(
     val refreshing: Boolean = false,
     /** Set while sleep mode is on: when it ends. */
     val sleepUntil: Instant? = null,
+    /** The one thing that waits for the person; null when nothing does. */
+    val waiting: WaitingThing? = null,
 )
 
-/** Home: a greeting, the way into a new conversation, and what goes on in each app. */
+/** Home: a greeting, the way into a new conversation, what goes on in each app, and what waits, if something does. */
 @Composable
 fun StartScreen(
     state: StartUiState,
@@ -69,6 +74,7 @@ fun StartScreen(
     onAsk: (dictate: Boolean) -> Unit,
     onRefresh: () -> Unit,
     onWake: () -> Unit = {},
+    onWaiting: (WaitingThing) -> Unit = {},
 ) {
     val large = isLargeText()
     PaiScaffold(
@@ -86,6 +92,10 @@ fun StartScreen(
                 )
             }
         },
+        bottomBar =
+            state.waiting?.let { thing ->
+                { WaitingCard(thing, state.now.atZone(ZoneId.systemDefault()).toInstant(), onWaiting) }
+            },
     ) { padding ->
         PaiRefresh(state.refreshing, onRefresh) {
             Column(

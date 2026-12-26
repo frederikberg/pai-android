@@ -5,6 +5,12 @@ import com.frederikberg.pai.kit.cache.DiskStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** What the rows under one heading have in common. */
+enum class SessionGroup { Waiting, Pinned, Today, Earlier }
 
 /** One row of the list as drawn: the session, and for a semantic hit its tier. */
 data class SessionListItem(
@@ -12,6 +18,8 @@ data class SessionListItem(
     val tier: Int?,
     /** The first "less likely" row of a tiered result: a divider is drawn above it. */
     val startsLessLikely: Boolean,
+    /** The heading over this row: set on the first row of each group of the live list, never on what a search found. */
+    val startsGroup: SessionGroup? = null,
 ) {
     val id: String get() = session.id
 }
@@ -36,6 +44,8 @@ object SessionListContents {
     fun of(
         list: SessionListState,
         search: SessionSearchState,
+        /** The first moment of today, where the person is. */
+        today: Instant = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant(),
     ): SessionListContent {
         val serverFiltered = search.isServerFiltered
         val source: List<SearchResult> =
@@ -56,7 +66,16 @@ object SessionListContents {
         // row above the divider that introduces it.
         val ordered = if (tiered || !serverFiltered) matched else pinnedFirst(matched)
         val divider = if (tiered) ordered.indexOfFirst { (it.tier ?: 0) >= LESS_LIKELY_TIER } else -1
-        val items = ordered.mapIndexed { index, hit -> SessionListItem(hit.session, hit.tier, index == divider) }
+        val groups = if (serverFiltered) emptyList() else groupsOf(ordered.map { it.session }, list.places, today)
+        val items =
+            ordered.mapIndexed { index, hit ->
+                SessionListItem(
+                    hit.session,
+                    hit.tier,
+                    startsLessLikely = index == divider,
+                    startsGroup = groups.getOrNull(index)?.takeIf { it != groups.getOrNull(index - 1) },
+                )
+            }
         return SessionListContent(
             items = items,
             empty = emptyOf(items, list, search, serverFiltered),
@@ -79,6 +98,31 @@ object SessionListContents {
                 },
         )
     }
+
+    /**
+     * The group of each row, in the rows' order. Rows keep their places for a while after what they say changed, so a
+     * group never comes back below a later one: a row held further down stays with its neighbours until it moves.
+     */
+    private fun groupsOf(
+        rows: List<Session>,
+        places: Map<String, SessionPlace>,
+        today: Instant,
+    ): List<SessionGroup> =
+        rows
+            .runningFold(SessionGroup.Waiting) { above, session ->
+                val own =
+                    when (places[session.id]) {
+                        SessionPlace.Waiting -> SessionGroup.Waiting
+                        SessionPlace.Pinned -> SessionGroup.Pinned
+                        else -> if (isSince(session, today)) SessionGroup.Today else SessionGroup.Earlier
+                    }
+                maxOf(above, own)
+            }.drop(1)
+
+    private fun isSince(
+        session: Session,
+        start: Instant,
+    ): Boolean = SessionTime.instantOf(SessionRows.activityAt(session))?.let { it >= start } == true
 
     private fun emptyOf(
         items: List<SessionListItem>,
