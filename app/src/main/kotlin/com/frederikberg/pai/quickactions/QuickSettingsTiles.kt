@@ -31,6 +31,11 @@ data class QuickSettingsTile(
                     R.string.quickactions_tile_todo,
                     Sign.NewTodo.icon,
                 ),
+                QuickSettingsTile(
+                    QuickActionsTileService::class.java,
+                    R.string.quickactions_tile_quickactions,
+                    Sign.QuickActions.icon,
+                ),
                 QuickSettingsTile(AlarmTileService::class.java, R.string.quickactions_tile_alarm, Sign.Alarm.icon),
             )
     }

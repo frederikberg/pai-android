@@ -36,6 +36,17 @@
     </shortcut>
     <shortcut
         android:enabled="true"
+        android:icon="@drawable/ic_shortcut_quickactions"
+        android:shortcutId="quick_actions"
+        android:shortcutShortLabel="@string/shortcut_quick_actions">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pai://quickactions"
+            android:targetClass="com.frederikberg.pai.MainActivity"
+            android:targetPackage="com.frederikberg.pai" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
         android:icon="@drawable/ic_shortcut_alarm"
         android:shortcutId="alarm"
         android:shortcutLongLabel="@string/shortcut_alarm_long"

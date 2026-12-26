@@ -197,6 +197,17 @@
         </service>
 
         <service
+            android:name=".quickactions.QuickActionsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_touch_app"
+            android:label="@string/quickactions_tile_quickactions"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".quickactions.AlarmTileService"
             android:exported="true"
             android:icon="@drawable/ic_alarm"

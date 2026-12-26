@@ -49,6 +49,7 @@
     <string name="shortcut_new_session">New session</string>
     <string name="shortcut_new_todo">New todo</string>
     <string name="shortcut_ultrafast">Ultra-fast</string>
+    <string name="shortcut_quick_actions">Quick Actions</string>
     <string name="shortcut_alarm">Alarm</string>
     <string name="shortcut_ultrafast_long">Ultra-fast question</string>
     <string name="shortcut_alarm_long">PAI alarm</string>
