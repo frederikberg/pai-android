@@ -35,7 +35,10 @@ import java.time.ZoneOffset
 /** Hours and minutes typed into two boxes: filled like every field, the one being typed in tinted, neither outlined. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaiTimeInput(state: TimePickerState) {
+fun PaiTimeInput(
+    state: TimePickerState,
+    onTouch: () -> Unit = {},
+) {
     val colors = PaiColors.current
     var focused by remember { mutableStateOf(false) }
     val requester = remember { BringIntoViewRequester() }
@@ -46,7 +49,10 @@ fun PaiTimeInput(state: TimePickerState) {
     }
     TimeInput(
         state,
-        modifier = Modifier.bringIntoViewRequester(requester).onFocusChanged { focused = it.hasFocus },
+        modifier = Modifier.bringIntoViewRequester(requester).onFocusChanged {
+            focused = it.hasFocus
+            if (it.hasFocus) onTouch()
+        },
         colors =
             TimeInputDefaults.colors(
                 timeTextFieldColors =

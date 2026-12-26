@@ -42,12 +42,20 @@ object TodoReminders {
     /** The hour a day without a time counts from, the server's own. */
     private val MORNING: LocalTime = LocalTime.of(9, 0)
 
-    /** The moment to offer first for a reminder of its own: the morning of the day [planned] for, always one ahead. */
+    /**
+     * The moment to offer first for a reminder of its own: the time [planned] for, else the morning of its day; always
+     * one ahead.
+     */
     fun proposed(
         planned: TodoWhen?,
         now: LocalDateTime = LocalDateTime.now(),
     ): LocalDateTime {
         val today = now.toLocalDate()
+        planned?.time?.let { time ->
+            runCatching { LocalDate.parse(planned.date).atTime(LocalTime.parse(time)) }.getOrNull()
+                ?.takeIf { it > now }
+                ?.let { return it }
+        }
         val day = planned?.let { runCatching { LocalDate.parse(it.date) }.getOrNull() }?.takeIf { it > today } ?: today
         val morning = day.atTime(MORNING)
         if (morning > now) return morning
@@ -77,7 +85,7 @@ object TodoReminders {
         }
     }
 
-    private fun nudgeOf(op: JsonObject): TodoNudge {
+    internal fun nudgeOf(op: JsonObject): TodoNudge {
         val at = op["at"] as? JsonObject
         val before = op["before"] as? JsonObject
 

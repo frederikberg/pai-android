@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +98,7 @@ import com.frederikberg.pai.todos.pick.ReminderSheet
 import com.frederikberg.pai.todos.pick.RepeatSheet
 import com.frederikberg.pai.todos.pick.TagSheet
 import com.frederikberg.pai.todos.pick.WhenSheet
+import com.frederikberg.pai.todos.sheet.momentOf
 import com.frederikberg.pai.todos.todoIcon
 import com.frederikberg.pai.todos.todosStore
 import com.frederikberg.pai.ui.kit.ChipRow
@@ -460,7 +462,7 @@ fun AddTodoSheet(
                     }
             }) { picker = null }
         Picker.Reminder ->
-            ReminderSheet(shown.whenDay?.time != null, look.today, TodoReminders.proposed(shown.whenDay), { choice ->
+            ReminderSheet(shown.whenDay, look.today, TodoReminders.proposed(shown.whenDay), { choice ->
                 val id = UUID.randomUUID().toString()
                 val nudge =
                     when (choice) {
@@ -722,10 +724,16 @@ internal fun NewTodoChips(
                     )
                 }
             }
-            if (todo.hasNudge) {
+            val reminders = draft.reminders(today)
+            if (reminders.isNotEmpty()) {
                 add {
                     PaiChip(
-                        stringResource(R.string.todos_reminder),
+                        if (reminders.size == 1) {
+                            val at = momentOf(reminders[0], todo, look.today)
+                            stringResource(R.string.todos_reminder_chip, at)
+                        } else {
+                            pluralStringResource(R.plurals.todos_one_reminders, reminders.size, reminders.size)
+                        },
                         icon = Sign.Reminder.icon,
                         onRemove = { onRemove(AddField.Reminder, null) },
                     )
