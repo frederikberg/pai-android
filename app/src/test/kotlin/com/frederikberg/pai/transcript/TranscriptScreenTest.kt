@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,10 +26,13 @@ import com.frederikberg.pai.contract.BlockerOption
 import com.frederikberg.pai.contract.Message
 import com.frederikberg.pai.contract.MessageType
 import com.frederikberg.pai.contract.SessionState
+import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.transcript.ActivityStep
 import com.frederikberg.pai.kit.transcript.ActivitySummary
+import com.frederikberg.pai.kit.transcript.Bounded
 import com.frederikberg.pai.kit.transcript.SessionHeader
 import com.frederikberg.pai.kit.transcript.StepKind
+import com.frederikberg.pai.kit.transcript.TranscriptPhase
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptState
 import com.frederikberg.pai.ui.markdown.MarkdownTableTags
@@ -175,5 +179,23 @@ class TranscriptScreenTest {
         next { running = false }
         next { row = row.copy(tookSeconds = 754.0, trailing = false) }
         assertEquals(setOf(heights.first()), heights.toSet())
+    }
+
+    /** The conversation could not be read, but what the person sent there is hers: it stays in sight, to send or take back. */
+    @Test
+    fun aMessageNotSentStaysInSightWithoutTheConversation() {
+        val own =
+            TranscriptRow.Pending(
+                "o1",
+                Bounded.of("Was koche ich heute?", 10),
+                held = false,
+                ownId = "1",
+                state = PendingState.Failed,
+                canPullBack = true,
+            )
+        show(TranscriptState(phase = TranscriptPhase.Failed("Could not reach the server."), rows = listOf(own)))
+        compose.onNodeWithText("Was koche ich heute?").assertIsDisplayed()
+        compose.onNodeWithTag(TranscriptRowTags.RETRY).performClick()
+        assertTrue("retry:1" in calls)
     }
 }

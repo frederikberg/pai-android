@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A message that did not get through offers Try again and stays in sight even when its conversation cannot be loaded.
+- An ultra-fast chat shows a guest in its bar how much of the month is left.
+- What is shared into the app while sleep mode is on is kept in the message box, and says so.
 - Reports has Open items as a tab; a question is answered on its card and sent with one button, or in your own
   words. Reports are archived or marked read with a swipe, both with Undo, and a long press on a row opens the rest.
 - Notifications show the kind's icon and two lines of text, with filters in a sheet. A notification arriving while
