@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoDetail
@@ -14,14 +13,16 @@ import com.frederikberg.pai.contract.TodoQueryAnswer
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.e2e.E2EKey
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
+import com.frederikberg.pai.kit.todos.TagColors
 import com.frederikberg.pai.kit.todos.TodoPage
-import com.frederikberg.pai.kit.todos.TodoRow
 import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.TodosState
+import com.frederikberg.pai.todos.page.TodosPageActions
+import com.frederikberg.pai.todos.page.TodosPageScreen
+import com.frederikberg.pai.todos.page.TodosPageUi
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.time.LocalTime
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,89 +53,64 @@ class TodosScreensTest {
     private val today = LocalDate.of(2026, 12, 12)
     private val calls = mutableListOf<String>()
 
+    private val look = TodoRowLook(today, LocalTime.NOON, TagColors(me.tags))
+
     private fun showPage(
+        ui: (TodosPageUi) -> TodosPageUi = { it },
         state: TodosState = TodosState(me = me),
-        canAdd: Boolean = true,
-        draft: String = "",
+        page: TodoPage = this.page,
     ) {
         compose.setContent {
             PaiTheme {
                 TodosPageScreen(
-                    ui =
+                    ui(
                         TodosPageUi(
-                            title = "Personal",
-                            sections = TodoRows.sections(page, state, "l/1"),
+                            "Personal",
+                            sections = TodoRows.sections(page, state, null),
                             loaded = true,
-                            failed = false,
-                            hidden = 0,
-                            queued = state.queued,
-                            canAdd = canAdd,
-                            readOnlyList = !canAdd,
+                            canAdd = true,
                         ),
-                    today = today,
-                    draft = draft,
-                    chips = emptyList(),
-                    canTick = { row: TodoRow -> row.todo.id != TodosFixtures.TODO_PLANTS },
-                    onDraft = { calls += "draft:$it" },
-                    onAdd = { calls += "add" },
-                    onTick = { calls += "tick:${it.todo.number}" },
-                    onOpen = { calls += "open:${it.todo.number}" },
-                    onRetry = { calls += "retry" },
-                    onBack = {},
+                    ),
+                    look,
+                    TodosPageActions(
+                        onTick = { calls += "tick:${it.todo.number}" },
+                        onOpen = { calls += "open:${it.todo.number}" },
+                        onSelect = { calls += "select:${it?.todo?.number}" },
+                        onAdd = { calls += "add" },
+                    ),
                 )
             }
         }
     }
 
     @Test
-    fun aRowShowsItsDayAndTagAndAPressOnItsTickOnlyTicks() {
+    fun aPressOnTheRingOnlyTicksAndOnTheRowOpens() {
         showPage()
         compose.onNodeWithTag(TodosTags.tick(TodosFixtures.TODO_BREAD)).performClick()
         assertEquals(listOf("tick:12"), calls)
         compose.onNodeWithTag(TodosTags.row(TodosFixtures.TODO_BREAD)).performClick()
         assertEquals(listOf("tick:12", "open:12"), calls)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-page.png")
+    }
+
+    @Test
+    fun whileChoosingARowIsChosenInsteadOfOpenedAndNothingIsAdded() {
+        showPage({ it.copy(selected = setOf(TodosFixtures.TODO_PLANTS)) })
+        compose.onNodeWithTag(TodosTags.row(TodosFixtures.TODO_BREAD)).performClick()
+        assertEquals(listOf("select:12"), calls)
+        compose.onNodeWithTag(TodosTags.ADD).assertDoesNotExist()
+        compose.onNodeWithTag(TodosTags.tick(TodosFixtures.TODO_BREAD)).assertDoesNotExist()
     }
 
     @Test
     fun aTodoThePersonMayNotChangeHasNoUsableTick() {
-        showPage()
+        showPage({ ui -> ui.copy(canChange = { it.todo.id != TodosFixtures.TODO_PLANTS }) })
         compose.onNodeWithTag(TodosTags.tick(TodosFixtures.TODO_PLANTS)).assertIsNotEnabled()
     }
 
     @Test
-    fun theAddLineSendsWhatWasTyped() {
-        showPage(draft = "Buy milk")
-        compose.onNodeWithTag(TodosTags.ADD_SEND).performClick()
-        compose.onNodeWithTag(TodosTags.ADD_FIELD).performTextInput("x")
-        assertEquals("add", calls.first())
-        assertTrue(
-            "typing reports the new text",
-            calls.last().let {
-                it.startsWith("draft:") &&
-                    it.contains("Buy milk") &&
-                    it.contains("x")
-            },
-        )
-    }
-
-    @Test
-    fun aListThePersonMayOnlyReadOffersNoAddLine() {
-        showPage(canAdd = false)
-        compose.onNodeWithTag(TodosTags.ADD_FIELD).assertDoesNotExist()
-    }
-
-    @Test
-    fun browseOpensAListByItsKey() {
-        compose.setContent {
-            PaiTheme {
-                TodosBrowseScreen(TodosState(me = me), { calls += it }, {}, {})
-            }
-        }
-        compose.onNodeWithTag(TodosTags.page("l/${TodosFixtures.HOUSEHOLD}")).performClick()
-        compose.onNodeWithTag(TodosTags.page("v/${TodosFixtures.VIEW_TODAY}")).performClick()
-        assertEquals(listOf("l/${TodosFixtures.HOUSEHOLD}", "v/${TodosFixtures.VIEW_TODAY}"), calls)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-browse.png")
+    fun aListThePersonMayOnlyReadOffersNoAdding() {
+        showPage({ it.copy(canAdd = false, readOnlyList = true) })
+        compose.onNodeWithTag(TodosTags.ADD).assertDoesNotExist()
     }
 
     // ---- encrypted todos
@@ -224,46 +201,9 @@ class TodosScreensTest {
     }
 
     @Test
-    fun encryptedRowsShowTheirLockAndTheAddLineSaysItEncrypts() {
+    fun anEncryptedRowReadsItsWordsWithTheKey() {
         val encryptedPage = TodoPage(page.todos + secret.copy(id = "s1", number = 20), loaded = true)
-        compose.setContent {
-            PaiTheme {
-                TodosPageScreen(
-                    ui =
-                        TodosPageUi(
-                            title = "Personal",
-                            sections =
-                                TodoRows.sections(
-                                    encryptedPage,
-                                    TodosState(me = me, keyOnPhone = true, opened = opened(secret)),
-                                    "l/1",
-                                ),
-                            loaded = true,
-                            failed = false,
-                            hidden = 0,
-                            queued = 0,
-                            canAdd = true,
-                            readOnlyList = false,
-                            encryptNew = true,
-                        ),
-                    today = today,
-                    draft = "",
-                    chips = emptyList(),
-                    canTick = { true },
-                    onDraft = {},
-                    onAdd = {},
-                    onTick = {},
-                    onOpen = {},
-                    onRetry = {},
-                    onBack = {},
-                    onEncryptNew = { calls += "toggle" },
-                )
-            }
-        }
-        compose.onNodeWithText("Call the dentist").assertExists()
-        compose.onNodeWithText("Add an encrypted todo").assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/todos-page-encrypted.png")
-        compose.onNodeWithTag(TodosTags.ENCRYPT_NEW).performClick()
-        assertEquals(listOf("toggle"), calls)
+        showPage(state = TodosState(me = me, keyOnPhone = true, opened = opened(secret)), page = encryptedPage)
+        compose.onNodeWithText("Call the dentist", substring = true).assertExists()
     }
 }

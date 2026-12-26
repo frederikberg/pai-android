@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -234,6 +235,27 @@ private fun PageRows(
         if (!apart) ui.sections else ui.sections.map { s -> s.copy(rows = s.rows.filterNot { it.todo.onDesk }) }
     val onDesk = if (apart) ui.sections.sumOf { s -> s.rows.count { it.todo.onDesk } } else 0
     val empty = sections.all { it.rows.isEmpty() }
+
+    // What comes in above the first row (the desk's first answer, a new todo) shows while the reader is at the top; the
+    // list by itself would hold the row it had there and leave the new one out of sight above it.
+    val head =
+        listOf(
+            ui.queued > 0,
+            ui.desk.isEmpty(),
+            sections
+                .firstOrNull { it.rows.isNotEmpty() }
+                ?.rows
+                ?.first()
+                ?.todo
+                ?.id,
+        )
+    val shownHead = remember { mutableStateOf(head) }
+    SideEffect {
+        if (shownHead.value != head) {
+            shownHead.value = head
+            if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        }
+    }
 
     LaunchedEffect(list, ui.more) {
         if (!ui.more) return@LaunchedEffect
