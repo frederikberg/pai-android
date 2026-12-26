@@ -101,7 +101,8 @@ fun PaiField(
                     verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier =
-                        Modifier.weight(1f, fill = false).heightIn(
+                        // Only a footer competes for the height; a weight there would hold a growing text to one line.
+                        (if (footer == null) Modifier else Modifier.weight(1f, fill = false)).heightIn(
                             min =
                                 if (footer ==
                                     null
