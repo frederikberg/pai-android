@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,17 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -44,6 +32,16 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.weather.LocationDevice
 import com.frederikberg.pai.kit.weather.LocationDeviceState
 import com.frederikberg.pai.kit.weather.WeatherPresenter
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiRadio
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -62,7 +60,6 @@ object LocationTags {
  * kept for the weather. [permitted] is whether this phone may read its approximate position; while this phone is
  * the picked one and it may not, [onAllow] asks.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationSettingsScreen(
     state: LocationDeviceState,
@@ -73,29 +70,18 @@ fun LocationSettingsScreen(
     onAllow: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.places_location_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    PaiScaffold(topBar = { PushedBar(stringResource(R.string.places_location_title), onBack) }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(padding)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.places_location_text), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.places_location_text), style = PaiType.body, color = PaiColors.current.on2)
             if (state.loaded) {
-                Column(Modifier.selectableGroup()) {
+                PaiGroup(Modifier.selectableGroup()) {
                     DeviceRow(
                         label = stringResource(R.string.places_location_none),
                         detail = null,
@@ -124,22 +110,20 @@ fun LocationSettingsScreen(
                     }
                 }
                 if (state.thisPhoneReports && !permitted) {
-                    Text(
+                    NoticeCard(
                         stringResource(R.string.places_location_permission_off),
-                        style = MaterialTheme.typography.bodyMedium,
+                        Modifier.testTag(LocationTags.ALLOW),
+                        action = NoticeAction(stringResource(R.string.places_location_allow), onAllow),
                     )
-                    OutlinedButton(onClick = onAllow, modifier = Modifier.testTag(LocationTags.ALLOW)) {
-                        Text(stringResource(R.string.places_location_allow))
-                    }
                 }
                 Text(
                     stored(state, now, zone),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
                     modifier = Modifier.fillMaxWidth().testTag(LocationTags.STORED),
                 )
             } else {
-                Text(stringResource(R.string.places_loading))
+                LoadingText()
             }
         }
     }
@@ -168,30 +152,15 @@ private fun DeviceRow(
     tag: String,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onClick,
-            ).padding(vertical = 8.dp)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Column {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            detail?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    PaiRow(
+        title = label,
+        second = detail,
+        leading = { PaiRadio(selected) },
+        modifier =
+            Modifier
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .testTag(tag),
+    )
 }
 
 private fun presenter(

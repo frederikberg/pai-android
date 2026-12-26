@@ -1,11 +1,13 @@
 package com.frederikberg.pai.kit.usage
 
+import com.frederikberg.pai.contract.GuestCredit
 import com.frederikberg.pai.contract.GuestShare
 import com.frederikberg.pai.contract.ScopedUsageWindow
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.contract.UsageWindow
 import com.frederikberg.pai.kit.api.getUsage
+import com.frederikberg.pai.kit.composer.getGuestCredit
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.settings.parseIsoInstant
@@ -14,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.time.Instant
 import kotlin.math.roundToInt
 
@@ -30,6 +33,10 @@ data class UsageRow(
     val deltaPoints: Double?,
     val level: UsagePaceLevel?,
     val resetsAt: Instant?,
+    /** Where the window ends at the rate it has risen; null when the server gave none. */
+    val forecastPercent: Double? = null,
+    /** When it is full at that rate, where that is before the reset. */
+    val fullAt: Instant? = null,
 ) {
     enum class Window { FiveHour, SevenDay, SevenDayModel }
 
@@ -69,6 +76,8 @@ private fun row(
     from.pace?.deltaPoints,
     from.pace?.level,
     parseIsoInstant(from.resetsAt),
+    from.pace?.forecastPercent,
+    parseIsoInstant(from.pace?.fullAt),
 )
 
 private fun scopedRow(from: ScopedUsageWindow) =
@@ -81,6 +90,8 @@ data class UsageState(
     val usage: Usage? = null,
     val isLoading: Boolean = true,
     val error: String? = null,
+    /** A guest's own month of ultra-fast; null for the owner and until the server has said. */
+    val credit: GuestCredit? = null,
 ) {
     val rows: List<UsageRow> get() = usage?.let(::usageRows).orEmpty()
     val guest: GuestUsageView? get() = usage?.let(::guestView)
@@ -92,11 +103,23 @@ class UsageStore(
     private val _state = MutableStateFlow(UsageState())
     val state: StateFlow<UsageState> = _state.asStateFlow()
 
+    /** A guest's month of ultra-fast; only a guest asks, and a failed read keeps the last answer. */
+    suspend fun loadCredit() {
+        try {
+            val credit = api.getGuestCredit()
+            _state.update { it.copy(credit = credit) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            return
+        }
+    }
+
     /** The Usage screen's read: shows a loading state until the first answer, an error only while there is nothing to show. */
     suspend fun load() {
         _state.value = _state.value.copy(isLoading = true, error = null)
         try {
-            _state.value = UsageState(api.getUsage(), isLoading = false)
+            _state.value = UsageState(api.getUsage(), isLoading = false, credit = _state.value.credit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
@@ -108,7 +131,7 @@ class UsageStore(
     /** A quiet read for a badge: no loading state, and a failed read keeps the last figures, since stale beats none. */
     suspend fun refresh() {
         try {
-            _state.value = UsageState(api.getUsage(), isLoading = false)
+            _state.value = UsageState(api.getUsage(), isLoading = false, credit = _state.value.credit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {

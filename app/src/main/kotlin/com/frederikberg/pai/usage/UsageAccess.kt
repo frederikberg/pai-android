@@ -30,7 +30,7 @@ fun AppGraph.usageStatus(connection: Connection): AppStatus =
     }
 
 /** A guest's own share when the server gives one, else the plan's windows. */
-private fun usageLevel(state: UsageState): UsageLevel? {
+internal fun usageLevel(state: UsageState): UsageLevel? {
     val share = state.guest?.share
     val figures =
         if (share != null) listOf(share.percent to share.level) else state.rows.map { it.percent to it.level }

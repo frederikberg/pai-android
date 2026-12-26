@@ -3,60 +3,85 @@ package com.frederikberg.pai.weather
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.WeatherIntensity
-import com.frederikberg.pai.contract.WeatherReason
 import com.frederikberg.pai.contract.WeatherSymbol
 import com.frederikberg.pai.contract.WeatherVerdict
 import com.frederikberg.pai.kit.weather.UvBand
 import com.frederikberg.pai.kit.weather.WeatherDayRow
+import com.frederikberg.pai.kit.weather.WeatherHourColumn
 import com.frederikberg.pai.kit.weather.WeatherPresenter
 import com.frederikberg.pai.kit.weather.WeatherRow
 import com.frederikberg.pai.kit.weather.WeatherStripBar
 import com.frederikberg.pai.kit.weather.WeatherSummary
-import com.frederikberg.pai.kit.weather.WeatherTemperatureBar
 import com.frederikberg.pai.kit.weather.WeatherUiState
 import com.frederikberg.pai.kit.weather.WeatherUvPanel
 import com.frederikberg.pai.ui.AppHeaderActions
+import com.frederikberg.pai.ui.kit.EmptyState
+import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiCard
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRefresh
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 object WeatherTags {
@@ -76,12 +101,10 @@ object WeatherTags {
 }
 
 /**
- * The Weather app: two calm rows answering "rain pants now?" (next hour, radar) and "pack them?"
- * (next twelve hours), the forecast around them, and a footer saying where, how fresh the position
- * is and whose data this is. An answer a refresh could not replace stays under a line saying since
- * when. [onShare] asks for the phone's position, offered while the server has none.
+ * The Weather app: now, the two rain answers ("rain pants now?" and "pack them?"), the next hours, the UV index, the
+ * next days and the radar, under the place they are for. An answer a refresh could not replace stays under a line
+ * saying since when. [onShare] asks for the phone's position, offered while the server has none.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherScreen(
     state: WeatherUiState,
@@ -90,113 +113,140 @@ fun WeatherScreen(
     onShare: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    refreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
-    Scaffold(
+    val weather = state.weather
+    val presenter = remember(now, zone) { WeatherPresenter(now, zone) }
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_weather)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = { AppHeaderActions() },
-            )
+            FirstScreenBar(
+                stringResource(R.string.app_weather),
+                onBack = onBack,
+                subtitle = weather?.location?.place?.takeIf { it.isNotEmpty() },
+            ) { AppHeaderActions() }
         },
     ) { padding ->
-        val weather = state.weather
-        val presenter = remember(now, zone) { WeatherPresenter(now, zone) }
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when {
-                weather != null ->
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp),
-                    ) {
+        PaiRefresh(refreshing, onRefresh) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(padding)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    weather == null && state.loading -> LoadingText()
+                    weather == null ->
+                        EmptyState(
+                            PaiIcons.rainy,
+                            stringResource(R.string.places_weather_failed_title),
+                            stringResource(R.string.places_weather_failed),
+                            Modifier.testTag(WeatherTags.RETRY),
+                            hue = PaiHue.Sky,
+                            action = NoticeAction(stringResource(R.string.places_weather_retry), onRetry),
+                        )
+                    weather.location == null ->
+                        EmptyState(
+                            PaiIcons.nearMe,
+                            stringResource(R.string.places_weather_no_place),
+                            stringResource(R.string.places_weather_position_text),
+                            Modifier.testTag(WeatherTags.SHARE),
+                            hue = PaiHue.Sky,
+                            action = NoticeAction(stringResource(R.string.places_weather_position_share), onShare),
+                        )
+                    else -> {
                         state.staleSince?.let {
-                            Text(
-                                presenter.staleNote(it),
-                                color = PaiColors.roles.warn,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.testTag(WeatherTags.STALE),
-                            )
+                            NoticeCard(presenter.staleNote(it), Modifier.testTag(WeatherTags.STALE))
                         }
                         val summary = presenter.summary(weather.conditions)
                         if (summary != null) {
-                            Summary(summary)
+                            Now(summary)
                         } else {
-                            presenter.forecastNote(weather.conditions)?.let {
-                                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                            presenter.forecastNote(weather.conditions)?.let { NoticeCard(it) }
                         }
-                        RainRow(
-                            stringResource(R.string.places_weather_now),
+                        Rain(
                             presenter.nowRow(weather.now),
-                            WeatherTags.NOW,
+                            presenter.laterRow(weather.later),
+                            presenter.strip(weather.later),
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            RainRow(
-                                stringResource(R.string.places_weather_later),
-                                presenter.laterRow(weather.later),
-                                WeatherTags.LATER,
-                            )
-                            presenter.strip(weather.later).takeIf { it.isNotEmpty() }?.let { Strip(it) }
-                        }
-                        presenter
-                            .temperatureBars(
-                                weather.conditions,
-                            ).takeIf { it.isNotEmpty() }
-                            ?.let { Temperatures(it) }
+                        presenter.hours(weather.conditions).takeIf { it.isNotEmpty() }?.let { Hours(it) }
                         presenter.uv(weather.conditions)?.let { Uv(it) }
-                        presenter.days(weather.conditions).takeIf { it.isNotEmpty() }?.let { Days(it) }
+                        presenter.days(weather.conditions).takeIf { it.isNotEmpty() }?.let {
+                            Days(it, now.atZone(zone).toLocalDate())
+                        }
                         state.radarPicture?.let { Radar(it) }
-                        if (weather.now.reason == WeatherReason.NoLocation) ShareCard(onShare)
                         Text(
                             presenter.footer(weather),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.testTag(WeatherTags.FOOTER),
+                            style = PaiType.meta,
+                            color = PaiColors.current.on3,
+                            modifier = Modifier.padding(horizontal = 4.dp).testTag(WeatherTags.FOOTER),
                         )
                     }
-                state.loading ->
-                    Text(stringResource(R.string.places_loading), Modifier.align(Alignment.Center))
-                else ->
-                    Column(
-                        Modifier.align(Alignment.Center).padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(stringResource(R.string.places_weather_failed), textAlign = TextAlign.Center)
-                        Button(onClick = onRetry, modifier = Modifier.testTag(WeatherTags.RETRY)) {
-                            Text(stringResource(R.string.places_weather_retry))
-                        }
-                    }
+                }
+            }
+        }
+    }
+}
+
+private fun skyIcon(
+    symbol: WeatherSymbol,
+    night: Boolean,
+): Int =
+    when (symbol) {
+        WeatherSymbol.Clear -> if (night) R.drawable.ic_clear_night else R.drawable.ic_sunny_fill
+        WeatherSymbol.Partly ->
+            if (night) R.drawable.ic_partly_cloudy_night else R.drawable.ic_partly_cloudy_day_fill
+        WeatherSymbol.Fog -> R.drawable.ic_foggy
+        WeatherSymbol.Rain -> R.drawable.ic_rainy_fill
+        WeatherSymbol.Sleet, WeatherSymbol.Snow -> R.drawable.ic_weather_snowy
+        WeatherSymbol.Thunder -> R.drawable.ic_thunderstorm
+        else -> R.drawable.ic_cloud_fill
+    }
+
+@Composable
+private fun Sky(
+    symbol: WeatherSymbol,
+    night: Boolean,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    val word = WeatherPresenter(Instant.EPOCH, ZoneId.of("UTC")).skyWord(symbol, night)
+    PaiIcon(skyIcon(symbol, night), word, modifier, tint = PaiColors.current.sky.text, size = size)
+}
+
+@Composable
+private fun Now(summary: WeatherSummary) {
+    PaiCard(Modifier.testTag(WeatherTags.SUMMARY)) {
+        Row(
+            Modifier.padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Sky(summary.symbol, summary.night, 56.dp)
+            Column(Modifier.weight(1f)) {
+                summary.temperature?.let { Text(it, style = PaiType.display, color = PaiColors.current.on) }
+                Text(summary.sky, style = PaiType.row, color = PaiColors.current.on)
+                Text(summary.span, style = PaiType.body2, color = PaiColors.current.on2)
             }
         }
     }
 }
 
 @Composable
-private fun ShareCard(onShare: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.places_weather_position_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.places_weather_position_text), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onShare, modifier = Modifier.testTag(WeatherTags.SHARE)) {
-                Text(stringResource(R.string.places_weather_position_share))
-            }
+private fun Rain(
+    now: WeatherRow,
+    later: WeatherRow,
+    strip: List<WeatherStripBar>,
+) {
+    PaiCard {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            RainRow(stringResource(R.string.places_weather_now), now, WeatherTags.NOW)
+            RainRow(stringResource(R.string.places_weather_later), later, WeatherTags.LATER)
+            if (strip.isNotEmpty()) Strip(strip)
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
@@ -207,79 +257,29 @@ private fun RainRow(
 ) {
     val tint =
         when (row.verdict) {
-            WeatherVerdict.Rain -> MaterialTheme.colorScheme.primary
-            WeatherVerdict.Maybe -> PaiColors.roles.warn
-            else -> MaterialTheme.colorScheme.onSurface
+            WeatherVerdict.Rain -> PaiColors.current.accentText
+            WeatherVerdict.Maybe -> PaiColors.current.amber.text
+            else -> PaiColors.current.on
         }
-    Column(Modifier.testTag(tag), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(title)
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(row.value, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = tint)
-            row.detail?.let { Text("· $it", style = MaterialTheme.typography.titleMedium) }
-        }
-        row.caption?.let {
-            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Column(Modifier.testTag(tag), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = PaiType.label, color = PaiColors.current.on2)
+        Text(listOfNotNull(row.value, row.detail).joinToString(" · "), style = PaiType.headline, color = tint)
+        row.caption?.let { Text(it, style = PaiType.body2, color = PaiColors.current.on2) }
     }
 }
 
-private fun skyMark(
-    symbol: WeatherSymbol,
-    night: Boolean,
-): String =
-    when (symbol) {
-        WeatherSymbol.Clear -> if (night) "🌙" else "☀️"
-        WeatherSymbol.Partly -> if (night) "☁️" else "⛅"
-        WeatherSymbol.Fog -> "🌫️"
-        WeatherSymbol.Rain -> "🌧️"
-        WeatherSymbol.Sleet -> "🌨️"
-        WeatherSymbol.Snow -> "❄️"
-        WeatherSymbol.Thunder -> "⛈️"
-        else -> "☁️"
-    }
-
-@Composable
-private fun Sky(
-    symbol: WeatherSymbol,
-    night: Boolean,
-    size: Int,
-) {
-    val word = WeatherPresenter(Instant.EPOCH, ZoneId.of("UTC")).skyWord(symbol, night)
-    Text(skyMark(symbol, night), fontSize = size.sp, modifier = Modifier.semantics { contentDescription = word })
-}
-
-@Composable
-private fun Summary(summary: WeatherSummary) {
-    Row(
-        Modifier.testTag(WeatherTags.SUMMARY),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Sky(summary.symbol, summary.night, 44)
-        summary.temperature?.let { Text(it, fontSize = 34.sp, fontWeight = FontWeight.SemiBold) }
-        Column {
-            Text(summary.sky, style = MaterialTheme.typography.titleMedium)
-            Text(
-                summary.span,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private val BAR_HEIGHT = 48.dp
+private val BAR_HEIGHT = 40.dp
 
 @Composable
 private fun Strip(bars: List<WeatherStripBar>) {
     Column(Modifier.testTag(WeatherTags.STRIP)) {
         Row(
             Modifier.fillMaxWidth().height(BAR_HEIGHT),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             bars.forEach { bar ->
-                val alpha =
+                val strength =
                     when (bar.intensity) {
                         WeatherIntensity.Heavy -> 1f
                         WeatherIntensity.Moderate -> 0.75f
@@ -290,82 +290,50 @@ private fun Strip(bars: List<WeatherStripBar>) {
                     Modifier
                         .weight(1f)
                         .height(maxOf(2.dp, BAR_HEIGHT * (bar.chance.coerceIn(0, 100) / 100f)))
-                        .alpha(alpha)
-                        .background(PaiColors.roles.dotWorking, RoundedCornerShape(2.dp)),
+                        .alpha(strength)
+                        .background(PaiColors.current.accent, RoundedCornerShape(3.dp)),
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            bars.forEach { bar -> HourLabel(bar.label, Modifier.weight(1f)) }
-        }
+        HourLabels(bars.map { it.label })
     }
 }
 
 @Composable
-private fun HourLabel(
-    text: String?,
-    modifier: Modifier,
-) {
-    Box(modifier) {
-        if (text != null) {
-            Text(
-                text,
-                fontSize = 11.sp,
-                maxLines = 1,
-                softWrap = false,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun HourLabels(labels: List<String?>) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        labels.forEach { label ->
+            Box(Modifier.weight(1f)) {
+                if (label != null) {
+                    Text(
+                        label,
+                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                        style = PaiType.meta,
+                        color = PaiColors.current.on3,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }
 
+/** The next hours side by side, more of them a swipe away. */
 @Composable
-private fun Temperatures(bars: List<WeatherTemperatureBar>) {
-    Column(Modifier.testTag(WeatherTags.TEMPERATURE), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(stringResource(R.string.places_weather_temperature))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            bars.forEach { bar ->
-                Box(Modifier.weight(1f)) { bar.mark?.let { Sky(it.symbol, it.night, 14) } }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().height(BAR_HEIGHT),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            bars.forEach { bar ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(BAR_HEIGHT * bar.share.toFloat())
-                        .background(
-                            if (bar.freezing) PaiColors.roles.dotWorking else PaiColors.roles.paceOver,
-                            RoundedCornerShape(2.dp),
-                        ),
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            bars.forEach { bar ->
-                Box(Modifier.weight(1f)) {
-                    bar.mark?.let {
-                        Column {
-                            Text(
-                                it.hour,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                softWrap = false,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                it.degrees,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                softWrap = false,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
+private fun Hours(hours: List<WeatherHourColumn>) {
+    SectionLabel(stringResource(R.string.places_weather_hours), inset = 4.dp)
+    PaiCard(Modifier.testTag(WeatherTags.TEMPERATURE)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 16.dp)) {
+            hours.forEach { mark ->
+                Column(
+                    Modifier.widthIn(min = 56.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(mark.hour, style = PaiType.meta, color = PaiColors.current.on2)
+                    Sky(mark.symbol, mark.night, 28.dp)
+                    Text(mark.degrees, style = PaiType.row, color = PaiColors.current.on)
                 }
             }
         }
@@ -375,80 +343,144 @@ private fun Temperatures(bars: List<WeatherTemperatureBar>) {
 @Composable
 private fun uvColor(band: UvBand): Color =
     when (band) {
-        UvBand.None -> MaterialTheme.colorScheme.outline
-        UvBand.Low -> PaiColors.roles.dotDone
-        UvBand.Moderate -> PaiColors.roles.paceSlightlyOver
-        UvBand.High -> PaiColors.roles.paceOver
-        UvBand.VeryHigh -> PaiColors.roles.dotError
-        UvBand.Extreme -> PaiColors.roles.assistantMark
+        UvBand.None -> PaiColors.current.outline
+        UvBand.Low -> PaiColors.current.green.solid
+        UvBand.Moderate -> PaiColors.current.amber.solid
+        UvBand.High -> PaiColors.current.amber.text
+        UvBand.VeryHigh -> PaiColors.current.red.solid
+        UvBand.Extreme -> PaiColors.current.violet.solid
     }
 
 @Composable
 private fun Uv(panel: WeatherUvPanel) {
-    Column(Modifier.testTag(WeatherTags.UV), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(stringResource(R.string.places_weather_uv))
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(panel.value, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = uvColor(panel.band))
-            Text(panel.caption, style = MaterialTheme.typography.bodyMedium)
-        }
-        Row(
-            Modifier.fillMaxWidth().height(32.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            panel.bars.forEach { bar ->
-                // An hour without a value is a gap, not a zero.
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(bar.share?.let { maxOf(2.dp, 32.dp * it.toFloat()) } ?: 0.dp)
-                        .background(uvColor(bar.band), RoundedCornerShape(2.dp)),
-                )
+    SectionLabel(stringResource(R.string.places_weather_uv), inset = 4.dp)
+    PaiCard(Modifier.testTag(WeatherTags.UV)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${panel.value} · ${panel.caption}", style = PaiType.body, color = PaiColors.current.on)
+            Row(
+                Modifier.fillMaxWidth().height(32.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                panel.bars.forEach { bar ->
+                    // An hour without a value is a gap, not a zero.
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(bar.share?.let { maxOf(2.dp, 32.dp * it.toFloat()) } ?: 0.dp)
+                            .background(uvColor(bar.band), RoundedCornerShape(3.dp)),
+                    )
+                }
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            panel.bars.forEach { bar -> HourLabel(bar.label, Modifier.weight(1f)) }
+            HourLabels(panel.bars.map { it.label })
         }
     }
 }
 
 @Composable
-private fun Days(days: List<WeatherDayRow>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.places_weather_days))
-        days.forEach { day ->
-            Row(
-                Modifier.fillMaxWidth().testTag(WeatherTags.day(day.id)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(day.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Sky(day.symbol, false, 20)
-                Text(
-                    day.chance ?: "",
-                    Modifier.weight(1f).padding(start = 12.dp),
-                    color =
-                        if (day.rainLikely) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                )
-                Text(day.high, fontWeight = FontWeight.SemiBold)
-                Text(" / ${day.low}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+private fun Days(
+    days: List<WeatherDayRow>,
+    today: LocalDate,
+) {
+    val coldest = days.minOf { it.low.degrees() }
+    val warmest = days.maxOf { it.high.degrees() }
+    SectionLabel(stringResource(R.string.places_weather_days), inset = 4.dp)
+    PaiGroup {
+        days.forEach { day -> Day(day, today, coldest, warmest) }
+    }
+}
+
+private fun String.degrees(): Int = removeSuffix("°").toInt()
+
+@Composable
+private fun Day(
+    day: WeatherDayRow,
+    today: LocalDate,
+    coldest: Int,
+    warmest: Int,
+) {
+    val context = LocalContext.current
+    val name = PaiTime.day(context, LocalDate.parse(day.id), today)
+    val spoken =
+        stringResource(
+            R.string.places_weather_day,
+            name,
+            WeatherPresenter(Instant.EPOCH, ZoneId.of("UTC")).skyWord(day.symbol, false),
+            day.low,
+            day.high,
+        )
+    val rainy = day.chance?.takeIf { day.rainLikely }
+    val words = rainy?.let { stringResource(R.string.places_weather_day_rain, spoken, it) } ?: spoken
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .testTag(WeatherTags.day(day.id))
+            .clearAndSetSemantics { contentDescription = words }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(name, Modifier.weight(1f), style = PaiType.row, color = PaiColors.current.on)
+        Sky(day.symbol, false, 24.dp)
+        Text(
+            rainy.orEmpty(),
+            Modifier.widthIn(min = 40.dp),
+            style = PaiType.meta,
+            color = PaiColors.current.accentText,
+        )
+        Text(day.low, style = PaiType.body2, color = PaiColors.current.on2)
+        Span(day.low.degrees(), day.high.degrees(), coldest, warmest)
+        Text(day.high, style = PaiType.body2.copy(fontWeight = FontWeight.SemiBold), color = PaiColors.current.on)
+    }
+}
+
+/** Where a day's temperatures lie between the coldest and the warmest of all the days. */
+@Composable
+private fun Span(
+    low: Int,
+    high: Int,
+    coldest: Int,
+    warmest: Int,
+) {
+    val range = (warmest - coldest).coerceAtLeast(1).toFloat()
+    BoxWithConstraints(Modifier.width(if (isLargeText()) 44.dp else 72.dp).height(6.dp).background(PaiColors.current.field, CircleShape)) {
+        Box(
+            Modifier
+                .offset(x = maxWidth * ((low - coldest) / range))
+                .width((maxWidth * ((high - low) / range)).coerceAtLeast(6.dp))
+                .fillMaxHeight()
+                .background(PaiColors.current.sky.solid, CircleShape),
+        )
     }
 }
 
 @Composable
 private fun Radar(png: ByteArray) {
-    val bitmap = remember(png) { BitmapFactory.decodeByteArray(png, 0, png.size) } ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionTitle(stringResource(R.string.places_weather_radar))
-        Image(
-            bitmap.asImageBitmap(),
-            contentDescription = stringResource(R.string.places_weather_radar),
-            modifier = Modifier.fillMaxWidth().testTag(WeatherTags.RADAR),
-        )
+    val bitmap: ImageBitmap =
+        remember(png) { BitmapFactory.decodeByteArray(png, 0, png.size)?.asImageBitmap() } ?: return
+    var open by rememberSaveable { mutableStateOf(false) }
+    val words = stringResource(R.string.places_weather_radar)
+    SectionLabel(words, inset = 4.dp)
+    Image(
+        bitmap,
+        contentDescription = words,
+        contentScale = ContentScale.FillWidth,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(PaiShapes.card)
+                .clickable(role = Role.Button) { open = true }
+                .testTag(WeatherTags.RADAR),
+    )
+    if (open) {
+        val close = stringResource(R.string.places_weather_radar_close)
+        Dialog(onDismissRequest = { open = false }, DialogProperties(usePlatformDefaultWidth = false)) {
+            Image(
+                bitmap,
+                contentDescription = close,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().clickable(role = Role.Button) { open = false },
+            )
+        }
     }
 }

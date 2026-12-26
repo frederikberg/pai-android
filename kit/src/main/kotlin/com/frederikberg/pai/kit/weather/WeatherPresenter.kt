@@ -41,20 +41,14 @@ data class WeatherSummary(
     val span: String,
 )
 
-/** One hour's temperature bar; [share] (0..1) is its height, every third bar carries a [Mark]. */
-data class WeatherTemperatureBar(
+/** One hour of the forecast as a column: when, the sky and the temperature. */
+data class WeatherHourColumn(
     val id: String,
-    val share: Double,
-    val freezing: Boolean,
-    val mark: Mark?,
-) {
-    data class Mark(
-        val symbol: WeatherSymbol,
-        val night: Boolean,
-        val hour: String,
-        val degrees: String,
-    )
-}
+    val symbol: WeatherSymbol,
+    val night: Boolean,
+    val hour: String,
+    val degrees: String,
+)
 
 /** The WHO's bands of the UV index. */
 enum class UvBand { None, Low, Moderate, High, VeryHigh, Extreme }
@@ -158,27 +152,11 @@ class WeatherPresenter(
             null
         }
 
-    /** The hours between their lowest and highest temperature; the lowest keeps a quarter of the height and a flat day sits at half. */
-    fun temperatureBars(conditions: WeatherConditions): List<WeatherTemperatureBar> {
-        val hours = conditions.hours
-        val low = hours.minOfOrNull { it.temp } ?: return emptyList()
-        val high = hours.maxOf { it.temp }
-        return hours.mapIndexed { index, hour ->
-            val share = if (high == low) 0.5 else 0.25 + 0.75 * (hour.temp - low) / (high - low)
-            val mark =
-                if (index % 3 == 0) {
-                    WeatherTemperatureBar.Mark(
-                        hour.symbol,
-                        hour.night,
-                        hourOfDay(instant(hour.start)),
-                        degrees(hour.temp),
-                    )
-                } else {
-                    null
-                }
-            WeatherTemperatureBar(hour.start, share, hour.temp <= 0, mark)
+    /** The forecast hour by hour; empty when the source did not answer. */
+    fun hours(conditions: WeatherConditions): List<WeatherHourColumn> =
+        conditions.hours.map {
+            WeatherHourColumn(it.start, it.symbol, it.night, hourOfDay(instant(it.start)), degrees(it.temp))
         }
-    }
 
     /** Null when the forecast carries no UV index. */
     fun uv(conditions: WeatherConditions): WeatherUvPanel? {
