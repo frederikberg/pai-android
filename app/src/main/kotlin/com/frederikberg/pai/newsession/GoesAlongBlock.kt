@@ -30,6 +30,7 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.Sign
+import com.frederikberg.pai.ui.kit.fadesAtBottom
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import com.frederikberg.pai.ui.theme.written
@@ -70,7 +71,7 @@ object GoesAlongTags {
 
 /**
  * What goes along with the first message: a row per thing with its own way off. It never takes more than
- * [maxHeight] from what stands above the message box; the rest scrolls inside it.
+ * [maxHeight] from what stands above the message box; the rest scrolls inside it, under an edge that fades.
  */
 @Composable
 fun GoesAlongBlock(
@@ -103,12 +104,18 @@ fun GoesAlongBlock(
                     )
                 }
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            val scroll = rememberScrollState()
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    // What does not fit is not cut at a row's edge without a sign: it fades, and scrolls.
+                    .fadesAtBottom { scroll.canScrollForward }
+                    .verticalScroll(scroll),
+            ) {
                 rows.forEach { row ->
                     PaiRow(
                         title = row.title,
                         titleStyle = PaiType.row.written,
-                        titleLines = 1,
                         second = secondLine(row),
                         secondLines = 3,
                         leading = {

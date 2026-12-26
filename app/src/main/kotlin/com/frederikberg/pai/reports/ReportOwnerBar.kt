@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -55,15 +55,16 @@ import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.AddToMessageButton
 import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.sessions.sessionDirectory
-import com.frederikberg.pai.ui.kit.MoreButton
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -72,7 +73,6 @@ object ReportBarTags {
     const val OWNER = "report-bar-owner"
     const val RESUME = "report-bar-resume"
     const val MOVE = "report-bar-move"
-    const val MORE = "report-bar-more"
     const val NEW_SESSION = "report-bar-new-session"
     const val OPTIONS = "report-bar-options"
     const val TAKE_OFF = "report-bar-take-off"
@@ -183,6 +183,13 @@ fun ReportOwnerBar(
             .things
             .count { it.id != report.id }
 
+    val closedWords =
+        resumeError
+            ?: if (picked > 0) {
+                pluralStringResource(R.plurals.reports_bar_closed_answers, picked, picked)
+            } else {
+                stringResource(R.string.reports_bar_closed)
+            }
     ReportOwnerBarContent(
         state = ownerState,
         ownerTitle =
@@ -208,6 +215,8 @@ fun ReportOwnerBar(
         onAddToMessage = { if (free) joinAndWrite() else store.addToMessage() },
         onResume = resume,
         onMove = onMove,
+        note = closedWords.takeIf { ownerState == ReportOwnerState.Closed },
+        noteIsError = resumeError != null,
         onOptions = { nav.open(Route.NewSession()) },
         onTakeOff = {
             graph.appScope.launch {
@@ -223,17 +232,8 @@ fun ReportOwnerBar(
                 if (ownerId != null && ownerLoads) {
                     ComposerPanel(graph, connection, ComposerTarget.Session(ownerId), owned, onQueued = { onSent() })
                 }
-            ReportOwnerState.Closed -> {
-                val words =
-                    resumeError
-                        ?: if (picked > 0) {
-                            pluralStringResource(R.plurals.reports_bar_closed_answers, picked, picked)
-                        } else {
-                            stringResource(R.string.reports_bar_closed)
-                        }
-                BarLine(words, ReportBarTags.CLOSED_LINE, error = resumeError != null)
+            ReportOwnerState.Closed ->
                 if (reason != null && reason != NotDrivable.Resume) ResumeBar(reason, onResume = resume)
-            }
             ReportOwnerState.Slot, ReportOwnerState.Nobody -> {
                 if (sent && free && written.isEmpty()) {
                     BarLine(stringResource(R.string.reports_bar_sent_without), ReportBarTags.SENT_WITHOUT)
@@ -262,24 +262,24 @@ private const val SENT_MS = 4000L
 private fun BarLine(
     text: String,
     tag: String,
-    error: Boolean = false,
 ) {
     Text(
         text,
         style = PaiType.body2,
-        color = if (error) PaiColors.current.red.text else PaiColors.current.on2,
+        color = PaiColors.current.on2,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = EDGE)
                 .padding(bottom = 8.dp)
                 .testTag(tag),
     )
 }
 
 /**
- * The bar drawn from what it is given. Its row wraps where the words and the buttons do not fit side by side, and
- * what says where the report is stays first.
+ * The bar drawn from what it is given, in a fixed order: a line that says where the report is, with the one small thing
+ * that changes that at its end; a sentence where the place needs one; then what is done next, on a line of its own at
+ * the end. Each line starts at the same edge, so the bar reads the same in every state and at every text size.
  */
 @Composable
 fun ReportOwnerBarContent(
@@ -297,33 +297,30 @@ fun ReportOwnerBarContent(
     others: Int = 0,
     without: Boolean = false,
     starting: Boolean = false,
+    note: String? = null,
+    noteIsError: Boolean = false,
     onOptions: () -> Unit = {},
     onTakeOff: () -> Unit = {},
     below: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().testTag(ReportBarTags.BAR)) {
-        FlowRow(
-            Modifier
-                .fillMaxWidth()
-                .hairlineAbove()
-                .heightIn(min = 52.dp)
-                .padding(start = 4.dp, end = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            verticalArrangement = Arrangement.Center,
+    val adds = state != ReportOwnerState.Closed && !starting && addToMessage != AddToMessage.Disabled
+    val options = state == ReportOwnerState.Slot && !starting
+    Column(Modifier.fillMaxWidth().hairlineAbove().testTag(ReportBarTags.BAR)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = EDGE, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Box(Modifier.weight(1f).widthIn(min = STATUS_LEAST).heightIn(min = 52.dp), Alignment.CenterStart) {
+            Box(Modifier.weight(1f), Alignment.CenterStart) {
                 when (state) {
                     ReportOwnerState.Live, ReportOwnerState.Closed ->
-                        PaiButton(
+                        OwnerLink(
                             if (sent) {
                                 stringResource(R.string.reports_bar_sent)
                             } else {
                                 stringResource(R.string.reports_bar_in_session, ownerTitle)
                             },
                             onOpenSession,
-                            Modifier.testTag(ReportBarTags.OWNER),
-                            style = PaiButtonStyle.Text,
                         )
                     ReportOwnerState.Slot -> SlotStatus(starting, others, onOptions)
                     ReportOwnerState.Nobody ->
@@ -333,31 +330,18 @@ fun ReportOwnerBarContent(
                             ),
                             style = PaiType.body2,
                             color = PaiColors.current.on2,
-                            modifier = Modifier.padding(start = 12.dp).testTag(ReportBarTags.NO_SESSION),
+                            modifier = Modifier.padding(vertical = 6.dp).testTag(ReportBarTags.NO_SESSION),
                         )
                 }
             }
-            if (state == ReportOwnerState.Closed) {
-                if (resumable) {
-                    PaiButton(
-                        stringResource(if (resuming) R.string.reports_bar_resuming else R.string.reports_bar_resume),
-                        onResume,
-                        Modifier.testTag(ReportBarTags.RESUME),
-                        style = PaiButtonStyle.Tonal,
-                        enabled = !resuming,
-                    )
-                }
-                PaiButton(
-                    stringResource(R.string.reports_bar_new_session),
-                    onNewSession,
-                    Modifier.testTag(ReportBarTags.NEW_SESSION),
+            if (options) {
+                PaiIconButton(
+                    Sign.TakeOff.icon,
+                    Sign.TakeOff.title,
+                    onTakeOff,
+                    Modifier.testTag(ReportBarTags.TAKE_OFF),
                 )
-                val move = Sign.MoveTo.title
-                MoreButton(Modifier.testTag(ReportBarTags.MORE)) {
-                    Item(move, Sign.MoveTo.icon, Modifier.testTag(ReportBarTags.MOVE)) { onMove() }
-                }
-            }
-            if (state == ReportOwnerState.Live || state == ReportOwnerState.Nobody) {
+            } else if (state != ReportOwnerState.Slot) {
                 PaiButton(
                     Sign.MoveTo.title,
                     onMove,
@@ -366,8 +350,28 @@ fun ReportOwnerBarContent(
                     icon = Sign.MoveTo.icon,
                 )
             }
-            if (state == ReportOwnerState.Slot && !starting) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        }
+        if (note != null) {
+            Text(
+                note,
+                style = PaiType.body2,
+                color = if (noteIsError) PaiColors.current.red.text else PaiColors.current.on2,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = EDGE)
+                        .padding(bottom = 8.dp)
+                        .testTag(ReportBarTags.CLOSED_LINE),
+            )
+        }
+        if (adds || options || state == ReportOwnerState.Closed) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (options) {
                     PaiButton(
                         stringResource(R.string.reports_bar_options),
                         onOptions,
@@ -375,24 +379,63 @@ fun ReportOwnerBarContent(
                         style = PaiButtonStyle.Text,
                         icon = Sign.Filter.icon,
                     )
-                    PaiIconButton(
-                        Sign.TakeOff.icon,
-                        Sign.TakeOff.title,
-                        onTakeOff,
-                        Modifier.testTag(ReportBarTags.TAKE_OFF),
+                }
+                if (state == ReportOwnerState.Closed) {
+                    if (resumable) {
+                        PaiButton(
+                            stringResource(
+                                if (resuming) R.string.reports_bar_resuming else R.string.reports_bar_resume,
+                            ),
+                            onResume,
+                            Modifier.testTag(ReportBarTags.RESUME),
+                            style = PaiButtonStyle.Tonal,
+                            enabled = !resuming,
+                        )
+                    }
+                    PaiButton(
+                        stringResource(R.string.reports_bar_new_session),
+                        onNewSession,
+                        Modifier.testTag(ReportBarTags.NEW_SESSION),
                     )
                 }
-            }
-            // Last, so that where it does not fit it is this that takes a line of its own.
-            if (state != ReportOwnerState.Closed && !starting && addToMessage != AddToMessage.Disabled) {
-                AddToMessageButton(addToMessage, onAddToMessage)
+                if (adds) AddToMessageButton(addToMessage, onAddToMessage)
             }
         }
         below()
     }
 }
 
-private val STATUS_LEAST = 168.dp
+/** Where every line of the bar starts: the message box's own edge. */
+private val EDGE = 16.dp
+
+/** The session the report is in, as the way into it. */
+@Composable
+private fun OwnerLink(
+    text: String,
+    onClick: () -> Unit,
+) {
+    val ink = PaiColors.current.accentText
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 6.dp)
+            .testTag(ReportBarTags.OWNER),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PaiIcon(Sign.Session.icon, null, tint = ink, size = 20.dp)
+        Text(
+            text,
+            style = PaiType.label.written,
+            color = ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        PaiIcon(PaiIcons.chevronRight, null, tint = ink, size = 18.dp)
+    }
+}
 
 /** That a new session gets this report, and how many other things with it, which would otherwise go unseen. */
 @Composable
@@ -402,7 +445,7 @@ private fun SlotStatus(
     onOthers: () -> Unit,
 ) {
     Row(
-        Modifier.padding(start = 12.dp),
+        Modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -419,8 +462,8 @@ private fun SlotStatus(
             if (!starting && others > 0) {
                 Text(
                     stringResource(R.string.reports_bar_and_more, others),
-                    style = PaiType.body2,
-                    color = PaiColors.current.accent,
+                    style = PaiType.label,
+                    color = PaiColors.current.accentText,
                     modifier =
                         Modifier
                             .clickable(role = Role.Button, onClick = onOthers)

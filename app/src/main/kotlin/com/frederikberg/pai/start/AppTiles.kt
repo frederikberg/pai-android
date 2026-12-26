@@ -86,7 +86,7 @@ internal fun SmallTiles(
         IconSquare(app.tile.filledIcon, app.tile.hue)
         Column(Modifier.weight(1f)) {
             Text(stringResource(app.tile.label), style = PaiType.row, color = PaiColors.current.on)
-            app.status?.let { Text(it.text(), style = PaiType.meta, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            app.status?.let { Text(it.text(), style = PaiType.meta, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

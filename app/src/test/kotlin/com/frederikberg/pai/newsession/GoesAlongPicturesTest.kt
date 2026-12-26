@@ -123,6 +123,7 @@ class GoesAlongPicturesTest {
         starting: Boolean = false,
         text: String = "",
         closed: Boolean = false,
+        owner: String = "Plan the garden",
     ) = record("bar-$name") {
         ReportViewerScreen(
             ReportViewerHeader("Session", "Der Garten vor dem Frühling"),
@@ -132,7 +133,7 @@ class GoesAlongPicturesTest {
             bar = {
                 ReportOwnerBarContent(
                     state = state,
-                    ownerTitle = "Plan the garden",
+                    ownerTitle = owner,
                     sent = false,
                     resumable = closed,
                     resuming = false,
@@ -145,9 +146,10 @@ class GoesAlongPicturesTest {
                     others = others,
                     without = without,
                     starting = starting,
+                    note = "This session is closed. Send your 2 answers to a new one, or resume it.".takeIf { closed },
                     below = {
                         if (closed) {
-                            Text("  This session is closed. Send your 2 answers to a new one, or resume it.")
+                            // A closed session has no message box.
                         } else if (state != ReportOwnerState.Live) {
                             Composer(text, "Ask about this report…")
                         } else {
@@ -173,6 +175,10 @@ class GoesAlongPicturesTest {
 
     @Test
     fun live() = bar("live", ReportOwnerState.Live)
+
+    @Test
+    fun liveWithALongName() =
+        bar("live-long", ReportOwnerState.Live, owner = "Widerspruch gegen den Grundsteuerbescheid der Gemeinde")
 
     @Test
     fun closed() = bar("closed", ReportOwnerState.Closed, closed = true)

@@ -33,7 +33,9 @@ import com.frederikberg.pai.kit.usage.guestView
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.Sign
+import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiPalette
+import com.frederikberg.pai.ui.theme.PaiType
 
 object UsageBadgeTags {
     const val BADGE = "usage-badge"
@@ -72,6 +74,7 @@ fun UsageBadgeContent(
     val context = LocalContext.current
     val resources = context.resources
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    val roles = PaiColors.roles
     if (billing == SessionBilling.Api) return
     val allowances = UsageState(usage).allowances()
 
@@ -94,7 +97,7 @@ fun UsageBadgeContent(
         if (share == null && !alert) return
         val description = spoken(listOfNotNull(share), alert)
         Row(modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description }) {
-            share?.let { Text(usageSentence(context, it), color = paceColor(it.level)) }
+            share?.let { Text(usageSentence(context, it), color = roles.paceText(it.level), style = PaiType.body2) }
             if (alert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
         }
         return
@@ -114,7 +117,8 @@ fun UsageBadgeContent(
             share?.let {
                 Text(
                     usageSentence(context, it),
-                    color = paceColor(it.level),
+                    color = roles.paceText(it.level),
+                    style = PaiType.body2,
                     modifier = Modifier.weight(1f, fill = false),
                 )
             }
@@ -130,8 +134,8 @@ fun UsageBadgeContent(
     val leftWords = resources.getString(R.string.usage_badge_left)
     val text =
         buildAnnotatedString {
-            withStyle(SpanStyle(color = paceColor(five?.level))) { append(left(five)) }
-            withStyle(SpanStyle(color = paceColor(week?.level))) { append("/" + left(week)) }
+            withStyle(SpanStyle(color = roles.paceText(five?.level))) { append(left(five)) }
+            withStyle(SpanStyle(color = roles.paceText(week?.level))) { append("/" + left(week)) }
             withStyle(SpanStyle(color = dim)) { append(" $leftWords" + reset?.let { " · $it" }.orEmpty()) }
         }
     val description = spoken(listOfNotNull(five, week), false)

@@ -2,26 +2,13 @@ package com.frederikberg.pai.usage
 
 import android.content.Context
 import android.content.res.Resources
-import androidx.compose.ui.graphics.Color
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.GuestCreditState
-import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.usage.Allowance
 import com.frederikberg.pai.kit.usage.Budget
 import com.frederikberg.pai.ui.kit.PaiTime
-import com.frederikberg.pai.ui.theme.PaiPalette
 import java.time.Instant
 import java.time.ZoneId
-
-/** What a pace level is painted as; no level (the server drew no line) is neutral rather than a guessed colour. */
-fun paceColor(level: UsagePaceLevel?): Color =
-    when (level) {
-        UsagePaceLevel.OnPace -> PaiPalette.green500
-        UsagePaceLevel.SlightlyOver -> PaiPalette.yellow500
-        UsagePaceLevel.Over -> PaiPalette.orange500
-        UsagePaceLevel.FarOver -> PaiPalette.red500
-        else -> PaiPalette.surface500
-    }
 
 /** The plan windows the server calls nearly full, in words: "the 5-hour window and the 7-day window". */
 fun planAlertWords(
