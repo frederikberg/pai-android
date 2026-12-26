@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -105,11 +106,13 @@ fun GoesAlongBlock(
                 }
             }
             val scroll = rememberScrollState()
+            val aRow = with(LocalDensity.current) { 48.dp.toPx() }
             Column(
                 Modifier
                     .weight(1f, fill = false)
-                    // What does not fit is not cut at a row's edge without a sign: it fades, and scrolls.
-                    .fadesAtBottom { scroll.canScrollForward }
+                    // A thing below the edge is not cut without a sign: the edge fades while one is hidden. Less than
+                    // a row is the end of the last one's lines, which a fade would only dim.
+                    .fadesAtBottom { scroll.maxValue - scroll.value > aRow }
                     .verticalScroll(scroll),
             ) {
                 rows.forEach { row ->
