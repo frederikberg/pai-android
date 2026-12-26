@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -62,6 +63,7 @@ import com.frederikberg.pai.playback.playback
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.transcript.PendingMessage
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -125,6 +127,16 @@ internal fun ComposerPanel(
     attachUris: List<Uri> = emptyList(),
     newSessionTarget: (ComposerHub) -> OutboxTarget = { it.newSessionTarget(noMemory = false) },
     onQueued: (OutboxEntry) -> Unit = {},
+    placeholder: String? = null,
+    /** The box is what its screen is for: it opens with the cursor in it and the keyboard up. */
+    focused: Boolean = target is ComposerTarget.NewSession,
+    /** The person wrote, spoke or added something of their own to this draft. */
+    onUse: () -> Unit = {},
+    /**
+     * What Send waits for before the message leaves; it answers why the message must not. A new session's
+     * waits for every change of what goes along with it, unless a host asks for more.
+     */
+    beforeSend: (suspend () -> String?)? = null,
 ) {
     val hub = graph.composerHub(connection)
     val key = (target as? ComposerTarget.Session)?.id ?: NEW_DRAFT_KEY
@@ -140,7 +152,14 @@ internal fun ComposerPanel(
         if (field.text.toString() != stored) field.setTextAndPlaceCursorAtEnd(stored)
     }
     // The first value is the draft the field was created from: writing it back could blank a draft restored meanwhile.
-    LaunchedEffect(key) { snapshotFlow { field.text.toString() }.drop(1).collect { hub.drafts.setText(key, it) } }
+    val used by rememberUpdatedState(onUse)
+    LaunchedEffect(key) {
+        snapshotFlow { field.text.toString() }.drop(1).collect {
+            // A text that came from outside is in the draft already: only what was typed counts as use.
+            if (hub.drafts.get(key).text != it) used()
+            hub.drafts.setText(key, it)
+        }
+    }
     LaunchedEffect(key) { hub.pollWhileShown() }
     DisposableEffect(key) {
         hub.shown = key
@@ -179,6 +198,7 @@ internal fun ComposerPanel(
         )
 
     fun stage(uris: List<Uri>) {
+        used()
         scope.launch { hub.attachments.addFiles(key, PickedFiles.read(context, uris)) }
     }
 
@@ -236,7 +256,10 @@ internal fun ComposerPanel(
     val first = if (sessionId == null) Outbox.firstMessageWaiting(outboxEntries, sentHere) else null
     val reachability by connection.reachability.collectAsState()
 
-    fun send() {
+    var sending by remember(key) { mutableStateOf(false) }
+    val goesAlong = if (target is ComposerTarget.NewSession) graph.goesAlong(connection) else null
+
+    fun queue() {
         val outbox = if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
         hub.send(outbox)?.let {
             sentHere = it.id
@@ -244,10 +267,29 @@ internal fun ComposerPanel(
         }
     }
 
+    fun send() {
+        val wait = beforeSend ?: goesAlong?.let { { it.settled() } }
+        if (wait == null) {
+            queue()
+        } else if (!sending) {
+            sending = true
+            // Runs at once where nothing is on its way, so a send that waits for nothing leaves with the tap.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    val refusal = wait()
+                    if (refusal != null) graph.notices.show(refusal) else queue()
+                } finally {
+                    sending = false
+                }
+            }
+        }
+    }
+
     // One that was waiting when the person came here is theirs to follow too.
     LaunchedEffect(first?.id) { first?.takeIf { it.id != sentHere }?.let(onQueued) }
 
     fun attachPasted(uris: List<Uri>) {
+        used()
         scope.launch {
             val picked = PickedFiles.read(context, uris)
             if (picked.isEmpty()) return@launch
@@ -270,6 +312,14 @@ internal fun ComposerPanel(
         }
     }
     var plusOpen by rememberSaveable(key) { mutableStateOf(false) }
+    // A past text is put into the draft from another screen, so it is noticed on coming back.
+    var beforePast by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    LaunchedEffect(revision) {
+        beforePast?.takeIf { hub.drafts.get(key).text != it }?.let {
+            beforePast = null
+            used()
+        }
+    }
     if (first != null) {
         FirstMessage(
             first,
@@ -285,7 +335,7 @@ internal fun ComposerPanel(
             ComposerView(
                 chips = chips,
                 marks = marks,
-                canSend = first == null && (text.isNotBlank() || chips.isNotEmpty()),
+                canSend = first == null && !sending && (text.isNotBlank() || chips.isNotEmpty()),
                 turnRuns = runs,
                 refusal = refusals[key],
                 earlierDraft = draft?.overtaken != null,
@@ -305,6 +355,7 @@ internal fun ComposerPanel(
                 onStop = { sessionId?.let { act(graph, scope, R.string.compose_stopped) { hub.interrupt(it) } } },
                 onPlus = { plusOpen = true },
                 onDictate = {
+                    used()
                     otherWay = it
                     recording = true
                 },
@@ -332,7 +383,8 @@ internal fun ComposerPanel(
                 onDismissRefusal = { hub.dismissRefusal(key) },
             ),
         modifier = modifier,
-        focused = target is ComposerTarget.NewSession,
+        placeholder = placeholder ?: stringResource(R.string.compose_placeholder),
+        focused = focused,
         recording =
             if (takes) {
                 {
@@ -374,7 +426,10 @@ internal fun ComposerPanel(
                             camera.launch(it)
                         }
                     PlusAction.PastePicture -> attachPasted(clipboardPictures(context))
-                    PlusAction.PastMessages -> nav?.open(Route.PastMessages(sessionId))
+                    PlusAction.PastMessages -> {
+                        beforePast = hub.drafts.get(key).text
+                        nav?.open(Route.PastMessages(sessionId))
+                    }
                     PlusAction.PastRecordings -> nav?.open(Route.PastRecordings(sessionId))
                     PlusAction.Note -> nav?.open(Route.TemporaryNote(sessionId))
                     PlusAction.UndoSend -> sessionId?.let(hub::undoSend)

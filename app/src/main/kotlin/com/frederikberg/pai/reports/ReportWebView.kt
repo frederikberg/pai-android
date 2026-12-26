@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.Message
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -14,14 +15,18 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,6 +36,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.reports.ReportSandbox
@@ -44,6 +51,9 @@ import java.io.ByteArrayInputStream
  * one bridge; the store answers, and the answer is posted back into the page. Every change of an item's
  * state, whoever caused it (a tap here, an answer from another device, a send), reaches the page through
  * [itemsMessage].
+ *
+ * Android ends the process that draws web pages when memory is short. Left unhandled that closes the app, so
+ * the page is loaded again into a new web view; one that keeps dying waits for a tap.
  */
 @Composable
 fun ReportWebView(
@@ -55,14 +65,27 @@ fun ReportWebView(
 ) {
     val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background.toArgb()
-    val host = remember(store, html) { ReportWebHost(context, store, background, html) }
+    var deaths by remember(store, html) { mutableIntStateOf(0) }
+    if (deaths > AUTOMATIC_RELOADS) {
+        Box(modifier.clickable { deaths = 0 }, contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.reports_page_gone),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp).testTag(ReportWebTags.GONE),
+            )
+        }
+        return
+    }
+    val host = remember(store, html, deaths) { ReportWebHost(context, store, background, html) }
     host.onOpenLink = onOpenLink
+    host.onGone = { deaths++ }
     var ready by remember(host) { mutableStateOf(false) }
     host.onReady = { ready = true }
     LaunchedEffect(host, itemsMessage) { host.deliverItems(itemsMessage) }
     DisposableEffect(host) { onDispose { host.destroy() } }
     Box(modifier) {
-        AndroidView(factory = { host.webView }, modifier = Modifier.fillMaxSize())
+        key(host) { AndroidView(factory = { host.webView }, modifier = Modifier.fillMaxSize()) }
         // A web view draws nothing until its page has loaded; a fixed line says it is on its way. No
         // spinner: an endlessly repeating animation costs battery for as long as the page takes.
         if (!ready) {
@@ -82,7 +105,11 @@ fun ReportWebView(
 
 object ReportWebTags {
     const val LOADING = "report-web-loading"
+    const val GONE = "report-web-gone"
 }
+
+/** How often a page whose process died is loaded again before the person is asked. */
+private const val AUTOMATIC_RELOADS = 2
 
 /** The web view of one report and the bridge the page posts through. */
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
@@ -93,6 +120,9 @@ internal class ReportWebHost(
     html: String,
 ) {
     var onOpenLink: (String) -> Unit = {}
+
+    /** Called when the process drawing the page died: this web view is of no further use. */
+    var onGone: () -> Unit = {}
 
     /** Called once the page has loaded. */
     var onReady: () -> Unit = {}
@@ -167,6 +197,14 @@ internal class ReportWebHost(
             main.post { if (!destroyed) onReady() }
         }
 
+        override fun onRenderProcessGone(
+            view: WebView,
+            detail: RenderProcessGoneDetail,
+        ): Boolean {
+            main.post { if (!destroyed) onGone() }
+            return true
+        }
+
         override fun shouldOverrideUrlLoading(
             view: WebView,
             request: WebResourceRequest,
@@ -220,6 +258,15 @@ internal class ReportWebHost(
                         request: WebResourceRequest,
                     ): Boolean {
                         navigate(request.url.toString(), isUserGesture)
+                        main.post { view.destroy() }
+                        return true
+                    }
+
+                    // Every web view of the app answers for the shared process, the link catcher too.
+                    override fun onRenderProcessGone(
+                        view: WebView,
+                        detail: RenderProcessGoneDetail,
+                    ): Boolean {
                         main.post { view.destroy() }
                         return true
                     }

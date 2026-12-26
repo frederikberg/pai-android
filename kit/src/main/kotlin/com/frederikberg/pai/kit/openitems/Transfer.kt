@@ -43,8 +43,9 @@ object TransferCandidates {
     fun canMove(item: OpenItem): Boolean = item.isOpen && item.report == null
 
     /**
-     * The conversations the sheet lists: the one that owns the item left out, those whose title holds
-     * [query] kept, the most recently active first.
+     * The conversations the sheet lists: the one that owns the item left out, as are those closed off from the
+     * person's other work, which could not act on it; those whose title holds [query] kept, the most recently
+     * active first.
      */
     fun list(
         sessions: List<Session>,
@@ -53,8 +54,9 @@ object TransferCandidates {
     ): List<TransferCandidate> {
         val needle = query.trim().lowercase()
         return sessions
-            .filter { it.id != excluding && (it.kind == null || it.kind == SessionKind.Conversation) }
-            .map { it to (SessionRows.title(it) ?: "New session") }
+            .filter {
+                it.id != excluding && !it.closedWorld && (it.kind == null || it.kind == SessionKind.Conversation)
+            }.map { it to (SessionRows.title(it) ?: "New session") }
             .filter { (_, title) -> needle.isEmpty() || needle in title.lowercase() }
             .sortedByDescending { (session, _) -> SessionRows.activityAt(session).orEmpty() }
             .map { (session, title) ->

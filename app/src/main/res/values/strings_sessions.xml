@@ -132,12 +132,31 @@
     <string name="sessions_new_options">Options</string>
     <string name="sessions_new_options_about">How PAI answers and what it remembers</string>
     <string name="sessions_new_takes_over">Goes along with your message</string>
-    <string name="sessions_new_leave">Leave out</string>
+    <string name="sessions_new_take_all_off">Take all off</string>
+    <string name="sessions_new_take_off">Take off: %1$s</string>
+    <plurals name="sessions_new_line_report_questions">
+        <item quantity="one">Report · %d question</item>
+        <item quantity="other">Report · %d questions</item>
+    </plurals>
+    <plurals name="sessions_new_line_report_answered">
+        <item quantity="one">Report · %2$d of %1$d question answered</item>
+        <item quantity="other">Report · %2$d of %1$d questions answered</item>
+    </plurals>
+    <plurals name="sessions_new_line_report_suggestions">
+        <item quantity="one">Report · %d suggestion</item>
+        <item quantity="other">Report · %d suggestions</item>
+    </plurals>
+    <string name="sessions_new_line_report">Report</string>
+    <string name="sessions_new_line_question">Question</string>
+    <string name="sessions_new_line_suggestion">Suggestion</string>
+    <string name="sessions_new_line_question_from">Question from “%1$s”</string>
+    <string name="sessions_new_line_suggestion_from">Suggestion from “%1$s”</string>
+    <string name="sessions_new_line_untitled">an untitled session</string>
+    <string name="sessions_new_line_answered">%1$s · answered</string>
     <string name="sessions_new_kind">Kind</string>
     <string name="sessions_new_model">Model</string>
     <string name="sessions_new_folder">Folder</string>
     <string name="sessions_new_folder_default">Default</string>
-    <string name="sessions_new_leave_failed">Could not leave it out: %1$s</string>
     <string name="sessions_new_credit_paused">%1$s. Your other chats work as usual.</string>
     <string name="sessions_new_no_memory_explained">Uses and keeps no memory. Deleted when it closes.</string>
     <string name="sessions_hide">Hide from list</string>

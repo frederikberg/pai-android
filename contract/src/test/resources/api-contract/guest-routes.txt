@@ -59,6 +59,7 @@ POST /api/drafts/{key}/attachments
 POST /api/favorites
 POST /api/feedback
 POST /api/messages
+POST /api/messages/states
 POST /api/notifications/read
 POST /api/notifications/test
 POST /api/notifications/unread

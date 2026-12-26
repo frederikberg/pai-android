@@ -117,7 +117,7 @@ private fun Bar(
                 )
                 val readWords =
                     stringResource(if (header.unread) R.string.reports_mark_read else R.string.reports_mark_unread)
-                val moveWords = stringResource(R.string.reports_transfer)
+                val moveWords = Sign.MoveTo.title
                 val deleteWords = stringResource(R.string.reports_delete)
                 MoreButton(Modifier.testTag(ReportViewerTags.MENU)) {
                     Item(
@@ -127,7 +127,7 @@ private fun Bar(
                             if (header.unread) ReportViewerTags.MARK_READ else ReportViewerTags.MARK_UNREAD,
                         ),
                     ) { if (header.unread) callbacks.onMarkRead() else callbacks.onMarkUnread() }
-                    Item(moveWords, PaiIcons.moveItem, Modifier.testTag(ReportViewerTags.MENU_MOVE)) {
+                    Item(moveWords, Sign.MoveTo.icon, Modifier.testTag(ReportViewerTags.MENU_MOVE)) {
                         callbacks.onMove()
                     }
                     Item(deleteWords, PaiIcons.delete, Modifier.testTag(ReportViewerTags.MENU_DELETE), danger = true) {

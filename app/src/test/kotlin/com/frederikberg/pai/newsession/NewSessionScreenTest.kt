@@ -60,7 +60,8 @@ class NewSessionScreenTest {
                     usageBadge = {},
                     composer = { Text("composer") },
                     onSpace = { calls += "space:$it" },
-                    onLeaveOut = { calls += "leave:${it.id}" },
+                    onTakeOff = { things -> calls += "off:" + things.joinToString(",") { it.id } },
+                    onOpenThing = { calls += "open:${it.id}" },
                 )
             }
         }
@@ -167,16 +168,23 @@ class NewSessionScreenTest {
     }
 
     @Test
-    fun whatTheSessionTakesOverCanBeLeftOut() {
+    fun whatGoesAlongSaysWhatItIsAndComesOffOneAtATimeOrAllAtOnce() {
         show(
             NewSessionState(
                 pickers = pickers("ns-anja"),
-                takeOver = listOf(TakeOverRow("r1", "Trip plan", isReport = true)),
+                goesAlong =
+                    listOf(
+                        GoesAlongRow.Report("r1", "Trip plan", questions = 5, answered = 2),
+                        GoesAlongRow.Question("q1", "Book or puzzle?", from = "Gift ideas"),
+                    ),
             ),
         )
 
-        compose.onNodeWithText("Trip plan").assertIsDisplayed()
-        compose.onNodeWithText("Leave out").performClick()
-        assertEquals(listOf("leave:r1"), calls)
+        compose.onNodeWithText("Report · 2 of 5 questions answered").assertIsDisplayed()
+        compose.onNodeWithText("Question from “Gift ideas”").assertIsDisplayed()
+        compose.onNodeWithText("Trip plan").performClick()
+        compose.onNodeWithTag(GoesAlongTags.takeOff("q1")).performClick()
+        compose.onNodeWithTag(GoesAlongTags.TAKE_ALL_OFF).performClick()
+        assertEquals(listOf("open:r1", "off:q1", "off:r1,q1"), calls)
     }
 }

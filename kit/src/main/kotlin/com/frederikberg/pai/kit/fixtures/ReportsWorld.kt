@@ -239,7 +239,22 @@ internal class ReportsWorld(
             val to = call.body().objectAt("to")
             val session = to?.str("session_id")
             val title = session?.let(world.sessions::title)
-            return change(id, "session_id" to session, "session_title" to title)
+            val kind =
+                when {
+                    session != null -> "session"
+                    to?.flag("new") == true -> "new"
+                    else -> "none"
+                }
+            val owner =
+                obj(
+                    "kind" to kind,
+                    "session_id" to session,
+                    "session_title" to title,
+                    "session_state" to session?.let { "ready" },
+                    "task_name" to null,
+                    "last_activity_at" to null,
+                )
+            return change(id, "session_id" to session, "session_title" to title, "owner" to owner)
         }
         call.match("PUT", "dynamic-reports/*/items/*")?.let { (_, key) ->
             val item = items[key] ?: return notFound()
@@ -265,6 +280,7 @@ internal class ReportsWorld(
 
     private fun list(call: FixtureCall): JsonObject {
         val view = call.query("view") ?: "inbox"
+        val owner = call.query("owner")
         val types = call.query("types")?.split(',').orEmpty()
         val q = call.query("q")
         val before = call.query("before")
@@ -274,12 +290,13 @@ internal class ReportsWorld(
             when (view) {
                 "archive" -> all.filter { it.flag("archived") == true }
                 "unread" -> inbox.filter { it.flag("unread") == true }
-                else -> inbox
+                else -> if (owner == null) inbox else all
             }.filter { types.isEmpty() || it.str("kind") in types || it.str("family") in types }
                 .filter {
                     q.isNullOrBlank() ||
                         (it.str("title").orEmpty() + it.str("summary").orEmpty()).contains(q, ignoreCase = true)
                 }.filter { before == null || it.str("created_at").orEmpty() < before }
+                .filter { owner == null || it.objectAt("owner")?.str("kind") == owner }
         val families =
             inbox.mapNotNull { it.str("family") }.distinct().map { family ->
                 val of = inbox.filter { it.str("family") == family }

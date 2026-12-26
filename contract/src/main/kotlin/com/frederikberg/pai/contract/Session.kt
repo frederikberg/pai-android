@@ -102,6 +102,8 @@ data class Session(
     @SerialName("transferred_to_session_id") val transferredToSessionId: String? = null,
     @SerialName("transferred_at") val transferredAt: String? = null,
     val namespace: String? = null,
+    /** Its agent is closed off from the person's other work: nothing can be moved into it. */
+    @SerialName("closed_world") val closedWorld: Boolean = false,
     /** The app a session belongs to (the Trainer's sessions), null for an ordinary session. */
     val app: String? = null,
 )

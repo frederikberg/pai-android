@@ -22,10 +22,10 @@ import com.frederikberg.pai.kit.sessions.SessionListPhase
 import com.frederikberg.pai.kit.sessions.SessionListState
 import com.frederikberg.pai.kit.sessions.SessionPlace
 import com.frederikberg.pai.kit.sessions.SessionSearchState
+import com.frederikberg.pai.newsession.GoesAlongRow
 import com.frederikberg.pai.newsession.NewSessionScreen
 import com.frederikberg.pai.newsession.NewSessionState
 import com.frederikberg.pai.newsession.NewSessionTags
-import com.frederikberg.pai.newsession.TakeOverRow
 import com.frederikberg.pai.ui.recordScreen
 import org.junit.Rule
 import org.junit.Test
@@ -213,7 +213,7 @@ class SessionPicturesTest {
                                 UsagePaceLevel.OnPace,
                                 "2026-12-01T00:00:00+00:00",
                             ),
-                        takeOver = listOf(TakeOverRow("r", "Reiseplan Hamburg", isReport = true)),
+                        goesAlong = listOf(GoesAlongRow.Report("r", "Reiseplan Hamburg")),
                     ),
                 onBack = {},
                 onType = {},

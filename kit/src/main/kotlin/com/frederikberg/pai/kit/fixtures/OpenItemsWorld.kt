@@ -133,9 +133,22 @@ internal class OpenItemsWorld(
             return change(id, "state" to "todo", "todo_id" to todo, "resolved_at" to time.now())
         }
         call.match("POST", "open-items/*/transfer")?.let { (id) ->
-            val target = call.body().objectAt("to")?.str("session_id")
-            val title = target?.let(world.sessions::title) ?: "New session"
-            return change(id, "owner" to owner(target ?: uuid(0x5e, 99), title))
+            val to = call.body().objectAt("to")
+            val session = to?.str("session_id")
+            val next =
+                when {
+                    session != null -> owner(session, world.sessions.title(session).orEmpty())
+                    else ->
+                        obj(
+                            "kind" to if (to?.flag("new") == true) "new" else "none",
+                            "session_id" to null,
+                            "session_title" to null,
+                            "session_state" to null,
+                            "task_name" to null,
+                            "last_activity_at" to null,
+                        )
+                }
+            return change(id, "owner" to next)
         }
         return null
     }

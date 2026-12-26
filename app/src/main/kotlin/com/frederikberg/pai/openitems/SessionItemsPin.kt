@@ -67,18 +67,6 @@ fun SessionItemsPin(
     ItemsStrip(graph, connection, state.itemsOfSession(sessionId), conversationPlaces(), modifier)
 }
 
-/** The same line above the New Session composer, for what the next session takes over. */
-@Composable
-fun SlotItemsPin(
-    graph: AppGraph,
-    connection: Connection,
-    modifier: Modifier = Modifier,
-) {
-    val store = remember(graph, connection) { graph.openItems(connection) }
-    val state by store.state.collectAsState()
-    ItemsStrip(graph, connection, state.slotItems, Places.none, modifier)
-}
-
 /** The places of the conversation this line stands in. */
 @Composable
 private fun conversationPlaces(): Places {

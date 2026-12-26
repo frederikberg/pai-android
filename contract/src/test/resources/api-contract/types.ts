@@ -91,6 +91,7 @@ export interface Session {
   transferred_at?: string | null;
   namespace?: string | null;
   app?: string | null;
+  closed_world?: boolean;
 }
 
 export interface SessionSearchResult extends Session {
@@ -767,6 +768,8 @@ export interface OpenItem {
   picked_at: string | null;
   todo_id: string | null;
   owner: OpenItemOwner;
+  namespace: string | null;
+  came_from: { session_id: string; session_title: string | null } | null;
   report: OpenItemReport | null;
   report_key: string | null;
   moved_to: DecisionMovedTo | null;

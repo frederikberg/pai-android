@@ -185,6 +185,8 @@ enum class Sign(
     PicturesAsText("pictures-as-text", "Send pictures as text", null, SignHue.Neutral, R.drawable.ic_document_scanner),
     Unarchive("unarchive", "Unarchive", null, SignHue.Neutral, R.drawable.ic_unarchive),
     Filter("filter", "Filter", null, SignHue.Neutral, R.drawable.ic_tune),
+    MoveTo("move-to", "Move to…", null, SignHue.Blue, R.drawable.ic_swap_horiz),
+    TakeOff("take-off", "Take off", null, SignHue.Neutral, R.drawable.ic_close),
     GoTo("go-to", "Go to", null, SignHue.Neutral, R.drawable.ic_arrow_circle_right),
     Voices(
         "voices",

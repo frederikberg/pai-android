@@ -1,7 +1,9 @@
 package com.frederikberg.pai.newsession
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -11,31 +13,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.composer.ComposerPanel
 import com.frederikberg.pai.composer.ComposerTarget
 import com.frederikberg.pai.composer.composerHub
+import com.frederikberg.pai.composer.goesAlong
 import com.frederikberg.pai.composer.newSessionStore
-import com.frederikberg.pai.contract.OpenItemOwnerKind
+import com.frederikberg.pai.composer.takeOffWithUndo
+import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.UserRole
-import com.frederikberg.pai.kit.api.ReportTransferTarget
-import com.frederikberg.pai.kit.api.listReports
-import com.frederikberg.pai.kit.api.transferReport
 import com.frederikberg.pai.kit.composer.CatalogState
+import com.frederikberg.pai.kit.composer.GoingAlong
 import com.frederikberg.pai.kit.composer.GuestSpaces
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
-import com.frederikberg.pai.kit.net.ApiError
-import com.frederikberg.pai.kit.openitems.TransferTarget
+import com.frederikberg.pai.kit.openitems.AddToMessage
 import com.frederikberg.pai.kit.openitems.isOpen
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
-import com.frederikberg.pai.openitems.SlotItemsPin
+import com.frederikberg.pai.openitems.OpenItemCardRoute
 import com.frederikberg.pai.openitems.openItems
+import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.usage.UsageBadge
 import kotlinx.coroutines.launch
 
@@ -51,7 +55,6 @@ fun NewSessionRoute(
     val store = graph.newSessionStore(connection)
     val items = remember(connection) { graph.openItems(connection) }
     val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
 
     val me by connection.me.me.collectAsState()
     val guest = me?.role == UserRole.Guest
@@ -123,26 +126,25 @@ fun NewSessionRoute(
         }
     }
 
-    // What the first message would take with it: reports waiting for a new session, and questions of no report.
+    // What the first message would take with it: what the person put there.
+    val alongStore = remember(connection) { graph.goesAlong(connection) }
+    val alongState by alongStore.state.collectAsState()
     val itemState by items.state.collectAsState()
-    var parked by remember { mutableStateOf(emptyList<TakeOverRow>()) }
-    var moved by remember { mutableStateOf(0) }
-    LaunchedEffect(connection, moved) {
-        items.refresh()
-        parked =
-            try {
-                connection.api
-                    .listReports(view = "inbox", owner = "new")
-                    .reports
-                    .map { TakeOverRow(it.id, it.title, isReport = true) }
-            } catch (_: ApiError) {
-                parked
-            }
-    }
-    val free =
-        itemState.items
-            .filter { it.owner.kind == OpenItemOwnerKind.New && it.isOpen && it.report == null }
-            .map { TakeOverRow(it.id, it.title, isReport = false) }
+    LaunchedEffect(alongStore) { alongStore.refresh() }
+    // A guest's new session is filed in one of their spaces, and only that space's things go along.
+    val filedIn =
+        if (!guest) {
+            null
+        } else {
+            draft.sessionType
+                ?.takeIf { type -> spaces.any { GuestSpaces.typeOf(it.slug) == type } }
+                ?.removePrefix(GuestSpaces.typeOf(""))
+                ?: space?.slug
+        }
+    val along = GoingAlong.of(alongState, itemState.slotItems, filedIn)
+    val alongItems =
+        along.questions + itemState.slotItems.filter { item -> along.reports.any { it.id == item.report?.id } }
+    var reading by rememberSaveable { mutableStateOf<String?>(null) }
 
     var picking by rememberSaveable { mutableStateOf(false) }
     val folders by store.folders.collectAsState()
@@ -160,7 +162,28 @@ fun NewSessionRoute(
                 spaces = spaces,
                 space = space,
                 credit = credit?.takeIf { guest && ultrafast && it.enabled }?.share,
-                takeOver = parked + free,
+                goesAlong =
+                    along.reports.map { report ->
+                        val of = itemState.slotItems.filter { it.report?.id == report.id && it.isOpen }
+                        val questions = of.filter { it.kind == OpenItemKind.Decision }
+                        GoesAlongRow.Report(
+                            report.id,
+                            report.title,
+                            questions = questions.size,
+                            answered = questions.count { itemState.lineOf(it) != null },
+                            suggestions = of.size - questions.size,
+                        )
+                    } +
+                        along.questions.map { item ->
+                            GoesAlongRow.Question(
+                                item.id,
+                                item.title,
+                                suggestion = item.kind == OpenItemKind.Act,
+                                from = item.cameFrom?.let { it.sessionTitle.orEmpty() },
+                                answered = itemState.lineOf(item) != null,
+                            )
+                        },
+                addPicks = AddToMessage.of(alongItems, itemState::lineOf, canWrite = true),
             ),
         onBack = nav::back,
         onType = hub.drafts::selectSessionType,
@@ -174,7 +197,6 @@ fun NewSessionRoute(
         usageBadge = { if (!(guest && ultrafast)) UsageBadge(graph, connection, pickers?.billing) },
         composer = { modifier ->
             Column(modifier) {
-                SlotItemsPin(graph, connection)
                 ComposerPanel(
                     graph,
                     connection,
@@ -199,23 +221,15 @@ fun NewSessionRoute(
             }
         },
         onSpace = store::chooseSpace,
-        onLeaveOut = { row ->
-            scope.launch {
-                try {
-                    if (row.isReport) {
-                        connection.api.transferReport(row.id, ReportTransferTarget.Nobody)
-                    } else {
-                        itemState.items.firstOrNull { it.id == row.id }?.let {
-                            items.transfer(it, TransferTarget.Nobody)
-                        }
-                    }
-                    moved++
-                } catch (e: ApiError) {
-                    graph.notices.show(resources.getString(R.string.sessions_new_leave_failed, e.userMessage))
-                }
-            }
-        },
+        onTakeOff = { graph.takeOffWithUndo(connection, it) },
+        onOpenThing = { thing -> if (thing.isReport) nav.open(Route.Report(thing.id)) else reading = thing.id },
+        onAddPicks = { items.addToMessage(alongItems) },
     )
+    itemState.items.firstOrNull { it.id == reading }?.let { item ->
+        PaiSheet(onDismiss = { reading = null }, title = stringResource(R.string.openitems_sheet_title)) {
+            Box(Modifier.padding(horizontal = 16.dp)) { OpenItemCardRoute(graph, connection, item) }
+        }
+    }
     if (picking) {
         FolderPicker(
             browser = folders,
