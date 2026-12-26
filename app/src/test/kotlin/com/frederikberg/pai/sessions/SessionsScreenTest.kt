@@ -1,15 +1,19 @@
 package com.frederikberg.pai.sessions
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionState
@@ -22,6 +26,7 @@ import com.frederikberg.pai.kit.sessions.SessionListScope
 import com.frederikberg.pai.kit.sessions.SessionListState
 import com.frederikberg.pai.kit.sessions.SessionSearchState
 import com.frederikberg.pai.ui.theme.PaiTheme
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -107,6 +112,24 @@ class SessionsScreenTest {
         compose.onNodeWithTag(SessionsTags.row("venue")).performClick()
         compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { longClick() }
         assertEquals(listOf("open:venue", "actions:old"), calls)
+    }
+
+    @Test
+    @Config(fontScale = 1.5f, qualifiers = "w360dp-h640dp-xhdpi")
+    fun atLargeTextTheLastRowScrollsClearOfTheButton() {
+        val rows = (1..20).map { session("s$it", "Wie überwintern wir die Geranien am besten, Teil $it") }
+        show(rows)
+
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(rows.lastIndex)
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { repeat(3) { swipeUp() } }
+        compose.waitForIdle()
+
+        val last = compose.onNodeWithTag(SessionsTags.row("s20")).fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithTag(SessionsTags.NEW).fetchSemanticsNode().boundsInRoot
+        assertTrue("row ends at ${last.bottom}, button starts at ${button.top}", last.bottom <= button.top)
+        // The word would cover half a row.
+        compose.onNodeWithText("New session").assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/sessions_end_large.png")
     }
 
     @Test
