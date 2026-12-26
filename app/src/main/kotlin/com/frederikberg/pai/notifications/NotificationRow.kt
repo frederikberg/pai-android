@@ -49,6 +49,7 @@ import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.Instant
 
 /** The mark of a notification kind: the icon of the app a tap opens, in that app's hue. */
@@ -172,9 +173,10 @@ private fun RowContent(
         UnreadIcon(style.icon, style.hue, unread)
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             val title: @Composable (Modifier) -> Unit = {
+                val style = PaiType.row.written
                 Text(
                     row.listTitle,
-                    style = if (unread) PaiType.row.copy(fontWeight = FontWeight.SemiBold) else PaiType.row,
+                    style = if (unread) style.copy(fontWeight = FontWeight.SemiBold) else style,
                     color = PaiColors.current.on,
                     modifier = it,
                 )
@@ -193,7 +195,7 @@ private fun RowContent(
                 Text(
                     // Closed, the two lines are filled: a blank line between paragraphs would leave the second empty.
                     if (expanded) preview else preview.replace(WHITESPACE, " "),
-                    style = PaiType.body2,
+                    style = PaiType.body2.written,
                     color = PaiColors.current.on2,
                     maxLines = if (expanded) Int.MAX_VALUE else PREVIEW_LINES,
                     overflow = TextOverflow.Ellipsis,

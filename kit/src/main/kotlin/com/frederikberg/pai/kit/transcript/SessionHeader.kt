@@ -104,17 +104,15 @@ sealed interface BlockerBanner {
         val paneText: String,
     ) : BlockerBanner
 
-    /** A prompt only the person can answer; no options means only the terminal can. [error] when the session needs attention rather than an answer. */
+    /** A prompt only the person can answer; no options means the app cannot take the answer. [error] when the session needs attention rather than an answer. */
     data class Question(
         val text: String,
         val options: List<BlockerOption>,
         val error: Boolean,
     ) : BlockerBanner
 
-    /** Something waits that the API cannot express; [unexpected] when not even its kind is known. */
-    data class TerminalOnly(
-        val unexpected: Boolean,
-    ) : BlockerBanner
+    /** Something waits that the API cannot express. */
+    data object Stuck : BlockerBanner
 
     companion object {
         fun of(
@@ -122,12 +120,12 @@ sealed interface BlockerBanner {
             blocker: Blocker?,
         ): BlockerBanner? {
             if (state != SessionState.Blocked && state != SessionState.Attention) return null
-            blocker ?: return if (state == SessionState.Attention) TerminalOnly(unexpected = false) else null
+            blocker ?: return if (state == SessionState.Attention) Stuck else null
             return when (blocker.kind) {
                 BlockerKind.LoginRequired -> SignInWait
                 BlockerKind.TrustPromptConfirmed -> AutoConfirmed(blocker.question)
                 BlockerKind.NotRegistered -> Unreachable(blocker.question)
-                BlockerKind.Unknown -> TerminalOnly(unexpected = true)
+                BlockerKind.Unknown -> Stuck
                 else -> Question(blocker.question, blocker.options, error = state != SessionState.Blocked)
             }
         }

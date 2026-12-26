@@ -176,9 +176,6 @@ class PlaybackVoicesStore(
         save(before, before.copy(speed = speed)) { remote.save(speed = speed) }
     }
 
-    /** Takes a speed the player's own buttons set, so the page shows it without reading again. */
-    fun speedChanged(speed: Double) = _state.update { it.copy(preferences = it.preferences?.copy(speed = speed)) }
-
     private fun save(
         before: PlaybackPreferences,
         shown: PlaybackPreferences,

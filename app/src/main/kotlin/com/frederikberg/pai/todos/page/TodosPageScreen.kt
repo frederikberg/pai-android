@@ -175,6 +175,7 @@ private fun PageBar(
 ) {
     FirstScreenBar(
         title = ui.title,
+        written = true,
         onBack = acts.onBack,
         leadingIcon =
             ui.identity?.let { look ->

@@ -54,14 +54,15 @@ import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
+import com.frederikberg.pai.ui.kit.pickedDay
+import com.frederikberg.pai.ui.kit.pickerMillis
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneOffset
 import java.time.temporal.TemporalAdjusters
 
 // The sheets that choose one thing for a todo, for several at once, or for one that is not added yet. Each gives back
@@ -92,9 +93,9 @@ fun WhenSheet(
     var minutes by rememberSaveable { mutableStateOf(value?.minutes) }
     var clock by rememberSaveable { mutableStateOf(false) }
     val start = value?.date?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val calendar = rememberDatePickerState(initialSelectedDateMillis = (start ?: today).millis())
+    val calendar = rememberDatePickerState(initialSelectedDateMillis = (start ?: today).pickerMillis())
     // The calendar of a todo without a day stands on today, which nobody chose yet.
-    val shown = calendar.selectedDateMillis?.day()?.takeIf { start != null || it != today }
+    val shown = calendar.selectedDateMillis?.pickedDay()?.takeIf { start != null || it != today }
 
     PaiSheet(
         onClose,
@@ -103,7 +104,7 @@ fun WhenSheet(
             PaiButton(
                 stringResource(R.string.todos_pick_done),
                 {
-                    val day = calendar.selectedDateMillis?.day() ?: today
+                    val day = calendar.selectedDateMillis?.pickedDay() ?: today
                     sheet.close {
                         onDone(
                             DayChoice.On(TodoWhen(day.toString(), time, minutes.takeIf { time != null })),
@@ -262,10 +263,6 @@ private fun TimeFields(
     }
 }
 
-internal fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-internal fun Long.day(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
 /**
  * The tags of [all] with the ones in [chosen] ticked, and a new one from what was typed. [mixed] are on some of several
  * todos only. [onDone] gets what was added and what was taken away.
@@ -370,6 +367,7 @@ fun ListSheet(
                 val look = TodoLook.of(list)
                 PaiRow(
                     list.name,
+                    titleStyle = PaiType.row.written,
                     leading = { PaiIcon(todoIcon(look.icon), null, tint = look.color.onPage) },
                     trailing = { PaiRadio(list.id == chosen) },
                     onClick = { sheet.close { onPick(list.id) } },
@@ -405,10 +403,10 @@ fun ReminderSheet(
     var time by rememberSaveable { mutableStateOf(start.toLocalTime().toString().take(5)) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var clock by rememberSaveable { mutableStateOf(true) }
-    val calendar = rememberDatePickerState(initialSelectedDateMillis = LocalDate.parse(day).millis())
+    val calendar = rememberDatePickerState(initialSelectedDateMillis = LocalDate.parse(day).pickerMillis())
     val passed = !LocalDate.parse(day).atTime(LocalTime.parse(time)).isAfter(LocalDateTime.now())
     calendar.selectedDateMillis?.let { millis ->
-        LaunchedEffect(millis) { day = millis.day().toString() }
+        LaunchedEffect(millis) { day = millis.pickedDay().toString() }
     }
     PaiSheet(
         onClose,

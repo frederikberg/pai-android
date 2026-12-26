@@ -44,17 +44,6 @@ class ApiSessionModelRemote(
 
 /** What the header's model chip shows and what its picker offers; the rules of the web's model badge. */
 object SessionModelSwitch {
-    /** What the chip reads for a switchable session that names no model. */
-    const val DEFAULT_LABEL = "Default"
-
-    private val KINDS_WITHOUT_PROCESS = setOf(SessionKind.Subagent, SessionKind.Supervisor, SessionKind.Computer)
-
-    /** A session with a Claude process, or an API session whose next reply reads its stored model. */
-    fun canSwitch(session: Session?): Boolean {
-        val kind = session?.kind ?: return session != null
-        return kind == SessionKind.Ultrafast || kind !in KINDS_WITHOUT_PROCESS
-    }
-
     fun isApiSession(session: Session?): Boolean = session?.kind == SessionKind.Ultrafast
 
     /** The alias the next reply (or launch) runs on: a switch nothing has answered from yet, else the stored alias. */

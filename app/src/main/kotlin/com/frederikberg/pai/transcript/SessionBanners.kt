@@ -50,7 +50,6 @@ object SessionBannerTags {
     const val MORE = "session-banner-more"
     const val DELIVERY = "session-delivery-failure"
     const val MOVED = "session-moved"
-    const val TERMINAL = "session-banner-open-terminal"
 
     const val QUESTION = "session-blocker-question"
     const val SEND = "session-blocker-send"
@@ -70,8 +69,6 @@ class BannerActions(
     val onAnswer: (String) -> Unit,
     val onRestart: () -> Unit,
     val onOpenMoved: () -> Unit,
-    /** Null for a session with no terminal to open, and for a person who has none. */
-    val onOpenTerminal: (() -> Unit)?,
     /** Puts the words of the message that did not arrive back into the message box. */
     val onPutBack: (String) -> Unit = {},
     val onReport: () -> Unit = {},
@@ -211,7 +208,6 @@ private fun deliveryBanner(
                         PaiButtonStyle.Soft,
                     )
                 }
-                OpenTerminal(actions.onOpenTerminal)
                 PaiButton(stringResource(R.string.transcript_why), { why = !why }, style = PaiButtonStyle.Text)
             }
             if (why) Text(problem.reason, style = PaiType.body2, color = PaiColors.current.on2)
@@ -230,17 +226,8 @@ private fun blockerBanner(
     when (banner) {
         BlockerBanner.SignInWait -> Banner(PaiHue.Amber, stringResource(R.string.transcript_blocker_sign_in))
         is BlockerBanner.AutoConfirmed -> Banner(PaiHue.Amber, banner.text)
-        is BlockerBanner.TerminalOnly ->
-            Banner(
-                PaiHue.Red,
-                stringResource(
-                    when {
-                        actions.onOpenTerminal == null -> R.string.transcript_blocker_stuck
-                        banner.unexpected -> R.string.transcript_blocker_unexpected
-                        else -> R.string.transcript_blocker_attention
-                    },
-                ),
-            ) { TerminalOrReport(actions) }
+        BlockerBanner.Stuck ->
+            Banner(PaiHue.Red, stringResource(R.string.transcript_blocker_stuck)) { ReportStuck(actions.onReport) }
         is BlockerBanner.Unreachable ->
             Banner(PaiHue.Red, stringResource(R.string.transcript_blocker_unreachable)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -289,17 +276,11 @@ private fun BlockerQuestion(
         AskTitle(question.text)
         if (question.options.isEmpty()) {
             Text(
-                stringResource(
-                    if (actions.onOpenTerminal == null) {
-                        R.string.transcript_blocker_stuck
-                    } else {
-                        R.string.transcript_blocker_terminal
-                    },
-                ),
+                stringResource(R.string.transcript_blocker_stuck),
                 style = PaiType.body2,
                 color = PaiColors.current.on2,
             )
-            TerminalOrReport(actions)
+            ReportStuck(actions.onReport)
         }
         question.options.forEach { option ->
             Answer(
@@ -324,29 +305,13 @@ private fun BlockerQuestion(
     }
 }
 
-/** What helps where the app cannot ask: the terminal for whoever has one, a report for everybody else. */
+/** What helps where the app cannot ask. */
 @Composable
-private fun TerminalOrReport(actions: BannerActions) {
-    if (actions.onOpenTerminal != null) {
-        OpenTerminal(actions.onOpenTerminal)
-    } else {
-        PaiButton(
-            stringResource(R.string.transcript_blocker_report),
-            actions.onReport,
-            Modifier.testTag(SessionBannerTags.REPORT),
-            PaiButtonStyle.Soft,
-        )
-    }
-}
-
-/** The way into the terminal from a banner that says only the terminal can help; absent when the session has none. */
-@Composable
-private fun OpenTerminal(onOpenTerminal: (() -> Unit)?) {
-    if (onOpenTerminal == null) return
+private fun ReportStuck(onReport: () -> Unit) {
     PaiButton(
-        stringResource(R.string.transcript_open_terminal),
-        onOpenTerminal,
-        Modifier.testTag(SessionBannerTags.TERMINAL),
+        stringResource(R.string.transcript_blocker_report),
+        onReport,
+        Modifier.testTag(SessionBannerTags.REPORT),
         PaiButtonStyle.Soft,
     )
 }

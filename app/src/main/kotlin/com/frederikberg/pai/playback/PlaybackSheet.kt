@@ -43,6 +43,7 @@ import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 /** What the full player shows. */
 data class PlaybackSheetState(
@@ -67,6 +68,7 @@ fun PlaybackSheet(
     actions.onCloseSheet,
     Modifier.testTag(PlaybackTags.SHEET),
     title = state.sessionTitle ?: stringResource(R.string.sessiontools_playback_title),
+    titleStyle = if (state.sessionTitle != null) PaiType.title.written else PaiType.title,
 ) {
     PlaybackSheetContent(state, actions)
 }
@@ -88,7 +90,7 @@ fun PlaybackSheetContent(
             current?.title ?: stringResource(
                 if (state.modeOn) R.string.sessiontools_playback_nothing else R.string.sessiontools_playback_off,
             ),
-            style = PaiType.body,
+            style = if (current != null) PaiType.body.written else PaiType.body,
             color = if (current != null) colors.on else colors.on2,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -272,7 +274,7 @@ private fun Replies(
             PaiRow(
                 title = reply.snippet(REPLY_SNIPPET),
                 modifier = Modifier.testTag(PlaybackTags.SHEET_REPLY),
-                titleStyle = PaiType.body2.copy(color = if (isCurrent) colors.accentText else colors.on),
+                titleStyle = PaiType.body2.written.copy(color = if (isCurrent) colors.accentText else colors.on),
                 leading = {
                     when {
                         isCurrent ->

@@ -19,12 +19,10 @@
     <string name="transcript_kind_boundary">Where it starts and was summarised</string>
     <string name="transcript_kind_agent_invocation">Subagents</string>
     <string name="transcript_more">What can be done with this session</string>
-    <string name="transcript_open_terminal">Open terminal</string>
     <string name="transcript_working">Working…</string>
     <string name="transcript_cancel">Cancel</string>
     <string name="transcript_blocker_sign_in">Waiting for the Claude sign-in. The session starts again by itself once it is done.</string>
     <string name="transcript_blocker_unreachable">This session cannot be reached. Restarting it repairs that.</string>
-    <string name="transcript_blocker_terminal">Only the terminal can answer this one.</string>
     <string name="transcript_blocker_sending">Sending…</string>
     <string name="transcript_blocker_restart">Restart session</string>
     <string name="transcript_blocker_restarting">Restarting…</string>
@@ -132,8 +130,6 @@
     <string name="transcript_from">From %s</string>
     <string name="transcript_from_another">From another session</string>
     <string name="transcript_sent_again">Sent again</string>
-    <string name="transcript_blocker_unexpected">Something unexpected is waiting. Open the terminal to see what is needed.</string>
-    <string name="transcript_blocker_attention">Something needs you. Open the terminal to handle it.</string>
     <string name="transcript_moved">This conversation moved to another machine.</string>
     <string name="transcript_moved_at">This conversation moved to another machine: %s.</string>
     <string name="transcript_fork_title">Clone or reset from here</string>

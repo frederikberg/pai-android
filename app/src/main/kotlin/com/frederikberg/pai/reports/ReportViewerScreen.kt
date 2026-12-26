@@ -26,6 +26,7 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object ReportViewerTags {
     const val SCREEN = "report-viewer"
@@ -140,7 +141,7 @@ private fun Bar(
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(
                 header.title ?: stringResource(R.string.reports_report_title),
-                style = PaiType.title,
+                style = PaiType.title.written,
                 color = PaiColors.current.on,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

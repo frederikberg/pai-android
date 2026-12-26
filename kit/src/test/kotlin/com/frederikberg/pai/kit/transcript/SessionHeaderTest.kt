@@ -15,14 +15,14 @@ import org.junit.Test
 
 class SessionHeaderTest {
     @Test
-    fun aPromptWithOptionsIsAQuestionAndOneTheApiCannotAnswerPointsAtTheTerminal() {
+    fun aPromptWithOptionsIsAQuestionAndOneTheApiCannotAnswerIsStuck() {
         val prompt = Blocker(BlockerKind.PermissionPrompt, "Allow?", listOf(BlockerOption("1", "Yes")))
         assertTrue(BlockerBanner.of(SessionState.Blocked, prompt) is BlockerBanner.Question)
         assertTrue(
             BlockerBanner.of(SessionState.Blocked, Blocker(BlockerKind("brand_new"), "?")) is BlockerBanner.Question,
         )
-        assertTrue(BlockerBanner.of(SessionState.Blocked, Blocker(BlockerKind.Unknown)) is BlockerBanner.TerminalOnly)
-        assertTrue(BlockerBanner.of(SessionState.Attention, null) is BlockerBanner.TerminalOnly)
+        assertEquals(BlockerBanner.Stuck, BlockerBanner.of(SessionState.Blocked, Blocker(BlockerKind.Unknown)))
+        assertEquals(BlockerBanner.Stuck, BlockerBanner.of(SessionState.Attention, null))
         assertNull(BlockerBanner.of(SessionState.Ready, prompt))
         assertNull(BlockerBanner.of(SessionState.Blocked, null))
     }

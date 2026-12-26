@@ -32,7 +32,6 @@ class MeStoreTest {
     @Test
     fun nothingOwnerOnlyIsOfferedUntilTheServerHasSaidWhoThisIs() {
         assertFalse(store.capabilities.value.isOwner)
-        assertFalse(store.capabilities.value.seesAlerts)
         assertNull(store.me.value)
     }
 
@@ -43,18 +42,16 @@ class MeStoreTest {
         runBlocking { store.load() }
 
         assertTrue(store.capabilities.value.isOwner)
-        assertTrue(store.capabilities.value.seesAlerts)
         assertEquals("Owner", store.me.value?.displayName)
     }
 
     @Test
-    fun aGuestSeesNoAlerts() {
+    fun aGuestIsNotTheOwner() {
         server.script("/api/me", meAs("guest"))
 
         runBlocking { store.load() }
 
         assertFalse(store.capabilities.value.isOwner)
-        assertFalse(store.capabilities.value.seesAlerts)
     }
 
     @Test

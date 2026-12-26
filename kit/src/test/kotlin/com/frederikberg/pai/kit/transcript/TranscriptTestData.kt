@@ -122,6 +122,4 @@ class FakeTranscriptRemote(
         messageId: Long,
         action: ForkAction,
     ) = ForkResponse(action.wire, session())
-
-    override suspend fun export(sessionId: String) = RawBody(ByteArray(0), "application/json", "export.json")
 }

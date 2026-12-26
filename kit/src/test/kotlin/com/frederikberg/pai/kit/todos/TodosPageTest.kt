@@ -135,7 +135,7 @@ class TodosPageTest {
             assertEquals(listOf(before.last()) + before.dropLast(1), desk())
             store.addDeskSection("Abend")
             val row = rows().first { !it.todo.onDesk }
-            store.putOnDesk(row.todo)
+            store.setOnDesk(row.todo, true)
             val drawn = listOf(row.title, before.last()) + before.dropLast(1) + "# Abend"
             assertEquals(drawn, desk())
             settled()

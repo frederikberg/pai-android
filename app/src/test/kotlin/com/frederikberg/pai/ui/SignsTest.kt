@@ -268,7 +268,6 @@ class SignsTest {
                 R.string.sessions_new_model to Sign.Model,
                 R.string.sessions_new_folder to Sign.Folder,
                 R.string.compose_no_memory to Sign.NoMemory,
-                R.string.sessions_terminal to Sign.Terminal,
                 R.string.sessions_pin to Sign.Pin,
                 R.string.sessions_pinned to Sign.Pin,
                 R.string.sessions_scheduled to Sign.Scheduled,

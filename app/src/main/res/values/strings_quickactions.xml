@@ -56,7 +56,6 @@
     <string name="quickactions_link_colour">Colour</string>
     <string name="quickactions_save">Save</string>
     <string name="quickactions_delete">Delete</string>
-    <string name="quickactions_remove">Remove</string>
     <string name="quickactions_views">Views</string>
     <string name="quickactions_lists">Lists</string>
     <string name="quickactions_page_failed">Your todos could not be loaded.</string>

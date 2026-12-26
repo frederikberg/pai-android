@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.theme.PaiColors
@@ -75,6 +76,8 @@ fun PaiSheet(
     modifier: Modifier = Modifier,
     title: String? = null,
     subtitle: String? = null,
+    titleStyle: TextStyle = PaiType.title,
+    subtitleStyle: TextStyle = PaiType.body2,
     actions: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable (sheet: PaiSheetControl) -> Unit)? = null,
     scrolls: Boolean = true,
@@ -122,7 +125,11 @@ fun PaiSheet(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                         ),
                 ) {
-                    if (title != null || actions != null) SheetTitle(title.orEmpty(), subtitle, actions)
+                    if (title != null ||
+                        actions != null
+                    ) {
+                        SheetTitle(title.orEmpty(), subtitle, titleStyle, subtitleStyle, actions)
+                    }
                     Column(
                         Modifier
                             .weight(1f, fill = false)
@@ -167,6 +174,8 @@ private fun Handle() {
 private fun SheetTitle(
     title: String,
     subtitle: String?,
+    titleStyle: TextStyle,
+    subtitleStyle: TextStyle,
     actions: (@Composable RowScope.() -> Unit)?,
 ) {
     Row(
@@ -188,11 +197,11 @@ private fun SheetTitle(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = PaiType.title,
+                style = titleStyle,
                 color = PaiColors.current.on,
                 modifier = Modifier.semantics { heading() },
             )
-            if (subtitle != null) Text(subtitle, style = PaiType.body2, color = PaiColors.current.on2)
+            if (subtitle != null) Text(subtitle, style = subtitleStyle, color = PaiColors.current.on2)
         }
         actions?.invoke(this)
     }

@@ -114,10 +114,6 @@ object DecisionMarkers {
         return parts
     }
 
-    /** [text] without its marker lines, for a place that draws no card, such as the notification list. */
-    fun withoutMarkers(text: String): String =
-        split(text).filterIsInstance<ReplyPart.Text>().joinToString("\n") { it.markdown }
-
     /** A block's lines as written, read for drawing before its card is known. */
     fun readBlock(text: String): BlockText {
         val lines = text.split("\n")

@@ -194,11 +194,7 @@ data class ReportViewerState(
                 .filter { it.isOpen }
 
     /** The line the owner's message holds for [item], null when it holds none. */
-    fun lineOf(item: OpenItem): String? {
-        val label = item.label ?: return null
-        val text = item.owner.draftKey?.let(draftTexts::get) ?: return null
-        return AnswerLines.itemAnswers(text)[label]
-    }
+    fun lineOf(item: OpenItem): String? = AnswerLines.lineOf(item, draftTexts)
 
     fun addToMessage(canWrite: Boolean): AddToMessage = AddToMessage.of(openItems, ::lineOf, canWrite)
 

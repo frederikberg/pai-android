@@ -13,8 +13,6 @@
     <string name="notifications_push_status_registering">Setting up…</string>
     <string name="notifications_push_status_registered">On</string>
     <string name="notifications_push_status_failed">Setting up failed: %1$s</string>
-    <string name="notifications_push_enable">Turn on notifications</string>
-    <string name="notifications_push_disable">Turn off notifications</string>
     <string name="notifications_push_send_test">Send a test notification</string>
     <string name="notifications_push_test_sent">The test is on its way.</string>
     <string name="notifications_push_test_not_delivered">No device took the test notification.</string>

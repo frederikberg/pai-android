@@ -11,13 +11,6 @@ interface FcmPlatform {
     fun forgetToken()
 }
 
-/** Builds without Google's project configuration have no token to give. */
-object NoFcm : FcmPlatform {
-    override suspend fun token(): String? = null
-
-    override fun forgetToken() = Unit
-}
-
 /** Removes a registration made through a helper app, so a phone that moves to Google's service never holds two. */
 interface HelperAppCleanup {
     /** True when a helper-app registration existed and has been removed. */

@@ -59,6 +59,7 @@ import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,7 +86,8 @@ internal fun ListsPage(
                 val others = ListRules.others(list, at.me)
                 PaiRow(
                     list.name,
-                    Modifier.testTag(TodosTags.settings(list.id)),
+                    titleStyle = PaiType.row.written,
+                    modifier = Modifier.testTag(TodosTags.settings(list.id)),
                     leading = { PaiIcon(todoIcon(look.icon), null, tint = look.color.onPage) },
                     titleIcon = if (list.locked) PaiIcons.lock else null,
                     second =
@@ -371,7 +373,12 @@ private fun PersonSheet(
         )
         return
     }
-    PaiSheet(onClose, title = member.displayName, subtitle = list.name) { sheet ->
+    PaiSheet(
+        onClose,
+        title = member.displayName,
+        subtitle = list.name,
+        subtitleStyle = PaiType.body2.written,
+    ) { sheet ->
         Column(Modifier.sheetMargin()) {
             Roles(member.role) { role ->
                 sheet.close {

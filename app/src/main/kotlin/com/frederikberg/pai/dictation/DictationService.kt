@@ -182,7 +182,6 @@ class DictationService : Service() {
             state.phase == DictationPhase.Finishing -> R.string.sessiontools_dictation_finishing
             state.phase == DictationPhase.Reconnecting -> R.string.sessiontools_dictation_reconnecting
             state.phase == DictationPhase.Connecting -> R.string.sessiontools_dictation_connecting
-            state.muted -> R.string.sessiontools_dictation_notification_muted
             else -> R.string.sessiontools_dictation_notification_recording
         }
 

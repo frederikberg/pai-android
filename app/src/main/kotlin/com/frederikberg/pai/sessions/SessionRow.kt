@@ -30,6 +30,7 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
@@ -131,7 +132,7 @@ fun SessionRow(
         value = time.takeUnless { large },
         atFirstLine = true,
         titleIcon = PaiIcons.keepFill.takeIf { pinned },
-        titleStyle = if (closed) PaiType.row.copy(color = colors.on2) else PaiType.row,
+        titleStyle = PaiType.row.written.let { if (closed) it.copy(color = colors.on2) else it },
         onLongClick = onLongClick,
         onClick = onClick,
     )

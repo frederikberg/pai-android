@@ -35,8 +35,6 @@ class DiskOutboxStorage(
             synchronized(lock) { write(read().filter { it.id != id }) }
         }
 
-    override suspend fun clear() = withContext(io) { disk.delete(DOCUMENT) }
-
     private fun read(): List<Stored> = disk.read(DOCUMENT, SERIALIZER).orEmpty()
 
     private fun write(entries: List<Stored>) {

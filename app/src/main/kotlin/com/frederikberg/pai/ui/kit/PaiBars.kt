@@ -49,6 +49,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.LocalAppHeader
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlin.math.roundToInt
 
 /**
@@ -123,6 +124,8 @@ fun FirstScreenBar(
     onTitle: (() -> Unit)? = null,
     count: String? = null,
     subtitle: String? = null,
+    /** The title is somebody's words, not the app's. */
+    written: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = PaiColors.current
@@ -138,7 +141,7 @@ fun FirstScreenBar(
             if (back != null) BackButton(back)
             Text(
                 title,
-                style = PaiType.title,
+                style = if (written) PaiType.title.written else PaiType.title,
                 color = colors.on,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -183,7 +186,7 @@ fun FirstScreenBar(
                 ) {
                     Text(
                         title,
-                        style = PaiType.display,
+                        style = if (written) PaiType.display.written else PaiType.display,
                         color = colors.on,
                         modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )

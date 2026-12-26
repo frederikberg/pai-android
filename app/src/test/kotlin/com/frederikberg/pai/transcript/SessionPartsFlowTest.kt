@@ -2,7 +2,6 @@ package com.frederikberg.pai.transcript
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +15,8 @@ import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.openitems.InlineItemTags
 import com.frederikberg.pai.openitems.PinTags
 import com.frederikberg.pai.subagents.SubagentBarTags
+import com.frederikberg.pai.ui.waitForGone
+import com.frederikberg.pai.ui.waitForTag
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,34 +41,24 @@ class SessionPartsFlowTest {
         return ActivityScenario.launch(intent)
     }
 
-    private fun waitFor(tag: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
-        }
-
-    private fun waitForNone(tag: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()
-        }
-
     @Test
     fun aReplysDecisionBlockDrawsItsCardAndTheLineAboveShowsOnlyWithTheCardOutOfSight() {
         open(Fixtures.SESSION_HOME).use {
             // The card the server made from the block: found by the reply's id, so not the block as plain text.
-            waitFor("open-item-D1")
+            compose.waitForTag("open-item-D1")
             compose.onAllNodesWithTag(InlineItemTags.BLOCK).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
-            waitForNone(PinTags.PIN)
+            compose.waitForGone(PinTags.PIN)
 
             compose.onNodeWithTag(TranscriptListTags.LIST).performTouchInput { repeat(4) { swipeDown() } }
-            waitForNone("open-item-D1")
-            waitFor(PinTags.PIN)
+            compose.waitForGone("open-item-D1")
+            compose.waitForTag(PinTags.PIN)
         }
     }
 
     @Test
     fun aSubagentSessionHasItsBarInPlaceOfTheComposer() {
         open(Fixtures.SESSION_SUBAGENT).use {
-            waitFor(SubagentBarTags.BAR)
+            compose.waitForTag(SubagentBarTags.BAR)
         }
     }
 }

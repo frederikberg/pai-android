@@ -47,6 +47,8 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -82,6 +84,7 @@ internal fun WaitingCard(
     ) {
         PaiRow(
             title = AnnotatedString(look.title),
+            titleStyle = PaiType.row.written,
             titleLines = 3,
             second =
                 AnnotatedString(

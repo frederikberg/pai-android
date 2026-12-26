@@ -39,8 +39,6 @@ data class UsageRow(
     val fullAt: Instant? = null,
 ) {
     enum class Window { FiveHour, SevenDay, SevenDayModel }
-
-    val percentText: String get() = "${percent.roundToInt()}%"
 }
 
 /** What a guest's pages say: one number, in the colour of its forecast, and a warning when the plan itself is nearly full. */

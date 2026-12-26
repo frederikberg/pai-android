@@ -1,22 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sessiontools_terminal_title">Terminal</string>
-    <string name="sessiontools_terminal_connecting">Connecting…</string>
-    <string name="sessiontools_terminal_live">Live</string>
-    <string name="sessiontools_terminal_live_ago">Live · %1$s ago</string>
-    <string name="sessiontools_terminal_scrolled_back">Scrolled back</string>
-    <string name="sessiontools_terminal_jump_to_live">Jump to live</string>
-    <string name="sessiontools_terminal_scroll_up">Earlier output</string>
-    <string name="sessiontools_terminal_scroll_down">Later output</string>
-    <string name="sessiontools_terminal_key_up">Up arrow</string>
-    <string name="sessiontools_terminal_key_down">Down arrow</string>
-    <string name="sessiontools_terminal_key_left">Left arrow</string>
-    <string name="sessiontools_terminal_key_right">Right arrow</string>
-    <string name="sessiontools_terminal_key_escape">Esc</string>
-    <string name="sessiontools_terminal_key_control">Ctrl</string>
-    <string name="sessiontools_terminal_key_new_line">New line</string>
-    <string name="sessiontools_terminal_send">Send</string>
-    <string name="sessiontools_terminal_input_hint">Type to send to the terminal…</string>
     <string name="sessiontools_listen">Listen</string>
     <string name="sessiontools_listen_again">Listen again</string>
     <string name="sessiontools_listen_retry">Try again</string>
@@ -30,16 +13,9 @@
     <string name="sessiontools_playback_wait_stop">Stop waiting</string>
     <string name="sessiontools_playback_wait_channel">Waiting for replies</string>
     <string name="sessiontools_playback_wait_channel_text">Shown while PAI waits for the next reply with the app out of sight, so it can still be read aloud.</string>
-    <string name="sessiontools_playback_turn_on">Turn on playback</string>
     <string name="sessiontools_playback_started">Playback is on for this session.</string>
     <string name="sessiontools_playback_turn_off">Turn off</string>
     <string name="sessiontools_playback_title">Playback</string>
-    <string name="sessiontools_playback_idle_title">Playback is on</string>
-    <string name="sessiontools_playback_idle_hint">Tap Listen under a reply</string>
-    <string name="sessiontools_playback_autoplay_on">Autoplay on</string>
-    <string name="sessiontools_playback_autoplay_off">Autoplay off</string>
-    <string name="sessiontools_playback_turn_off_cd">Turn off playback</string>
-    <string name="sessiontools_playback_turn_off_long">Turn off playback</string>
     <string name="sessiontools_playback_open">Open player</string>
     <string name="sessiontools_playback_play">Play</string>
     <string name="sessiontools_playback_pause">Pause</string>
@@ -56,7 +32,6 @@
     <string name="sessiontools_playback_playing_cd">Playing</string>
     <string name="sessiontools_playback_voices">Voice and speed</string>
     <string name="sessiontools_voices_title">Voices</string>
-    <string name="sessiontools_voices_read_aloud">Read aloud</string>
     <string name="sessiontools_voices_help">Replies are read aloud by Google. Pick a voice and press Try voice to hear it say a sentence. Both settings follow you to every device.</string>
     <string name="sessiontools_voices_voice">Your voice</string>
     <string name="sessiontools_voices_default">Default (%1$s)</string>
@@ -73,7 +48,6 @@
     <string name="sessiontools_dictation_reconnecting">Reconnecting…</string>
     <string name="sessiontools_dictation_finishing">Finishing…</string>
     <string name="sessiontools_dictation_notification_recording">Dictating</string>
-    <string name="sessiontools_dictation_notification_muted">Dictating · muted</string>
     <string name="sessiontools_dictation_into">Into %1$s</string>
     <string name="sessiontools_dictation_into_session">Into a session</string>
     <string name="sessiontools_dictation_into_new">Into a new session</string>

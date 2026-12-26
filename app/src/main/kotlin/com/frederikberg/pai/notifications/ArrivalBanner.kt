@@ -47,6 +47,7 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 
 object ArrivalBannerTags {
@@ -202,7 +203,7 @@ fun ArrivalBanner(
         IconSquare(style.icon, style.hue, size = 32.dp)
         Text(
             arrival.title.ifBlank { stringResource(R.string.notifications_arrival_untitled) },
-            style = PaiType.row,
+            style = PaiType.row.written,
             color = PaiColors.current.on,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

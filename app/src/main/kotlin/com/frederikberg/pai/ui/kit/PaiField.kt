@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -86,7 +87,7 @@ fun PaiField(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = PaiColors.current
-    val style = textStyle.copy(color = if (enabled) colors.on else colors.on3)
+    val style = textStyle.written.copy(color = if (enabled) colors.on else colors.on3)
     val decorator =
         TextFieldDecorator { field ->
             Labelled(label, error) {

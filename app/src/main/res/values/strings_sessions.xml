@@ -74,7 +74,6 @@
     <string name="sessions_details">Details</string>
     <string name="sessions_more">More</string>
     <string name="sessions_helpers">Subagents (%1$d)</string>
-    <string name="sessions_terminal">Terminal</string>
     <string name="sessions_close">Close session</string>
     <string name="sessions_close_delete">Close and delete</string>
     <string name="sessions_summarise_close">Summarise and close</string>
@@ -122,7 +121,6 @@
     <string name="sessions_details_id">Conversation id</string>
     <string name="sessions_details_copy_id">Copy conversation id</string>
     <string name="sessions_details_id_copied">Conversation id copied</string>
-    <string name="sessions_details_none">Not available yet</string>
 
     <string name="sessions_new_title">New session</string>
     <string name="sessions_new_invitation">What can PAI do for you?</string>

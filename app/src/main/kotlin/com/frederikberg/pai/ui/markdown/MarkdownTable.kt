@@ -53,6 +53,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlin.math.ceil
 
 object MarkdownTableTags {
@@ -162,7 +163,7 @@ private fun tableLook(
     table: MarkdownBlock.Table,
     onLink: (String) -> Unit,
 ): TableLook {
-    val cell = PaiType.body2
+    val cell = PaiType.body2.written
     val head = cell.copy(fontWeight = FontWeight.SemiBold)
     val header = table.header.map { rememberSpans(it, onLink) }
     val rows = table.rows.map { row -> row.map { rememberSpans(it, onLink) } }

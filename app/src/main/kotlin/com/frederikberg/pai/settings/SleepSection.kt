@@ -1,22 +1,18 @@
 package com.frederikberg.pai.settings
 
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -34,7 +30,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
-import com.frederikberg.pai.ui.kit.PaiTimeInput
+import com.frederikberg.pai.ui.kit.PaiTimeSheet
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -169,7 +165,7 @@ fun SleepSection(
     }
 
     picking?.let { which ->
-        TimeSheet(
+        PaiTimeSheet(
             title =
                 stringResource(
                     if (which ==
@@ -181,7 +177,9 @@ fun SleepSection(
                     },
                 ),
             minute = if (which == Ask.From) window.start else window.end,
+            done = stringResource(R.string.settings_sleep_ok),
             onDismiss = { picking = null },
+            doneModifier = Modifier.testTag(SleepTags.TIME_DONE),
         ) { minute ->
             val next = if (which == Ask.From) window.copy(start = minute) else window.copy(end = minute)
             if (enabled) {
@@ -288,30 +286,5 @@ private fun NewPinSheet(
                 keyboardOptions = PIN_KEYS,
             )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeSheet(
-    title: String,
-    minute: Int,
-    onDismiss: () -> Unit,
-    onPick: (Int) -> Unit,
-) {
-    val context = LocalContext.current
-    val picker = rememberTimePickerState(minute / 60, minute % 60, is24Hour = DateFormat.is24HourFormat(context))
-    PaiSheet(
-        onDismiss = onDismiss,
-        title = title,
-        footer = { sheet ->
-            PaiButton(
-                stringResource(R.string.settings_sleep_ok),
-                { sheet.close { onPick(picker.hour * 60 + picker.minute) } },
-                Modifier.fillMaxWidth().testTag(SleepTags.TIME_DONE),
-            )
-        },
-    ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { PaiTimeInput(picker) }
     }
 }

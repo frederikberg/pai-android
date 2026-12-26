@@ -2,7 +2,6 @@ package com.frederikberg.pai.todos
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -10,6 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.FixtureMode
 import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.ui.Look
+import com.frederikberg.pai.ui.waitFor
+import com.frederikberg.pai.ui.waitForTag
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
@@ -21,13 +22,9 @@ abstract class TodosWalk {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    protected fun waitForTag(tag: String) =
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    protected fun waitForTag(tag: String) = compose.waitForTag(tag)
 
-    protected fun waitForText(text: String) =
-        compose.waitUntil(10_000) {
-            compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
-        }
+    protected fun waitForText(text: String) = compose.waitFor(hasText(text, substring = true))
 
     protected fun inEveryLook(
         name: String,

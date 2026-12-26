@@ -76,11 +76,6 @@ class OutboxTest {
             id: String,
         ) = Unit
 
-        override suspend fun bytes(
-            key: String,
-            id: String,
-        ) = throw ApiError.Transport("offline", IOException())
-
         override suspend fun setReadAs(
             key: String,
             id: String,

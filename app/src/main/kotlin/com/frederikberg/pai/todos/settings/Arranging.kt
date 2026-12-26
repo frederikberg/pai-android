@@ -19,9 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +70,7 @@ import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiSheet
-import com.frederikberg.pai.ui.kit.PaiTimeInput
+import com.frederikberg.pai.ui.kit.PaiTimeSheet
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
@@ -234,7 +232,6 @@ internal fun <T> ChoiceSheet(
 }
 
 /** A time of day as `HH:mm`, typed as two numbers. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimeSheet(
     title: String,
@@ -242,27 +239,15 @@ internal fun TimeSheet(
     onPick: (String) -> Unit,
     onClose: () -> Unit,
 ) {
-    val state =
-        rememberTimePickerState(
-            time.substringBefore(':').toIntOrNull() ?: 0,
-            time.substringAfter(':').take(2).toIntOrNull() ?: 0,
-        )
-    PaiSheet(
-        onClose,
+    val hour = time.substringBefore(':').toIntOrNull() ?: 0
+    val minute = time.substringAfter(':').take(2).toIntOrNull() ?: 0
+    PaiTimeSheet(
         title = title,
-        footer = { sheet ->
-            PaiButton(
-                stringResource(R.string.todos_pick_done),
-                { sheet.close { onPick("%02d:%02d".format(state.hour, state.minute)) } },
-                Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
-            )
-        },
-    ) {
-        Box(
-            Modifier.fillMaxWidth().padding(vertical = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) { PaiTimeInput(state) }
-    }
+        minute = hour * 60 + minute,
+        done = stringResource(R.string.todos_pick_done),
+        onDismiss = onClose,
+        doneModifier = Modifier.testTag(TodosTags.PICK_DONE),
+    ) { onPick("%02d:%02d".format(it / 60, it % 60)) }
 }
 
 /** A name for something new; [onName] gets it once the sheet is gone. */

@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class AudioSession(
     private val context: Context,
 ) {
-    val attributes: AudioAttributes =
+    private val attributes: AudioAttributes =
         AudioAttributes
             .Builder()
             .setUsage(C.USAGE_MEDIA)

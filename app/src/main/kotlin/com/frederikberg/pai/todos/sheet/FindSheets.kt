@@ -41,6 +41,7 @@ import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import java.time.Instant
 
@@ -90,6 +91,7 @@ fun ParentSheet(
         onClose,
         title = stringResource(R.string.todos_parent_title),
         subtitle = TodoRows.rowOf(todo, state).title,
+        subtitleStyle = PaiType.body2.written,
     ) { sheet ->
         PaiField(
             field,
@@ -112,6 +114,7 @@ fun ParentSheet(
                             ?.name
                     PaiRow(
                         row.title,
+                        titleStyle = PaiType.row.written,
                         leading = { PaiIcon(PaiIcons.radioButtonUnchecked, null, tint = other.horizon.ring) },
                         second = row.parentTitle ?: list.takeIf { words.isNotEmpty() },
                         onClick = { sheet.close { onPick(other) } },
@@ -149,6 +152,7 @@ fun SessionPickSheet(
                 sessions.forEach { session ->
                     PaiRow(
                         session.title ?: stringResource(R.string.todos_session_untitled),
+                        titleStyle = PaiType.row.written,
                         leading = { PaiIcon(Sign.Session.icon, null) },
                         second =
                             session.lastActivityAt
