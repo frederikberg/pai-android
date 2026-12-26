@@ -1,6 +1,9 @@
 package com.frederikberg.pai.todos.calendar
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -718,9 +721,9 @@ class CalendarScreensTest {
     fun theAppPasswordCanBeShownWhileItIsTyped() {
         connect(ConnectForm(url = "cloud.example.com", username = "alex"))
         compose.onNodeWithTag(CalendarTags.PASSWORD).performTextInput("typo-not-real")
-        compose.onNodeWithTag(CalendarTags.PASSWORD).assertTextContains("\u2022".repeat("typo-not-real".length))
+        compose.onNodeWithTag(CalendarTags.PASSWORD).assert(HIDDEN)
         compose.onNodeWithTag(CalendarTags.PASSWORD_TOGGLE).performClick()
-        compose.onNodeWithTag(CalendarTags.PASSWORD).assertTextContains("typo-not-real")
+        compose.onNodeWithTag(CalendarTags.PASSWORD).assert(HIDDEN.not()).assertTextContains("typo-not-real")
         compose.onNodeWithText("Hide").assertExists()
     }
 
@@ -828,5 +831,10 @@ class CalendarScreensTest {
             ),
         )
         compose.onNodeWithText("already holds", substring = true).assertDoesNotExist()
+    }
+
+    private companion object {
+        /** A field that draws dots for its letters. */
+        val HIDDEN = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
     }
 }

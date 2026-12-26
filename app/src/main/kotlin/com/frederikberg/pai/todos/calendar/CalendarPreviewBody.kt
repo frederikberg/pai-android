@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +21,9 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarLeftAloneGroup
 import com.frederikberg.pai.contract.CalendarPreview
 import com.frederikberg.pai.kit.todos.CalendarRows
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.LocalDate
 
 /**
@@ -72,7 +73,7 @@ internal fun PreviewBody(
         }
         // A hold's own headline already says it; only a preview about to start shows the server's guard text.
         preview.guard?.takeIf { !held }?.let {
-            Text(stringResource(R.string.todos_cal_pv_guard_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.todos_cal_pv_guard_title), style = PaiType.label)
             Banner(it, error = true)
         }
     }
@@ -87,7 +88,7 @@ internal fun PreviewLeftAlone(
 ) {
     if (preview.leftAlone.none { it.count > 0 }) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.todos_cal_left_heading), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.todos_cal_left_heading), style = PaiType.label)
         LeftAloneGroups(preview.leftAlone, scope = "$scope-preview", busy = true, onMake = null, beforeStart = !held)
     }
 }
@@ -100,7 +101,7 @@ private fun Effects(
 ) {
     if (preview.effectsTotal <= 0) return
     var show by rememberSaveable(scope, "effects") { mutableStateOf(open) }
-    Text(stringResource(R.string.todos_cal_pv_happens), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.todos_cal_pv_happens), style = PaiType.label)
     Fold(
         stringResource(
             R.string.todos_cal_left_group,
@@ -114,14 +115,14 @@ private fun Effects(
     if (!show) return
     preview.effects.take(EFFECTS_SHOWN).forEach {
         Column(Modifier.padding(start = 8.dp)) {
-            Text("${effectKindWords(it.kind)}: ${it.title}", style = MaterialTheme.typography.bodyMedium)
-            if (it.text.isNotBlank()) Text(it.text, style = MaterialTheme.typography.bodySmall)
+            Text("${effectKindWords(it.kind)}: ${it.title}", style = PaiType.body)
+            if (it.text.isNotBlank()) Text(it.text, style = PaiType.body2)
         }
     }
     if (preview.effectsTotal > minOf(preview.effects.size, EFFECTS_SHOWN)) {
         Text(
             stringResource(R.string.todos_cal_more, preview.effectsTotal - minOf(preview.effects.size, EFFECTS_SHOWN)),
-            style = MaterialTheme.typography.bodySmall,
+            style = PaiType.body2,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -149,30 +150,32 @@ internal fun LeftAloneGroups(
         }
         if (!open) return@forEach
         leftAloneWhy(group.reason, beforeStart)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            Text(it, style = PaiType.body2, modifier = Modifier.padding(start = 8.dp))
         }
         group.items.forEach { item ->
             Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         item.title.ifBlank { stringResource(R.string.todos_cal_untitled_event) },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = PaiType.body,
                     )
-                    item.day?.let { Text(CalendarRows.dayWords(it, today), style = MaterialTheme.typography.bodySmall) }
+                    item.day?.let { Text(CalendarRows.dayWords(it, today), style = PaiType.body2) }
                 }
                 if (onMake != null && item.importable) {
-                    TextButton(
-                        onClick = { onMake(item.uid) },
+                    PaiButton(
+                        stringResource(R.string.todos_cal_make_todo),
+                        { onMake(item.uid) },
                         enabled = !busy,
                         modifier = Modifier.testTag(CalendarTags.makeTodo(item.uid)),
-                    ) { Text(stringResource(R.string.todos_cal_make_todo)) }
+                        style = PaiButtonStyle.Text,
+                    )
                 }
             }
         }
         if (group.count > group.items.size) {
             Text(
                 stringResource(R.string.todos_cal_more, group.count - group.items.size),
-                style = MaterialTheme.typography.bodySmall,
+                style = PaiType.body2,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }

@@ -11,20 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +38,17 @@ import com.frederikberg.pai.contract.CalendarPreview
 import com.frederikberg.pai.kit.todos.CalendarFailure
 import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.CalendarState
-import com.frederikberg.pai.todos.TodosTopBar
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiCard
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -132,7 +130,6 @@ class CalendarActions(
 )
 
 /** The Calendar section of Todos: the person's accounts and links, and what each link is doing. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     state: CalendarState,
@@ -140,7 +137,7 @@ fun CalendarScreen(
     now: Instant,
     actions: CalendarActions,
 ) {
-    Scaffold(topBar = { TodosTopBar(stringResource(R.string.todos_cal_title), actions.onBack) }) { padding ->
+    PaiScaffold(topBar = { PushedBar(stringResource(R.string.todos_cal_title), actions.onBack) }) { padding ->
         val overview = state.overview
         val failed = state.failed
         when {
@@ -155,10 +152,12 @@ fun CalendarScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(stringResource(R.string.todos_cal_load_failed))
-                    Text(failureWords(failed), style = MaterialTheme.typography.bodySmall)
-                    Button(onClick = actions.onRetry, modifier = Modifier.testTag(CalendarTags.RETRY)) {
-                        Text(stringResource(R.string.todos_retry))
-                    }
+                    Text(failureWords(failed), style = PaiType.body2)
+                    PaiButton(
+                        stringResource(R.string.todos_retry),
+                        actions.onRetry,
+                        modifier = Modifier.testTag(CalendarTags.RETRY),
+                    )
                 }
             overview == null ->
                 Column(
@@ -174,8 +173,8 @@ fun CalendarScreen(
                 val usedAccounts = overview.links.map { it.accountId }.toSet()
                 val zone = remember(overview.timezone) { CalendarRows.zoneOf(overview.timezone) }
                 LazyColumn(
-                    Modifier.fillMaxSize().padding(padding).testTag(CalendarTags.SCREEN),
-                    contentPadding = PaddingValues(16.dp),
+                    Modifier.fillMaxSize().testTag(CalendarTags.SCREEN),
+                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 16.dp + padding.calculateBottomPadding()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (overview.links.isEmpty()) {
@@ -191,7 +190,7 @@ fun CalendarScreen(
                         item(key = "unused") {
                             Text(
                                 stringResource(R.string.todos_cal_unused_heading),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = PaiType.title,
                             )
                         }
                     }
@@ -200,16 +199,18 @@ fun CalendarScreen(
                         item(key = "help") {
                             Text(
                                 stringResource(R.string.todos_cal_help),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = PaiType.body2,
+                                color = PaiColors.current.on2,
                             )
                         }
                         if (overview.links.size < overview.limits.links) {
                             item(key = "another") {
-                                OutlinedButton(
-                                    onClick = actions.onConnect,
+                                PaiButton(
+                                    stringResource(R.string.todos_cal_connect_another),
+                                    actions.onConnect,
                                     modifier = Modifier.fillMaxWidth().testTag(CalendarTags.CONNECT),
-                                ) { Text(stringResource(R.string.todos_cal_connect_another)) }
+                                    style = PaiButtonStyle.Soft,
+                                )
                             }
                         }
                     }
@@ -222,20 +223,22 @@ fun CalendarScreen(
 @Composable
 private fun EmptyState(onConnect: () -> Unit) {
     Column(Modifier.fillMaxWidth().testTag(CalendarTags.EMPTY), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.todos_cal_empty_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.todos_cal_empty_title), style = PaiType.title)
         Text(stringResource(R.string.todos_cal_empty_body))
-        Button(onClick = onConnect, modifier = Modifier.testTag(CalendarTags.CONNECT)) {
-            Text(stringResource(R.string.todos_cal_connect))
-        }
+        PaiButton(
+            stringResource(R.string.todos_cal_connect),
+            onConnect,
+            modifier = Modifier.testTag(CalendarTags.CONNECT),
+        )
         Text(
             stringResource(R.string.todos_cal_empty_providers),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = PaiType.body2,
+            color = PaiColors.current.on2,
         )
         Text(
             stringResource(R.string.todos_cal_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = PaiType.body2,
+            color = PaiColors.current.on2,
         )
     }
 }
@@ -247,25 +250,30 @@ private fun UnusedAccount(
     state: CalendarState,
     actions: CalendarActions,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    PaiCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(CalendarRows.accountName(account), style = MaterialTheme.typography.titleMedium)
+            Text(CalendarRows.accountName(account), style = PaiType.title)
             AccountProblem(account, actions)
             state.failures[account.id]?.let { Failure(account.id, it, actions) }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (account.state.isOk) {
-                    Button(onClick = { actions.onUseAccount(account) }, enabled = account.id !in state.busy) {
-                        Text(stringResource(R.string.todos_cal_choose_calendar))
-                    }
+                    PaiButton(
+                        stringResource(R.string.todos_cal_choose_calendar),
+                        { actions.onUseAccount(account) },
+                        enabled = account.id !in state.busy,
+                    )
                 }
-                TextButton(onClick = { actions.onRemoveAccount(account) }, enabled = account.id !in state.busy) {
-                    Text(stringResource(R.string.todos_cal_remove_account))
-                }
+                PaiButton(
+                    stringResource(R.string.todos_cal_remove_account),
+                    { actions.onRemoveAccount(account) },
+                    enabled = account.id !in state.busy,
+                    style = PaiButtonStyle.Text,
+                )
             }
             Text(
                 stringResource(R.string.todos_cal_remove_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = PaiType.body2,
+                color = PaiColors.current.on2,
             )
         }
     }
@@ -293,9 +301,11 @@ private fun AccountProblem(
         }
     Banner(words, error = true)
     if (account.state.raw == "sign_in_refused") {
-        Button(onClick = { actions.onNewPassword(account) }, modifier = Modifier.testTag(CalendarTags.NEW_PASSWORD)) {
-            Text(stringResource(R.string.todos_cal_update_password))
-        }
+        PaiButton(
+            stringResource(R.string.todos_cal_update_password),
+            { actions.onNewPassword(account) },
+            modifier = Modifier.testTag(CalendarTags.NEW_PASSWORD),
+        )
     }
 }
 
@@ -310,15 +320,12 @@ private fun LinkCard(
     actions: CalendarActions,
 ) {
     val busy = link.id in state.busy
-    Card(
-        Modifier.fillMaxWidth().testTag(CalendarTags.link(link.id)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
+    PaiCard(Modifier.fillMaxWidth().testTag(CalendarTags.link(link.id))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.todos_cal_card_title, link.calendarName),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = PaiType.title,
                     modifier = Modifier.weight(1f),
                 )
                 StateWord(link)
@@ -330,12 +337,12 @@ private fun LinkCard(
                 } else {
                     stringResource(R.string.todos_cal_scope, listName.orEmpty())
                 }
-            Text(scope, style = MaterialTheme.typography.bodyMedium)
+            Text(scope, style = PaiType.body)
             account?.let {
                 Text(
                     stringResource(R.string.todos_cal_account_line, CalendarRows.accountName(it)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
                 )
                 AccountProblem(it, actions)
             }
@@ -372,8 +379,8 @@ private fun StateWord(link: CalendarLink) {
         }
     Text(
         stringResource(res),
-        style = MaterialTheme.typography.labelLarge,
-        color = if (needsYou) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = PaiType.label,
+        color = if (needsYou) PaiColors.current.red.text else PaiColors.current.on2,
     )
 }
 
@@ -420,16 +427,18 @@ private fun Standing(
             if (link.counts.waiting > 0 && problem) {
                 Text(
                     pluralStringResource(R.plurals.todos_cal_waiting, link.counts.waiting, link.counts.waiting),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = PaiType.body2,
                 )
             }
         }
         CalendarLinkState.Preview -> {
             Banner(stringResource(R.string.todos_cal_not_started), error = false)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { actions.onResume(link) }, enabled = !busy) {
-                    Text(stringResource(R.string.todos_cal_review_start))
-                }
+                PaiButton(
+                    stringResource(R.string.todos_cal_review_start),
+                    { actions.onResume(link) },
+                    enabled = !busy,
+                )
             }
         }
         CalendarLinkState.Paused -> Banner(stringResource(R.string.todos_cal_paused), error = false)
@@ -452,8 +461,8 @@ private fun Stalled(link: CalendarLink) {
     Column(Modifier.testTag(CalendarTags.STALLED), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(R.string.todos_cal_stalled_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.error,
+            style = PaiType.label,
+            color = PaiColors.current.red.text,
         )
         Banner(
             if (error != null) {
@@ -485,33 +494,38 @@ private fun Held(
         message?.let { stringResource(R.string.todos_cal_held_title, it) } ?: stringResource(R.string.todos_cal_held),
         error = true,
     )
-    hold?.let { holdNextWords(it.reason) }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    hold?.let { holdNextWords(it.reason) }?.let { Text(it, style = PaiType.body) }
     val plan = fresh ?: hold?.preview
     if (plan != null) PreviewBody(plan, held = true, scope = link.id, withLeftAlone = false)
     if (hold?.reason == "principal_changed" && account != null) {
-        Button(onClick = { actions.onNewPassword(account) }, modifier = Modifier.testTag(CalendarTags.NEW_PASSWORD)) {
-            Text(stringResource(R.string.todos_cal_update_password))
-        }
+        PaiButton(
+            stringResource(R.string.todos_cal_update_password),
+            { actions.onNewPassword(account) },
+            modifier = Modifier.testTag(CalendarTags.NEW_PASSWORD),
+        )
     }
     if (!CalendarRows.resolvable(hold?.reason)) {
         plan?.let { PreviewLeftAlone(it, link.id, held = true) }
         return
     }
-    appliedKindsWords(plan)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    Button(
-        onClick = { actions.onSettle(link, false) },
+    appliedKindsWords(plan)?.let { Text(it, style = PaiType.body) }
+    PaiButton(
+        stringResource(R.string.todos_cal_keep_todos),
+        { actions.onSettle(link, false) },
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.keepTodos(link.id)),
-    ) { Text(stringResource(R.string.todos_cal_keep_todos)) }
-    OutlinedButton(
-        onClick = { actions.onSettle(link, true) },
+    )
+    PaiButton(
+        applyLabel(plan),
+        { actions.onSettle(link, true) },
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.apply(link.id)),
-    ) { Text(applyLabel(plan)) }
+        style = PaiButtonStyle.Soft,
+    )
     Text(
         stringResource(R.string.todos_cal_keep_todos_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = PaiType.body2,
+        color = PaiColors.current.on2,
     )
     plan?.let { PreviewLeftAlone(it, link.id, held = true) }
 }
@@ -538,7 +552,7 @@ private fun Counts(link: CalendarLink) {
             if (c.leftAlone > 0) add(pluralStringResource(R.plurals.todos_cal_count_left, c.leftAlone, c.leftAlone))
             if (c.frozen > 0) add(pluralStringResource(R.plurals.todos_cal_count_frozen, c.frozen, c.frozen))
         }
-    Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+    Text(parts.joinToString(" · "), style = PaiType.body)
 }
 
 @Composable
@@ -551,21 +565,21 @@ private fun HeldPairs(link: CalendarLink) {
     if (!open) return
     Text(
         stringResource(R.string.todos_cal_held_note),
-        style = MaterialTheme.typography.bodySmall,
+        style = PaiType.body2,
         modifier = Modifier.padding(start = 8.dp),
     )
     link.heldPairs.forEach {
         Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 it.title.ifBlank { stringResource(R.string.todos_cal_untitled) },
-                style = MaterialTheme.typography.bodyMedium,
+                style = PaiType.body,
             )
-            Text(heldReasonWords(it.reason), style = MaterialTheme.typography.bodySmall)
+            Text(heldReasonWords(it.reason), style = PaiType.body2)
             if (it.lift.isNotBlank()) {
                 Text(
                     it.lift,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
                 )
             }
         }
@@ -595,7 +609,7 @@ private fun Activity(
     if (lines.isNullOrEmpty()) {
         Text(
             stringResource(R.string.todos_cal_activity_none),
-            style = MaterialTheme.typography.bodySmall,
+            style = PaiType.body2,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -605,43 +619,46 @@ private fun Activity(
     shown.forEach { line ->
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(line.text, style = MaterialTheme.typography.bodyMedium)
+                Text(line.text, style = PaiType.body)
                 CalendarRows.timeWords(line.at, zone, today)?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PaiType.body2,
+                        color = PaiColors.current.on2,
                     )
                 }
             }
             if (line.changeId != null && line.undone) {
                 Text(
                     stringResource(R.string.todos_cal_undone),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
                     modifier = Modifier.padding(horizontal = 12.dp).testTag(CalendarTags.undone(line.id)),
                 )
             } else if (line.changeId != null) {
-                TextButton(
-                    onClick = { actions.onUndoLine(link, line) },
+                PaiButton(
+                    stringResource(R.string.todos_undo),
+                    { actions.onUndoLine(link, line) },
                     modifier = Modifier.heightIn(min = 48.dp).testTag(CalendarTags.undoLine(line.id)),
-                ) { Text(stringResource(R.string.todos_undo)) }
+                    style = PaiButtonStyle.Text,
+                )
             }
         }
     }
     val total = lines?.size ?: 0
     if (total > FOLDED_LINES) {
-        TextButton(onClick = { all = !all }, modifier = Modifier.testTag(CalendarTags.SHOW_ALL)) {
-            Text(
-                if (all) {
-                    stringResource(
-                        R.string.todos_cal_show_fewer,
-                    )
-                } else {
-                    stringResource(R.string.todos_cal_show_all, total)
-                },
-            )
-        }
+        PaiButton(
+            if (all) {
+                stringResource(
+                    R.string.todos_cal_show_fewer,
+                )
+            } else {
+                stringResource(R.string.todos_cal_show_all, total)
+            },
+            { all = !all },
+            modifier = Modifier.testTag(CalendarTags.SHOW_ALL),
+            style = PaiButtonStyle.Text,
+        )
     }
 }
 
@@ -656,25 +673,31 @@ private fun LinkActions(
     if (running) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (link.state == CalendarLinkState.Active) {
-                Button(
-                    onClick = { actions.onSync(link) },
+                PaiButton(
+                    stringResource(if (busy) R.string.todos_cal_syncing else R.string.todos_cal_sync_now),
+                    { actions.onSync(link) },
                     enabled = !busy,
                     modifier = Modifier.testTag(CalendarTags.sync(link.id)),
-                ) { Text(stringResource(if (busy) R.string.todos_cal_syncing else R.string.todos_cal_sync_now)) }
+                )
             }
             val paused = link.state == CalendarLinkState.Paused
-            OutlinedButton(
-                onClick = { actions.onPause(link, !paused) },
+            PaiButton(
+                stringResource(if (paused) R.string.todos_cal_resume else R.string.todos_cal_pause),
+                { actions.onPause(link, !paused) },
                 enabled = !busy,
                 modifier = Modifier.testTag(CalendarTags.pause(link.id)),
-            ) { Text(stringResource(if (paused) R.string.todos_cal_resume else R.string.todos_cal_pause)) }
+                style = PaiButtonStyle.Soft,
+            )
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (link.state != CalendarLinkState.Preview && link.state != CalendarLinkState.Closing) {
-            TextButton(onClick = { actions.onUndoSince(link) }, enabled = !busy) {
-                Text(stringResource(R.string.todos_cal_undo_since))
-            }
+            PaiButton(
+                stringResource(R.string.todos_cal_undo_since),
+                { actions.onUndoSince(link) },
+                enabled = !busy,
+                style = PaiButtonStyle.Text,
+            )
         }
         // A refused sign-in is one failed check among others: the new password is offered as soon as one failed
         // (an account already known to be refused has its own button).
@@ -683,10 +706,12 @@ private fun LinkActions(
             CalendarRows.failing(link) &&
             link.state == CalendarLinkState.Active
         ) {
-            TextButton(
-                onClick = { actions.onNewPassword(account) },
+            PaiButton(
+                stringResource(R.string.todos_cal_update_password),
+                { actions.onNewPassword(account) },
                 modifier = Modifier.testTag(CalendarTags.CARD_PASSWORD),
-            ) { Text(stringResource(R.string.todos_cal_update_password)) }
+                style = PaiButtonStyle.Text,
+            )
         }
     }
 }
@@ -698,12 +723,13 @@ private fun DisconnectButton(
     busy: Boolean,
     actions: CalendarActions,
 ) {
-    TextButton(
-        onClick = { actions.onDisconnect(link) },
+    PaiButton(
+        stringResource(R.string.todos_cal_disconnect),
+        { actions.onDisconnect(link) },
         enabled = !busy && link.state != CalendarLinkState.Closing,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         modifier = Modifier.testTag(CalendarTags.disconnect(link.id)),
-    ) { Text(stringResource(R.string.todos_cal_disconnect)) }
+        style = PaiButtonStyle.Danger,
+    )
 }
 
 /** The failure of the last press on a card or account, with its dismissal. */
@@ -719,11 +745,15 @@ private fun Failure(
     ) {
         Text(
             failureWords(failure),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium,
+            color = PaiColors.current.red.text,
+            style = PaiType.body,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = { actions.onDismissFailure(id) }) { Text(stringResource(R.string.todos_close)) }
+        PaiButton(
+            stringResource(R.string.todos_close),
+            { actions.onDismissFailure(id) },
+            style = PaiButtonStyle.Text,
+        )
     }
 }
 
@@ -732,11 +762,11 @@ internal fun Banner(
     text: String,
     error: Boolean,
 ) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-    )
+    if (error) {
+        NoticeCard(text, hue = PaiHue.Red)
+    } else {
+        Text(text, style = PaiType.body2, color = PaiColors.current.on2)
+    }
 }
 
 /** A heading that unfolds what is under it: a full-width row with its chevron at the right edge, announced as expanded or collapsed. */
@@ -755,12 +785,8 @@ internal fun Fold(
             .semantics { stateDescription = state },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        Icon(
-            if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Text(text, style = PaiType.label, modifier = Modifier.weight(1f))
+        PaiIcon(if (open) PaiIcons.expandMore else PaiIcons.chevronRight, null, tint = PaiColors.current.on2)
     }
 }
 

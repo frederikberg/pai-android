@@ -11,28 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
@@ -50,8 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarAccount
@@ -64,7 +45,18 @@ import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.kit.todos.ConnectForm
 import com.frederikberg.pai.kit.todos.ConnectStep
 import com.frederikberg.pai.kit.todos.PreviewStale
-import com.frederikberg.pai.ui.paddingAboveKeyboard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiDialog
+import com.frederikberg.pai.ui.kit.PaiField
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiRadio
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiSwitchRow
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 
 /** What a press in the connect flow does. */
 class ConnectActions(
@@ -94,7 +86,6 @@ class ConnectContext(
  * The four steps of connecting a calendar. The password lives here, in this screen's memory only (never saved
  * with the instance state), and is dropped when the server refused it and when it was accepted.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarConnectScreen(
     form: ConnectForm,
@@ -120,49 +111,33 @@ fun CalendarConnectScreen(
     }
     BackHandler(onBack = back)
     if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.todos_cal_leave_title)) },
-            text = { Text(stringResource(R.string.todos_cal_leave_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        asking = false
-                        actions.onLeave()
-                    },
-                    modifier = Modifier.testTag(CalendarTags.LEAVE_CONFIRM),
-                ) { Text(stringResource(R.string.todos_cal_leave_confirm)) }
+        PaiDialog(
+            stringResource(R.string.todos_cal_leave_title),
+            stringResource(R.string.todos_cal_leave_body),
+            stringResource(R.string.todos_cal_leave_confirm),
+            stringResource(R.string.todos_cal_leave_stay),
+            {
+                asking = false
+                actions.onLeave()
             },
-            dismissButton = {
-                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.todos_cal_leave_stay)) }
-            },
+            { asking = false },
+            confirmModifier = Modifier.testTag(CalendarTags.LEAVE_CONFIRM),
         )
     }
-    Scaffold(
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.todos_cal_connect_title))
-                        Text(
-                            stringResource(R.string.todos_cal_step, form.step.ordinal + 1),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = back) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
+            PushedBar(
+                stringResource(R.string.todos_cal_connect_title),
+                back,
+                subtitle = stringResource(R.string.todos_cal_step, form.step.ordinal + 1),
             )
         },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
-                .paddingAboveKeyboard(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(padding)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -211,13 +186,15 @@ private fun AccountStep(
         }
     }
     if (usable.isNotEmpty()) {
-        Text(stringResource(R.string.todos_cal_accounts_known), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.todos_cal_accounts_known), style = PaiType.label)
         usable.forEach { account ->
-            OutlinedButton(
-                onClick = { actions.onUseAccount(account) },
+            PaiButton(
+                CalendarRows.accountName(account),
+                { actions.onUseAccount(account) },
                 enabled = !form.busy,
                 modifier = Modifier.fillMaxWidth().testTag(CalendarTags.account(account.id)),
-            ) { Text(CalendarRows.accountName(account)) }
+                style = PaiButtonStyle.Soft,
+            )
         }
         if (!full) Text(stringResource(R.string.todos_cal_accounts_or))
     }
@@ -229,22 +206,25 @@ private fun AccountStep(
         unused.forEach { account ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(CalendarRows.accountName(account), modifier = Modifier.weight(1f))
-                TextButton(onClick = { actions.onRemoveAccount(account) }) {
-                    Text(stringResource(R.string.todos_cal_remove_account))
-                }
+                PaiButton(
+                    stringResource(R.string.todos_cal_remove_account),
+                    { actions.onRemoveAccount(account) },
+                    style = PaiButtonStyle.Text,
+                )
             }
         }
         return
     }
+    var suggestion by remember { mutableStateOf<String?>(null) }
     val ready = form.url.isNotBlank() && form.username.isNotBlank() && password.isNotEmpty() && !form.busy
-    OutlinedTextField(
+    PaiField(
         form.url,
         { v -> actions.onEdit { it.copy(url = v) } },
-        label = { Text(stringResource(R.string.todos_cal_address)) },
-        placeholder = { Text(stringResource(R.string.todos_cal_address_hint)) },
-        singleLine = true,
+        stringResource(R.string.todos_cal_address_hint),
+        Modifier.focusRequester(addressFocus).testTag(CalendarTags.ADDRESS),
+        revision = suggestion,
+        label = stringResource(R.string.todos_cal_address),
         keyboardOptions = asTyped(KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth().focusRequester(addressFocus).testTag(CalendarTags.ADDRESS),
     )
     // The reason sits under the field it is about, where the keyboard does not cover it.
     val failure = form.failure
@@ -253,35 +233,39 @@ private fun AccountStep(
     if (suggested.isNotEmpty()) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             suggested.take(SUGGESTIONS_SHOWN).forEach { host ->
-                OutlinedButton(onClick = { actions.onEdit { it.copy(url = host) } }) { Text(host) }
+                PaiChip(host) {
+                    suggestion = host
+                    actions.onEdit { it.copy(url = host) }
+                }
             }
         }
     }
     Text(
         stringResource(R.string.todos_cal_address_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = PaiType.body2,
+        color = PaiColors.current.on2,
     )
-    OutlinedTextField(
+    PaiField(
         form.username,
         { v -> actions.onEdit { it.copy(username = v) } },
-        label = { Text(stringResource(R.string.todos_cal_user)) },
-        singleLine = true,
+        "",
+        Modifier.testTag(CalendarTags.USER),
+        label = stringResource(R.string.todos_cal_user),
         keyboardOptions = asTyped(KeyboardType.Email),
-        modifier = Modifier.fillMaxWidth().testTag(CalendarTags.USER),
     )
     PasswordField(password, onPassword, ready, focus = passwordFocus) { actions.onSignIn(password) }
     if (failure != null && failure.code == SIGN_IN_REFUSED) Problem(failure)
     Text(
         stringResource(R.string.todos_cal_password_help),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = PaiType.body2,
+        color = PaiColors.current.on2,
     )
-    Button(
-        onClick = { actions.onSignIn(password) },
+    PaiButton(
+        stringResource(if (form.busy) R.string.todos_cal_signing_in else R.string.todos_cal_sign_in),
+        { actions.onSignIn(password) },
         enabled = ready,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.SIGN_IN),
-    ) { Text(stringResource(if (form.busy) R.string.todos_cal_signing_in else R.string.todos_cal_sign_in)) }
+    )
 }
 
 /**
@@ -299,24 +283,29 @@ internal fun PasswordField(
 ) {
     var shown by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.End) {
-        OutlinedTextField(
+        PaiField(
             value,
             onValue,
-            label = { Text(stringResource(R.string.todos_cal_password)) },
-            singleLine = true,
-            visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+            "",
+            (if (focus != null) Modifier.focusRequester(focus) else Modifier).testTag(tag),
+            // Emptied by the screen after a refusal, also while the cursor is in it.
+            revision = value.isEmpty(),
+            label = stringResource(R.string.todos_cal_password),
+            secure = !shown,
             keyboardOptions =
                 KeyboardOptions(
                     autoCorrectEnabled = false,
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
-            keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
-            modifier = Modifier.fillMaxWidth().let { if (focus != null) it.focusRequester(focus) else it }.testTag(tag),
+            onKeyboardAction = { if (canSubmit) onSubmit() },
         )
-        TextButton(onClick = { shown = !shown }, modifier = Modifier.testTag(CalendarTags.PASSWORD_TOGGLE)) {
-            Text(stringResource(if (shown) R.string.todos_cal_password_hide else R.string.todos_cal_password_show))
-        }
+        PaiButton(
+            stringResource(if (shown) R.string.todos_cal_password_hide else R.string.todos_cal_password_show),
+            { shown = !shown },
+            modifier = Modifier.testTag(CalendarTags.PASSWORD_TOGGLE),
+            style = PaiButtonStyle.Text,
+        )
     }
 }
 
@@ -337,7 +326,7 @@ private fun Problem(
 ) {
     Text(
         failureWords(failure, passwordOnly),
-        color = MaterialTheme.colorScheme.error,
+        color = PaiColors.current.red.text,
         modifier = Modifier.testTag(CalendarTags.ERROR),
     )
 }
@@ -351,7 +340,7 @@ private fun CalendarStep(
     if (account != null) {
         Text(
             stringResource(R.string.todos_cal_signed_in, account.username, account.hosts.joinToString(", ")),
-            style = MaterialTheme.typography.bodyMedium,
+            style = PaiType.body,
         )
     }
     // A stored password the server now refuses is asked for here, in place, and the list is read again.
@@ -359,7 +348,7 @@ private fun CalendarStep(
         RenewPassword(account, form, actions)
         return
     }
-    Text(stringResource(R.string.todos_cal_which), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.todos_cal_which), style = PaiType.title)
     val newChosen = form.chosen == null
     val recommended = CalendarRows.recommended(form.calendars)
     if (form.created == null) {
@@ -368,21 +357,21 @@ private fun CalendarStep(
                 Text(stringResource(R.string.todos_cal_new_calendar))
                 val empty = stringResource(R.string.todos_cal_new_empty)
                 val sub = if (recommended == null) "$empty ${stringResource(R.string.todos_cal_recommended)}" else empty
-                Text(sub, style = MaterialTheme.typography.bodySmall)
+                Text(sub, style = PaiType.body2)
             }
         }
         if (newChosen) {
-            OutlinedTextField(
+            PaiField(
                 form.newName,
                 { v -> actions.onEdit { it.copy(newName = v) } },
-                label = { Text(stringResource(R.string.todos_cal_new_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(start = 40.dp),
+                "",
+                Modifier.padding(start = 36.dp),
+                label = stringResource(R.string.todos_cal_new_name),
             )
             Text(
                 stringResource(R.string.todos_cal_new_note),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 40.dp),
+                style = PaiType.body2,
+                modifier = Modifier.padding(start = 36.dp),
             )
         }
     }
@@ -397,25 +386,25 @@ private fun CalendarStep(
             Column {
                 Text(calendar.name)
                 if (calendar.url == form.created?.url) {
-                    Text(stringResource(R.string.todos_cal_made_before), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.todos_cal_made_before), style = PaiType.body2)
                 }
                 calendar.items?.let {
                     Text(
                         pluralStringResource(R.plurals.todos_cal_items, it, it),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = PaiType.body2,
                     )
                 }
                 why?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        style = PaiType.body2,
+                        color = PaiColors.current.red.text,
                     )
                 }
                 if (calendar.sharedWith > 0) {
                     Text(
                         pluralStringResource(R.plurals.todos_cal_shared, calendar.sharedWith, calendar.sharedWith),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = PaiType.body2,
                     )
                 }
                 if (calendar.todoEvents > 0) {
@@ -429,13 +418,13 @@ private fun CalendarStep(
                         } else {
                             earlier
                         }
-                    Text(sub, style = MaterialTheme.typography.bodySmall)
+                    Text(sub, style = PaiType.body2)
                 }
                 val items = calendar.items ?: 0
                 if (form.chosen == calendar.url && calendar.url != form.created?.url && items > calendar.todoEvents) {
                     Text(
                         pluralStringResource(R.plurals.todos_cal_holds_title, items, calendar.name, items),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = PaiType.body2,
                     )
                     Text(
                         stringResource(
@@ -447,7 +436,7 @@ private fun CalendarStep(
                                 R.string.todos_cal_holds_body
                             },
                         ),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = PaiType.body2,
                     )
                 }
             }
@@ -455,16 +444,21 @@ private fun CalendarStep(
     }
     form.failure?.let { Problem(it) }
     if (form.calendars.isEmpty() && form.failure != null) {
-        TextButton(onClick = actions.onReloadCalendars) { Text(stringResource(R.string.todos_retry)) }
+        PaiButton(
+            stringResource(R.string.todos_retry),
+            actions.onReloadCalendars,
+            style = PaiButtonStyle.Text,
+        )
     }
     val canContinue =
         !form.busy &&
             (if (newChosen) form.newName.isNotBlank() else form.chosenCalendar?.let { unusable(it) == null } == true)
-    Button(
-        onClick = actions.onChooseCalendar,
+    PaiButton(
+        stringResource(R.string.todos_cal_continue),
+        actions.onChooseCalendar,
         enabled = canContinue,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.CONTINUE),
-    ) { Text(stringResource(R.string.todos_cal_continue)) }
+    )
 }
 
 /** The stored password was refused at step 2: the new one is typed here and the calendars are read again. */
@@ -480,18 +474,19 @@ private fun RenewPassword(
         password = ""
         runCatching { focus.requestFocus() }
     }
-    Text(stringResource(R.string.todos_cal_pw_refused_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.todos_cal_pw_refused_title), style = PaiType.title)
     Text(stringResource(R.string.todos_cal_pw_refused_body, CalendarRows.accountName(account)))
     val ready = password.isNotEmpty() && !form.busy
     PasswordField(password, {
         password = it
     }, ready, CalendarTags.NEW_PASSWORD, focus) { actions.onRenewPassword(password) }
     form.failure?.let { Problem(it, passwordOnly = true) }
-    Button(
-        onClick = { actions.onRenewPassword(password) },
+    PaiButton(
+        stringResource(R.string.todos_cal_update_password),
+        { actions.onRenewPassword(password) },
         enabled = ready,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.PASSWORD_SAVE),
-    ) { Text(stringResource(R.string.todos_cal_update_password)) }
+    )
 }
 
 /** Why a calendar cannot take todos, or null. */
@@ -515,7 +510,7 @@ private fun ScopeStep(
     if (created != null && form.chosen == created.url) {
         Banner(stringResource(R.string.todos_cal_created_note, created.name), error = false)
     }
-    Text(stringResource(R.string.todos_cal_what_goes_in), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.todos_cal_what_goes_in), style = PaiType.title)
     if (context.lists.isEmpty()) Text(stringResource(R.string.todos_cal_no_lists))
     context.lists.forEach { list ->
         Choice(
@@ -524,27 +519,28 @@ private fun ScopeStep(
             tag = CalendarTags.calendar("list-${list.id}"),
         ) { Text(list.name) }
     }
+    var picked by remember { mutableStateOf<String?>(null) }
     val inList = context.tags.filter { it.listId == form.listId }
     val key = CalendarRows.tagKey(form.tag)
     val unknownTag = key.isNotEmpty() && CalendarRows.matchingTag(context.tags, form.listId, form.tag) == null
-    OutlinedTextField(
+    PaiField(
         form.tag,
         { v -> actions.onEdit { it.copy(tag = v.removePrefix("#")) } },
-        label = { Text(stringResource(R.string.todos_cal_tag)) },
-        singleLine = true,
-        isError = unknownTag,
-        modifier = Modifier.fillMaxWidth().testTag(CalendarTags.TAG),
+        "",
+        Modifier.testTag(CalendarTags.TAG),
+        revision = picked,
+        label = stringResource(R.string.todos_cal_tag),
     )
     if (unknownTag) {
         Text(
             stringResource(R.string.todos_cal_tag_unknown, form.tag.trim()),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            style = PaiType.body2,
+            color = PaiColors.current.red.text,
             modifier = Modifier.testTag(CalendarTags.TAG_UNKNOWN),
         )
     }
     if (inList.isEmpty()) {
-        Text(stringResource(R.string.todos_cal_tag_none), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.todos_cal_tag_none), style = PaiType.body2)
     }
     val matching = inList.filter { it.name.lowercase().let { n -> key in n && n != key } }
     // A word the list has no tag for still leaves its tags to pick from.
@@ -552,11 +548,10 @@ private fun ScopeStep(
     if (suggestions.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             suggestions.forEach { tag ->
-                AssistChip(
-                    onClick = { actions.onEdit { it.copy(tag = tag.name) } },
-                    label = { Text(tag.name) },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag(CalendarTags.tag(tag.name)),
-                )
+                PaiChip(tag.name, Modifier.testTag(CalendarTags.tag(tag.name))) {
+                    picked = tag.name
+                    actions.onEdit { it.copy(tag = tag.name) }
+                }
             }
         }
     }
@@ -566,7 +561,7 @@ private fun ScopeStep(
     SwitchRow(stringResource(R.string.todos_cal_opt_import), form.options.importNew) { on ->
         actions.onEdit { it.copy(options = it.options.copy(importNew = on)) }
     }
-    Text(stringResource(R.string.todos_cal_opt_deleted), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.todos_cal_opt_deleted), style = PaiType.label)
     Choice(
         form.options.onDeleted == "unschedule",
         onClick = { actions.onEdit { it.copy(options = it.options.copy(onDeleted = "unschedule")) } },
@@ -576,11 +571,12 @@ private fun ScopeStep(
         onClick = { actions.onEdit { it.copy(options = it.options.copy(onDeleted = "delete")) } },
     ) { Text(stringResource(R.string.todos_cal_opt_delete)) }
     form.failure?.let { Problem(it) }
-    Button(
-        onClick = actions.onChooseScope,
+    PaiButton(
+        stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_continue),
+        actions.onChooseScope,
         enabled = !form.busy && form.listId != null && !unknownTag,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.CONTINUE),
-    ) { Text(stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_continue)) }
+    )
 }
 
 /** The preview the person must read before anything is written to either side. */
@@ -612,17 +608,21 @@ private fun ReviewStep(
         Text(stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_review_missing))
         form.failure?.let { Problem(it) }
         if (!form.busy) {
-            OutlinedButton(onClick = actions.onRefreshPreview) { Text(stringResource(R.string.todos_retry)) }
+            PaiButton(
+                stringResource(R.string.todos_retry),
+                actions.onRefreshPreview,
+                style = PaiButtonStyle.Soft,
+            )
         }
         return
     }
     when (form.stale) {
         PreviewStale.Moved -> {
-            Text(stringResource(R.string.todos_cal_pv_moved_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.todos_cal_pv_moved_title), style = PaiType.label)
             Banner(stringResource(R.string.todos_cal_preview_changed), error = true)
         }
         PreviewStale.Chosen -> {
-            Text(stringResource(R.string.todos_cal_pv_chosen_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.todos_cal_pv_chosen_title), style = PaiType.label)
             Banner(stringResource(R.string.todos_cal_pv_chosen_body), error = false)
         }
         null -> Unit
@@ -630,40 +630,47 @@ private fun ReviewStep(
     PreviewBody(preview, held = false, scope = form.link?.id.orEmpty())
     ExistingChoice(form, actions)
     preview.otherConnection?.takeIf { it.count > 0 }?.let {
-        Row(
-            Modifier.selectable(form.besideOther, role = Role.Checkbox) {
-                actions.onEdit { f -> f.copy(besideOther = !f.besideOther) }
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(form.besideOther, onCheckedChange = null)
-            Text(stringResource(R.string.todos_cal_pv_beside), modifier = Modifier.padding(start = 8.dp))
+        PaiGroup {
+            PaiSwitchRow(
+                stringResource(R.string.todos_cal_pv_beside),
+                form.besideOther,
+                { on -> actions.onEdit { f -> f.copy(besideOther = on) } },
+            )
         }
     }
     val blockedByOther = (preview.otherConnection?.count ?: 0) > 0 && !form.besideOther
     form.failure?.let { Problem(it) }
-    Button(
-        onClick = actions.onStart,
+    PaiButton(
+        stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_start),
+        actions.onStart,
         enabled = !form.busy && !blockedByOther,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.START),
-    ) { Text(stringResource(if (form.busy) R.string.todos_cal_reading else R.string.todos_cal_start)) }
-    OutlinedButton(onClick = actions.onRefreshPreview, enabled = !form.busy, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.todos_cal_read_again))
-    }
-    OutlinedButton(
-        onClick = actions.onBack,
+    )
+    PaiButton(
+        stringResource(R.string.todos_cal_read_again),
+        actions.onRefreshPreview,
+        enabled = !form.busy,
+        modifier = Modifier.fillMaxWidth(),
+        style = PaiButtonStyle.Soft,
+    )
+    PaiButton(
+        stringResource(R.string.todos_cal_back_scope),
+        actions.onBack,
         enabled = !form.busy,
         modifier = Modifier.fillMaxWidth().testTag(CalendarTags.BACK_SCOPE),
-    ) { Text(stringResource(R.string.todos_cal_back_scope)) }
-    TextButton(
-        onClick = actions.onLeave,
+        style = PaiButtonStyle.Soft,
+    )
+    PaiButton(
+        stringResource(R.string.todos_cal_discard),
+        actions.onLeave,
         enabled = !form.busy,
         modifier = Modifier.testTag(CalendarTags.DISCARD),
-    ) { Text(stringResource(R.string.todos_cal_discard)) }
+        style = PaiButtonStyle.Text,
+    )
     Text(
         stringResource(R.string.todos_cal_discard_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = PaiType.body2,
+        color = PaiColors.current.on2,
     )
 }
 
@@ -683,7 +690,7 @@ private fun ExistingChoice(
         }
         return
     }
-    Text(stringResource(R.string.todos_cal_pv_existing), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.todos_cal_pv_existing), style = PaiType.label)
     Choice(
         form.existing == "leave",
         onClick = { actions.onChooseExisting("leave") },
@@ -710,11 +717,13 @@ private fun Choice(
         Modifier
             .fillMaxWidth()
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .let { if (tag != null) it.testTag(tag) else it },
+            .let { if (tag != null) it.testTag(tag) else it }
+            .heightIn(min = 48.dp)
+            .alpha(if (enabled) 1f else DISABLED),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected, onClick = null, enabled = enabled)
-        Column(Modifier.padding(start = 8.dp)) { content() }
+        PaiRadio(selected)
+        Column(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp)) { content() }
     }
 }
 
@@ -724,15 +733,10 @@ private fun SwitchRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, modifier = Modifier.weight(1f))
-        Switch(checked, onCheckedChange = null)
-    }
+    PaiGroup { PaiSwitchRow(text, checked, onChange) }
 }
 
 private const val SIGN_IN_REFUSED = "calendar_sign_in"
+private const val DISABLED = 0.5f
 private const val SUGGESTIONS_SHOWN = 3
 private const val TAG_SUGGESTIONS = 8
