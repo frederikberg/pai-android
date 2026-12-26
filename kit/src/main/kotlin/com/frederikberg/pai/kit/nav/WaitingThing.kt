@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.nav
 
+import com.frederikberg.pai.contract.BlockerKind
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemKind
@@ -54,7 +55,7 @@ sealed interface WaitingThing {
 
         /**
          * The first of these there is: a question that holds PAI up, a session that waits, an alarm about to ring,
-         * something late. [rings] and [late] are what the person has of each, in any order.
+         * something late. A session that waits for the service to be signed in again is not the person's to wake. [rings] and [late] are what the person has of each, in any order.
          */
         fun first(
             questions: List<OpenItem>,
@@ -67,8 +68,10 @@ sealed interface WaitingThing {
                 .firstOrNull { it.kind == OpenItemKind.Decision && it.state == OpenItemState.Open && it.blocks }
                 ?.let(::Question)
                 ?: sessions
-                    .firstOrNull { it.displayState == DisplayState.Blocked }
-                    ?.let { Conversation(it.id, it.title) }
+                    .firstOrNull {
+                        it.displayState == DisplayState.Blocked &&
+                            it.blocker?.kind != BlockerKind.LoginRequired
+                    }?.let { Conversation(it.id, it.title) }
                 ?: rings.filter { it.at > now && it.at <= now + SOON }.minByOrNull { it.at }
                 ?: late.minByOrNull { it.since }?.copy(others = late.size - 1)
     }
