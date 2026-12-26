@@ -556,10 +556,10 @@ class CalendarScreensTest {
     fun theActivityShowsWhenEachChangeHappenedAndPutsWhatCanBeTakenBackFirst() {
         val activity =
             listOf(
-                CalendarActivityLine("w1", at = "2026-12-22T08:00:00+00:00", text = "Wrote 2 events to the calendar"),
+                CalendarActivityLine("w1", at = "2025-12-22T08:00:00+00:00", text = "Wrote 2 events to the calendar"),
                 CalendarActivityLine(
                     "c1",
-                    at = "2026-12-22T07:00:00+00:00",
+                    at = "2025-12-22T07:00:00+00:00",
                     text = "Moved a todo",
                     changeId = "x",
                     seqBefore = 1,
@@ -567,7 +567,7 @@ class CalendarScreensTest {
             )
         showSection(CalendarState(overview = overview, loaded = true, activity = mapOf(TodosFixtures.LINK to activity)))
         compose.onNodeWithText("Recent changes", substring = true).performClick()
-        compose.onNodeWithText("Tue 22 Dec, 09:00").assertExists()
+        compose.onNodeWithText("Dec 22, 2025 9:00 AM").assertExists()
         val moved =
             compose
                 .onNodeWithText("Moved a todo")
@@ -623,7 +623,7 @@ class CalendarScreensTest {
             List(lines) {
                 CalendarActivityLine(
                     "u$it",
-                    at = "2026-12-22T08:00:00+00:00",
+                    at = "2025-12-22T08:00:00+00:00",
                     text = "Took the day off todo T-$it",
                     changeId = "c$it",
                     seqBefore = it.toLong(),
@@ -669,7 +669,7 @@ class CalendarScreensTest {
         compose.onNodeWithTag(CalendarTags.UNDO_SINCE_COUNTS).assertIsDisplayed()
         compose.onNodeWithText("Undo 7 changes").assertIsDisplayed()
         assertEquals(listOf("pick:u29"), calls)
-        compose.onNodeWithText("Tue 22 Dec, 09:00 · Undone").assertExists()
+        compose.onNodeWithText("Dec 22, 2025 9:00 AM · Undone").assertExists()
     }
 
     @Test
