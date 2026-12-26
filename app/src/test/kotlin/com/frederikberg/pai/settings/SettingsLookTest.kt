@@ -199,7 +199,11 @@ class SettingsLookTest {
                                         schema("int", "Pause", "A pause this long writes down what you said so far."),
                                     "stt_language" to schema("string", "Language", ""),
                                     "stt_no_verbatim" to
-                                        schema("bool", "Drop filler words", "Leaves out filler words and false starts."),
+                                        schema(
+                                            "bool",
+                                            "Drop filler words",
+                                            "Leaves out filler words and false starts.",
+                                        ),
                                     "stt_keyterms" to schema("string_list", "Words", "Words dictation listens for."),
                                 ),
                             person =
