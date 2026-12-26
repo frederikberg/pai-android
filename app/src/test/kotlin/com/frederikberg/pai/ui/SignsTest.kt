@@ -231,6 +231,7 @@ class SignsTest {
                 "AndroidManifest.xml hare",
                 "AndroidManifest.xml playlist_add",
                 "AndroidManifest.xml alarm",
+                "AndroidManifest.xml touch_app",
             )
 
         val RETIRED_WORDS =
@@ -273,6 +274,8 @@ class SignsTest {
                 R.string.sessions_pinned to Sign.Pin,
                 R.string.sessions_scheduled to Sign.Scheduled,
                 R.string.app_quick_actions to Sign.QuickActions,
+                R.string.quickactions_tile_quickactions to Sign.QuickActions,
+                R.string.shortcut_quick_actions to Sign.QuickActions,
                 R.string.app_todos to Sign.Todos,
                 R.string.app_alarm to Sign.Alarm,
                 R.string.app_weather to Sign.Weather,

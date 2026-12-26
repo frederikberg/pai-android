@@ -37,7 +37,8 @@ read: the parts underneath are worth reusing (below).
   and end-to-end encrypted todos. Changes are drawn at once and go out in order once there is a connection.
 - **Alarm, Weather, Usage, Quick Actions.** An alarm that takes the screen until it is stopped or snoozed; the next hours
   and days with the rain radar; how much of the month is left; tiles that do one thing with one tap, also on the home
-  screen and in Android's Quick Settings.
+  screen and in Android's Quick Settings; the page itself opens from a long press on the app icon and from a tile
+  there.
 - **Notifications.** One list of what waits, by kind, with swipe to mark read. With the app closed they come through
   Google's push service and a relay that carry only a message sealed with a key known to the phone and the server, or
   through a [UnifiedPush](https://unifiedpush.org) helper app such as [ntfy](https://ntfy.sh). The tray offers Reply and

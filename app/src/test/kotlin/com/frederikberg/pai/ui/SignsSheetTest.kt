@@ -54,6 +54,7 @@ class SignsSheetTest {
                         R.drawable.ic_shortcut_session,
                         R.drawable.ic_shortcut_todo,
                         R.drawable.ic_shortcut_ultrafast,
+                        R.drawable.ic_shortcut_quickactions,
                         R.drawable.ic_shortcut_alarm,
                     ).forEach { Image(painterResource(it), null, Modifier.size(48.dp)) }
                 }

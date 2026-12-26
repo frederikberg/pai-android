@@ -59,4 +59,6 @@ class UltraFastTileService : LinkTileService("pai://createsession/ultrafast")
 
 class NewTodoTileService : LinkTileService("pai://todos/add")
 
+class QuickActionsTileService : LinkTileService("pai://quickactions")
+
 class AlarmTileService : LinkTileService("pai://alarm/new")
