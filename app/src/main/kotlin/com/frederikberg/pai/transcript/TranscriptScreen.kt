@@ -243,6 +243,8 @@ private fun Status(
     month: String?,
 ) {
     val colors = PaiColors.current
+    // What is left of a budget stands for "done", with no dot or sign beside it: a green one would call it fine.
+    val budget = month?.takeIf { header.displayState == DisplayState.Done }
     val look =
         when (header.displayState) {
             DisplayState.Starting ->
@@ -256,11 +258,12 @@ private fun Status(
                     colors.on2,
                 )
             }
-            DisplayState.Done -> {
-                val word = stringResource(R.string.sessions_state_done)
-                // The month's sentence stands for the word: the dot and the sign already say done.
-                StatusLook(colors.green.solid, month ?: word, colors.on2)
-            }
+            DisplayState.Done ->
+                if (budget != null) {
+                    StatusLook(colors.amber.solid, budget, colors.amber.text)
+                } else {
+                    StatusLook(colors.green.solid, stringResource(R.string.sessions_state_done), colors.on2)
+                }
             DisplayState.Blocked ->
                 StatusLook(
                     colors.amber.solid,
@@ -284,8 +287,10 @@ private fun Status(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.testTag(TranscriptTags.STATUS),
     ) {
-        if (header.displayState == DisplayState.Working) StateRing(look.dot) else StateDot(look.dot)
-        StateSignMark(header.displayState, size = 14.dp)
+        if (budget == null) {
+            if (header.displayState == DisplayState.Working) StateRing(look.dot) else StateDot(look.dot)
+            StateSignMark(header.displayState, size = 14.dp)
+        }
         Text(
             look.text,
             style = if (look.strong) PaiType.meta.copy(fontWeight = FontWeight.SemiBold) else PaiType.meta,

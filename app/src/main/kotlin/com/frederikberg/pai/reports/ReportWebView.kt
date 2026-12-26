@@ -124,7 +124,7 @@ internal class ReportWebHost(
     /** Called when the process drawing the page died: this web view is of no further use. */
     var onGone: () -> Unit = {}
 
-    /** Called once the page has loaded. */
+    /** Called once the loaded page can be drawn. */
     var onReady: () -> Unit = {}
     private val main = Handler(Looper.getMainLooper())
     private var delivered: String? = null
@@ -194,7 +194,15 @@ internal class ReportWebHost(
             view: WebView,
             url: String?,
         ) {
-            main.post { if (!destroyed) onReady() }
+            // A loaded page is not yet a drawn one: until this comes the web view is still white.
+            view.postVisualStateCallback(
+                0,
+                object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) {
+                        main.post { if (!destroyed) onReady() }
+                    }
+                },
+            )
         }
 
         override fun onRenderProcessGone(

@@ -8,9 +8,13 @@ import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.stores.MeStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** The credential was refused or the device was revoked; [detail] is what the server said, if anything. */
@@ -75,4 +79,14 @@ class Connection(
         combine(networkStatus.pathAvailable, streams.notifications.visibleConnectionState) { path, stream ->
             Reachability.of(path, stream)
         }.stateIn(scope, SharingStarted.Eagerly, Reachability.Online)
+
+    /**
+     * Each time the phone has a network again after having had none: whatever waits to be sent goes now, not when
+     * its backoff or the stream's reconnect comes round.
+     */
+    val pathRestored: Flow<Unit> =
+        networkStatus.pathAvailable
+            .drop(1)
+            .filter { it }
+            .map {}
 }

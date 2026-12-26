@@ -94,7 +94,7 @@ fun PersonCard(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = PaiColors.current
-    val name = me?.displayName?.takeIf { it.isNotBlank() } ?: me?.identity
+    val name = me?.personName()
     val host = serverUrl.substringAfter("://").trimEnd('/')
     PaiCard(modifier.padding(vertical = 4.dp)) {
         Row(
@@ -120,6 +120,13 @@ fun PersonCard(
         }
     }
 }
+
+/**
+ * The person's name, else the address they signed in with; null where the server knows them only by the sign-in
+ * provider's number for them.
+ */
+internal fun MeResponse.personName(): String? =
+    displayName?.takeIf { it.isNotBlank() } ?: identity.takeIf { '@' in it }
 
 private fun initials(name: String): String =
     name

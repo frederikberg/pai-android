@@ -59,6 +59,7 @@ import com.frederikberg.pai.ui.theme.PaiType
 object QuickActionsTags {
     const val MORE = "quick-more"
     const val EDIT = "quick-edit"
+    const val MENU = "quick-menu"
     const val QS_ADD = "quick-qs-add"
 
     fun tile(key: String) = "quick-tile-$key"
@@ -94,13 +95,20 @@ fun QuickActionsScreen(
     PaiScaffold(
         topBar = {
             FirstScreenBar(stringResource(R.string.quickactions_title), onBack = callbacks.onBack) {
-                PaiButton(
-                    stringResource(R.string.quickactions_edit),
-                    callbacks.onEdit,
-                    Modifier.testTag(QuickActionsTags.EDIT),
-                    PaiButtonStyle.Text,
+                // In the menu, so that the title keeps its room on a narrow phone.
+                AppHeaderActions(
+                    after = {
+                        MoreButton(Modifier.testTag(QuickActionsTags.MENU)) {
+                            Item(
+                                stringResource(R.string.quickactions_edit),
+                                R.drawable.ic_edit,
+                                Modifier.testTag(QuickActionsTags.EDIT),
+                                onClick = callbacks.onEdit,
+                            )
+                            ReportProblem()
+                        }
+                    },
                 )
-                AppHeaderActions(after = { MoreButton { ReportProblem() } })
             }
         },
     ) { padding ->

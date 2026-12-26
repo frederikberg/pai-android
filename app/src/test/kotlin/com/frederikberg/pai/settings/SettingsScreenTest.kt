@@ -1,6 +1,8 @@
 package com.frederikberg.pai.settings
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -87,5 +89,16 @@ class SettingsScreenTest {
         compose.onNodeWithTag(AccountTags.CONFIRM_SIGN_OUT).performClick()
 
         assertEquals(listOf("sign-out"), calls)
+    }
+
+    @Test
+    fun theAccountNamesThePersonAndNeverTheSignInNumber() {
+        val numbered = me.copy(identity = "104233871199004512345")
+        compose.setContent {
+            PaiTheme { AccountPage("https://pai.example.com", numbered, false, {}, {}) }
+        }
+
+        compose.onAllNodesWithText("Alex Example").assertCountEquals(2)
+        compose.onNodeWithText("104233871199004512345", substring = true).assertDoesNotExist()
     }
 }

@@ -36,7 +36,7 @@ fun AccountPage(
     SettingsPageFrame(stringResource(R.string.settings_account_title), refusal = null, onBack = onBack) {
         PersonCard(serverUrl, me, isOwner)
         PageSection(null, modifier = Modifier.padding(top = 12.dp)) {
-            me?.let { PaiRow(stringResource(R.string.settings_signed_in_as), second = it.identity) }
+            me?.personName()?.let { PaiRow(stringResource(R.string.settings_signed_in_as), second = it) }
             PaiRow(stringResource(R.string.settings_server), second = serverUrl)
         }
         PaiButton(

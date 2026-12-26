@@ -51,7 +51,7 @@ fun AppGraph.composerHub(connection: Connection): ComposerHub =
                 clientModeOf = { if (playbackIsOn(it)) CLIENT_MODE_PLAYBACK else null },
                 report = { tell(connection, it) },
             ).also { hub ->
-                hub.start(connection.sessionEvents.events, connection.healSignals())
+                hub.start(connection.sessionEvents.events, merge(connection.healSignals(), connection.pathRestored))
                 scope.launch {
                     lifecycle.inFront.drop(1).collect { inFront ->
                         if (inFront) hub.onForeground() else hub.onBackground()
