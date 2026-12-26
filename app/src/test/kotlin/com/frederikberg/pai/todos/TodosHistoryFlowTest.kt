@@ -48,7 +48,7 @@ class TodosHistoryFlowTest : TodosWalk() {
             waitForText("to “Zutaten holen”")
             shot("renamed")
             compose.onAllNodes(hasText("Undo"))[0].performClick()
-            waitForText("This took an earlier change back.")
+            waitForText("Undid an earlier change.")
             shot("undone")
             waitForText("Undone later.")
         }
