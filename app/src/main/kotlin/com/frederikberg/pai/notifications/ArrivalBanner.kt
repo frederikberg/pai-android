@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import com.frederikberg.pai.kit.notifications.channelIn
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.ui.kit.IconSquare
+import com.frederikberg.pai.ui.kit.LocalNoticeBoard
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
@@ -83,15 +85,31 @@ fun ArrivalBannerOverlay(
     LaunchedEffect(alarms, inFront) { if (inFront) alarms.refresh() }
     val shown = arrival?.takeIf { !listOpen }
     val ringing = alarmState.ringing
-    if (shown == null && ringing.isEmpty()) return
-    Column(modifier.fillMaxWidth().padding(top = BAR)) {
-        ringing.firstOrNull()?.let { ring ->
-            AlarmStrip(
-                ring.name.takeIf { it.isNotBlank() },
-                onOpen = { nav.openLink(DeepLink.Alarm()) },
-                onStop = { scope.launch { alarms.dismissRinging() } },
-            )
+    val ring = ringing.firstOrNull()
+    val board = LocalNoticeBoard.current
+    val strip: (@Composable () -> Unit)? =
+        remember(ring?.name, ring == null, alarms, nav, scope) {
+            if (ring == null) {
+                null
+            } else {
+                {
+                    AlarmStrip(
+                        ring.name.takeIf { it.isNotBlank() },
+                        onOpen = { nav.openLink(DeepLink.Alarm()) },
+                        onStop = { scope.launch { alarms.dismissRinging() } },
+                    )
+                }
+            }
         }
+    // Every screen makes room for the strip under its bar, so that it covers nothing.
+    DisposableEffect(board, strip) {
+        board?.strip = strip
+        onDispose { board?.strip = null }
+    }
+    val over = strip?.takeIf { board?.stripHasPlace != true }
+    if (shown == null && over == null) return
+    Column(modifier.fillMaxWidth().padding(top = BAR)) {
+        over?.invoke()
         if (shown != null) {
             ArrivalBanner(
                 shown,
