@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.contract.SessionStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -13,7 +14,14 @@ import java.time.LocalDate
 class WaitingThingTest {
     private val now = Instant.parse("2026-12-25T09:00:00Z")
     private val question = OpenItem(id = "q", title = "Ohne Soja?", blocks = true)
-    private val asks = Session(id = "s", sessionType = "home", title = "Fotos", displayState = DisplayState.Blocked)
+    private val asks =
+        Session(
+            id = "s",
+            sessionType = "home",
+            status = SessionStatus.Active,
+            title = "Fotos",
+            displayState = DisplayState.Blocked,
+        )
 
     private fun ring(
         id: String,

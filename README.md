@@ -51,7 +51,8 @@ read: the parts underneath are worth reusing (below).
   marked as dictated, and recording goes on with the screen off or the app in the background, with a
   notification to stop it. Quiet stretches are not sent, and a stretch the connection missed is
   transcribed from the phone's own copy of the recording once it is back.
-- **New session.** Kind, model and effort, a folder browser with favourites, and the no-memory switch.
+- **New session.** The message first, and who can read the chat; kind, model and effort, a folder browser with favourites,
+  and the no-memory switch under Options.
 - **Open items.** The questions and suggestions agents ask for appear as cards inside replies and as a tab
   of Reports, with one line under a conversation's bar while one waits out of sight. Tapping an answer marks
   it, and a button sends it to the session; a card can also be answered in your own words, made a todo, moved

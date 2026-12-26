@@ -86,11 +86,12 @@ private class Banner(
 )
 
 /** The share of the window the cards may take before they scroll in themselves. */
-private const val MOST_OF_THE_WINDOW = 0.55f
+private const val MOST_OF_THE_WINDOW = 0.6f
 
 /**
- * What has to be said about the session, under the bar: what is wrong as one card (the first thing in full, the others
- * behind a word that counts them), and under it, on a card of its own, what the session asks before it can go on.
+ * What has to be said about the session, under the bar: first, on a card of its own, what the session asks before it
+ * can go on, and under it what is wrong as one card (the first thing in full, the others behind a word that counts
+ * them).
  */
 @Composable
 fun SessionBanners(
@@ -136,8 +137,8 @@ fun SessionBanners(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (banners.isNotEmpty()) Remarks(banners)
         question?.let { BlockerQuestion(it, answeringKey, restarting, actions) }
+        if (banners.isNotEmpty()) Remarks(banners)
     }
 }
 

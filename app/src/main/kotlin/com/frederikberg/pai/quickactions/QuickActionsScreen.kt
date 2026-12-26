@@ -222,7 +222,6 @@ private fun Tile(
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
             .heightIn(min = 112.dp)
             .padding(14.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         PaiIcon(look.icon, null, tint = look.tint(), size = 28.dp)
         Column(Modifier.padding(top = 12.dp)) {

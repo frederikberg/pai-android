@@ -82,6 +82,7 @@ internal fun WaitingCard(
     ) {
         PaiRow(
             title = AnnotatedString(look.title),
+            titleLines = 3,
             second =
                 AnnotatedString(
                     look.line,

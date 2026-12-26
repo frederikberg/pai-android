@@ -20,11 +20,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +70,8 @@ import com.frederikberg.pai.ui.markdown.ReaderText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
 import kotlin.math.roundToInt
 
 object ActivityTags {
@@ -96,29 +101,60 @@ private fun duration(
 private fun steps(count: Int): String = pluralStringResource(R.plurals.transcript_steps, count, count)
 
 @Composable
-private fun summaryWords(
-    row: TranscriptRow.Activity,
-    running: Boolean,
-): String =
+private fun summaryWords(summary: ActivitySummary): String =
     stringResource(
-        when {
-            running && row.trailing -> R.string.transcript_activity_working
-            else ->
-                when (row.summary) {
-                    ActivitySummary.Thought -> R.string.transcript_activity_thought
-                    ActivitySummary.LookedUp -> R.string.transcript_activity_looked_up
-                    ActivitySummary.ThoughtAndLookedUp -> R.string.transcript_activity_thought_looked_up
-                    ActivitySummary.Worked -> R.string.transcript_activity_worked
-                    ActivitySummary.AskedHelper -> R.string.transcript_activity_helper
-                    ActivitySummary.Checked -> R.string.transcript_activity_checked
-                }
+        when (summary) {
+            ActivitySummary.Thought -> R.string.transcript_activity_thought
+            ActivitySummary.LookedUp -> R.string.transcript_activity_looked_up
+            ActivitySummary.ThoughtAndLookedUp -> R.string.transcript_activity_thought_looked_up
+            ActivitySummary.Worked -> R.string.transcript_activity_worked
+            ActivitySummary.AskedHelper -> R.string.transcript_activity_helper
+            ActivitySummary.Checked -> R.string.transcript_activity_checked
         },
     )
+
+/** What PAI is at in this step, while it is at it. */
+@Composable
+private fun doing(kind: StepKind): String =
+    stringResource(
+        when (kind) {
+            StepKind.Thought -> R.string.transcript_doing_thought
+            StepKind.WebSearch -> R.string.transcript_doing_web_search
+            StepKind.WebPage -> R.string.transcript_doing_web_page
+            StepKind.File -> R.string.transcript_doing_file
+            StepKind.FileSearch -> R.string.transcript_doing_file_search
+            StepKind.Change -> R.string.transcript_doing_change
+            StepKind.Command -> R.string.transcript_doing_command
+            StepKind.Helper -> R.string.transcript_doing_helper
+            StepKind.Skill -> R.string.transcript_doing_skill
+            StepKind.Tool -> R.string.transcript_doing_tool
+            StepKind.Checks -> R.string.transcript_doing_checks
+            StepKind.Note -> R.string.sessions_state_working
+        },
+    )
+
+/** How long the words of a running line stand at least, so that quick steps are skipped instead of flashing by. */
+private const val STANDS_MS = 1_500L
+
+/** [value], renewed at most every [STANDS_MS] and always ending on the newest. */
+@Composable
+private fun <T> unhurried(value: T): T {
+    val newest by rememberUpdatedState(value)
+    var shown by remember { mutableStateOf(value) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { newest }.conflate().collect {
+            shown = it
+            delay(STANDS_MS)
+        }
+    }
+    return shown
+}
 
 /**
  * All the work between two messages as one quiet line that opens the sheet. Its height is fixed for the
  * text size, so it stays the same while steps arrive: what does not fit is left out, the length first, then the number
- * of steps, and last how many of them did not work; all of it is in the sheet.
+ * of steps, and last how many of them did not work; all of it is in the sheet. While the work goes on, the line names
+ * the step PAI is at instead of summing up.
  */
 @Composable
 internal fun ActivityLine(
@@ -128,13 +164,16 @@ internal fun ActivityLine(
 ) {
     val colors = PaiColors.current
     val style = PaiType.body2
-    val summary = summaryWords(row, running)
-    val counted = stringResource(R.string.transcript_joined, summary, steps(row.steps.size))
-    val took = row.tookSeconds?.takeUnless { running && row.trailing }?.let { duration(it, long = false) }
+    val goingOn = running && row.trailing
+    val (kind, count) =
+        if (goingOn) unhurried(row.steps.last().kind to row.steps.size) else null to row.steps.size
+    val summary = if (kind != null) doing(kind) else summaryWords(row.summary)
+    val counted = stringResource(R.string.transcript_joined, summary, steps(count))
+    val took = row.tookSeconds?.takeUnless { goingOn }?.let { duration(it, long = false) }
     val timed = took?.let { stringResource(R.string.transcript_joined, counted, it) }
     val red = colors.red.text
     val failed =
-        row.steps.count { it.failed }.takeIf { it > 0 }?.let {
+        row.steps.count { it.failed }.takeIf { it > 0 && !goingOn }?.let {
             val words = pluralStringResource(R.plurals.transcript_steps_failed, it, it).replace(' ', '\u00A0')
             val apart = stringResource(R.string.transcript_joined, "", "")
             buildAnnotatedString {

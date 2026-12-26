@@ -181,7 +181,7 @@ class ItemsStripTest {
     @Test
     fun itSaysHowManyQuestionsWaitAndATapGoesToThem() {
         show(listOf(decision(1), decision(2), suggestion(1)))
-        compose.onNodeWithText("2 questions wait for you").assertExists()
+        compose.onNodeWithText("2 questions are waiting for you").assertExists()
         compose.onNodeWithTag(PinTags.SEND).assertDoesNotExist()
         compose.onNodeWithTag(PinTags.PIN).performClick()
         assertEquals(listOf("open"), calls)

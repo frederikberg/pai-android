@@ -243,7 +243,7 @@ private fun Status(
             DisplayState.Starting ->
                 StatusLook(colors.accent, stringResource(R.string.sessions_state_starting), colors.on2)
             DisplayState.Working -> {
-                val word = stringResource(R.string.transcript_activity_working)
+                val word = stringResource(R.string.sessions_state_working)
                 val time = turnBegan?.let { runningFor(it) }
                 StatusLook(
                     colors.accent,

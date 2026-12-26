@@ -264,14 +264,20 @@ internal fun AskHead(
     id: String? = null,
 ) {
     val colors = PaiColors.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            kind.uppercase(),
-            style = PaiType.over,
-            color = colors.on2,
-        )
-        id?.let { Text(it, style = PaiType.meta, color = colors.on3) }
-        Box(Modifier.weight(1f))
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                kind.uppercase(),
+                style = PaiType.over,
+                color = colors.on2,
+            )
+            id?.let { Text(it, style = PaiType.meta, color = colors.on3) }
+        }
         if (waits) {
             PaiChip(stringResource(R.string.sessions_state_blocked), icon = PaiIcons.hourglassTop, hue = PaiHue.Amber)
         }

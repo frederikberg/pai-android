@@ -10,7 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - A message that did not get through offers Try again and stays in sight even when its conversation cannot be loaded.
-- An ultra-fast chat shows a guest in its bar how much of the month is left.
+- An ultra-fast chat tells a guest in its bar when little of the month is left; New session and Usage always say how much.
+- While PAI works, the conversation's folded line names what it is doing right now ("Searching the web · 2 steps") and
+  sums up once the answer is there. Steps that did not work are counted in words.
+- Home shows the one thing that waits: a question to answer right there, a conversation that stands still, an alarm within
+  the hour, or a todo that is late. Nothing else on the page moves for it.
+- The session list is headed by what waits for you, what is pinned, today and earlier.
+- New session starts with the message: above it only who can read the chat, with the other choices folded under Options.
+- What a session asks before it goes on has the same card as every other question. A message that did not get through can
+  be put back into the message box.
+- Formulas in answers read as text (2 · 23 kg).
 - What is shared into the app while sleep mode is on is kept in the message box, and says so.
 - Reports has Open items as a tab; a question is answered on its card and sent with one button, or in your own
   words. Reports are archived or marked read with a swipe, both with Undo, and a long press on a row opens the rest.
