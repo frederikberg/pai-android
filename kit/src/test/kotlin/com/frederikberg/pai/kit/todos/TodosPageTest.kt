@@ -11,13 +11,17 @@ import com.frederikberg.pai.kit.composer.fixtureApi
 import com.frederikberg.pai.kit.fixtures.FixtureWorld
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -33,9 +37,20 @@ import java.time.LocalTime
 /** The page, the desk and adding, against the sample server, which remembers what it is told. */
 class TodosPageTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val server = ApiTodosRemote(fixtureApi(Fixtures.interceptor(FixtureWorld())))
+
+    /** Set, the next answer of a view is held back until it completes. */
+    private var late: CompletableDeferred<Unit>? = null
+    private val remote =
+        object : TodosRemote by server {
+            override suspend fun runView(
+                id: String,
+                cursor: String?,
+            ) = server.runView(id, cursor).also { late?.also { late = null }?.await() }
+        }
     private val store =
         TodosStore(
-            ApiTodosRemote(fixtureApi(Fixtures.interceptor(FixtureWorld()))),
+            remote,
             scope,
             InMemoryDiskStore(),
             InMemoryDiskStore(),
@@ -158,6 +173,22 @@ class TodosPageTest {
                         }
                     }.toSet(),
             )
+        }
+
+    @Test
+    fun `an answer from before a todo was taken back does not bring it back`() =
+        runBlocking {
+            open()
+            val added = store.add(read("Brot holen"))!!
+            settled()
+            val gate = CompletableDeferred<Unit>().also { late = it }
+            val reading = launch(start = CoroutineStart.UNDISPATCHED) { store.load(today) }
+            withTimeout(10_000) { while (late != null) delay(5) }
+            store.pressTick(rows().first().todo)
+            store.undo(added.changeId)
+            gate.complete(Unit)
+            reading.join()
+            assertTrue(rows().none { it.title == "Brot holen" })
         }
 
     @Test
