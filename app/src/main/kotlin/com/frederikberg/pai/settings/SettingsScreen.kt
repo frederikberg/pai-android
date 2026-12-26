@@ -41,7 +41,7 @@ object SettingsTags {
     const val ACCOUNT = "settings-account"
 }
 
-/** The person, then their settings pages, help, and the app's version. */
+/** The person, then help, their settings pages and the app's version. */
 @Composable
 fun SettingsScreen(
     pages: List<SettingsPage>,
@@ -63,14 +63,15 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
         ) {
             PersonCard(serverUrl, me, isOwner, Modifier.testTag(SettingsTags.ACCOUNT), onAccount)
+            // Before the pages: whoever has a problem finds the way to say so without scrolling.
+            PageSection(stringResource(R.string.settings_help)) {
+                PageRow(SettingsPage.Help, null) { onPage(SettingsPage.Help) }
+                ReportProblemEntry(squareIcon = true)
+            }
             PageSection(stringResource(R.string.settings_yours)) {
                 pages.filter { it != SettingsPage.Help }.forEach { page ->
                     PageRow(page, themeLabel.takeIf { page == SettingsPage.Appearance }) { onPage(page) }
                 }
-            }
-            PageSection(stringResource(R.string.settings_help)) {
-                PageRow(SettingsPage.Help, null) { onPage(SettingsPage.Help) }
-                ReportProblemEntry(squareIcon = true)
             }
             Text(
                 stringResource(R.string.settings_version_line, versionName),
