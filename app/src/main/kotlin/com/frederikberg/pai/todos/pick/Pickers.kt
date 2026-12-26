@@ -150,10 +150,7 @@ fun WhenSheet(
                 leading = { PaiIcon(PaiIcons.schedule, null) },
                 value = time?.let { TodoWords.time(context, it) } ?: stringResource(R.string.todos_none),
                 opens = RowOpens.Here(clock),
-                onClick = {
-                    clock = !clock
-                    if (clock && time == null) time = "12:00"
-                },
+                onClick = { clock = !clock },
             )
             if (clock) {
                 TimeFields(time ?: "12:00", { time = it }) {
@@ -249,9 +246,15 @@ private fun TimeFields(
         )
     var face by rememberSaveable { mutableStateOf(false) }
     val now = "%02d:%02d".format(state.hour, state.minute)
-    LaunchedEffect(now) { onTime(now) }
+    // Fields that only stand there have set nothing: a time counts once she changed or tapped it.
+    val start = rememberSaveable { time }
+    var touched by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(now, touched) {
+        if (now != start) touched = true
+        if (touched) onTime(now)
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (face) TimePicker(state) else PaiTimeInput(state)
+        if (face) TimePicker(state) else PaiTimeInput(state) { touched = true }
         ChipRow {
             PaiChip(stringResource(if (face) R.string.todos_time_type else R.string.todos_time_face), selected = true) {
                 face = !face
@@ -388,11 +391,14 @@ sealed interface ReminderChoice {
     ) : ReminderChoice
 }
 
-/** A reminder at the todo's own time (when it has one, [ownTime]) or at a moment of its own, [start] at first. */
+/**
+ * A reminder at the todo's own time (when [planned] has one) or at a moment of its own. The fields start at [start];
+ * left at the todo's own time, Done sets the reminder that follows the todo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderSheet(
-    ownTime: Boolean,
+    planned: TodoWhen?,
     today: LocalDate,
     start: LocalDateTime,
     onDone: (ReminderChoice) -> Unit,
@@ -414,17 +420,21 @@ fun ReminderSheet(
         footer = { sheet ->
             PaiButton(
                 stringResource(R.string.todos_pick_done),
-                { sheet.close { onDone(ReminderChoice.At(day, time)) } },
+                {
+                    val own = planned?.date == day && planned.time?.take(time.length) == time
+                    sheet.close { onDone(if (own) ReminderChoice.AtItsTime else ReminderChoice.At(day, time)) }
+                },
                 Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
                 enabled = !passed,
             )
         },
     ) { sheet ->
         PaiGroup(Modifier.padding(horizontal = 16.dp)) {
-            if (ownTime) {
+            planned?.time?.let { own ->
                 PaiRow(
                     stringResource(R.string.todos_reminder_at_time),
                     leading = { PaiIcon(Sign.Reminder.icon, null) },
+                    value = TodoWords.time(context, own.take(5)),
                     onClick = { sheet.close { onDone(ReminderChoice.AtItsTime) } },
                 )
             }
