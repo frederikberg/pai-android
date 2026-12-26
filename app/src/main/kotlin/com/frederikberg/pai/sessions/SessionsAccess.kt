@@ -65,6 +65,8 @@ private fun retry(
     val row = store.session(event.sessionId).value
     when (event.action) {
         SessionAction.Pin -> store.togglePinned(event.sessionId)
+        // A refused change was put back, so doing it again is flipping what the row shows now.
+        SessionAction.Hide -> row?.let { store.setHidden(it.id, it.hiddenAt == null) }
         SessionAction.ImagesAsText -> row?.let { store.setImagesAsText(it.id, !it.imagesAsText) }
         // The value asked for is gone with the refused request; the sheet is where it is chosen again.
         SessionAction.IdleTimeout -> Unit
@@ -86,7 +88,7 @@ fun AppGraph.sessionDirectory(connection: Connection): SessionDirectory = sessio
 
 private const val SESSIONS_AREA = "sessions"
 
-/** Scope and "hide closed" survive a restart in the app's own preferences file. */
+/** Scope, "hide closed" and "show hidden" survive a restart in the app's own preferences file. */
 private class PreferencesSessionListSettings(
     private val preferences: SharedPreferences,
 ) : SessionListSettings {
@@ -98,9 +100,14 @@ private class PreferencesSessionListSettings(
         get() = preferences.getBoolean(HIDE_CLOSED, false)
         set(value) = preferences.edit().putBoolean(HIDE_CLOSED, value).apply()
 
+    override var showHidden: Boolean
+        get() = preferences.getBoolean(SHOW_HIDDEN, false)
+        set(value) = preferences.edit().putBoolean(SHOW_HIDDEN, value).apply()
+
     private companion object {
         const val SCOPE = "scope"
         const val HIDE_CLOSED = "hide_closed"
+        const val SHOW_HIDDEN = "show_hidden"
     }
 }
 

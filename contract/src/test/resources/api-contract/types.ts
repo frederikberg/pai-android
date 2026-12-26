@@ -52,6 +52,8 @@ export interface Session {
   title: string | null;
   title_locked?: boolean;
   pinned_at?: string | null;
+  hidden_at?: string | null;
+  started_by_session_id?: string | null;
   initial_message: string | null;
   session_tokens: number;
   activity_counts?: ActivityCounts | null;
@@ -293,6 +295,42 @@ export interface Usage {
   seven_day_models?: ScopedUsageWindow[];
   reported_at?: string;
   guest?: GuestUsage;
+  mistral?: MistralUsage | null;
+  guest_mistral?: GuestMistralUsage | null;
+}
+
+export interface MistralUsage {
+  plan: string | null;
+  week: UsageWindow | null;
+  month: UsageWindow | null;
+  five_hour?: UsageWindow | null;
+  payg: boolean | null;
+  api_month: UsageWindow | null;
+  reported_at: string | null;
+  stale: boolean;
+  source: 'billing' | 'session' | null;
+  guests: { share: GuestShare | null };
+}
+
+export interface GuestMistralUsage {
+  share: GuestShare | null;
+  plan_alert: Array<'week' | 'month'>;
+  available: boolean;
+  until: string | null;
+}
+
+export type MistralOfferReason = 'signed_out' | 'not_installed' | 'guest_share_used_up';
+
+export interface MistralOffer {
+  available: boolean;
+  reason: MistralOfferReason | null;
+  until: string | null;
+}
+
+export interface GuestMistralRefusal {
+  code: 'guest_mistral_used_up';
+  detail: string;
+  until: string | null;
 }
 
 export interface GuestCreditShare {
@@ -333,6 +371,7 @@ export interface VibeAccount {
   week_resets_at: string | null;
   payg: boolean | null;
   reported_at: string | null;
+  signed_in_at?: string | null;
 }
 
 export interface SessionModelInfo {
@@ -348,10 +387,24 @@ export interface SessionModelInfo {
   session_types?: string[] | null;
   model_id?: string | null;
   version_label?: string | null;
+  badge_label?: string;
+  payer?: string;
+  payer_label?: string;
+  payer_tag?: string | null;
+  preview?: boolean;
+  preview_note?: string | null;
+}
+
+export interface SessionModelGroup {
+  engine: SessionEngine;
+  label: string;
+  caption: string;
 }
 
 export interface SessionModelsResponse {
   models: SessionModelInfo[];
+  groups?: SessionModelGroup[];
+  mistral_offer?: MistralOffer;
   default_model?: string | null;
   fast_default_model: string;
   fast_default_thinking: string;
@@ -365,12 +418,24 @@ export interface ApiSessionModelInfo {
   label: string;
   hint: string | null;
   effort_levels: string[];
+  payer?: string;
+  payer_label?: string;
+  payer_tag?: string | null;
+  vision?: boolean;
+  preview?: boolean;
+  preview_note?: string | null;
+}
+
+export interface ApiSessionGroup {
+  payer: string;
+  label: string;
 }
 
 export interface ApiSessionCatalog {
   default_model: string;
   default_thinking: string;
   models: ApiSessionModelInfo[];
+  groups?: ApiSessionGroup[];
 }
 
 export interface SecretPrompt {
@@ -935,6 +1000,8 @@ export interface PersonSettingValues {
   alarm_ring_duration_s: number;
   location_sign_in_id: string | null;
   app_order: string[];
+  start_model?: string | null;
+  start_thinking?: string | null;
 }
 
 export interface SettingRefusal {

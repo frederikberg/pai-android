@@ -27,6 +27,8 @@ data class SessionHeader(
     val lastError: String?,
     /** Messages the server holds and has not handed over yet; it goes on trying by itself. */
     val heldAtServer: Int = 0,
+    /** The session is out of the list; its header says so and offers to put it back. */
+    val hidden: Boolean = false,
 ) {
     companion object {
         fun of(
@@ -51,6 +53,7 @@ data class SessionHeader(
                 workingDir = session?.workingDir?.takeIf { it.isNotEmpty() },
                 lastError = status?.lastError?.takeIf { it.isNotBlank() },
                 heldAtServer = status?.queuedTexts?.size ?: 0,
+                hidden = session?.hiddenAt != null,
             )
     }
 }

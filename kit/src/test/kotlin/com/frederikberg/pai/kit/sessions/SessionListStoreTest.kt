@@ -323,6 +323,49 @@ class SessionListStoreTest {
         }
 
     @Test
+    fun hidingMarksAndUnpinsTheRowAtOnceAndARefusalPutsItBackAndSaysSo() =
+        runTest {
+            val pinnedB = b.copy(pinnedAt = "2026-11-01T00:00:00+00:00")
+            remote.first = { _, _ -> SessionsPage(listOf(a, pinnedB), null) }
+            val store = store()
+            runCurrent()
+            val events = mutableListOf<SessionListEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.events.toList(events) }
+
+            fun row() =
+                store.state.value.rows
+                    .single { it.id == "b" }
+
+            val hidden = store.setHidden("b", true)
+            assertTrue("marked before the server answers", row().hiddenAt != null)
+            assertNull("hiding unpins, as the server does", row().pinnedAt)
+            runCurrent()
+            assertTrue("the server took it", hidden.await())
+            assertTrue(row().hiddenAt != null)
+
+            remote.setHiddenAnswer = { _, _ -> throw refused(500, "no") }
+            val shown = store.setHidden("b", false)
+            runCurrent()
+            assertFalse("the server refused", shown.await())
+            assertTrue("the refused unhide was put back", row().hiddenAt != null)
+            assertEquals(SessionListEvent.Failed(SessionAction.Hide, "b", "no"), events.single())
+        }
+
+    @Test
+    fun showHiddenIsKeptInTheDevicesSettings() =
+        runTest {
+            remote.first = { _, _ -> SessionsPage(listOf(a), null) }
+            val settings = InMemorySessionListSettings()
+            val store = store(settings)
+            runCurrent()
+
+            store.setShowHidden(true)
+
+            assertTrue(store.state.value.showHidden)
+            assertTrue(settings.showHidden)
+        }
+
+    @Test
     fun theDefaultForPicturesAsTextReachesTheRowAndARefusalSaysSo() =
         runTest {
             remote.first = { _, _ -> SessionsPage(listOf(a), null) }

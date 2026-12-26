@@ -16,6 +16,7 @@ import com.frederikberg.pai.kit.api.renameSession
 import com.frederikberg.pai.kit.api.resumeSession
 import com.frederikberg.pai.kit.api.searchSessions
 import com.frederikberg.pai.kit.api.sessionsChangedSince
+import com.frederikberg.pai.kit.api.setSessionHidden
 import com.frederikberg.pai.kit.api.setSessionIdleTimeout
 import com.frederikberg.pai.kit.api.setSessionImagesAsText
 import com.frederikberg.pai.kit.api.setSessionPinned
@@ -67,6 +68,11 @@ interface SessionsRemote {
     suspend fun setPinned(
         id: String,
         pinned: Boolean,
+    ): Session
+
+    suspend fun setHidden(
+        id: String,
+        hidden: Boolean,
     ): Session
 
     suspend fun rename(
@@ -146,6 +152,11 @@ class ApiSessionsRemote(
         id: String,
         pinned: Boolean,
     ) = api.setSessionPinned(id, pinned)
+
+    override suspend fun setHidden(
+        id: String,
+        hidden: Boolean,
+    ) = api.setSessionHidden(id, hidden)
 
     override suspend fun rename(
         id: String,

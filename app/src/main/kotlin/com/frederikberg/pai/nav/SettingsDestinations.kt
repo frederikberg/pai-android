@@ -16,6 +16,7 @@ import com.frederikberg.pai.settings.AccountPage
 import com.frederikberg.pai.settings.SettingsPageRoute
 import com.frederikberg.pai.settings.SettingsScreen
 import com.frederikberg.pai.settings.label
+import com.frederikberg.pai.settings.settingsStore
 import com.frederikberg.pai.usage.UsageRoute
 
 /** A person's settings, their account, devices and sign-ins, and the Usage app. */
@@ -28,8 +29,9 @@ fun NavGraphBuilder.settingsDestinations(
         val me by connection.me.me.collectAsState()
         val capabilities by connection.me.capabilities.collectAsState()
         val theme by graph.preferences.theme.collectAsState()
+        val registry by graph.settingsStore(connection).state.collectAsState()
         SettingsScreen(
-            pages = SettingsPage.listed(capabilities),
+            pages = SettingsPage.listed(capabilities, registry.schema.keys),
             serverUrl = connection.serverUrl,
             me = me,
             isOwner = capabilities.isOwner,

@@ -18,10 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.dictation.RecordingReturnHost
 import com.frederikberg.pai.feedback.CrashRecorder
 import com.frederikberg.pai.feedback.CrashSheetHost
 import com.frederikberg.pai.feedback.reportWaiting
@@ -74,6 +78,16 @@ fun AppNavigation(
                     ?.substringBefore('?')
         }
     }
+    // Where the person is, for the strip that leads back to a message box a take is running into.
+    val inFront by controller.currentBackStackEntryAsState()
+    val front: Route? =
+        inFront?.let { entry ->
+            when {
+                entry.destination.hasRoute<Route.Session>() -> entry.toRoute<Route.Session>()
+                entry.destination.hasRoute<Route.NewSession>() -> entry.toRoute<Route.NewSession>()
+                else -> null
+            }
+        }
     val unread by graph.unreadNotifications(connection).collectAsState()
     val reportWaiting by graph.reportWaiting(connection).collectAsState()
     val signedOut by remember(connection) { graph.serviceHealth(connection).signedOut }.collectAsState()
@@ -135,6 +149,7 @@ fun AppNavigation(
                 feedbackDestinations(graph, connection, nav)
             }
             SleepGate(graph, connection, sleeping, controller, nav)
+            RecordingReturnHost(graph, connection, nav, front)
             if (!sleeping.asleep) {
                 ArrivalBannerOverlay(
                     graph,

@@ -7,6 +7,43 @@ package com.frederikberg.pai.kit.fixtures
 object ComposeFixtures {
     private const val EFFORTS = """["low","medium","high","xhigh","max"]"""
 
+    /** A guest's catalogue: Claude, the Mistral plan's models in their own group, and the ultra-fast models by payer. */
+    private val SESSION_MODELS =
+        """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude",""" +
+            """"model_id":"claude-opus-5-6","version_label":"Opus 5.6","badge_label":"Opus","payer":"claude_plan",""" +
+            """"payer_label":"Claude plan","payer_tag":null,"preview":false,"preview_note":null},""" +
+            """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude",""" +
+            """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6","badge_label":"Sonnet",""" +
+            """"payer":"claude_plan",""" +
+            """"payer_label":"Claude plan","payer_tag":null,"preview":false,"preview_note":null},""" +
+            mistralEntry("large", "Mistral Large 4", """["low","medium","high"]""", preview = false) + "," +
+            mistralEntry("flash", "Mistral 5 Flash (Preview)", """["off","high"]""", preview = true) + "]," +
+            """"groups":[{"engine":"claude","label":"Claude","caption":"Claude plan"},""" +
+            """{"engine":"vibe","label":"Mistral","caption":"Mistral plan"}],""" +
+            """"mistral_offer":{"available":true,"reason":null,"until":null},""" +
+            """"start":{"model":null,"thinking":null,"available":true,"note":null},""" +
+            """"default_model":"opus","fast_default_model":"sonnet","fast_default_thinking":"low",""" +
+            """"ultrafast":{"default_model":"google/gemini-3.5-flash-lite","default_thinking":"low",""" +
+            """"groups":[{"payer":"api:google","label":"Google API"}],""" +
+            """"models":[{"id":"google/gemini-3.5-flash-lite","provider":"google",""" +
+            """"label":"Gemini Flash Lite","hint":"fast","effort_levels":["low","high"],""" +
+            """"payer":"api:google","payer_label":"Google API","payer_tag":"GOO","vision":true,""" +
+            """"preview":false,"preview_note":null}]}}"""
+
+    private fun mistralEntry(
+        alias: String,
+        label: String,
+        levels: String,
+        preview: Boolean,
+    ) = """{"id":"vibe:$alias","effort_levels":$levels,"label":"$label","engine":"vibe","needs_claude":false,""" +
+        """"can_compact":true,"can_fork":false,"no_memory_ok":false,"billing":"mistral_plan",""" +
+        """"session_types":["ns-waltraud","ns-familie"],"badge_label":"$label","payer":"mistral_plan",""" +
+        """"payer_label":"Mistral plan","payer_tag":null,"preview":$preview,""" +
+        """"preview_note":${if (preview) PREVIEW_NOTE else "null"}}"""
+
+    private const val PREVIEW_NOTE =
+        "\"Preview model: Mistral may use what you send to improve its models, whatever your privacy setting.\""
+
     val routes: Map<String, String> =
         mapOf(
             "GET /api/drafts" to
@@ -16,15 +53,7 @@ object ComposeFixtures {
             "GET /api/session-types" to
                 """[{"id":"ns-waltraud","name":"Waltraud","icon":"🏠"},""" +
                 """{"id":"ultrafast","name":"Ultra-fast","icon":"🚀"}]""",
-            "GET /api/session-models" to
-                """{"models":[{"id":"opus","effort_levels":$EFFORTS,"label":"Opus","engine":"claude",""" +
-                """"model_id":"claude-opus-5-6","version_label":"Opus 5.6"},""" +
-                """{"id":"sonnet","effort_levels":$EFFORTS,"label":"Sonnet","engine":"claude",""" +
-                """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6"}],""" +
-                """"default_model":"opus","fast_default_model":"sonnet","fast_default_thinking":"low",""" +
-                """"ultrafast":{"default_model":"google/gemini-3.5-flash-lite","default_thinking":"low",""" +
-                """"models":[{"id":"google/gemini-3.5-flash-lite","provider":"google",""" +
-                """"label":"Gemini Flash Lite","hint":"fast","effort_levels":["low","high"]}]}}""",
+            "GET /api/session-models" to SESSION_MODELS,
             "GET /api/auth/claude" to """{"known":true,"logged_in":true,"health":"ok"}""",
             "GET /api/browse" to
                 """{"path":"/home/guest","directories":["Behörden","Rezepte","Reisen"],"roots":["/home/guest"]}""",

@@ -59,7 +59,12 @@ object SessionListContents {
                 ) &&
                     !(list.hideClosed && SessionRows.hasGreyDot(it.session))
             }
-        val listed = scoped.filter { SessionRows.isListed(it.session) }
+        // A search is a deliberate look, so it finds a hidden session too; the live list leaves it out unless asked.
+        val seeking = search.effectiveQuery != null || (search.isIdQuery && search.text.isNotEmpty())
+        val listed =
+            scoped.filter {
+                SessionRows.isListed(it.session) && (list.showHidden || seeking || it.session.hiddenAt == null)
+            }
         val matched =
             if (search.isIdQuery) listed.filter { SessionFilter.idMatches(search.text, it.session) } else listed
         val tiered = search.semanticStatus == SemanticPhase.Ready

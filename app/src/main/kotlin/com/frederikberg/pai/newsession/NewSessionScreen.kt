@@ -26,11 +26,15 @@ import com.frederikberg.pai.contract.GuestCreditShare
 import com.frederikberg.pai.contract.GuestCreditState
 import com.frederikberg.pai.kit.composer.GuestSpace
 import com.frederikberg.pai.kit.composer.GuestSpaces
+import com.frederikberg.pai.kit.composer.ModelLabels
+import com.frederikberg.pai.kit.composer.ModelPicker
 import com.frederikberg.pai.kit.composer.NewSessionPickers
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.composer.percentLeft
+import com.frederikberg.pai.sessions.ChoiceSection
 import com.frederikberg.pai.sessions.ModelChoice
 import com.frederikberg.pai.sessions.SessionModelSheet
+import com.frederikberg.pai.sessions.modelSections
 import com.frederikberg.pai.sessions.momentOf
 import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.LoadingText
@@ -66,6 +70,7 @@ object NewSessionTags {
     const val CREDIT = "new-session-credit"
     const val OPTIONS = "new-session-options"
     const val ULTRAFAST = "new-session-ultrafast"
+    const val START_NOTE = "new-session-start-note"
 
     fun space(slug: String) = "new-session-space-$slug"
 
@@ -327,6 +332,21 @@ private fun Choices(
             leading = { PaiIcon(PaiIcons.visibilityOff, null) },
         )
     }
+    pickers.startNote?.let {
+        Text(
+            it,
+            style = PaiType.body2,
+            color = PaiColors.current.on2,
+            modifier =
+                Modifier
+                    .padding(
+                        start = 16.dp,
+                        top = 8.dp,
+                        end = 16.dp,
+                        bottom = 14.dp,
+                    ).testTag(NewSessionTags.START_NOTE),
+        )
+    }
 }
 
 /**
@@ -430,8 +450,8 @@ private fun KindSheet(
 @Composable
 private fun modelValue(pickers: NewSessionPickers): String {
     val default = pickers.models.firstOrNull { it.id == null }?.label ?: stringResource(R.string.compose_default)
-    val chosen = pickers.models.firstOrNull { it.id != null && it.id == pickers.selectedModel }?.label
-    val resolved = pickers.resolvedModel?.let { id -> pickers.models.firstOrNull { it.id == id }?.label ?: id }
+    val chosen = pickers.models.firstOrNull { it.id != null && it.id == pickers.selectedModel }?.chosenLabel
+    val resolved = pickers.resolvedModel?.let { id -> pickers.models.firstOrNull { it.id == id }?.chosenLabel ?: id }
     return chosen ?: resolved ?: default
 }
 
@@ -450,11 +470,26 @@ private fun NewModelSheet(
         pickers.resolvedThinking?.let {
             stringResource(R.string.compose_default_named, NewSessionRules.effortLabel(it))
         }
+    val shown = pickers.models.filterNot { it.disabled }
+    val rest = shown.filter { it.id != null }
+    val labels = rest.associate { it.id to it.label }
+    val choices =
+        if (rest.any { it.info == null }) {
+            // An ultra-fast session's models differ by who answers them, not by engine.
+            ModelPicker.byPayer(rest, { it.payer }, pickers.apiGroups).map { (group, items) ->
+                ChoiceSection(
+                    items.map { ModelChoice(it.id.orEmpty(), it.label, it.hint, about = it.previewNote) },
+                    heading = group?.label,
+                )
+            }
+        } else {
+            modelSections(rest.mapNotNull { it.info }, pickers.groups, pickers.offer) {
+                labels[it.id] ?: ModelLabels.pickerLabel(it)
+            }
+        }
     SessionModelSheet(
-        models =
-            pickers.models.filterNot { it.disabled }.map {
-                ModelChoice(it.id ?: NO_CHOICE, it.label, it.hint)
-            },
+        sections =
+            listOf(ChoiceSection(shown.filter { it.id == null }.map { ModelChoice(NO_CHOICE, it.label) })) + choices,
         selectedModel = pickers.selectedModel ?: NO_CHOICE,
         thinkingLevels =
             if (pickers.effortLevels.isEmpty()) {

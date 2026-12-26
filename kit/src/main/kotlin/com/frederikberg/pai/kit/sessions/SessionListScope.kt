@@ -32,14 +32,16 @@ enum class SessionListScope(
     }
 }
 
-/** What the list keeps across launches: the scope and whether closed sessions are hidden. */
+/** What the list keeps across launches: the scope, whether closed sessions are left out, and whether hidden ones are shown. */
 interface SessionListSettings {
     var scope: SessionListScope
     var hideClosed: Boolean
+    var showHidden: Boolean
 }
 
 /** Settings that live as long as the object, for tests and for a fixture run. */
 class InMemorySessionListSettings(
     override var scope: SessionListScope = SessionListScope.Manual,
     override var hideClosed: Boolean = false,
+    override var showHidden: Boolean = false,
 ) : SessionListSettings

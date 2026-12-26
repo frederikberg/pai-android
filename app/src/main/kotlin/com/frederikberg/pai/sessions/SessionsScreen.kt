@@ -100,6 +100,7 @@ class SessionsCallbacks(
     val onLoadMore: () -> Unit = {},
     val onScope: (SessionListScope) -> Unit = {},
     val onHideClosed: (Boolean) -> Unit = {},
+    val onShowHidden: (Boolean) -> Unit = {},
     val onSearchOpen: (Boolean) -> Unit = {},
     val onSearchText: (String) -> Unit = {},
     val onSearchCommit: () -> Unit = {},
@@ -221,7 +222,7 @@ fun SessionsScreen(
 ) {
     var filtering by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<SessionConfirmation?>(null) }
-    val filtered = list.hideClosed || search.window != null
+    val filtered = list.hideClosed || list.showHidden || search.window != null
     BackHandler(enabled = search.open) { callbacks.onSearchOpen(false) }
     PaiScaffold(
         topBar = {
@@ -272,8 +273,10 @@ fun SessionsScreen(
     if (filtering) {
         SessionFiltersSheet(
             hideClosed = list.hideClosed,
+            showHidden = list.showHidden,
             window = search.window,
             onHideClosed = callbacks.onHideClosed,
+            onShowHidden = callbacks.onShowHidden,
             onWindow = callbacks.onWindow,
             onDismiss = { filtering = false },
         )
@@ -343,6 +346,13 @@ private fun Chips(
                 words,
                 Modifier.testTag(SessionsTags.HIDE_CLOSED_CHIP),
                 onRemove = { callbacks.onHideClosed(false) },
+            )
+        }
+        if (list.showHidden) {
+            PaiChip(
+                stringResource(R.string.sessions_hidden_shown),
+                Modifier.testTag(SessionsTags.SHOW_HIDDEN_CHIP),
+                onRemove = { callbacks.onShowHidden(false) },
             )
         }
         search.window?.let { window ->

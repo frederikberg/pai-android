@@ -46,6 +46,7 @@ fun SessionsRoute(
                 onLoadMore = { if (search.state.value.isServerFiltered) search.loadMore() else store.loadMore() },
                 onScope = store::setScope,
                 onHideClosed = store::setHideClosed,
+                onShowHidden = store::setShowHidden,
                 onSearchOpen = search::setOpen,
                 onSearchText = search::updateText,
                 onSearchCommit = search::commitNow,

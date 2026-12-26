@@ -62,6 +62,10 @@ data class Session(
     val title: String? = null,
     @SerialName("title_locked") val titleLocked: Boolean = false,
     @SerialName("pinned_at") val pinnedAt: String? = null,
+    /** When the session was hidden from the list; null while shown, absent from an older server. */
+    @SerialName("hidden_at") val hiddenAt: String? = null,
+    /** The session whose agent started this one as a worker; null for every other session. */
+    @SerialName("started_by_session_id") val startedBySessionId: String? = null,
     @SerialName("initial_message") val initialMessage: String? = null,
     @SerialName("session_tokens") val sessionTokens: Long = 0,
     @SerialName("activity_counts") val activityCounts: ActivityCounts? = null,
@@ -144,6 +148,62 @@ data class SessionModelInfo(
     val billing: SessionBilling? = null,
     /** The session types it may run in; null is every type. */
     @SerialName("session_types") val sessionTypes: List<String>? = null,
+    /** What a session's header shows ("Opus", "Mistral Large 4", "Kimi K2.6 · INF"), composed by the server. */
+    @SerialName("badge_label") val badgeLabel: String? = null,
+    /** Who pays its calls (`claude_plan`, `mistral_plan`, `infomaniak`, ...), a plain string: a payer this build does not know is still one. */
+    val payer: String? = null,
+    /** The payer as a person reads it ("Infomaniak"). */
+    @SerialName("payer_label") val payerLabel: String? = null,
+    /** The short chip a picker row shows after the name ("INF"); null where the group already names the payer. */
+    @SerialName("payer_tag") val payerTag: String? = null,
+    /** A Public Preview model, outside Mistral's training opt-out; its [label] already ends in "(Preview)". */
+    val preview: Boolean = false,
+    /** What to say about a preview model, the same words on every client. */
+    @SerialName("preview_note") val previewNote: String? = null,
+)
+
+/** One group of the model picker, in the order the server lists them: the header and the small words beside it. */
+@Serializable
+data class SessionModelGroup(
+    val engine: SessionEngine,
+    val label: String,
+    val caption: String = "",
+)
+
+/** Why the Mistral plan's models are not on offer to the caller right now. */
+@Serializable
+@JvmInline
+value class MistralOfferReason(
+    val raw: String,
+) {
+    val isKnown: Boolean get() = raw in known
+
+    companion object {
+        val SignedOut = MistralOfferReason("signed_out")
+        val NotInstalled = MistralOfferReason("not_installed")
+        val GuestShareUsedUp = MistralOfferReason("guest_share_used_up")
+        val known: Set<String> = setOf(SignedOut, NotInstalled, GuestShareUsedUp).map { it.raw }.toSet()
+    }
+}
+
+/** Whether the Mistral plan's models can be started or switched to by the caller now, and when they come back where that is known. */
+@Serializable
+data class MistralOffer(
+    val available: Boolean,
+    val reason: MistralOfferReason? = null,
+    val until: String? = null,
+)
+
+/**
+ * What the caller's new-session screen starts on, judged by the server: [model] and [thinking] are the
+ * person's start choice, [available] says whether it can start now, and [note] is the one line to show when not.
+ */
+@Serializable
+data class SessionStart(
+    val model: String? = null,
+    val thinking: String? = null,
+    val available: Boolean = true,
+    val note: String? = null,
 )
 
 /**
@@ -167,6 +227,8 @@ data class VibeAccount(
     @SerialName("week_resets_at") val weekResetsAt: String? = null,
     val payg: Boolean? = null,
     @SerialName("reported_at") val reportedAt: String? = null,
+    /** When the sign-in first worked; absent from an older agent. */
+    @SerialName("signed_in_at") val signedInAt: String? = null,
 )
 
 /** A model an API session may pick. */
@@ -179,6 +241,21 @@ data class ApiSessionModelInfo(
     /** One word on how it compares with the others, where there is one. */
     val hint: String? = null,
     @SerialName("effort_levels") val effortLevels: List<String> = emptyList(),
+    /** Who pays a reply on it and how a person reads that; the picker groups by [payer]. */
+    val payer: String? = null,
+    @SerialName("payer_label") val payerLabel: String? = null,
+    @SerialName("payer_tag") val payerTag: String? = null,
+    /** It reads pictures itself. */
+    val vision: Boolean = false,
+    val preview: Boolean = false,
+    @SerialName("preview_note") val previewNote: String? = null,
+)
+
+/** One ultra-fast picker group: the models one payer answers with. */
+@Serializable
+data class ApiSessionGroup(
+    val payer: String,
+    val label: String,
 )
 
 /** What an API session may pick for itself, and what it runs on when it picks nothing. */
@@ -187,12 +264,20 @@ data class ApiSessionCatalog(
     @SerialName("default_model") val defaultModel: String,
     @SerialName("default_thinking") val defaultThinking: String,
     val models: List<ApiSessionModelInfo> = emptyList(),
+    /** The payers in display order; absent from an older server. */
+    val groups: List<ApiSessionGroup> = emptyList(),
 )
 
 /** `GET /api/session-models`. */
 @Serializable
 data class SessionModelsResponse(
     val models: List<SessionModelInfo> = emptyList(),
+    /** The picker's groups in display order; absent from an older server, which means one flat list. */
+    val groups: List<SessionModelGroup> = emptyList(),
+    /** Whether the Mistral plan's models are on offer to the caller; absent from an older server. */
+    @SerialName("mistral_offer") val mistralOffer: MistralOffer? = null,
+    /** What new sessions start on for the caller, as the server judges it; absent from an older server. */
+    val start: SessionStart? = null,
     @SerialName("fast_default_model") val fastDefaultModel: String,
     @SerialName("fast_default_thinking") val fastDefaultThinking: String,
     val ultrafast: ApiSessionCatalog,

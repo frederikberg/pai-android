@@ -15,8 +15,6 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
-import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.PaiApp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.dictation.DictationPhase
@@ -30,7 +28,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.UUID
 
 /**
  * Keeps a take recording with the screen off or the app in the background: a foreground service of the
@@ -127,21 +124,8 @@ class DictationService : Service() {
     ): Notification {
         val key = state.draftKey ?: NEW_DRAFT_KEY
         // A take for a field that is no session's (a report, a todo) has no place to name: the tap brings the app back.
-        val session = runCatching { UUID.fromString(key) }.isSuccess
-        val place =
-            when {
-                key == NEW_DRAFT_KEY -> getString(R.string.sessiontools_dictation_into_new)
-                session ->
-                    titleOf(key)?.let { getString(R.string.sessiontools_dictation_into, it) }
-                        ?: getString(R.string.sessiontools_dictation_into_session)
-                else -> null
-            }
-        val intent =
-            when {
-                key == NEW_DRAFT_KEY -> Intent(Intent.ACTION_VIEW, "pai://createsession".toUri())
-                session -> Intent(Intent.ACTION_VIEW, "pai://session/$key".toUri())
-                else -> Intent(Intent.ACTION_MAIN)
-            }.setClass(this, MainActivity::class.java)
+        val place = dictationPlace(this, key, titleOf)
+        val intent = dictationOpenIntent(this, key)
         val open =
             PendingIntent.getActivity(
                 this,
@@ -160,7 +144,7 @@ class DictationService : Service() {
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(getString(titleFor(state)))
+            .setContentTitle(getString(dictationTitle(state)))
             .setContentText(place)
             .setContentIntent(open)
             .setOngoing(true)
@@ -176,15 +160,6 @@ class DictationService : Service() {
                 }
             }.build()
     }
-
-    private fun titleFor(state: DictationState): Int =
-        when {
-            state.phase == DictationPhase.Finishing -> R.string.sessiontools_dictation_finishing
-            state.phase == DictationPhase.Reconnecting -> R.string.sessiontools_dictation_reconnecting
-            state.phase == DictationPhase.Connecting -> R.string.sessiontools_dictation_connecting
-            state.muted -> R.string.sessiontools_dictation_notification_muted
-            else -> R.string.sessiontools_dictation_notification_recording
-        }
 
     companion object {
         /** The microphone type exists from Android 11; before it a foreground service may record anyway. */

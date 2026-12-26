@@ -1,11 +1,14 @@
 package com.frederikberg.pai.kit.settings
 
+import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.TestServer
 import com.frederikberg.pai.kit.auth.AuthMode
 import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.RequestFactory
+import com.frederikberg.pai.kit.stores.Capabilities
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -82,6 +85,45 @@ class SettingsStoreTest {
             )
             assertFalse(store.state.value.isOn("notify_sessions"))
         }
+
+    @Test
+    fun startModelAndThinkingTravelInOneRequestAndAreReadBack() =
+        runTest {
+            server.script("/api/settings", TestServer.json(answer(true)))
+            server.script(
+                "/api/settings/person",
+                TestServer.json("""{"person":{"start_model":"vibe:large","start_thinking":"high"}}"""),
+            )
+            val store = store()
+            store.load()
+
+            assertTrue(
+                store.update(
+                    mapOf(
+                        SettingsState.START_MODEL to JsonPrimitive("vibe:large"),
+                        SettingsState.START_THINKING to JsonPrimitive("high"),
+                    ),
+                ),
+            )
+
+            val sent =
+                server
+                    .requestsTo("/api/settings/person")
+                    .single()
+                    .body!!
+                    .utf8()
+            assertEquals("""{"start_model":"vibe:large","start_thinking":"high"}""", sent)
+            assertEquals("vibe:large", store.state.value.startModel)
+            assertEquals("high", store.state.value.startThinking)
+        }
+
+    @Test
+    fun theNewSessionsPageIsListedOnlyWhereTheServerDeclaresAStartModel() {
+        val guest = Capabilities(UserRole.Guest)
+
+        assertFalse(SettingsPage.NewSessions in SettingsPage.listed(guest, emptySet()))
+        assertTrue(SettingsPage.NewSessions in SettingsPage.listed(guest, setOf(SettingsState.START_MODEL)))
+    }
 
     @Test
     fun aRefusedSwitchGoesBackAndSaysWhy() =

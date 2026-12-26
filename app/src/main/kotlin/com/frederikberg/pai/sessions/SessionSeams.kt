@@ -98,6 +98,7 @@ private fun SessionSheetPages(
                     SessionSheetCallbacks(
                         onFind = { leaving(onFind) },
                         onPin = { leaving { actions.togglePin(session) } },
+                        onHide = { leaving { actions.toggleHidden(session) } },
                         onRename = { page = Page.Rename },
                         onExport = { page = Page.Export },
                         onModel = { page = Page.Model },

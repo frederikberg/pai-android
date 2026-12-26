@@ -51,6 +51,7 @@ import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
 import com.frederikberg.pai.playback.PlaybackBar
 import com.frederikberg.pai.playback.playback
+import com.frederikberg.pai.sessions.SessionActions
 import com.frederikberg.pai.sessions.SessionSheetHost
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
@@ -126,6 +127,7 @@ fun TranscriptRoute(
     val copyText = rememberCopy()
     val onCopy: (String) -> Unit = { key -> scope.launch { store.fullText(key)?.let { copyText(it.copy) } } }
     val onShowAll: (String) -> Unit = { key -> nav.open(Route.FullText(id, key)) }
+    val sessionActions = remember(connection) { SessionActions(graph, connection) }
     val header = SessionHeader.of(session, state.status, state.sessionTokens)
     val title =
         session?.title?.takeIf { it.isNotBlank() } ?: session?.initialMessage?.takeIf { it.isNotBlank() }
@@ -244,6 +246,7 @@ fun TranscriptRoute(
                                 store.answerBlocker(key) { runCatching { directory.refresh(id) } }
                             },
                             onRestart = store::restart,
+                            onUnhide = { session?.let(sessionActions::toggleHidden) },
                             onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
                             onOpenTerminal =
                                 session
@@ -277,6 +280,7 @@ fun TranscriptRoute(
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             } else {
+                                GuestMistralBanner(graph, connection, session)
                                 ComposerSlot(graph, connection, ComposerTarget.Session(id), Modifier.fillMaxWidth())
                             }
                         }

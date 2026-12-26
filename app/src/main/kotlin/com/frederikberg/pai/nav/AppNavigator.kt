@@ -3,6 +3,7 @@ package com.frederikberg.pai.nav
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
+import androidx.navigation.toRoute
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.nav.TodoDoor
 import com.frederikberg.pai.kit.nav.TodoPage
@@ -23,6 +24,15 @@ interface AppNavigator {
         messageId: Long? = null,
         notificationId: String? = null,
     )
+
+    /**
+     * Goes back to the session's own screen when it is open further down the stack, so that nothing is opened twice;
+     * else opens it.
+     */
+    fun returnToSession(id: String) = openSession(id)
+
+    /** The same for the new-session screen. */
+    fun returnToNewSession() = open(Route.NewSession())
 
     /** Goes to Home ([id] is [HOME_ID]) or to one of the person's first apps, each where it was left. */
     fun switchTo(id: String)
@@ -92,6 +102,19 @@ class ControllerNavigator(
         messageId: Long?,
         notificationId: String?,
     ) = open(Route.Session(id, messageId, notificationId))
+
+    override fun returnToSession(id: String) {
+        val open = runCatching { controller.getBackStackEntry<Route.Session>() }.getOrNull()
+        if (open != null && open.toRoute<Route.Session>().id == id) {
+            controller.popBackStack<Route.Session>(inclusive = false)
+        } else {
+            openSession(id)
+        }
+    }
+
+    override fun returnToNewSession() {
+        if (!controller.popBackStack<Route.NewSession>(inclusive = false)) open(Route.NewSession())
+    }
 
     /**
      * The navigation bar is only drawn on Home and on the first screens of the apps in it, so the screen left is

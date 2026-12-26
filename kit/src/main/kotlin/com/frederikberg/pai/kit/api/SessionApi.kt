@@ -143,6 +143,12 @@ suspend fun ApiClient.setSessionPinned(
     pinned: Boolean,
 ): Session = patchSession(sessionId, buildJsonObject { put("pinned", pinned) })
 
+/** Takes the session out of the list, or puts it back; hiding it also unpins it, and the answer says so. */
+suspend fun ApiClient.setSessionHidden(
+    sessionId: String,
+    hidden: Boolean,
+): Session = patchSession(sessionId, buildJsonObject { put("hidden", hidden) })
+
 /** Whether the server's own naming may change the title; a hand-made rename locks it on its own. */
 suspend fun ApiClient.setSessionTitleLocked(
     sessionId: String,

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -60,10 +59,20 @@ class NoticeBoard {
     var messageHeight by mutableIntStateOf(0)
         internal set
 
-    /** What every screen shows under its bar for as long as it lasts, a ringing alarm; null while there is nothing. */
-    var strip: (@Composable () -> Unit)? by mutableStateOf(null)
+    private val stripSlots = mutableStateMapOf<Int, @Composable () -> Unit>()
 
-    /** Whether a screen in front gives [strip] its place; without one it has to be drawn over the screen. */
+    /** What every screen shows under its bar for as long as it lasts (a ringing alarm, a running recording), the lowest slot first. */
+    val strips: List<@Composable () -> Unit> get() = stripSlots.entries.sortedBy { it.key }.map { it.value }
+
+    /** Puts [strip] in [slot], or clears the slot where it is null; a lower slot is drawn higher. */
+    fun setStrip(
+        slot: Int,
+        strip: (@Composable () -> Unit)?,
+    ) {
+        if (strip == null) stripSlots.remove(slot) else stripSlots[slot] = strip
+    }
+
+    /** Whether a screen in front gives the strips their place; without one they have to be drawn over the screen. */
     val stripHasPlace: Boolean get() = stripPlaces > 0
     internal var stripPlaces by mutableIntStateOf(0)
 
@@ -80,6 +89,14 @@ class NoticeBoard {
 
     internal fun withdraw(owner: Any) {
         obstacles.remove(owner)
+    }
+
+    companion object {
+        /** A ringing alarm's strip, above any other. */
+        const val ALARM_SLOT = 0
+
+        /** The strip of a recording running into a session the person is not looking at. */
+        const val RECORDING_SLOT = 1
     }
 
     internal fun opened(sheet: Any) {

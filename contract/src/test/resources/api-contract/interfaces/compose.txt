@@ -1,4 +1,5 @@
 ApiSessionCatalog
+ApiSessionGroup
 ApiSessionModelInfo
 BrowseResult
 ClaudeAuth
@@ -12,9 +13,12 @@ DraftSseEvent
 DraftWriteResult
 FolderFavorite
 ImageText
+MistralOffer
+MistralOfferReason
 PendingSend
 PostMessageResponse
 SessionBilling
+SessionModelGroup
 SessionModelInfo
 SessionModelsResponse
 SessionType
