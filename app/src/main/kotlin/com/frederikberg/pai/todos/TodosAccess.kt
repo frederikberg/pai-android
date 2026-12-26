@@ -4,11 +4,18 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.e2e.e2eStore
 import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.nav.AppStatus
+import com.frederikberg.pai.kit.nav.DerivedStatus
+import com.frederikberg.pai.kit.nav.StatusLine
+import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.todos.ApiCalendarRemote
 import com.frederikberg.pai.kit.todos.ApiTodosRemote
 import com.frederikberg.pai.kit.todos.CalendarStore
+import com.frederikberg.pai.kit.todos.TodoDates
+import com.frederikberg.pai.kit.todos.TodoRows
+import com.frederikberg.pai.kit.todos.TodosState
 import com.frederikberg.pai.kit.todos.TodosStore
+import kotlinx.coroutines.flow.map
 
 /**
  * The Todos store of [connection], kept for as long as the sign-in lasts. The queue of changes is
@@ -32,7 +39,39 @@ fun AppGraph.todosStore(connection: Connection): TodosStore =
 fun AppGraph.calendarStore(connection: Connection): CalendarStore =
     connectionStores.get(connection, CalendarStore::class) { _ -> CalendarStore(ApiCalendarRemote(connection.api)) }
 
-/** Home's line for Todos: how many are for today and how many of them are late. */
-fun AppGraph.todosStatus(
-    @Suppress("UNUSED_PARAMETER") connection: Connection,
-): AppStatus = AppStatus.None
+/**
+ * Home's line for Todos: how many the Today page holds and how many of them are late, read off that page's own rows, so
+ * the line says what opening the app shows.
+ */
+fun AppGraph.todosStatus(connection: Connection): AppStatus =
+    connectionStores.get(connection, "status.todos") { scope ->
+        val store = todosStore(connection)
+
+        fun today(state: TodosState) =
+            state.me
+                ?.views
+                ?.firstOrNull { it.builtin == "today" }
+                ?.let { "v/${it.id}" }
+        DerivedStatus(
+            scope,
+            store.state.map { state ->
+                val key = today(state) ?: return@map null
+                val page = state.pages[key]?.takeIf { it.loaded } ?: return@map null
+                val day = TodoDates.today(state.me?.prefs)
+                val late =
+                    TodoRows.sections(page, state, key).flatMap { it.rows }.distinctBy { it.todo.id }.count { row ->
+                        val date = row.todo.whenDay?.date
+                        !row.done && date != null && date < day.toString()
+                    }
+                StatusLine(
+                    listOfNotNull(
+                        StatusPart.TodosToday(TodoRows.count(page, state, key)),
+                        StatusPart.TodosLate(late).takeIf { late > 0 },
+                    ),
+                )
+            },
+        ) {
+            store.loadMe()
+            today(store.state.value)?.let { store.load(it) }
+        }
+    }

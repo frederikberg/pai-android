@@ -215,6 +215,8 @@ fun PaiChip(
     modifier: Modifier = Modifier,
     icon: Int? = null,
     hue: PaiHue? = null,
+    /** Colours that are none of the app's own hues: those a person gave a tag. */
+    ownColors: PaiHueColors? = null,
     selected: Boolean = false,
     count: Int? = null,
     dropdown: Boolean = false,
@@ -226,6 +228,7 @@ fun PaiChip(
     val (fill, ink) =
         when {
             selected -> colors.accentContainer to colors.onAccentContainer
+            ownColors != null -> ownColors.container to ownColors.text
             hue != null -> colors.hue(hue).let { it.container to it.text }
             LocalInField.current -> colors.card to colors.on
             else -> colors.field to colors.on

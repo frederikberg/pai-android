@@ -6,7 +6,6 @@ import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.todos.TodoSearchScreen
 import com.frederikberg.pai.todos.TodosRoute
 import com.frederikberg.pai.todos.TodosSettingsScreen
@@ -20,23 +19,11 @@ fun NavGraphBuilder.todosDestinations(
 ) {
     firstScreen<Route.Todos>(AppRegistry.TODOS) { entry ->
         val route = entry.toRoute<Route.Todos>()
-        TodosRoute(
-            graph,
-            connection,
-            null,
-            route.todo,
-            { nav.open(Route.TodosPage(it)) },
-            nav::back,
-            { nav.open(Route.SettingsPage(SettingsPage.Encryption.id)) },
-            { nav.open(Route.TodosCalendar) },
-            route.door,
-        )
+        TodosRoute(graph, connection, nav, page = null, todo = route.todo, door = route.door)
     }
     composable<Route.TodosPage> { entry ->
         val route = entry.toRoute<Route.TodosPage>()
-        TodosRoute(graph, connection, route.key, route.todo, { nav.open(Route.TodosPage(it)) }, nav::back, {
-            nav.open(Route.SettingsPage(SettingsPage.Encryption.id))
-        })
+        TodosRoute(graph, connection, nav, page = route.key, todo = route.todo)
     }
     composable<Route.TodosSearch> { TodoSearchScreen(graph, connection, nav) }
     composable<Route.TodosSettings> { entry ->

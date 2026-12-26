@@ -16,8 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.navigation.NavBackStackEntry
@@ -47,6 +51,18 @@ data class NavigationPlaces(
 /** Null where no navigation surrounds the screen. */
 val LocalNavigationPlaces = compositionLocalOf<NavigationPlaces?> { null }
 
+private val LocalNavigationBarReplaced = compositionLocalOf<MutableState<Boolean>?> { null }
+
+/** While [replaced], the screen's own bar stands where the navigation bar does (the actions of a selection). */
+@Composable
+fun ReplacesNavigationBar(replaced: Boolean) {
+    val state = LocalNavigationBarReplaced.current ?: return
+    DisposableEffect(state, replaced) {
+        state.value = replaced
+        onDispose { state.value = false }
+    }
+}
+
 /**
  * The first screen of the app [appId] (an id of [AppRegistry]), or Home. It carries the navigation bar while the
  * person has the app in it, and is an ordinary page with a way back otherwise; the screen itself does not care.
@@ -67,21 +83,27 @@ internal fun WithNavigationBar(
     val places = LocalNavigationPlaces.current
     if (places == null || places.items.none { it.id == appId }) return content()
     val header = LocalAppHeader.current
+    val replaced = remember { mutableStateOf(false) }
     // The keyboard covers the bar; what the bar takes is taken off the insets, so the content ends at the keyboard.
     Scaffold(
         bottomBar = {
-            PaiNavigationBar(
-                places.items,
-                appId,
-                places.onSelect,
-                Modifier.keepsNoticesAbove(),
-                itemModifier = { Modifier.testTag(NavigationBarTags.item(it)) },
-            )
+            if (!replaced.value) {
+                PaiNavigationBar(
+                    places.items,
+                    appId,
+                    places.onSelect,
+                    Modifier.keepsNoticesAbove(),
+                    itemModifier = { Modifier.testTag(NavigationBarTags.item(it)) },
+                )
+            }
         },
         containerColor = PaiColors.current.bg,
         contentWindowInsets = WindowInsets(0),
     ) { bar ->
-        CompositionLocalProvider(LocalAppHeader provides header?.copy(navigationBar = true)) {
+        CompositionLocalProvider(
+            LocalAppHeader provides header?.copy(navigationBar = true),
+            LocalNavigationBarReplaced provides replaced,
+        ) {
             Box(Modifier.padding(bar).consumeWindowInsets(bar)) { content() }
         }
     }

@@ -3,35 +3,60 @@ package com.frederikberg.pai.todos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Todo
+import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoParseToken
 import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.TodosState
+import com.frederikberg.pai.kit.todos.TodosStore
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 /**
@@ -87,7 +112,7 @@ fun TodoSheet(
             var editing by rememberSaveable(todo.id) { mutableStateOf(false) }
             var text by rememberSaveable(todo.id, row.title) { mutableStateOf(row.title) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Tick(row, canChange(todo)) { onTick(todo) }
+                Tick(row, canChange(todo), { onTick(todo) }, size = 28.dp)
                 if (row.encrypted && !editing) EncryptedMark(Modifier.padding(end = 6.dp))
                 if (editing) {
                     OutlinedTextField(text, { text = it }, Modifier.weight(1f), singleLine = true)
@@ -154,7 +179,8 @@ fun TodoSheet(
                 children.forEach { child ->
                     TodoRowItem(
                         row = TodoRows.rowOf(child, state),
-                        today = today,
+                        look = TodoRowLook.of(state.me),
+                        showParent = false,
                         canTick = canChange(child),
                         onTick = { onTick(child) },
                         onOpen = { onOpenChild(child) },
@@ -238,3 +264,109 @@ private fun EncryptRow(
         )
     }
 }
+
+/** The lock in front of an encrypted todo's title; read out as "Encrypted". */
+@Composable
+private fun EncryptedMark(modifier: Modifier = Modifier) {
+    PaiIcon(PaiIcons.lock, stringResource(R.string.e2e_encrypted), modifier, size = 14.dp)
+}
+
+/**
+ * The line a todo is typed into, with the words the server recognised shown before it is sent. [encrypt] adds a
+ * lock that switches between adding encrypted todos and plain ones; null leaves it out.
+ */
+@Composable
+private fun AddLine(
+    hint: String,
+    draft: String,
+    chips: List<TodoParseToken>,
+    onDraft: (String) -> Unit,
+    onAdd: () -> Unit,
+    tag: String,
+    encrypt: Boolean? = null,
+    onEncrypt: () -> Unit = {},
+) {
+    // Above the keyboard when it is up, else above the navigation bar: a bottom bar is not inset by its Scaffold.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        if (chips.isNotEmpty()) {
+            Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                chips.forEach { token ->
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text(
+                            token.display,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (encrypt != null) {
+                val label =
+                    stringResource(if (encrypt) R.string.e2e_add_encrypted_on else R.string.e2e_add_encrypted_off)
+                IconToggleButton(
+                    checked = encrypt,
+                    onCheckedChange = { onEncrypt() },
+                    modifier = Modifier.testTag(TodosTags.ENCRYPT_NEW).semantics { contentDescription = label },
+                ) {
+                    Icon(
+                        Icons.Filled.Lock,
+                        contentDescription = null,
+                        tint =
+                            if (encrypt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = draft,
+                onValueChange = onDraft,
+                placeholder = { Text(hint) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { if (draft.isNotBlank()) onAdd() }),
+                modifier = Modifier.weight(1f).testTag(tag),
+            )
+            IconButton(
+                onClick = onAdd,
+                enabled = draft.isNotBlank(),
+                modifier = Modifier.testTag(TodosTags.ADD_SEND),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.todos_add))
+            }
+        }
+    }
+}
+
+/** What the server reads from the line being typed, asked a moment after the last key. */
+internal class Preview(
+    val chips: List<TodoParseToken>,
+    val reading: TodoParseAnswer?,
+)
+
+@Composable
+internal fun Preview(
+    store: TodosStore,
+    text: String,
+    listId: String?,
+): Preview {
+    var answer by remember { mutableStateOf<Pair<String, TodoParseAnswer>?>(null) }
+    LaunchedEffect(text, listId) {
+        val line = text.trim()
+        if (line.isEmpty()) {
+            answer = null
+            return@LaunchedEffect
+        }
+        delay(PREVIEW_DELAY_MS)
+        answer = store.preview(line, listId)?.let { line to it }
+    }
+    val current = answer?.takeIf { it.first == text.trim() }?.second
+    return Preview(current?.tokens.orEmpty(), current)
+}
+
+private const val PREVIEW_DELAY_MS = 400L
