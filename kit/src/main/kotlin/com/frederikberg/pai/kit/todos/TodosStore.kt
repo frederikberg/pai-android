@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -197,6 +199,21 @@ data class TickedRow(
     val day: String?,
 )
 
+/** What became of a change ([TodosStore.settle]). */
+sealed interface Settled {
+    data class Taken(
+        val answer: TodoApplyResult?,
+    ) : Settled
+
+    /** The server will never take it; [words] say why. */
+    data class Refused(
+        val words: String,
+    ) : Settled
+
+    /** It is kept on the phone and sent once there is a connection. */
+    data object Waiting : Settled
+}
+
 /** What a press on a todo's circle did ([TodosStore.pressTick]). */
 sealed interface TickPress {
     /** Ticked: the change, which a notice offers to undo. */
@@ -236,6 +253,8 @@ data class TodosState(
     val detailFailed: Set<String> = emptySet(),
     /** The person's desk; null until it was read once. */
     val desk: TodoDesk? = null,
+    /** The server's newest copies of the todos the person changed lately, for the lists read before that. */
+    val newer: Map<String, Todo> = emptyMap(),
     /** What the person did and the answers above do not show yet, oldest first. */
     val drawn: List<DrawnChange> = emptyList(),
     /** How each list is arranged, by its page's key, where that is not by hand. */
@@ -281,7 +300,17 @@ data class TodosState(
     }
 
     /** [todo] with everything the person did to it since the server's copy was made. */
-    fun latest(todo: Todo): Todo = edits[todo.id].orEmpty().fold(todo) { it, op -> it.with(op) }
+    fun latest(todo: Todo): Todo {
+        val copy = newer[todo.id]?.takeIf { it.version > todo.version }
+        val known =
+            copy?.copy(
+                context = todo.context,
+                foldedIds = todo.foldedIds,
+                body = copy.body ?: todo.body,
+                sealedBody = copy.sealedBody ?: todo.sealedBody.takeIf { copy.sealedTitle != null },
+            ) ?: todo
+        return edits[todo.id].orEmpty().fold(known) { it, op -> it.with(op) }
+    }
 }
 
 /**
@@ -326,6 +355,9 @@ class TodosStore(
 
     /** What the latest changes did, by id, so an Undo knows which todos it brings back or takes away. */
     private val recent = LinkedHashMap<String, List<JsonObject>>()
+
+    /** How the latest changes ended, by id, for a form that waits for its own. */
+    private val settled = MutableStateFlow<Map<String, Settled>>(emptyMap())
 
     private val watching = MutableStateFlow(false)
     private var openPage: String? = null
@@ -732,6 +764,12 @@ class TodosStore(
                 )
             } ?: this
         return copy(
+            newer =
+                (newer + fresh)
+                    .entries
+                    .toList()
+                    .takeLast(NEWER)
+                    .associate { it.toPair() },
             pages = pages.mapValues { (_, page) -> page.copy(todos = page.todos.map { it.fresh() }) },
             desk = desk?.let { d -> d.copy(todos = d.todos + fresh) },
             details =
@@ -909,6 +947,31 @@ class TodosStore(
         return if (fresh.isEmpty()) state else state.copy(opened = state.opened + fresh)
     }
 
+    /** Opens the envelopes of [todos], which were read past the pages of this store. */
+    internal fun reveal(todos: Collection<Todo>) {
+        val held = key.value ?: return
+        val words =
+            todos
+                .flatMap { listOfNotNull(it.sealedTitle, it.parent?.sealedTitle) }
+                .mapNotNull { envelope -> held.openField("title", envelope)?.let { envelope to it } }
+        if (words.isNotEmpty()) _state.update { it.copy(opened = it.opened + words) }
+    }
+
+    /** What became of the change [changeId], as soon as that is known. */
+    suspend fun settle(changeId: String): Settled =
+        withTimeoutOrNull(SETTLE_WAIT_MS) { settled.mapNotNull { it[changeId] }.first() } ?: Settled.Waiting
+
+    private fun ended(
+        changeId: String,
+        how: Settled,
+    ) = settled.update {
+        (it + (changeId to how))
+            .entries
+            .toList()
+            .takeLast(RECENT)
+            .associate { e -> e.toPair() }
+    }
+
     internal suspend fun compose(
         text: String,
         list: String?,
@@ -1067,6 +1130,7 @@ class TodosStore(
                 try {
                     val answer = remote.apply(TodoChangeRequest(next.changeId, next.ops, next.summary))
                     accepted(next, answer.todos)
+                    ended(next.changeId, Settled.Taken(answer))
                     sent = true
                 } catch (e: ApiError) {
                     when {
@@ -1075,8 +1139,14 @@ class TodosStore(
                             return
                         }
                         e.isAuthenticationFailure -> return
-                        (e as? ApiError.Detail)?.code == "change_id_taken" -> accepted(next)
-                        else -> refused(next, e.userMessage, (e as? ApiError.Detail)?.code)
+                        (e as? ApiError.Detail)?.code == "change_id_taken" -> {
+                            accepted(next)
+                            ended(next.changeId, Settled.Taken(null))
+                        }
+                        else -> {
+                            refused(next, e.userMessage, (e as? ApiError.Detail)?.code)
+                            ended(next.changeId, Settled.Refused(e.userMessage))
+                        }
                     }
                     sent = true
                 }
@@ -1185,6 +1255,8 @@ class TodosStore(
         /** The title the server keeps for an encrypted todo, and the one a change summary names it by. */
         const val ENCRYPTED_TITLE = "Encrypted todo"
         private const val RECENT = 60
+        private const val NEWER = 200
+        private const val SETTLE_WAIT_MS = 5_000L
         private const val ORDERS_DOC = "todos-orders"
         private val ORDERS = MapSerializer(String.serializer(), PageOrder.serializer())
         private const val OUTBOX_DOC = "todos-outbox"

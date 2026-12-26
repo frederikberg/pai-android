@@ -21,6 +21,7 @@ internal class TodosWorld(
     private var desk: List<SampleDeskItem> = if (world.empty) emptyList() else TodosSample.desk()
     private var completions: List<SampleCompletion> =
         if (world.empty) emptyList() else TodosSample.completions(time)
+    private var arranged = TodosArranged()
     private val events = mutableListOf<JsonObject>()
     private var seq = 7L
     private var nextNumber = 100
@@ -30,11 +31,16 @@ internal class TodosWorld(
         val after: Map<String, Int>,
         val desk: List<SampleDeskItem>,
         val completions: List<SampleCompletion>,
+        val arranged: TodosArranged,
     )
 
     private val changes = HashMap<String, Undoable>()
     private val results = HashMap<String, JsonObject>()
     private val blobs = HashMap<String, Pair<String, Int>>()
+    private var recents: List<JsonObject> =
+        listOf("list" to TodosSample.SHOPPING, "query" to "Rezept").map { (kind, target) ->
+            obj("kind" to kind, "target" to target, "hits" to 1, "last_at" to time.now())
+        }
 
     fun handle(call: FixtureCall): FixtureAnswer? {
         if (call.segments.firstOrNull() != "todos" || call.segments.getOrNull(1) == "calendar") return null
@@ -54,7 +60,8 @@ internal class TodosWorld(
         call.match("GET", "todos/views")?.let { return answer(views()) }
         call.match("GET", "todos/views/counts")?.let { return answer(viewCounts()) }
         call.match("GET", "todos/views/*/run")?.let { (id) ->
-            val view = VIEWS.firstOrNull { it.id == id } ?: return todosRefusal(404, "not_found", "No such view.")
+            val view =
+                arranged.views.firstOrNull { it.id == id } ?: return todosRefusal(404, "not_found", "No such view.")
             return answer(query(view.query, view.group, view.sort))
         }
         call.match("GET", "todos/lists")?.let { return answer(lists()) }
@@ -93,7 +100,27 @@ internal class TodosWorld(
             return answer(compose(body.str("text").orEmpty(), body.str("list")))
         }
         call.match("POST", "todos/search")?.let { return answer(search(call.body().str("q").orEmpty())) }
-        call.match("POST", "todos/recents")?.let { return answer(obj()) }
+        call.match("POST", "todos/recents")?.let {
+            val body = call.body()
+            val recent =
+                obj(
+                    "kind" to body.str("kind"),
+                    "target" to body.str("target"),
+                    "hits" to 1,
+                    "last_at" to time.now(),
+                )
+            recents = (listOf(recent) + recents.filterNot { it.str("target") == body.str("target") }).take(8)
+            return answer(obj(), 204)
+        }
+        call.match("POST", "todos/explain")?.let {
+            val q = call.body().str("q").orEmpty()
+            val unknown = Regex("(\\w+):").findAll(q).firstOrNull { it.groupValues[1] !in FIELDS }
+            return if (unknown == null) {
+                answer(obj("normalized" to q, "defaults" to emptyList<Any>()))
+            } else {
+                todosRefusal(422, "query", "There is no field ${unknown.groupValues[1]}.")
+            }
+        }
         call.match("PUT", "todos/blobs/*")?.let { (sha) ->
             blobs[sha] = "image/png" to 2048
             return answer(
@@ -136,77 +163,42 @@ internal class TodosWorld(
             "nudge_devices" to 2,
         )
 
-    private class ListInfo(
-        val id: String,
-        val name: String,
-        val kind: String,
-        val role: String,
-        val layout: String = "list",
-        val shared: Boolean = false,
-        val color: String? = null,
-        val icon: String? = null,
-    )
-
     private fun lists(): List<JsonObject> =
-        LISTS.map { list ->
+        arranged.lists.filter { TodosSample.PRINCIPAL in it.members }.map { list ->
             obj(
                 "id" to list.id,
                 "name" to list.name,
                 "kind" to list.kind,
-                "role" to list.role,
+                "role" to list.members[TodosSample.PRINCIPAL],
                 "layout" to list.layout,
                 "color" to list.color,
                 "icon" to list.icon,
-                "locked" to false,
-                "archived" to false,
+                "locked" to list.locked,
+                "archived" to list.archived,
                 "counts" to obj("open" to todos.values.count { it.listId == list.id && it.status == "open" }),
                 "members" to
-                    if (!list.shared) {
-                        emptyList()
-                    } else {
-                        listOf(
-                            obj(
-                                "principal" to TodosSample.PRINCIPAL,
-                                "display_name" to TodosSample.ME_NAME,
-                                "role" to list.role,
-                            ),
-                            obj(
-                                "principal" to TodosSample.PARTNER,
-                                "display_name" to TodosSample.PARTNER_NAME,
-                                "role" to if (list.role == "owner") "editor" else "owner",
-                            ),
-                        )
+                    list.members.map { (who, role) ->
+                        obj("principal" to who, "display_name" to TodosArranged.nameOf(who), "role" to role)
                     },
             )
         }
 
     private fun tags(): List<JsonObject> =
-        TodosSample.TAGS.mapIndexed { index, (name, list, color, icon) ->
+        arranged.tags.map { tag ->
             obj(
-                "id" to uuid(0xfe, index + 1),
-                "list_id" to list,
-                "name" to name,
-                "color" to color,
-                "icon" to icon,
-                "quiet" to false,
+                "id" to tag.id,
+                "list_id" to tag.list,
+                "name" to tag.name,
+                "color" to tag.color,
+                "icon" to tag.icon,
+                "quiet" to tag.quiet,
                 "open_count" to
-                    todos.values.count { it.listId == list && it.status == "open" && name in it.tags },
+                    todos.values.count { it.listId == tag.list && it.status == "open" && tag.name in it.tags },
             )
         }
 
-    private class ViewInfo(
-        val id: String,
-        val name: String,
-        val builtin: String?,
-        val layout: String,
-        val query: String,
-        val group: String = "none",
-        val sort: String = "hand",
-        val tree: String = "fold",
-    )
-
     private fun views(): List<JsonObject> =
-        VIEWS.mapIndexed { index, view ->
+        arranged.views.mapIndexed { index, view ->
             obj(
                 "id" to view.id,
                 "name" to view.name,
@@ -216,16 +208,16 @@ internal class TodosWorld(
                 "group_by" to view.group,
                 "sort" to view.sort,
                 "tree" to view.tree,
-                "pinned" to true,
-                "rank" to ('a' + index).toString(),
-                "display" to obj(),
+                "pinned" to view.pinned,
+                "rank" to "v%03d".format(index),
+                "display" to (view.display ?: obj()),
                 "defaults" to
                     when {
                         view.builtin == "today" -> obj("when" to "today")
                         view.query.startsWith("tag:") -> obj("tags" to listOf(view.query.removePrefix("tag:")))
                         else -> obj()
                     },
-                "icon" to null,
+                "icon" to view.icon,
             )
         }
 
@@ -233,21 +225,28 @@ internal class TodosWorld(
         obj(
             "seq" to seq,
             "views" to
-                VIEWS.map { obj("id" to it.id, "count" to matches(it.query).size, "error" to null) },
+                arranged.views.map { obj("id" to it.id, "count" to matches(it.query).size, "error" to null) },
         )
 
     private fun prefs() =
         obj(
-            "timezone" to time.zone,
+            "timezone" to (arranged.prefs.str("timezone") ?: time.zone),
             // The sample week is laid out in calendar days.
-            "day_rollover" to "00:00",
-            "default_list_id" to TodosFixtures.PERSONAL,
-            "deadline_lead_days" to 3,
+            "day_rollover" to (arranged.prefs.str("day_rollover") ?: "00:00"),
+            "default_list_id" to (arranged.prefs.str("default_list") ?: TodosFixtures.PERSONAL),
+            "deadline_lead_days" to (arranged.prefs.int("deadline_lead_days") ?: 3),
             "seen_seq" to seq,
             "active_scope" to null,
             "scopes" to emptyList<Any>(),
             "default_nudges" to
-                obj("timed" to emptyList<Any>(), "day" to emptyList<Any>(), "deadline" to emptyList<Any>()),
+                (
+                    arranged.prefs.objectAt("default_nudges")
+                        ?: obj(
+                            "timed" to listOf(obj("minutes" to 15, "days" to null, "time" to null)),
+                            "day" to emptyList<Any>(),
+                            "deadline" to listOf(obj("minutes" to null, "days" to 2, "time" to "17:00")),
+                        )
+                ),
         )
 
     private fun dueDate(todo: SampleTodo): Boolean {
@@ -266,7 +265,12 @@ internal class TodosWorld(
             if (closed) return@filter todo.status == "done" || todo.status == "dropped"
             todo.status == "open" &&
                 words.all { word ->
+                    val day = (todo.date ?: "").ifEmpty { "9999" }
                     when {
+                        q == TodosFixtures.LATE_QUERY ->
+                            minOf(day, todo.deadline ?: "9999") < time.today.toString()
+                        word == "when:<=7d" -> day <= time.day(7)
+                        word == "-has:when" -> todo.date == null
                         word.startsWith("list:") -> todo.listId == word.removePrefix("list:")
                         word.startsWith("tag:") -> todo.tags.any { it.equals(word.removePrefix("tag:"), true) }
                         word == "is:today" -> dueDate(todo)
@@ -599,6 +603,7 @@ internal class TodosWorld(
         val before = touched.associateWith { todos[it] }
         val oldDesk = desk
         val oldCompletions = completions
+        val oldArranged = arranged
         write()
         seq++
         touched.forEach { id ->
@@ -617,17 +622,22 @@ internal class TodosWorld(
                 )
         }
         changes[changeId] =
-            Undoable(before, touched.associateWith { todos[it]?.version ?: 0 }, oldDesk, oldCompletions)
+            Undoable(before, touched.associateWith { todos[it]?.version ?: 0 }, oldDesk, oldCompletions, oldArranged)
     }
 
     private fun apply(request: JsonObject): FixtureAnswer {
         val changeId = request.str("change_id") ?: return todosRefusal(422, "bad_request", "A change needs an id.")
         results[changeId]?.let { return answer(it.with("replayed" to true)) }
         val ops = request.listAt("ops").filterIsInstance<JsonObject>()
+        // The server says no to the whole change before it writes any of it.
+        ops.firstNotNullOfOrNull { arranged.refusal(it) }?.let { return todosRefusal(422, "op", it) }
         val touched =
             ops
-                .mapNotNull { op -> op.str("id")?.takeIf { op.str("op") == "todo.create" } ?: target(op)?.id }
-                .distinct()
+                .flatMap { op ->
+                    val tag = (op.str("name") ?: op.str("from")).takeIf { op.str("op").orEmpty().startsWith("tag.") }
+                    val made = op.str("id")?.takeIf { op.str("op") == "todo.create" } ?: target(op)?.id
+                    if (tag == null) listOfNotNull(made) else todos.values.filter { tag in it.tags }.map { it.id }
+                }.distinct()
         val stale =
             ops.firstOrNull { op ->
                 val base = op.str("if_body_hash")
@@ -685,6 +695,7 @@ internal class TodosWorld(
             }
             desk = done.desk
             completions = done.completions
+            arranged = done.arranged
         }
         changes.remove(changeId)
         val restored =
@@ -719,6 +730,11 @@ internal class TodosWorld(
     private fun run(op: JsonObject): String? {
         val kind = op.str("op").orEmpty()
         if (kind == "todo.create") return create(op)
+        arranged.with(op)?.let { next ->
+            arranged = next
+            retag(op)
+            return op.str("id") ?: op.str("list") ?: "prefs"
+        }
         if (kind.startsWith("desk.")) return deskOp(kind, op)
         if (kind in PART_REMOVALS) return removePart(op.str("id").orEmpty())
         if (kind == "nudge.snooze") return snooze(op.str("id").orEmpty(), op.int("minutes") ?: 60)
@@ -810,6 +826,20 @@ internal class TodosWorld(
             )
         put(todo.copy(nudges = todo.nudges.map { if (it.str("id") == id) moved else it }))
         return todo.id
+    }
+
+    /** What a tag's new name, its merging or its end does to the todos that carry it. */
+    private fun retag(op: JsonObject) {
+        val old = (op.str("name") ?: op.str("from")).takeIf { op.str("op").orEmpty().startsWith("tag.") } ?: return
+        val new = op.str("into") ?: op.objectAt("set")?.str("name") ?: old.takeIf { op.str("op") == "tag.update" }
+        todos =
+            todos.mapValues { (_, todo) ->
+                if (todo.listId != op.str("list") || old !in todo.tags) {
+                    todo
+                } else {
+                    todo.copy(tags = todo.tags.mapNotNull { if (it == old) new else it }.distinct())
+                }
+            }
     }
 
     private fun create(op: JsonObject): String? {
@@ -1103,7 +1133,13 @@ internal class TodosWorld(
             obj(
                 "todo" to out(todo, body = false),
                 "title_parts" to parts(todo.title),
-                "breadcrumb" to listOf(LISTS.firstOrNull { it.id == todo.listId }?.name.orEmpty()),
+                "breadcrumb" to
+                    listOf(
+                        arranged.lists
+                            .firstOrNull { it.id == todo.listId }
+                            ?.name
+                            .orEmpty(),
+                    ),
                 "snippet" to
                     todo.body.takeIf { it.contains(q, ignoreCase = true) }?.let {
                         obj("field" to "body", "parts" to parts(it.take(120)), "cut_start" to false, "cut_end" to true)
@@ -1113,20 +1149,43 @@ internal class TodosWorld(
         val open = found.filter { it.status == "open" }
         return obj(
             "todos" to found.map(::hit),
-            "top" to found.firstOrNull()?.let(::hit),
+            "top" to
+                q
+                    .trim()
+                    .toIntOrNull()
+                    ?.let { n -> todos.values.firstOrNull { it.number == n } }
+                    ?.let(::hit),
             "fewer" to emptyList<Any>(),
             "tags" to
                 tags()
                     .filter { it.str("name").orEmpty().contains(q, ignoreCase = true) && q.isNotBlank() }
-                    .map { obj("tag" to it, "parts" to parts(it.str("name").orEmpty()), "lead" to false) },
+                    .map {
+                        obj(
+                            "tag" to it,
+                            "parts" to parts(it.str("name").orEmpty()),
+                            "lead" to it.str("name").orEmpty().startsWith(q, ignoreCase = true),
+                        )
+                    },
             "lists" to
                 lists()
                     .filter { it.str("name").orEmpty().contains(q, ignoreCase = true) && q.isNotBlank() }
-                    .map { obj("list" to it, "parts" to parts(it.str("name").orEmpty()), "lead" to false) },
+                    .map {
+                        obj(
+                            "list" to it,
+                            "parts" to parts(it.str("name").orEmpty()),
+                            "lead" to it.str("name").orEmpty().startsWith(q, ignoreCase = true),
+                        )
+                    },
             "views" to
                 views()
                     .filter { it.str("name").orEmpty().contains(q, ignoreCase = true) && q.isNotBlank() }
-                    .map { obj("view" to it, "parts" to parts(it.str("name").orEmpty()), "lead" to false) },
+                    .map {
+                        obj(
+                            "view" to it,
+                            "parts" to parts(it.str("name").orEmpty()),
+                            "lead" to it.str("name").orEmpty().startsWith(q, ignoreCase = true),
+                        )
+                    },
             "counts" to
                 obj("open" to open.size, "closed" to found.size - open.size, "deleted" to 0, "capped" to false),
             "offers" to
@@ -1153,9 +1212,9 @@ internal class TodosWorld(
                     "defaults" to emptyList<Any>(),
                     "pending" to null,
                 ),
-            "recents" to null,
-            "examples" to null,
-            "repeated" to null,
+            "recents" to recents.takeIf { q.isBlank() },
+            "examples" to listOf("tag:Anrufe", "is:done", "deadline:<=7d").takeIf { q.isBlank() },
+            "repeated" to listOf("Geburtstag").takeIf { q.isBlank() },
             "next_cursor" to null,
             "partial" to false,
             "seq" to seq,
@@ -1177,31 +1236,11 @@ internal class TodosWorld(
         val CLOCK = Regex("(?i)(?<![\\d])(?:um )?(\\d{1,2}):(\\d{2})(?: Uhr)?|um (\\d{1,2}) Uhr")
         val TAG = Regex("#([\\p{L}\\d_-]+)")
 
-        val LISTS =
-            listOf(
-                ListInfo(TodosFixtures.PERSONAL, "Persönlich", "personal", "owner"),
-                ListInfo(TodosFixtures.HOUSEHOLD, "Haushalt", "shared", "editor", shared = true, color = "blue"),
-                ListInfo(TodosSample.GARDEN, "Garten & Balkon", "personal", "owner", color = "green"),
-                ListInfo(TodosSample.TRIP, "Südtirol-Reise", "personal", "owner", color = "orange"),
-                ListInfo(
-                    TodosSample.SHOPPING,
-                    "Einkaufsliste",
-                    "shared",
-                    "owner",
-                    layout = "checklist",
-                    shared = true,
-                ),
-                ListInfo(TodosSample.WISHES, "Wünsche an den Betreuer", "issues", "filer", shared = true),
-            )
-
-        val VIEWS =
-            listOf(
-                ViewInfo(TodosFixtures.VIEW_TODAY, "Today", "today", "today", "is:today", "horizon", "when"),
-                ViewInfo(uuid(0xf0, 2), "Upcoming", "upcoming", "agenda", "is:open", sort = "when"),
-                ViewInfo(uuid(0xf0, 3), "All", "all", "list", "is:root", "horizon"),
-                ViewInfo(uuid(0xf0, 4), "Chrono", "chrono", "list", "is:open", sort = "-created", tree = "flat"),
-                ViewInfo(uuid(0xf0, 5), "Logbook", "logbook", "log", "is:done OR is:dropped", sort = "-completed"),
-                ViewInfo(uuid(0xf0, 6), "Anrufe", null, "list", "tag:Anrufe"),
-            )
+        /** The fields of the query language. */
+        val FIELDS =
+            (
+                "tag list is has horizon when deadline created updated completed by session link text title key " +
+                    "parent under number changed file"
+            ).split(' ').toSet()
     }
 }

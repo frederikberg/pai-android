@@ -11,8 +11,11 @@ import com.frederikberg.pai.contract.CalendarUndoRequest
 import com.frederikberg.pai.contract.E2EKeyUpload
 import com.frederikberg.pai.contract.TodoChangeRequest
 import com.frederikberg.pai.contract.TodoComposeRequest
+import com.frederikberg.pai.contract.TodoExplainRequest
 import com.frederikberg.pai.contract.TodoParseRequest
 import com.frederikberg.pai.contract.TodoQueryRequest
+import com.frederikberg.pai.contract.TodoRecent
+import com.frederikberg.pai.contract.TodoSearchRequest
 import com.frederikberg.pai.kit.net.ApiClient
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -35,6 +38,14 @@ object TodosRoutes : RouteArea {
             "getTodoAttachment" to { getTodoAttachment("a1") },
             "parseTodo" to { parseTodo(TodoParseRequest("buy milk")) },
             "getTodoEvents" to { getTodoEvents(0, 0) },
+            // Finding: the days, the logbook, search, the counts of the views, the people of a list.
+            "getTodosUpcoming" to { getTodosUpcoming(14, 1) },
+            "getTodosLogbook" to { getTodosLogbook() },
+            "searchTodos" to { searchTodos(TodoSearchRequest("milk")) },
+            "rememberTodoRecent" to { rememberTodoRecent(TodoRecent("query", "milk")) },
+            "getTodoViewCounts" to { getTodoViewCounts() },
+            "getTodosPeople" to { getTodosPeople() },
+            "explainTodoQuery" to { explainTodoQuery(TodoExplainRequest("tag:home")) },
             // The Calendar section: accounts, calendars, links and everything a link does.
             "getTodoCalendar" to { getTodoCalendar() },
             "connectCalendarAccount" to {

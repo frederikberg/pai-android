@@ -59,14 +59,12 @@ data class AddPlace(
 
 /** The tag a page `q/tag:<name>` shows, null for any other page. */
 fun tagOfPage(key: String): String? =
-    key
-        .takeIf { it.startsWith("q/tag:") }
-        ?.removePrefix("q/tag:")
-        ?.trim('"')
-        ?.takeIf { it.isNotBlank() && ' ' !in it }
+    TAG_PAGE.matchEntire(key)?.groupValues?.let { (_, quoted, plain) -> quoted.ifEmpty { plain } }
+
+private val TAG_PAGE = Regex("""q/tag:(?:"([^"]+)"|([^\s"]+))\s*""")
 
 /** The page of the tag [name]. */
-fun tagPage(name: String): String = "q/tag:$name"
+fun tagPage(name: String): String = if (name.any { it.isWhitespace() }) "q/tag:\"$name\"" else "q/tag:$name"
 
 /** What was chosen with the buttons for a todo that is not added yet; it counts more than the line's words. */
 @Serializable
