@@ -80,9 +80,11 @@ import com.frederikberg.pai.todos.TodoWords
 import com.frederikberg.pai.todos.TodosTags
 import com.frederikberg.pai.todos.colors
 import com.frederikberg.pai.todos.pick.DayChoice
+import com.frederikberg.pai.todos.pick.DeadlineSheet
 import com.frederikberg.pai.todos.pick.ListSheet
 import com.frederikberg.pai.todos.pick.ReminderChoice
 import com.frederikberg.pai.todos.pick.ReminderSheet
+import com.frederikberg.pai.todos.pick.RepeatSheet
 import com.frederikberg.pai.todos.pick.TagSheet
 import com.frederikberg.pai.todos.pick.WhenSheet
 import com.frederikberg.pai.todos.todoIcon
@@ -109,7 +111,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 /** What stands over the add sheet while something is chosen for the new todo. */
-private enum class Picker { When, Reminder, Tags, List }
+private enum class Picker { When, Reminder, Tags, List, Deadline, Repeat }
 
 /**
  * Adding todos, one after the other: the line on the keyboard, what will be saved as chips under it, and the sheet
@@ -333,6 +335,18 @@ fun AddTodoSheet(
                 PaiChip(stringResource(R.string.todos_desk), icon = PaiIcons.keep, selected = draft.picks.desk) {
                     draft = draft.copy(picks = draft.picks.copy(desk = !draft.picks.desk))
                 }
+                PaiChip(
+                    stringResource(R.string.todos_one_deadline),
+                    Modifier.testTag(TodosTags.field("add-deadline")),
+                    icon = PaiIcons.flag,
+                    dropdown = true,
+                ) { picker = Picker.Deadline }
+                PaiChip(
+                    stringResource(R.string.todos_one_repeat),
+                    Modifier.testTag(TodosTags.field("add-repeat")),
+                    icon = PaiIcons.repeat,
+                    dropdown = true,
+                ) { picker = Picker.Repeat }
             }
         }
         if (recording) {
@@ -445,6 +459,29 @@ fun AddTodoSheet(
             )
         Picker.List ->
             ListSheet(lists, listId, { draft = draft.copy(picks = draft.picks.copy(list = it)) }, { picker = null })
+        Picker.Deadline ->
+            DeadlineSheet(shown.deadline, look.today, { deadline ->
+                draft =
+                    if (deadline == null) {
+                        draft.without(AddField.Deadline)
+                    } else {
+                        draft.copy(picks = draft.picks.copy(deadline = deadline))
+                    }
+            }) { picker = null }
+        Picker.Repeat ->
+            RepeatSheet(
+                repeatOf(shown),
+                shown.whenDay?.let { runCatching { LocalDate.parse(it.date) }.getOrNull() } ?: look.today,
+                { rule ->
+                    draft =
+                        if (rule == null) {
+                            draft.without(AddField.Repeat)
+                        } else {
+                            draft.copy(picks = draft.picks.copy(repeat = rule, someday = false))
+                        }
+                },
+                { picker = null },
+            )
         null -> Unit
     }
 }
@@ -573,7 +610,7 @@ private data class Lit(
 
 /** What the new todo will hold, each with the X that leaves it out. */
 @Composable
-private fun NewTodoChips(
+internal fun NewTodoChips(
     draft: NewTodo,
     today: String,
     look: TodoRowLook,

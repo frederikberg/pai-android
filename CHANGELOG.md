@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   words. Reports are archived or marked read with a swipe, both with Undo, and a long press on a row opens the rest.
 - Notifications show the kind's icon and two lines of text, with filters in a sheet. A notification arriving while
   the app is open drops in under the bar, and a ringing alarm shows a strip with Stop on every screen.
+- One todo shows everything it holds and lets you change it: day, time and length, reminders, tags, deadline, repeat,
+  horizon, list, files with photos and the camera, and links to sessions. Subtasks are added one after the other with
+  the keyboard open. Its menu puts it on the desk, moves it to a list or under another todo, duplicates, drops or deletes
+  it, or ticks it for an earlier day. A changed field and everything in the menu come with an Undo.
+- A todo's description is written on a page of its own, by hand or by dictation, and saves itself. If it was changed
+  elsewhere meanwhile, you choose which one stays.
+- A deadline and a repeat can be chosen while adding a todo.
 - Todos opens on the page you were on last, with a row for each todo that shows its day, tags, subtasks, reminder and
   repeat, and the desk above it. Adding stays open for the next todo and shows what will be saved; several todos can be
   chosen and ticked, planned, moved, tagged or deleted at once, with one Undo. Home says how many are for today.

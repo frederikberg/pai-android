@@ -13,6 +13,7 @@ import com.frederikberg.pai.kit.todos.ApiTodosRemote
 import com.frederikberg.pai.kit.todos.CalendarStore
 import com.frederikberg.pai.kit.todos.TodoDates
 import com.frederikberg.pai.kit.todos.TodoRows
+import com.frederikberg.pai.kit.todos.TodoUploads
 import com.frederikberg.pai.kit.todos.TodosState
 import com.frederikberg.pai.kit.todos.TodosStore
 import kotlinx.coroutines.flow.map
@@ -34,6 +35,10 @@ fun AppGraph.todosStore(connection: Connection): TodosStore =
             key = e2eStore(connection).key,
         )
     }
+
+/** The files on their way to todos of [connection]. */
+fun AppGraph.todoUploads(connection: Connection): TodoUploads =
+    connectionStores.get(connection, TodoUploads::class) { scope -> TodoUploads(todosStore(connection), scope) }
 
 /** The Calendar section's store of [connection]: its accounts, links and the connect flow in progress. */
 fun AppGraph.calendarStore(connection: Connection): CalendarStore =

@@ -14,18 +14,21 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.TodoList
@@ -47,6 +50,8 @@ import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import java.time.DayOfWeek
 import java.time.Instant
@@ -110,12 +115,17 @@ fun WhenSheet(
                 stringResource(R.string.kit_tomorrow),
                 selected = start == today.plusDays(1),
             ) { on(today.plusDays(1)) }
-            PaiChip(stringResource(R.string.todos_this_weekend)) {
-                on(today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY)))
-            }
+            val weekend = weekendAfter(today)
+            val underWay = today.dayOfWeek >= DayOfWeek.SATURDAY
+            val monday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
             PaiChip(
-                stringResource(R.string.todos_next_week),
-            ) { on(today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))) }
+                stringResource(if (underWay) R.string.todos_next_weekend else R.string.todos_this_weekend),
+                selected = start == weekend,
+            ) { on(weekend) }
+            // On a Sunday that is tomorrow, which is offered already.
+            if (monday != today.plusDays(1)) {
+                PaiChip(stringResource(R.string.todos_next_week), selected = start == monday) { on(monday) }
+            }
             PaiChip(stringResource(R.string.todos_someday)) { sheet.close { onDone(DayChoice.Someday) } }
             PaiChip(stringResource(R.string.todos_no_date)) { sheet.close { onDone(DayChoice.None) } }
         }
@@ -145,26 +155,76 @@ fun WhenSheet(
             }
         }
         if (time != null) {
-            ChipRow(Modifier.padding(top = 12.dp)) {
-                LENGTHS.forEach { length ->
-                    PaiChip(lengthWords(length), selected = minutes == length) {
-                        minutes = length.takeIf { it != minutes }
-                    }
-                }
-            }
+            SectionLabel(stringResource(R.string.todos_one_length))
+            LengthChips(minutes) { minutes = it }
         }
     }
 }
 
-private val LENGTHS = listOf(15, 30, 60, 120)
-
-@Composable
-private fun lengthWords(minutes: Int): String =
-    if (minutes < 60) {
-        stringResource(R.string.todos_minutes, minutes)
+/** The coming Saturday; on a weekend already the one after it. */
+private fun weekendAfter(today: LocalDate): LocalDate =
+    if (today.dayOfWeek >= DayOfWeek.SATURDAY) {
+        today.with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
     } else {
-        stringResource(R.string.todos_hours, minutes / 60)
+        today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
     }
+
+private val LENGTHS = listOf(15, 30, 60, 120)
+private val LENGTH = 1..1440
+
+/** How long a todo with a time lasts: the usual lengths, any other in minutes, or none. */
+@Composable
+internal fun LengthChips(
+    minutes: Int?,
+    onMinutes: (Int?) -> Unit,
+) {
+    val context = LocalContext.current
+    var other by rememberSaveable { mutableStateOf(false) }
+    ChipRow {
+        (LENGTHS + listOfNotNull(minutes)).distinct().sorted().forEach { length ->
+            PaiChip(TodoWords.length(context, length), selected = minutes == length) {
+                onMinutes(length.takeIf { it != minutes })
+                other = false
+            }
+        }
+        PaiChip(stringResource(R.string.todos_length_other), selected = other) { other = !other }
+    }
+    if (other) {
+        val field = rememberTextFieldState()
+        LaunchedEffect(field) {
+            snapshotFlow { field.text.toString().toIntOrNull() }.collect { typed ->
+                if (typed != null && typed in LENGTH) onMinutes(typed)
+            }
+        }
+        PaiField(
+            field,
+            stringResource(R.string.todos_length_hint),
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp).focusWhenShown().testTag(TodosTags.LENGTH_FIELD),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        )
+    }
+}
+
+/** The length alone, for a todo that has its day and time. */
+@Composable
+fun LengthSheet(
+    minutes: Int?,
+    onDone: (Int?) -> Unit,
+    onClose: () -> Unit,
+) {
+    var chosen by rememberSaveable { mutableStateOf(minutes) }
+    PaiSheet(
+        onClose,
+        title = stringResource(R.string.todos_one_length),
+        footer = { sheet ->
+            PaiButton(
+                stringResource(R.string.todos_pick_done),
+                { sheet.close { onDone(chosen) } },
+                Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
+            )
+        },
+    ) { LengthChips(chosen) { chosen = it } }
+}
 
 /** Two number fields first, the clock face behind a chip. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -181,7 +241,7 @@ private fun TimeFields(
         )
     var face by rememberSaveable { mutableStateOf(false) }
     val now = "%02d:%02d".format(state.hour, state.minute)
-    androidx.compose.runtime.LaunchedEffect(now) { onTime(now) }
+    LaunchedEffect(now) { onTime(now) }
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (face) TimePicker(state) else TimeInput(state)
         ChipRow {
@@ -193,9 +253,9 @@ private fun TimeFields(
     }
 }
 
-private fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+internal fun LocalDate.millis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-private fun Long.day(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+internal fun Long.day(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 /**
  * The tags of [all] with the ones in [chosen] ticked, and a new one from what was typed. [mixed] are on some of several
@@ -331,7 +391,7 @@ fun ReminderSheet(
     var clock by rememberSaveable { mutableStateOf(true) }
     val calendar = rememberDatePickerState(initialSelectedDateMillis = today.millis())
     calendar.selectedDateMillis?.let { millis ->
-        androidx.compose.runtime.LaunchedEffect(millis) { day = millis.day().toString() }
+        LaunchedEffect(millis) { day = millis.day().toString() }
     }
     PaiSheet(
         onClose,

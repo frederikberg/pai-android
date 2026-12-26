@@ -238,7 +238,6 @@ fun Tick(
         stringResource(if (row.done) R.string.todos_mark_open else R.string.todos_mark_done, row.title)
     val filled by animateFloatAsState(if (row.done) 1f else 0f, tween(TICK_MS), label = "tick")
     val ring = row.todo.horizon.ring
-    val accent = if (row.justTicked || !row.done) colors.accent else colors.on3
     val check = colors.onAccent
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
@@ -258,7 +257,7 @@ fun Tick(
                 if (filled < 1f) drawCircle(ring, outer - line / 2, style = Stroke(line), alpha = faint)
                 if (row.todo.onDesk && filled == 0f) drawCircle(ring, outer * 0.42f, alpha = faint)
                 if (filled > 0f) {
-                    drawCircle(accent, outer * filled)
+                    drawCircle(colors.accent, outer * filled)
                     val whole =
                         Path().apply {
                             moveTo(this@Canvas.size.width * 0.28f, this@Canvas.size.height * 0.52f)

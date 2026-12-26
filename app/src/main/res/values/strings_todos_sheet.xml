@@ -1,5 +1,199 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One todo: its sheet, its fields and their pickers. -->
 <resources>
-    <string name="todos_sheet_unavailable">This todo cannot be shown here yet</string>
+    <string name="todos_one_title">Title</string>
+    <string name="todos_one_part_of">Part of %1$s</string>
+    <string name="todos_one_description_add">Add a description</string>
+    <string name="todos_one_description">Description</string>
+    <string name="todos_one_description_edit">Edit the description</string>
+    <string name="todos_one_description_more">Show all of it</string>
+    <string name="todos_one_description_placeholder">Write here. It saves by itself.</string>
+    <string name="todos_one_saved">Saved</string>
+    <string name="todos_one_saving">Saving…</string>
+    <string name="todos_one_kept">Kept on this phone until there is a connection</string>
+    <string name="todos_one_dictate">Dictate</string>
+    <string name="todos_one_changed_elsewhere">This was changed elsewhere</string>
+    <string name="todos_one_changed_elsewhere_text">Your description was not saved over it. You wrote:</string>
+    <string name="todos_one_not_saved">Your description was not saved</string>
+    <string name="todos_one_not_saved_text">The server did not take it. You wrote:</string>
+    <string name="todos_one_keep_mine">Keep mine</string>
+    <string name="todos_one_take_theirs">Take theirs</string>
+    <string name="todos_one_locked">Encrypted. Open it with your key in Settings &gt; Encryption.</string>
+    <string name="todos_one_done">Done</string>
+    <string name="todos_one_dropped">Dropped, so not done and not open</string>
+    <string name="todos_one_deleted_here">This todo is deleted</string>
+    <string name="todos_one_reopen">Open again</string>
+    <string name="todos_one_restore">Restore</string>
+
+    <string name="todos_one_horizon">Horizon</string>
+    <string name="todos_one_deadline">Deadline</string>
+    <string name="todos_one_repeat">Repeat</string>
+    <string name="todos_one_length">Length</string>
+    <string name="todos_one_files">Files</string>
+    <string name="todos_one_links">Links</string>
+    <string name="todos_one_more">More: %1$s</string>
+    <string name="todos_one_less">Less</string>
+    <string name="todos_one_never">Never</string>
+    <plurals name="todos_one_reminders">
+        <item quantity="one">%1$d reminder</item>
+        <item quantity="other">%1$d reminders</item>
+    </plurals>
+    <string name="todos_one_add_subtask">Add subtask</string>
+    <string name="todos_one_subtask_hint">New subtask</string>
+    <string name="todos_one_add_file">Add a file or photo</string>
+    <string name="todos_one_photo">Photo</string>
+    <string name="todos_one_camera">Take a photo</string>
+    <string name="todos_one_file">File</string>
+    <string name="todos_one_sending">Sending…</string>
+    <string name="todos_one_not_sent">Not sent. Tap to try again.</string>
+    <string name="todos_one_open_failed">This file could not be opened.</string>
+    <string name="todos_one_file_actions">More for %1$s</string>
+    <string name="todos_one_remove_file">Remove the file</string>
+    <string name="todos_one_remove_link">Remove the link</string>
+    <string name="todos_one_session">Session</string>
+
+    <string name="todos_one_desk_on">Put on desk</string>
+    <string name="todos_one_desk_off">Take off desk</string>
+    <string name="todos_one_move_list">Move to a list</string>
+    <string name="todos_one_move_under">Move under another todo</string>
+    <string name="todos_one_move_out">Make it a todo of its own</string>
+    <string name="todos_one_link_session">Link a session</string>
+    <string name="todos_one_duplicate">Duplicate</string>
+    <string name="todos_one_share">Share the link</string>
+    <string name="todos_one_done_earlier">Done on an earlier day</string>
+    <string name="todos_one_skip">Skip this time</string>
+    <string name="todos_one_drop">Drop</string>
+    <string name="todos_one_delete">Delete</string>
+    <string name="todos_one_encrypt_title">Encrypt this todo?</string>
+    <string name="todos_one_decrypt">Decrypt</string>
+
+    <string name="todos_said_title">Title changed</string>
+    <string name="todos_said_day">Planned for %1$s</string>
+    <string name="todos_said_no_day">Date taken off</string>
+    <string name="todos_said_someday">Put off to someday</string>
+    <string name="todos_said_deadline">Deadline changed</string>
+    <string name="todos_said_no_deadline">Deadline taken off</string>
+    <string name="todos_said_length">Length changed</string>
+    <string name="todos_said_repeat">Repeat changed</string>
+    <string name="todos_said_no_repeat">It does not repeat any more</string>
+    <string name="todos_said_horizon">Horizon: %1$s</string>
+    <string name="todos_said_tags">Tags changed</string>
+    <string name="todos_said_moved">Moved to %1$s</string>
+    <string name="todos_said_moved_under">Moved under %1$s</string>
+    <string name="todos_said_moved_out">Now a todo of its own</string>
+    <string name="todos_said_desk_on">On your desk</string>
+    <string name="todos_said_desk_off">Off your desk</string>
+    <string name="todos_said_reminder">Reminder added</string>
+    <string name="todos_said_no_reminder">Reminder removed</string>
+    <string name="todos_said_snoozed">It reminds you again in one hour</string>
+    <string name="todos_said_file_removed">File removed</string>
+    <string name="todos_said_link_removed">Link removed</string>
+    <string name="todos_said_linked">Linked to %1$s</string>
+    <string name="todos_said_duplicated">Duplicated</string>
+    <string name="todos_said_done_on">Done on %1$s</string>
+    <string name="todos_said_skipped">Skipped this time</string>
+    <string name="todos_said_dropped">Dropped</string>
+    <string name="todos_said_deleted">Deleted</string>
+    <string name="todos_said_restored">Restored</string>
+    <string name="todos_said_reopened">Open again</string>
+
+    <string name="todos_reminders">Reminders</string>
+    <string name="todos_reminders_add">Add a reminder</string>
+    <string name="todos_reminders_other">Another day and time</string>
+    <string name="todos_reminders_none">Nothing reminds you of this yet.</string>
+    <string name="todos_reminders_nowhere">No phone or browser takes your reminders right now. Allow notifications for this app in the phone\'s settings.</string>
+    <string name="todos_reminders_from_settings">From your settings</string>
+    <string name="todos_reminders_remove">Remove the reminder %1$s</string>
+    <string name="todos_reminders_again">Again in 1 hour</string>
+    <string name="todos_reminder_own">At a moment of its own</string>
+    <string name="todos_reminder_due_time">At the time it is due</string>
+    <string name="todos_reminder_before">%1$s before</string>
+    <string name="todos_reminder_after">%1$s after</string>
+    <string name="todos_reminder_on_day">On the day</string>
+    <string name="todos_reminder_on_deadline">On the day of the deadline</string>
+    <string name="todos_reminder_before_deadline">%1$s before the deadline</string>
+    <string name="todos_reminder_sent">Sent</string>
+    <string name="todos_reminder_sent_nowhere">Sent, but no device took it</string>
+    <string name="todos_reminder_held">Waits for the morning</string>
+    <string name="todos_reminder_missed">Missed</string>
+    <plurals name="todos_span_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="todos_span_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="todos_span_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="todos_span_two">%1$s %2$s</string>
+
+    <string name="todos_next_weekend">Next weekend</string>
+    <string name="todos_length_other">Other</string>
+    <string name="todos_length_none">No length</string>
+    <string name="todos_length_hint">Minutes</string>
+    <string name="todos_hours_minutes">%1$d h %2$d min</string>
+    <string name="todos_no_deadline">No deadline</string>
+    <string name="todos_lead">Shows in Today</string>
+    <string name="todos_lead_usual">As usual</string>
+    <string name="todos_lead_day">On the day</string>
+    <string name="todos_lead_before">%1$s before</string>
+    <string name="todos_horizon_next_hint">What you are on now</string>
+    <string name="todos_horizon_week_hint">Meant for this week</string>
+    <string name="todos_horizon_soon_hint">In the coming weeks</string>
+    <string name="todos_horizon_whenever_hint">No hurry</string>
+
+    <string name="todos_repeat_other">Something else</string>
+    <string name="todos_repeat_every">Every</string>
+    <string name="todos_repeat_fewer">One fewer</string>
+    <string name="todos_repeat_more">One more</string>
+    <string name="todos_repeat_on">On</string>
+    <string name="todos_repeat_from">The next one counts from</string>
+    <string name="todos_repeat_from_date">The date</string>
+    <string name="todos_repeat_from_done">The day it is done</string>
+    <string name="todos_repeat_pass">Pass over a missed one</string>
+    <string name="todos_repeat_pass_text">If you did not do it that day, it moves on by itself.</string>
+    <plurals name="todos_repeat_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="todos_repeat_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="todos_repeat_months">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="todos_repeat_years">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
+    <string name="todos_repeat_after_done">%1$s after it is done</string>
+    <string name="todos_repeat_on_day">%1$s on day %2$d</string>
+    <string name="todos_repeat_on_last">%1$s on the last day</string>
+    <string name="todos_repeat_until">%1$s until %2$s</string>
+    <plurals name="todos_span_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="todos_span_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="todos_span_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+
+    <string name="todos_parent_title">Move under</string>
+    <string name="todos_parent_hint">Find a todo</string>
+    <string name="todos_parent_near">In the same list</string>
+    <string name="todos_parent_none">No open todo found that it can go under.</string>
+    <string name="todos_search_unreachable">The server did not answer. Try again with a connection.</string>
+    <string name="todos_session_hint">Find a session by its name</string>
+    <string name="todos_session_none">No session found.</string>
+    <string name="todos_session_untitled">Session without a name</string>
 </resources>

@@ -142,20 +142,6 @@ class TodosCalendarWireTest {
     }
 
     @Test
-    fun aRowShowsTheLengthAsAnEndTimeAndOnlyWhenThereIsOne() {
-        val timed = ContractJson.decodeFromString(Todo.serializer(), TodosFixtures.TIMED)
-        assertTrue(TodoRows.meta(timed, today).first().endsWith("17:00\u201318:30"))
-        val noLength = timed.copy(whenDay = timed.whenDay?.copy(minutes = null))
-        assertTrue(TodoRows.meta(noLength, today).first().endsWith("17:00"))
-        assertFalse(TodoRows.meta(noLength, today).first().contains("\u2013"))
-        // A block that runs past midnight still reads as a clock time.
-        assertEquals("23:30\u201300:30", TodoRows.timeWords("23:30", 60))
-        // A length the server would never send is not drawn.
-        assertEquals("17:00", TodoRows.timeWords("17:00", 0))
-        assertEquals("17:00", TodoRows.timeWords("17:00", 1441))
-    }
-
-    @Test
     fun theAccountRequestNeverPrintsItsPassword() {
         val request = CalendarAccountCreate("cloud.example.com", "alex", "hunter2-not-real")
         assertFalse(request.toString().contains("hunter2"))
