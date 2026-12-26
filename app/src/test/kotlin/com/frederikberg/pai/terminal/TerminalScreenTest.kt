@@ -53,7 +53,7 @@ class TerminalScreenTest {
                 activity = TerminalActivity().connected(0),
             )
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TerminalScreen(
                     state = state,
                     nowMs = { 0 },

@@ -9,14 +9,18 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.alarm.AlarmTags
+import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.fixtures.NotificationsFixtures
 import com.frederikberg.pai.kit.fixtures.SettingsFixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.nav.HOME_ID
+import com.frederikberg.pai.nav.NavigationBarTags
 import com.frederikberg.pai.notifications.NotificationsTags
 import com.frederikberg.pai.playback.PlaybackTags
 import com.frederikberg.pai.reports.ReportsTags
@@ -28,6 +32,7 @@ import com.frederikberg.pai.settings.NotificationTags
 import com.frederikberg.pai.settings.SettingsTags
 import com.frederikberg.pai.signin.SignInTags
 import com.frederikberg.pai.start.AppTile
+import com.frederikberg.pai.start.AppsSheetTags
 import com.frederikberg.pai.start.StartTags
 import com.frederikberg.pai.ui.AppHeaderTags
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -67,6 +72,11 @@ class MainActivityFlowTest {
     private fun waitForAppOpened(id: String) =
         compose.waitUntil(timeoutMillis = 10_000) {
             compose.onAllNodes(hasTestTag(StartTags.tile(id))).fetchSemanticsNodes().isEmpty()
+        }
+
+    private fun waitForGone(tag: String) =
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()
         }
 
     /** The guest's tiles appear once `GET /api/me` has answered. */
@@ -175,7 +185,7 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             AppRegistry.all.forEach { entry ->
-                compose.onNodeWithTag(StartTags.tile(entry.id)).performClick()
+                compose.onNodeWithTag(StartTags.tile(entry.id)).performScrollTo().performClick()
                 waitForText(ApplicationProvider.getApplicationContext<PaiApp>().getString(AppTile.of(entry.id)!!.label))
                 waitForAppOpened(entry.id)
 
@@ -208,24 +218,78 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             listOf(
+                // In the navigation bar, where the other apps are a tap away already.
                 AppRegistry.SESSIONS to
-                    listOf(SessionsTags.NEW) + shared + listOf(SessionsTags.SETTINGS),
+                    listOf(SessionsTags.NEW, NotificationsTags.BELL, SessionsTags.SETTINGS),
                 AppRegistry.ALARM to listOf(AlarmTags.ADD) + shared,
                 AppRegistry.WEATHER to shared,
                 AppRegistry.USAGE to shared,
                 AppRegistry.REPORTS to shared + listOf(ReportsTags.LIST_MENU),
-                AppRegistry.OPEN_ITEMS to shared,
             ).forEach { (id, expected) ->
-                compose.onNodeWithTag(StartTags.tile(id)).performClick()
+                compose.onNodeWithTag(StartTags.tile(id)).performScrollTo().performClick()
                 waitForAppOpened(id)
-                waitForTag(AppHeaderTags.APPS)
+                waitForTag(NotificationsTags.BELL)
                 assertEquals(id, expected, leftToRight(*(shared + own[id].orEmpty()).toTypedArray()))
                 compose.onRoot().captureRoboImage("build/outputs/roborazzi/header_$id.png")
 
-                // The Apps button is the way back to the list of apps, from wherever the person is.
-                compose.onNodeWithTag(AppHeaderTags.APPS).performClick()
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 waitForStart()
             }
+        }
+    }
+
+    @Test
+    fun theNavigationBarIsOnHomeAndItsAppsAndAnAppKeepsItsPlace() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            val sessions = NavigationBarTags.item(AppRegistry.SESSIONS)
+            compose.onNodeWithTag(sessions).performClick()
+            waitForTag(SessionsTags.NEW)
+            val row = SessionsTags.row(Fixtures.SESSION_HOME)
+            compose.onNodeWithTag(row).performClick()
+            waitForGone(sessions)
+
+            // The Apps sheet opens an app over the conversation; from its bar the way leads back into it.
+            compose.onNodeWithTag(AppHeaderTags.APPS).assertDoesNotExist()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForTag(sessions)
+            compose.onNodeWithTag(NavigationBarTags.item(AppRegistry.TODOS)).performClick()
+            waitForGone(SessionsTags.NEW)
+            compose.onNodeWithTag(sessions).performClick()
+            waitForTag(SessionsTags.NEW)
+
+            // Back from an app of the bar is Home, whatever was visited before.
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForStart()
+        }
+    }
+
+    @Test
+    fun theAppsSheetOpensAnAppOverThePageAndBackReturnsToIt() {
+        launchFixture().use { scenario ->
+            waitForStart()
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performScrollTo().performClick()
+            waitForTag(AppHeaderTags.APPS)
+            compose.onNodeWithTag(AppHeaderTags.APPS).performClick()
+            waitForTag(AppsSheetTags.HOME)
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.TODOS)).performScrollTo().performClick()
+            waitForTag(NavigationBarTags.item(AppRegistry.TODOS))
+
+            // Sessions was not opened before: its place in the bar is a fresh one, not the screens left behind.
+            compose.onNodeWithTag(NavigationBarTags.item(AppRegistry.SESSIONS)).performClick()
+            waitForTag(SessionsTags.NEW)
+            compose.onNodeWithTag(NavigationBarTags.item(HOME_ID)).performClick()
+            waitForStart()
+
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performScrollTo().performClick()
+            waitForTag(AppHeaderTags.APPS)
+            compose.onNodeWithTag(AppHeaderTags.APPS).performClick()
+            waitForTag(AppsSheetTags.HOME)
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.ALARM)).performScrollTo().performClick()
+            waitForTag(AlarmTags.ADD)
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForText("Usage")
+            waitForGone(AlarmTags.ADD)
         }
     }
 
@@ -233,7 +297,7 @@ class MainActivityFlowTest {
     fun theNotificationsAppHasTheAppsButtonAndNoBellOfItsOwn() {
         launchFixture().use {
             waitForStart()
-            compose.onNodeWithTag(StartTags.tile(AppRegistry.NOTIFICATIONS)).performClick()
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.NOTIFICATIONS)).performScrollTo().performClick()
             waitForTag(NotificationsTags.MORE)
             compose.onNodeWithTag(AppHeaderTags.APPS).assertExists()
             compose.onNodeWithTag(NotificationsTags.BELL).assertDoesNotExist()
@@ -245,7 +309,7 @@ class MainActivityFlowTest {
     fun theBellOfAnAppOpensNotificationsAndBackReturnsToTheApp() {
         launchFixture().use { scenario ->
             waitForStart()
-            compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performClick()
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performScrollTo().performClick()
             waitForTag(NotificationsTags.BELL)
             compose.onNodeWithTag(NotificationsTags.BELL).performClick()
             waitForTag(NotificationsTags.MORE)

@@ -80,7 +80,7 @@ class TranscriptFollowTest {
             RowContext("s1", emptySet(), null, source, {}, {}, { _, _ -> }, {}, null, {}, { _, _ -> }, {})
         listState = LazyListState(initialIndex(state, state.landing!!))
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TranscriptList(state, listState, callbacks, context)
             }
         }

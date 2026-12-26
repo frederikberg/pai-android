@@ -42,7 +42,7 @@ class AlarmScreensTest {
         fullScreenAllowed: Boolean = true,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 AlarmScreen(
                     state = state,
                     now = Instant.parse("2026-12-11T08:00:00Z"),
@@ -96,7 +96,7 @@ class AlarmScreensTest {
     @Test
     fun theRingingScreenShowsTheAlarmAndStopsIt() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 RingingScreen("Wake up", "2026-12-12T06:30:00+00:00", ZoneOffset.UTC, stopping = false, onStop = {
                     calls +=
                         "stop"
@@ -114,7 +114,7 @@ class AlarmScreensTest {
     @Test
     fun whileAStopIsOnItsWayTheButtonCannotBePressedAgain() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) { RingingScreen(null, null, ZoneOffset.UTC, stopping = true, onStop = {}) }
+            PaiTheme { RingingScreen(null, null, ZoneOffset.UTC, stopping = true, onStop = {}) }
         }
 
         compose.onNodeWithTag(RingingTags.STOP).assertIsNotEnabled()

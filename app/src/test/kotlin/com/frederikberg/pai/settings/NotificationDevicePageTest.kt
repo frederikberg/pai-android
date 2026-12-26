@@ -66,7 +66,7 @@ class NotificationDevicePageTest {
             listOf(tick("sessions", true), tick("todos", false), tick("reports", true, everywhere = false)),
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     NotificationDevicePage(
                         device = device,

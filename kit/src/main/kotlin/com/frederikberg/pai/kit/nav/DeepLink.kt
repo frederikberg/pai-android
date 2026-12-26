@@ -17,6 +17,20 @@ sealed interface TodoPage {
     data object Calendar : TodoPage
 }
 
+/** What of the Todos app opens over its page. */
+enum class TodoDoor {
+    /** The line that adds a todo. */
+    Add,
+
+    /** The desk, unfolded. */
+    Desk,
+
+    Search,
+
+    /** The list of views, lists and tags. */
+    GoTo,
+}
+
 /**
  * Somewhere in the app that something outside it asked for: a `pai://` link (a shortcut, another
  * app), a tapped notification, or a link to the web app. Carries ids only: a link is kept and opened
@@ -40,7 +54,16 @@ sealed interface DeepLink {
 
     data object Sessions : DeepLink
 
-    data object CreateSession : DeepLink
+    /** The page that starts a session; [type] is the session type to choose there when it is offered. */
+    data class CreateSession(
+        val type: String? = null,
+    ) : DeepLink
+
+    /** The tiles that do one thing each. */
+    data object QuickActions : DeepLink
+
+    /** The open items, a tab of the Reports app. */
+    data object OpenItems : DeepLink
 
     /** The notification centre. */
     data object Notifications : DeepLink
@@ -50,17 +73,21 @@ sealed interface DeepLink {
         val id: String? = null,
     ) : DeepLink
 
-    /** The Alarm app; [id] is the alarm a ringing push names. */
+    /** The Alarm app; [id] is the alarm a ringing push names, [create] opens the sheet for a new one. */
     data class Alarm(
         val id: String? = null,
+        val create: Boolean = false,
     ) : DeepLink
 
     data object Weather : DeepLink
 
-    /** Todos: its home ([page] null) or one view or list, with the todo numbered [todo] opened over it. */
+    data object Usage : DeepLink
+
+    /** Todos: its home ([page] null) or one view or list, with the todo numbered [todo] or [door] opened over it. */
     data class Todos(
         val page: TodoPage? = null,
         val todo: Int? = null,
+        val door: TodoDoor? = null,
     ) : DeepLink
 
     companion object {
@@ -68,9 +95,11 @@ sealed interface DeepLink {
          * Reads a link, or null for anything this app does not understand: a link it cannot place
          * must not open some other screen. Three forms are read:
          *
-         * - `pai://session/<id>`, `pai://notification/<id>`, `pai://sessions`, `pai://createsession`,
-         *   `pai://notifications`, `pai://reports[/<id>]`, `pai://alarm`, `pai://weather`,
-         *   `pai://todos` (also with an empty host: `pai:///session/<id>`);
+         * - `pai://session/<id>`, `pai://notification/<id>`, `pai://sessions`, `pai://createsession[/<type>]`,
+         *   `pai://quickactions`, `pai://notifications`, `pai://reports[/<id>]`, `pai://openitems`,
+         *   `pai://alarm[/new]`, `pai://weather`, `pai://usage`, `pai://newtodo` and
+         *   `pai://todos[/add|/desk|/search|/goto|/v/<view>|/l/<list>|/t/<number>]`
+         *   (also with an empty host: `pai:///session/<id>`);
          * - a web app address, `https://<any host>/<path>`, whose host is not checked: which domain
          *   opens the app is decided by the system's link verification, not here;
          * - the bare path a push carries (`/session/<id>?n=<notification id>`).
@@ -104,11 +133,15 @@ sealed interface DeepLink {
                 "session" -> id?.let { Session(it) }
                 "notification" -> id?.let { Notification(it) }
                 "sessions" -> Sessions.takeIf { single }
-                "createsession" -> CreateSession.takeIf { single }
+                "createsession" -> if (single) CreateSession() else id?.let { CreateSession(it.lowercase()) }
+                "quickactions" -> QuickActions.takeIf { single }
+                "openitems" -> OpenItems.takeIf { single }
                 "notifications" -> Notifications.takeIf { single }
-                "alarm" -> Alarm().takeIf { single }
+                "alarm" -> if (single) Alarm() else Alarm(create = true).takeIf { id == "new" }
                 "weather" -> Weather.takeIf { single }
-                "todos" -> Todos().takeIf { single }
+                "usage" -> Usage.takeIf { single }
+                "newtodo" -> Todos(door = TodoDoor.Add).takeIf { single }
+                "todos" -> todosLink(segments.drop(1))
                 "reports" ->
                     when {
                         single -> Reports()
@@ -155,6 +188,26 @@ sealed interface DeepLink {
                         else -> null
                     }
                 "todos" -> todos(segments.drop(1), query["t"])
+                else -> null
+            }
+        }
+
+        private fun todosLink(segments: List<String>): DeepLink? {
+            val arg = segments.getOrNull(1)?.let(::decoded)
+            return when {
+                segments.isEmpty() -> Todos()
+                segments.size == 1 ->
+                    when (segments.single()) {
+                        "add" -> Todos(door = TodoDoor.Add)
+                        "desk" -> Todos(door = TodoDoor.Desk)
+                        "search" -> Todos(door = TodoDoor.Search)
+                        "goto" -> Todos(door = TodoDoor.GoTo)
+                        else -> null
+                    }
+                segments.size != 2 || arg == null -> null
+                segments[0] == "v" -> Todos(TodoPage.View(arg))
+                segments[0] == "l" -> Todos(TodoPage.List(arg))
+                segments[0] == "t" -> positive(arg)?.let { Todos(todo = it) }
                 else -> null
             }
         }

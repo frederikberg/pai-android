@@ -1,0 +1,8 @@
+settings/AppearancePage.kt
+settings/DevicesPage.kt
+settings/HelpPage.kt
+settings/HelpSymbol.kt
+settings/NotificationDevicePage.kt
+settings/NotificationsPage.kt
+settings/SettingsPageScreen.kt
+settings/SettingsScreen.kt

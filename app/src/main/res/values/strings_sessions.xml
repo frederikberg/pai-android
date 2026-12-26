@@ -93,4 +93,5 @@
     <string name="sessions_notice_compacting">Compacting, then closing…</string>
     <string name="sessions_notice_compacting_already">Already compacting this session</string>
     <string name="sessions_notice_retry">Retry</string>
+    <string name="sessions_details_title">Details</string>
 </resources>

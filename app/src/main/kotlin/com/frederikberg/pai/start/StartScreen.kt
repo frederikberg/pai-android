@@ -1,154 +1,127 @@
 package com.frederikberg.pai.start
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.live.OfflineNotice
-import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.notifications.NotificationsBell
 import com.frederikberg.pai.ui.OfflineCapsule
+import com.frederikberg.pai.ui.kit.AskPill
+import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRefresh
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.ServiceNotice
+import com.frederikberg.pai.ui.kit.isLargeText
+import java.time.LocalDateTime
 
 object StartTags {
     const val SETTINGS = "start-settings"
+    const val ASK = "start-ask"
 
     fun tile(id: String) = "start-tile-$id"
 }
 
-/** The apps in the person's order and whether the server is reachable. */
+/** What Home draws. */
 data class StartUiState(
-    val tiles: List<AppTile>,
-    val notice: OfflineNotice? = null,
-    /** Unread notifications of the whole inbox: the bell's and the Notifications tile's count. */
+    /** The person's first apps, the ones in the navigation bar. */
+    val first: List<AppOnHome>,
+    /** The others. */
+    val rest: List<AppOnHome>,
+    val now: LocalDateTime,
+    /** The person's first name; null until the server has said who they are. */
+    val name: String? = null,
+    val offline: OfflineNotice? = null,
+    val service: ServiceNotice? = null,
+    /** Unread notifications of the whole inbox: the bell's count. */
     val unread: Int = 0,
-    /** Unread reports: the Reports tile's count. */
-    val unreadReports: Int = 0,
+    val refreshing: Boolean = false,
 )
 
-/** The apps this person may open, three to a row, with settings in the top bar. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Home: a greeting, the way into a new conversation, and what goes on in each app. */
 @Composable
 fun StartScreen(
     state: StartUiState,
     onOpen: (AppTile) -> Unit,
     onSettings: () -> Unit,
-    onNotifications: () -> Unit = {},
+    onNotifications: () -> Unit,
+    onAsk: (dictate: Boolean) -> Unit,
+    onRefresh: () -> Unit,
 ) {
-    Scaffold(
+    val large = isLargeText()
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    NotificationsBell(state.unread, onNotifications)
-                    IconButton(onClick = onSettings, modifier = Modifier.testTag(StartTags.SETTINGS)) {
-                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.start_settings))
-                    }
-                },
-            )
+            FirstScreenBar(
+                title = greeting(state),
+                subtitle = if (large) null else PaiTime.longDay(state.now.toLocalDate()),
+            ) {
+                NotificationsBell(state.unread, onNotifications)
+                PaiIconButton(
+                    PaiIcons.settings,
+                    stringResource(R.string.start_settings),
+                    onSettings,
+                    Modifier.testTag(StartTags.SETTINGS),
+                )
+            }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        PaiRefresh(state.refreshing, onRefresh) {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(padding)
+                    .padding(horizontal = 16.dp),
             ) {
-                state.tiles.chunked(COLUMNS).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { tile -> Tile(tile, onOpen, badge(tile, state), Modifier.weight(1f)) }
-                        repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    state.offline?.let { OfflineCapsule(it, Modifier.align(Alignment.CenterHorizontally)) }
+                    state.service?.let { NoticeCard(it.text, icon = PaiIcons.warningFill, action = it.action) }
+                    AskPill(
+                        onTap = { onAsk(false) },
+                        onMic = { onAsk(true) },
+                        modifier = Modifier.testTag(StartTags.ASK),
+                    )
+                }
+                if (large) {
+                    Column(Modifier.padding(top = 12.dp)) { AppRows(state.first + state.rest, onOpen) }
+                } else {
+                    Column(Modifier.padding(top = 12.dp)) { LargeTiles(state.first, onOpen) }
+                    if (state.rest.isNotEmpty()) {
+                        SectionLabel(stringResource(R.string.start_more), inset = 4.dp)
+                        SmallTiles(state.rest, onOpen)
                     }
                 }
-            }
-            state.notice?.let {
-                OfflineCapsule(it, Modifier.align(Alignment.BottomCenter).padding(16.dp))
             }
         }
     }
 }
-
-private const val COLUMNS = 3
-
-/** The count a tile carries: the unread rows of the inbox on Notifications, the unread reports on Reports. */
-private fun badge(
-    tile: AppTile,
-    state: StartUiState,
-): Int =
-    when (tile.id) {
-        AppRegistry.NOTIFICATIONS -> state.unread
-        AppRegistry.REPORTS -> state.unreadReports
-        else -> 0
-    }
 
 @Composable
-private fun Tile(
-    tile: AppTile,
-    onOpen: (AppTile) -> Unit,
-    badge: Int,
-    modifier: Modifier = Modifier,
-) {
-    val label = stringResource(tile.label)
-    Surface(
-        onClick = { onOpen(tile) },
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.aspectRatio(1f).testTag(StartTags.tile(tile.id)),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            BadgedBox(badge = { if (badge > 0) Badge { Text(badge.toString()) } }) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            label.take(1),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                }
-            }
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-    }
+private fun greeting(state: StartUiState): String {
+    val words =
+        stringResource(
+            when (state.now.hour) {
+                in MORNING -> R.string.start_morning
+                in AFTERNOON -> R.string.start_afternoon
+                else -> R.string.start_evening
+            },
+        )
+    return state.name?.let { stringResource(R.string.start_greeting_name, words, it) } ?: words
 }
+
+private val MORNING = 5..10
+private val AFTERNOON = 11..17

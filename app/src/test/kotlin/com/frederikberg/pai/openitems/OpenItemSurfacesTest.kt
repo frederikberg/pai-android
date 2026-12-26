@@ -90,7 +90,7 @@ class InlineItemTest {
 
     private fun show(display: InlineItemDisplay) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 InlineItem(display, onToggleReopened = { toggled += it }, openCard = { Text("card of ${it.label}") })
             }
         }
@@ -172,7 +172,7 @@ class ItemsPinTest {
         expanded: String? = null,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 ItemsPinView(
                     items = items,
                     addToMessage = add,
@@ -262,7 +262,7 @@ class OpenItemsScreenTest {
 
     private fun show(state: OpenItemsState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 OpenItemsScreen(
                     state = state,
                     refreshing = false,

@@ -53,7 +53,7 @@ class PictureTextScreensTest {
 
     private fun composer(chips: List<AttachmentChip>) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 ComposerBar(
                     field = TextFieldState(""),
                     chips = chips,
@@ -95,7 +95,7 @@ class PictureTextScreensTest {
     @Test
     fun theSheetSwitchesHowThePictureGoesAndShowsTheTextThatWillBeSent() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 PictureTextSheet(
                     name = row.filename,
                     row = row,
@@ -123,7 +123,7 @@ class PictureTextScreensTest {
     @Test
     fun aPictureSentAsTextShowsTheTextTheModelGot() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SentPictureText(texts, 7L, "/x/.claude/attachments/s/quiz.png")
             }
         }
@@ -134,7 +134,7 @@ class PictureTextScreensTest {
     @Test
     fun aPictureSentAsAPictureReadsItsTextOnRequest() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SentPictureText(texts, 7L, "/x/.claude/attachments/s/board.jpg")
             }
         }

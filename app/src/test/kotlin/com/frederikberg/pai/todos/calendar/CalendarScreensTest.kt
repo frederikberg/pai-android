@@ -88,7 +88,7 @@ class CalendarScreensTest {
 
     private fun showSection(state: CalendarState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 CalendarScreen(
                     state,
                     mapOf(TodosFixtures.PERSONAL to "Personal"),
@@ -256,7 +256,7 @@ class CalendarScreensTest {
         signIn: (String) -> Unit = {},
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 CalendarConnectScreen(
                     form,
                     ConnectContext(lists, tags, around),
@@ -472,7 +472,7 @@ class CalendarScreensTest {
     fun aRowShowsTheLengthOfATimedTodo() {
         val todo: Todo = ContractJson.decodeFromString(Todo.serializer(), TodosFixtures.TIMED)
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TodoRowItem(
                     row = TodoRows.rowOf(todo, TodosState()),
                     today = LocalDate.of(2026, 12, 12),
@@ -626,7 +626,7 @@ class CalendarScreensTest {
 
     private fun showUndoSince(dialog: CalendarDialog.UndoSince) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 UndoSinceDialog(
                     dialog,
                     zone = java.time.ZoneId.of("Europe/Berlin"),
@@ -662,7 +662,7 @@ class CalendarScreensTest {
     fun removingAnAccountAsksFirstAndSaysItsPasswordIsForgotten() {
         val account = overview.accounts.single()
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 RemoveAccountDialog(account, onConfirm = { calls += "confirm" }, onDismiss = { calls += "dismiss" })
             }
         }
@@ -676,7 +676,7 @@ class CalendarScreensTest {
     fun disconnectingNamesTheCalendarSoOnesCalledTodosReadRight() {
         val link = overview.links.single()
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 DisconnectDialog(CalendarDialog.Disconnect(link, events = 2), onConfirm = {}, onDismiss = {})
             }
         }

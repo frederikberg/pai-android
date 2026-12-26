@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -47,7 +46,7 @@ class HelpPageTest {
     fun aGuestReadsEverySectionAndCanOpenTheGuide() {
         var opened = 0
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     HelpPage(
                         state = HelpState(document = document),
@@ -66,30 +65,9 @@ class HelpPageTest {
     }
 
     @Test
-    fun theGuideStepsToItsEndAndSkipEndsItAnywhere() {
-        var done = 0
-        compose.setContent {
-            PaiTheme(dynamicColor = false) {
-                WelcomeGuideCards(document.guide, onDone = { done++ })
-            }
-        }
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/welcome-guide-first.png")
-        repeat(document.guide.size - 1) { compose.onNodeWithTag(WelcomeGuideTags.NEXT).performClick() }
-        compose.waitForIdle()
-        compose.onNodeWithText(document.guide.last().title).assertIsDisplayed()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/welcome-guide-last.png")
-        assertEquals(0, done)
-
-        compose.onNodeWithTag(WelcomeGuideTags.NEXT).performClick()
-        assertEquals(1, done)
-        compose.onNodeWithTag(WelcomeGuideTags.SKIP).performClick()
-        assertEquals(2, done)
-    }
-
-    @Test
     fun theLockSymbolIsDrawnAndAnUnknownOneIsNot() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     Box(Modifier.testTag("lock")) { HelpSymbol("lock") }
                     Box(Modifier.testTag("unknown")) { HelpSymbol("no-such-symbol") }

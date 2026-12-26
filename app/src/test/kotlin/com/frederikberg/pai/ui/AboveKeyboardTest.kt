@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -23,6 +24,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.share.ShareActivity
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.theme.PaiTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 /**
  * The keyboard's height is taken off a screen once. It goes wrong in two ways that look the same to the person, a gap
@@ -68,13 +70,37 @@ class AboveKeyboardTest {
     }
 
     @Test
-    fun `no screen adds the keyboard's height by itself`() {
-        val sources = File("src/main/kotlin").walk().filter { it.extension == "kt" }.toList()
-        assertTrue("no sources under ${File(".").absolutePath}", sources.any { it.name == "MainActivity.kt" })
+    fun `the shared scaffold ends its content at the keyboard, and lets a list run under the navigation bar`() {
+        lateinit var view: View
+        var free = 0.dp
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
+        compose.setContent {
+            view = LocalView.current
+            PaiTheme {
+                PaiScaffold { padding ->
+                    free = padding.calculateBottomPadding()
+                    Box(Modifier.fillMaxSize().testTag("content"))
+                }
+            }
+        }
 
-        val own = sources.filter { it.name != "AboveKeyboard.kt" && ADDS_KEYBOARD.containsMatchIn(it.readText()) }
+        assertEquals(0f, roomBelowContent(view, keyboard = 0.dp).value, 1f)
+        assertTrue("the last row clears the bar", free >= NAVIGATION_BAR)
+        assertEquals(KEYBOARD.value, roomBelowContent(view, keyboard = KEYBOARD).value, 1f)
+        assertTrue("no gap over the keyboard", free < NAVIGATION_BAR)
+    }
 
-        assertEquals("use Modifier.paddingAboveKeyboard(padding) in a Scaffold's content", emptyList<File>(), own)
+    @Test
+    fun `a bar at the bottom of the shared scaffold sits on the keyboard`() {
+        lateinit var view: View
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
+        compose.setContent {
+            view = LocalView.current
+            PaiTheme { PaiScaffold(bottomBar = { Box(Modifier.size(100.dp, 60.dp).testTag("content")) }) { } }
+        }
+
+        assertEquals(NAVIGATION_BAR.value, roomBelowContent(view, keyboard = 0.dp).value, 1f)
+        assertEquals(KEYBOARD.value, roomBelowContent(view, keyboard = KEYBOARD).value, 1f)
     }
 
     private fun roomBelowContent(
@@ -100,6 +126,5 @@ class AboveKeyboardTest {
     private companion object {
         val NAVIGATION_BAR = 48.dp
         val KEYBOARD = 336.dp
-        val ADDS_KEYBOARD = Regex("""\bimePadding\(|\bWindowInsets\.ime\b""")
     }
 }

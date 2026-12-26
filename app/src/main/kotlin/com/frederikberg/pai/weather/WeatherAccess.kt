@@ -1,14 +1,24 @@
 package com.frederikberg.pai.weather
 
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.contract.WeatherAnswer
+import com.frederikberg.pai.kit.nav.AppStatus
+import com.frederikberg.pai.kit.nav.DerivedStatus
+import com.frederikberg.pai.kit.nav.StatusLine
+import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.weather.ApiLocationDeviceRemote
 import com.frederikberg.pai.kit.weather.ApiLocationRemote
 import com.frederikberg.pai.kit.weather.ApiWeatherRemote
 import com.frederikberg.pai.kit.weather.LocationDeviceStore
 import com.frederikberg.pai.kit.weather.LocationReporter
+import com.frederikberg.pai.kit.weather.WeatherPresenter
 import com.frederikberg.pai.kit.weather.WeatherStore
 import com.frederikberg.pai.kit.weather.weatherSignals
+import kotlinx.coroutines.flow.map
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 
 /** The Weather app's store of [connection]. */
 fun AppGraph.weatherStore(connection: Connection): WeatherStore =
@@ -31,3 +41,26 @@ fun AppGraph.locationReporter(connection: Connection): LocationReporter =
             locationDevices(connection)::reportsFromThisPhone,
         )
     }
+
+/** Home's line for Weather: how warm it is and the sky. A read brings the radar picture along, so it is spared while fresh. */
+fun AppGraph.weatherStatus(connection: Connection): AppStatus =
+    connectionStores.get(connection, "status.weather") { scope ->
+        val store = weatherStore(connection)
+        DerivedStatus(
+            scope,
+            store.state.map { state -> state.weather?.let(::weatherLine) },
+        ) {
+            val arrived = store.state.value.arrivedAt
+            if (arrived == null || Duration.between(arrived, Instant.now()) > FRESH) store.load()
+        }
+    }
+
+private fun weatherLine(answer: WeatherAnswer): StatusLine? {
+    if (answer.location == null) return StatusLine(StatusPart.NoPlace)
+    val summary = WeatherPresenter(Instant.now(), ZoneId.systemDefault()).summary(answer.conditions) ?: return null
+    return StatusLine(
+        listOfNotNull(answer.conditions.tempNow?.let(StatusPart::Degrees), StatusPart.Words(summary.sky)),
+    )
+}
+
+private val FRESH: Duration = Duration.ofMinutes(15)

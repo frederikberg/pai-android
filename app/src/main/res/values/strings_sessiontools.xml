@@ -88,4 +88,6 @@
     <string name="sessiontools_dictation_permission_denied">Dictation needs the microphone. Allow it in the phone\'s settings for this app.</string>
     <string name="sessiontools_dictation_mic_failed">The microphone could not be opened, or stopped delivering. Words heard until then stay in the message.</string>
     <string name="sessiontools_dictation_part_lost">Part of the dictation could not be transcribed.</string>
+    <string name="sessiontools_past_recordings_title">Past recordings</string>
+    <string name="sessiontools_recording_cancel">Cancel</string>
 </resources>

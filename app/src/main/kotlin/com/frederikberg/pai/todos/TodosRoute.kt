@@ -18,6 +18,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoParseToken
+import com.frederikberg.pai.kit.nav.TodoDoor
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.todos.TickPress
 import com.frederikberg.pai.kit.todos.TodoPage
@@ -43,6 +44,7 @@ fun TodosRoute(
     onBack: () -> Unit,
     onOpenEncryption: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") door: TodoDoor? = null,
 ) {
     val store = remember(graph, connection) { graph.todosStore(connection) }
     val state by store.state.collectAsState()

@@ -57,7 +57,7 @@ class TodosScreensTest {
         draft: String = "",
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TodosPageScreen(
                     ui =
                         TodosPageUi(
@@ -126,7 +126,7 @@ class TodosScreensTest {
     @Test
     fun browseOpensAListByItsKey() {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TodosBrowseScreen(TodosState(me = me), { calls += it }, {}, {})
             }
         }
@@ -161,7 +161,7 @@ class TodosScreensTest {
 
     private fun showSheet(state: TodosState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TodoSheet(
                     state = state,
                     ref = "12",
@@ -227,7 +227,7 @@ class TodosScreensTest {
     fun encryptedRowsShowTheirLockAndTheAddLineSaysItEncrypts() {
         val encryptedPage = TodoPage(page.todos + secret.copy(id = "s1", number = 20), loaded = true)
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 TodosPageScreen(
                     ui =
                         TodosPageUi(

@@ -21,6 +21,7 @@ import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
+import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.SlotItemsPin
 import com.frederikberg.pai.usage.UsageBadge
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ fun NewSessionRoute(
     graph: AppGraph,
     connection: Connection,
     nav: AppNavigator,
+    @Suppress("UNUSED_PARAMETER") asked: Route.NewSession = Route.NewSession(),
 ) {
     val hub = graph.composerHub(connection)
     val store = graph.newSessionStore(connection)

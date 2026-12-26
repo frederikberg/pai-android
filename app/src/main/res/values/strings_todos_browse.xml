@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Finding and arranging todos: Go to, search, the settings of Todos. -->
+<resources>
+    <string name="todos_go_to_title">Go to</string>
+    <string name="todos_search_title">Search</string>
+    <string name="todos_settings_title">Todos settings</string>
+</resources>

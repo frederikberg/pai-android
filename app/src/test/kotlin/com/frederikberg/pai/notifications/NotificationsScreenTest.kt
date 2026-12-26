@@ -115,7 +115,7 @@ class NotificationsScreenTest {
         expanded: Set<String> = emptySet(),
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 NotificationsScreen(state, rememberLazyListState(), expanded, false, callbacks(), SnackbarHostState())
             }
         }

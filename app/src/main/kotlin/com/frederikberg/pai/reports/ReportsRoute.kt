@@ -27,7 +27,9 @@ fun ReportsRoute(
 ) {
     val store = remember(graph, connection) { graph.reportList(connection) }
     val sessions by remember(graph, connection) { graph.sessionList(connection).state }.collectAsState()
-    ReportListRoute(store, sessions.rows, onBack = nav::back, onOpen = { nav.open(Route.Report(it)) })
+    ReportListRoute(store, sessions.rows, onBack = nav::back, onOpen = { nav.open(Route.Report(it)) }, onOpenItems = {
+        nav.open(Route.Reports(Route.Reports.OPEN_ITEMS))
+    })
 }
 
 /**
@@ -41,6 +43,7 @@ fun ReportListRoute(
     sessions: List<Session>,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
+    onOpenItems: () -> Unit = {},
 ) {
     val state by store.state.collectAsState()
     var filtering by remember { mutableStateOf(false) }
@@ -89,6 +92,7 @@ fun ReportListRoute(
             onToggleArchived = { row -> store.launch { setArchived(row.id, !row.archived) } },
             onTransfer = { transferring = it.id },
             onDelete = { deleting = it.id },
+            onOpenItems = onOpenItems,
         )
     ReportListScreen(state, listState, callbacks, onFilter = { filtering = true })
 

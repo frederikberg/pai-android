@@ -1,33 +1,41 @@
 package com.frederikberg.pai.signin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.session.Rejection
 import com.frederikberg.pai.kit.session.SignInStatus
 import com.frederikberg.pai.kit.session.Waiting
+import com.frederikberg.pai.start.PaiMark
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 
 /** Stable handles for tests and for driving the screen on a device. */
 object SignInTags {
@@ -50,63 +58,138 @@ data class SignInUiState(
     val waitingForBrowser: Boolean get() = status is SignInStatus.WaitingForBrowser
 }
 
+/** What a person without a sign-in sees: what this is, and the one button that goes on. */
 @Composable
 fun SignInScreen(
     state: SignInUiState,
     onSignIn: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Scaffold { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
-            Text(stringResource(R.string.signin_title), style = MaterialTheme.typography.titleLarge)
-
-            if (state.rejection != null) {
-                Column {
-                    val message =
-                        if (state.rejection.deviceRevoked) R.string.signin_device_revoked else R.string.signin_rejected
+    val colors = PaiColors.current
+    PaiScaffold { padding ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val screen = maxHeight
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = screen)
+                        .widthIn(max = 480.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .padding(padding),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(top = screen * MARK_FROM_TOP, bottom = 32.dp),
+                ) {
+                    PaiMark()
                     Text(
-                        stringResource(message),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.testTag(SignInTags.REJECTION),
+                        stringResource(R.string.app_name),
+                        style = PaiType.display,
+                        color = colors.on,
+                        modifier = Modifier.padding(top = 24.dp).semantics { heading() },
                     )
-                    state.rejection.detail?.takeIf { it.isNotBlank() && !state.rejection.deviceRevoked }?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.signin_lead),
+                        style = PaiType.body,
+                        color = colors.on2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Problem(state)
+                    if (!state.waiting.isEmpty) {
+                        NoticeCard(
+                            stringResource(R.string.signin_kept, keptSummary(state.waiting)),
+                            Modifier.testTag(SignInTags.KEPT),
+                        )
+                    }
+                    PaiButton(
+                        stringResource(
+                            if (state.status is SignInStatus.Failed) R.string.signin_again else R.string.signin_button,
+                        ),
+                        onSignIn,
+                        Modifier.fillMaxWidth().testTag(SignInTags.SIGN_IN),
+                        enabled = !state.busy && !state.waitingForBrowser,
+                    )
+                    Below(state, onCancel)
+                    if (state.fixtureMode) {
+                        Text(stringResource(R.string.fixture_mode_label), style = PaiType.meta, color = colors.on3)
                     }
                 }
             }
-
-            if (!state.waiting.isEmpty) {
-                Text(
-                    stringResource(R.string.signin_kept, keptSummary(state.waiting)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag(SignInTags.KEPT),
-                )
-            }
-
-            Button(
-                onClick = onSignIn,
-                enabled = !state.busy && !state.waitingForBrowser,
-                modifier = Modifier.fillMaxWidth().testTag(SignInTags.SIGN_IN),
-            ) {
-                Text(stringResource(R.string.signin_button))
-            }
-            Status(state, onCancel)
-            Text(stringResource(R.string.signin_footer), style = MaterialTheme.typography.bodySmall)
-            if (state.fixtureMode) {
-                Text(stringResource(R.string.fixture_mode_label), style = MaterialTheme.typography.labelSmall)
-            }
-            Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+/** How far down the mark stands, as a share of the screen: a little above its middle, where the eye lands. */
+private const val MARK_FROM_TOP = 0.26f
+
+/** Why there is no sign-in although there was one, or why the last attempt did not work. */
+@Composable
+private fun Problem(state: SignInUiState) {
+    val failed = state.status as? SignInStatus.Failed
+    if (failed != null) {
+        NoticeCard(
+            failed.message,
+            Modifier.testTag(SignInTags.STATUS),
+            hue = PaiHue.Red,
+            icon = PaiIcons.errorFill,
+        )
+        return
+    }
+    val rejection = state.rejection ?: return
+    if (rejection.deviceRevoked) {
+        NoticeCard(stringResource(R.string.signin_device_revoked), Modifier.testTag(SignInTags.REJECTION))
+    } else {
+        val detail = rejection.detail?.takeIf { it.isNotBlank() }
+        val refused = stringResource(R.string.signin_rejected)
+        NoticeCard(
+            text = detail ?: refused,
+            modifier = Modifier.testTag(SignInTags.REJECTION),
+            title = refused.takeIf { detail != null },
+            hue = PaiHue.Red,
+            icon = PaiIcons.errorFill,
+        )
+    }
+}
+
+/** Under the button: what it does, or what the app is waiting for since it was pressed. */
+@Composable
+private fun Below(
+    state: SignInUiState,
+    onCancel: () -> Unit,
+) {
+    val waiting =
+        when (state.status) {
+            SignInStatus.Working -> R.string.signin_working
+            SignInStatus.Exchanging -> R.string.signin_exchanging
+            SignInStatus.WaitingForBrowser -> R.string.signin_waiting
+            SignInStatus.Idle, is SignInStatus.Failed -> null
+        }
+    Text(
+        stringResource(waiting ?: R.string.signin_footer),
+        style = PaiType.meta,
+        color = PaiColors.current.on3,
+        textAlign = TextAlign.Center,
+        modifier =
+            if (waiting == null) {
+                Modifier
+            } else {
+                Modifier.testTag(SignInTags.STATUS).semantics { liveRegion = LiveRegionMode.Polite }
+            },
+    )
+    if (state.waitingForBrowser) {
+        PaiButton(stringResource(R.string.signin_cancel), onCancel, style = PaiButtonStyle.Text)
     }
 }
 
@@ -120,41 +203,5 @@ private fun keptSummary(waiting: Waiting): String {
         waiting.drafts == 0 -> messages
         waiting.messages == 0 -> drafts
         else -> stringResource(R.string.signin_kept_both, messages, drafts)
-    }
-}
-
-@Composable
-private fun Status(
-    state: SignInUiState,
-    onCancel: () -> Unit,
-) {
-    when (val status = state.status) {
-        SignInStatus.Idle -> Unit
-        SignInStatus.Working -> Progress(R.string.signin_working, onCancel = null)
-        SignInStatus.Exchanging -> Progress(R.string.signin_exchanging, onCancel = null)
-        SignInStatus.WaitingForBrowser -> Progress(R.string.signin_waiting, onCancel)
-        is SignInStatus.Failed ->
-            Text(
-                status.message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag(SignInTags.STATUS),
-            )
-    }
-}
-
-@Composable
-private fun Progress(
-    label: Int,
-    onCancel: (() -> Unit)?,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.testTag(SignInTags.STATUS),
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
-        if (onCancel != null) TextButton(onClick = onCancel) { Text(stringResource(R.string.signin_cancel)) }
     }
 }

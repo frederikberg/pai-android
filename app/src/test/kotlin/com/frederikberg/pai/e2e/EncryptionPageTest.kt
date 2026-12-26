@@ -35,7 +35,7 @@ class EncryptionPageTest {
 
     private fun show(state: E2EState) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     EncryptionPage(
                         state = state,

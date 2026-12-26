@@ -35,7 +35,7 @@ class DictationControlsTest {
     /** The composer of [KEY] as the session screen draws it, with dictation in [state]. */
     private fun composer(state: androidx.compose.runtime.State<DictationState>) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 val dictation =
                     composerDictationOf(
                         state.value,

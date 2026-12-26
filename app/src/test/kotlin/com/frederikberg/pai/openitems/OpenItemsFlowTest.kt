@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,7 @@ import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.PaiApp
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.reports.ReportsTags
 import com.frederikberg.pai.start.StartTags
 import org.junit.Rule
 import org.junit.Test
@@ -42,15 +44,18 @@ class OpenItemsFlowTest {
         }
 
     @Test
-    fun theTileOpensTheListWithTheFixtureDecisionAndSuggestionAndAPickGoesToTheServer() {
+    fun reportsLeadToTheListWithTheFixtureDecisionAndSuggestionAndAPickGoesToTheServer() {
         val intent =
             Intent(
                 ApplicationProvider.getApplicationContext(),
                 MainActivity::class.java,
             ).putExtra(FixtureMode.EXTRA, true)
         ActivityScenario.launch<MainActivity>(intent).use {
-            waitForTag(StartTags.tile(AppRegistry.OPEN_ITEMS))
-            compose.onNodeWithTag(StartTags.tile(AppRegistry.OPEN_ITEMS)).performClick()
+            waitForTag(StartTags.tile(AppRegistry.REPORTS))
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.REPORTS)).performScrollTo().performClick()
+            waitForTag(ReportsTags.LIST_MENU)
+            compose.onNodeWithTag(ReportsTags.LIST_MENU).performClick()
+            compose.onNodeWithTag(ReportsTags.OPEN_ITEMS).performClick()
 
             waitForText("NEEDS YOU · 2")
             waitForText("Welche Verbindung soll ich vormerken?")

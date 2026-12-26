@@ -78,7 +78,7 @@ class SessionsScreenTest {
     ) {
         val content = SessionListContents.of(list, search)
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 SessionsScreen(
                     list = list,
                     search = search,

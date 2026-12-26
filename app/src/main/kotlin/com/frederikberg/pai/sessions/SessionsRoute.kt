@@ -87,7 +87,7 @@ fun SessionsRoute(
                     ),
                 onBack = nav::back,
                 onOpenSession = { nav.openSession(it) },
-                onNewSession = { nav.open(Route.NewSession) },
+                onNewSession = { nav.open(Route.NewSession()) },
                 onSettings = { nav.open(Route.Settings) },
                 onRefresh = store::refreshNow,
                 onLoadMore = { if (search.state.value.isServerFiltered) search.loadMore() else store.loadMore() },

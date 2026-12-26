@@ -62,7 +62,7 @@ class NotificationsPageTest {
         pausedUntil: Instant? = null,
     ) {
         compose.setContent {
-            PaiTheme(dynamicColor = false) {
+            PaiTheme {
                 Column {
                     NotificationsPage(
                         rows = rows,

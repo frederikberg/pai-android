@@ -3,26 +3,90 @@ package com.frederikberg.pai.start
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.nav.Route
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.theme.PaiHue
 
-/** How an app of [AppRegistry] appears on the start screen and where it opens. */
+/** How an app of [AppRegistry] looks wherever it is named, and where it opens. */
 data class AppTile(
     val id: String,
     val label: Int,
     val route: Route,
+    /** In the navigation bar while the person is elsewhere. */
+    val icon: Int,
+    /** In its tinted square, and in the navigation bar while the person is there. */
+    val filledIcon: Int,
+    val hue: PaiHue,
 ) {
     companion object {
         /** Null for an id this phone has no app for. */
-        fun of(id: String): AppTile? =
-            when (id) {
-                AppRegistry.SESSIONS -> AppTile(id, R.string.app_sessions, Route.Sessions)
-                AppRegistry.TODOS -> AppTile(id, R.string.app_todos, Route.Todos())
-                AppRegistry.ALARM -> AppTile(id, R.string.app_alarm, Route.Alarm())
-                AppRegistry.WEATHER -> AppTile(id, R.string.app_weather, Route.Weather)
-                AppRegistry.USAGE -> AppTile(id, R.string.app_usage, Route.Usage)
-                AppRegistry.REPORTS -> AppTile(id, R.string.app_reports, Route.Reports)
-                AppRegistry.NOTIFICATIONS -> AppTile(id, R.string.notifications_title, Route.Notifications())
-                AppRegistry.OPEN_ITEMS -> AppTile(id, R.string.app_open_items, Route.OpenItems)
-                else -> null
-            }
+        fun of(id: String): AppTile? = tiles[id]
+
+        private val tiles =
+            listOf(
+                AppTile(
+                    AppRegistry.SESSIONS,
+                    R.string.app_sessions,
+                    Route.Sessions,
+                    PaiIcons.forum,
+                    PaiIcons.forumFill,
+                    PaiHue.Blue,
+                ),
+                AppTile(
+                    AppRegistry.TODOS,
+                    R.string.app_todos,
+                    Route.Todos(),
+                    PaiIcons.checklist,
+                    PaiIcons.checklist,
+                    PaiHue.Green,
+                ),
+                AppTile(
+                    AppRegistry.QUICK_ACTIONS,
+                    R.string.app_quick_actions,
+                    Route.QuickActions,
+                    PaiIcons.bolt,
+                    PaiIcons.boltFill,
+                    PaiHue.Violet,
+                ),
+                AppTile(
+                    AppRegistry.NOTIFICATIONS,
+                    R.string.app_notifications,
+                    Route.Notifications(),
+                    PaiIcons.notifications,
+                    PaiIcons.notificationsFill,
+                    PaiHue.Rose,
+                ),
+                AppTile(
+                    AppRegistry.ALARM,
+                    R.string.app_alarm,
+                    Route.Alarm(),
+                    PaiIcons.alarm,
+                    PaiIcons.alarmFill,
+                    PaiHue.Amber,
+                ),
+                AppTile(
+                    AppRegistry.WEATHER,
+                    R.string.app_weather,
+                    Route.Weather,
+                    PaiIcons.rainy,
+                    PaiIcons.rainyFill,
+                    PaiHue.Sky,
+                ),
+                AppTile(
+                    AppRegistry.USAGE,
+                    R.string.app_usage,
+                    Route.Usage,
+                    PaiIcons.speed,
+                    PaiIcons.speed,
+                    PaiHue.Teal,
+                ),
+                AppTile(
+                    AppRegistry.REPORTS,
+                    R.string.app_reports,
+                    Route.Reports(),
+                    PaiIcons.article,
+                    PaiIcons.articleFill,
+                    PaiHue.Indigo,
+                ),
+            ).associateBy { it.id }
     }
 }

@@ -128,7 +128,12 @@ fun ReportOwnerBar(
         resuming = resuming,
         addToMessage = addToMessage,
         onOpenSession = { ownerId?.let { nav.openSession(it) } },
-        onNewSession = { nav.open(com.frederikberg.pai.nav.Route.NewSession) },
+        onNewSession = {
+            nav.open(
+                com.frederikberg.pai.nav.Route
+                    .NewSession(),
+            )
+        },
         onAddToMessage = store::addToMessage,
         onResume = resume,
         onTransfer = onTransfer,

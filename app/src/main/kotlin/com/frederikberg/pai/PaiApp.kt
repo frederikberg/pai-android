@@ -1,11 +1,17 @@
 package com.frederikberg.pai
 
 import android.app.Application
+import com.frederikberg.pai.feedback.CrashRecorder
 import com.frederikberg.pai.kit.fixtures.FixtureScenario
 
 class PaiApp : Application() {
     private var current: AppGraph? = null
     private var fixtureScenario = FixtureScenario.Normal
+
+    override fun onCreate() {
+        super.onCreate()
+        CrashRecorder.install(this)
+    }
 
     /**
      * The graph for the requested mode, kept until a request for the other mode or another fixture state

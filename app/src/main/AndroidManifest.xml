@@ -48,7 +48,11 @@
                 <data android:host="reports" />
                 <data android:host="alarm" />
                 <data android:host="weather" />
+                <data android:host="usage" />
                 <data android:host="todos" />
+                <data android:host="newtodo" />
+                <data android:host="openitems" />
+                <data android:host="quickactions" />
             </intent-filter>
             <!-- The web app's links, verified against the server's assetlinks.json; only the paths DeepLink opens. -->
             <intent-filter android:autoVerify="true">
@@ -167,6 +171,39 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Tiles of Android's Quick Settings; the system alone may bind them. -->
+        <service
+            android:name=".quickactions.UltraFastTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_bolt"
+            android:label="@string/quickactions_tile_ultrafast"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".quickactions.NewTodoTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_add_task"
+            android:label="@string/quickactions_tile_todo"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".quickactions.AlarmTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_alarm"
+            android:label="@string/quickactions_tile_alarm"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
     </application>
