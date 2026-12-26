@@ -152,6 +152,8 @@ class TodosFindFlowTest : TodosWalk() {
             reach(TodosTags.ADD_PERSON)
             waitForTag(TodosTags.SHARE)
             compose.onNodeWithTag(TodosTags.SHARE).assertIsNotEnabled()
+            // The people arrive after the sheet does.
+            waitForText("Korbinian Pfennigsdorf")
             compose.onNodeWithText("Korbinian Pfennigsdorf").performClick()
             compose.onNodeWithTag(TodosTags.SHARE).assertIsEnabled()
             shot("share")

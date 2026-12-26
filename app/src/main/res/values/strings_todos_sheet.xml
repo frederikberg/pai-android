@@ -20,12 +20,12 @@
     <string name="todos_one_take_theirs">Take theirs</string>
     <string name="todos_one_locked">Encrypted. Open it with your key in Settings &gt; Encryption.</string>
     <string name="todos_one_done">Done</string>
-    <string name="todos_one_dropped">Dropped, so not done and not open</string>
+    <string name="todos_one_dropped">Won\'t be done</string>
     <string name="todos_one_deleted_here">This todo is deleted</string>
     <string name="todos_one_reopen">Open again</string>
     <string name="todos_one_restore">Restore</string>
 
-    <string name="todos_one_horizon">Horizon</string>
+    <string name="todos_one_horizon">How soon</string>
     <string name="todos_one_deadline">Deadline</string>
     <string name="todos_one_repeat">Repeat</string>
     <string name="todos_one_length">Length</string>
@@ -62,7 +62,7 @@
     <string name="todos_one_share">Share the link</string>
     <string name="todos_one_done_earlier">Done on an earlier day</string>
     <string name="todos_one_skip">Skip this time</string>
-    <string name="todos_one_drop">Drop</string>
+    <string name="todos_one_drop">Won\'t do</string>
     <string name="todos_one_delete">Delete</string>
     <string name="todos_one_encrypt_title">Encrypt this todo?</string>
     <string name="todos_one_decrypt">Decrypt</string>
@@ -76,7 +76,7 @@
     <string name="todos_said_length">Length changed</string>
     <string name="todos_said_repeat">Repeat changed</string>
     <string name="todos_said_no_repeat">It does not repeat any more</string>
-    <string name="todos_said_horizon">Horizon: %1$s</string>
+    <string name="todos_said_horizon">How soon: %1$s</string>
     <string name="todos_said_tags">Tags changed</string>
     <string name="todos_said_moved">Moved to %1$s</string>
     <string name="todos_said_moved_under">Moved under %1$s</string>
@@ -92,7 +92,7 @@
     <string name="todos_said_duplicated">Duplicated</string>
     <string name="todos_said_done_on">Done on %1$s</string>
     <string name="todos_said_skipped">Skipped this time</string>
-    <string name="todos_said_dropped">Dropped</string>
+    <string name="todos_said_dropped">Marked won\'t do</string>
     <string name="todos_said_deleted">Deleted</string>
     <string name="todos_said_restored">Restored</string>
     <string name="todos_said_reopened">Open again</string>

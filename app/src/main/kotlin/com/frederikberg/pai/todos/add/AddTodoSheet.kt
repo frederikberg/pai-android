@@ -323,7 +323,11 @@ fun AddTodoSheet(
                 )
             }
         } else {
-            NewTodoChips(draft, look.today.toString(), look) { field, tag -> draft = draft.without(field, tag) }
+            // In the full form how soon and the desk show as their own selected chips below.
+            val shownBelow = if (full) setOf(AddField.Horizon, AddField.Desk) else emptySet()
+            NewTodoChips(draft, look.today.toString(), look, shownBelow) { field, tag ->
+                draft = draft.without(field, tag)
+            }
         }
         if (full) {
             ChipRow(Modifier.padding(top = 4.dp)) {
@@ -344,6 +348,15 @@ fun AddTodoSheet(
                 }
                 PaiChip(stringResource(R.string.todos_desk), icon = PaiIcons.keep, selected = draft.picks.desk) {
                     draft = draft.copy(picks = draft.picks.copy(desk = !draft.picks.desk))
+                }
+                PaiChip(stringResource(R.string.todos_when), icon = PaiIcons.event, dropdown = true) {
+                    picker = Picker.When
+                }
+                PaiChip(stringResource(R.string.todos_reminder), icon = PaiIcons.notifications, dropdown = true) {
+                    picker = Picker.Reminder
+                }
+                PaiChip(stringResource(R.string.todos_tags), icon = PaiIcons.sell, dropdown = true) {
+                    picker = Picker.Tags
                 }
                 PaiChip(
                     stringResource(R.string.todos_one_deadline),
@@ -378,24 +391,27 @@ fun AddTodoSheet(
             ) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     val tint = PaiColors.current.on2
-                    PaiIconButton(
-                        PaiIcons.event,
-                        stringResource(R.string.todos_when),
-                        { picker = Picker.When },
-                        tint = tint,
-                    )
-                    PaiIconButton(
-                        PaiIcons.notifications,
-                        stringResource(R.string.todos_reminder),
-                        { picker = Picker.Reminder },
-                        tint = tint,
-                    )
-                    PaiIconButton(
-                        PaiIcons.sell,
-                        stringResource(R.string.todos_tags),
-                        { picker = Picker.Tags },
-                        tint = tint,
-                    )
+                    // The full form has these as chips with their words.
+                    if (!full) {
+                        PaiIconButton(
+                            PaiIcons.event,
+                            stringResource(R.string.todos_when),
+                            { picker = Picker.When },
+                            tint = tint,
+                        )
+                        PaiIconButton(
+                            PaiIcons.notifications,
+                            stringResource(R.string.todos_reminder),
+                            { picker = Picker.Reminder },
+                            tint = tint,
+                        )
+                        PaiIconButton(
+                            PaiIcons.sell,
+                            stringResource(R.string.todos_tags),
+                            { picker = Picker.Tags },
+                            tint = tint,
+                        )
+                    }
                     PaiIconButton(
                         PaiIcons.attachFile,
                         stringResource(R.string.todos_file),
@@ -634,6 +650,7 @@ internal fun NewTodoChips(
     draft: NewTodo,
     today: String,
     look: TodoRowLook,
+    leaveOut: Set<AddField> = emptySet(),
     onRemove: (AddField, tag: String?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -688,7 +705,7 @@ internal fun NewTodoChips(
                     )
                 }
             }
-            if (todo.horizon != TodoHorizon.Whenever) {
+            if (todo.horizon != TodoHorizon.Whenever && AddField.Horizon !in leaveOut) {
                 add {
                     PaiChip(TodoWords.horizon(context, todo.horizon), onRemove = { onRemove(AddField.Horizon, null) })
                 }
@@ -712,7 +729,7 @@ internal fun NewTodoChips(
                     )
                 }
             }
-            if (todo.onDesk) {
+            if (todo.onDesk && AddField.Desk !in leaveOut) {
                 add {
                     PaiChip(
                         stringResource(R.string.todos_desk),

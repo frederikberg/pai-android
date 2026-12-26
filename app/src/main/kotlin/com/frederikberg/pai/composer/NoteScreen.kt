@@ -29,6 +29,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.focusWhenShown
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.Dispatchers
@@ -81,36 +82,44 @@ fun NoteScreen(
     onBack: () -> Unit,
     onAttach: () -> Unit,
     onClear: () -> Unit,
-) = PaiScaffold(
-    topBar = {
-        PushedBar(stringResource(R.string.compose_note_title), onBack) {
-            if (field.text.isNotEmpty()) {
-                PaiIconButton(PaiIcons.delete, stringResource(R.string.compose_note_clear), onClear)
-            }
-            PaiButton(
-                stringResource(R.string.compose_note_attach),
-                onAttach,
-                Modifier.padding(end = 8.dp),
-                style = PaiButtonStyle.Tonal,
-                enabled = field.text.isNotBlank(),
-            )
-        }
-    },
-) { padding ->
-    Column(
-        Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.compose_note_kept), style = PaiType.body2, color = PaiColors.current.on2)
-        PaiField(
-            field,
-            stringResource(R.string.compose_note_placeholder),
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .focusWhenShown()
-                .testTag(NOTE_FIELD_TAG),
-            singleLine = false,
+) {
+    // In large text the button beside the title would break it in the middle of a word, so it goes under the note.
+    val large = isLargeText()
+    val attach: @Composable (Modifier) -> Unit = { modifier ->
+        PaiButton(
+            stringResource(R.string.compose_note_attach),
+            onAttach,
+            modifier,
+            style = PaiButtonStyle.Tonal,
+            enabled = field.text.isNotBlank(),
         )
+    }
+    PaiScaffold(
+        topBar = {
+            PushedBar(stringResource(R.string.compose_note_title), onBack) {
+                if (field.text.isNotEmpty()) {
+                    PaiIconButton(PaiIcons.delete, stringResource(R.string.compose_note_clear), onClear)
+                }
+                if (!large) attach(Modifier.padding(end = 8.dp))
+            }
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.compose_note_kept), style = PaiType.body2, color = PaiColors.current.on2)
+            PaiField(
+                field,
+                stringResource(R.string.compose_note_placeholder),
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .focusWhenShown()
+                    .testTag(NOTE_FIELD_TAG),
+                singleLine = false,
+            )
+            if (large) attach(Modifier.fillMaxWidth().padding(bottom = 12.dp))
+        }
     }
 }

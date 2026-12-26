@@ -190,7 +190,8 @@ private fun RowContent(
             }
             if (preview.isNotEmpty()) {
                 Text(
-                    preview,
+                    // Closed, the two lines are filled: a blank line between paragraphs would leave the second empty.
+                    if (expanded) preview else preview.replace(WHITESPACE, " "),
                     style = PaiType.body2,
                     color = PaiColors.current.on2,
                     maxLines = if (expanded) Int.MAX_VALUE else PREVIEW_LINES,
@@ -246,3 +247,4 @@ private fun Extra(
 }
 
 private const val PREVIEW_LINES = 2
+private val WHITESPACE = Regex("""\s+""")

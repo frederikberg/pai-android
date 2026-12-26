@@ -24,7 +24,7 @@
     <string name="todos_ahead_empty_text">A todo with a day or a deadline stands here under it.</string>
     <string name="todos_log_empty">Nothing done yet</string>
     <string name="todos_log_empty_text">Whatever you tick is kept here by day.</string>
-    <string name="todos_log_dropped">Dropped</string>
+    <string name="todos_log_dropped">Won\'t do</string>
     <string name="todos_log_skipped">Skipped</string>
     <!-- Who finished a todo when it was not the person themselves. -->
     <string name="todos_log_by">by %s</string>
@@ -169,9 +169,9 @@
     <string name="todos_archive_text">Archiving puts the list away with its todos. Nothing is deleted.</string>
     <string name="todos_archive_title">Archive “%s”?</string>
     <!-- "3 open todos". -->
-    <string name="todos_archive_ask">The list goes away with its %s. Nothing is deleted, but there is no page for archived lists: take it back with Undo right after.</string>
+    <string name="todos_archive_ask">The list and its %s disappear. You can undo this right away.</string>
     <!-- "3 open todos", then the others on the list. -->
-    <string name="todos_archive_ask_shared">The list goes away with its %1$s, for you and for %2$s. Nothing is deleted, but there is no page for archived lists: take it back with Undo right after.</string>
+    <string name="todos_archive_ask_shared">The list and its %1$s disappear, for you and for %2$s. You can undo this right away.</string>
     <string name="todos_archive_do">Archive</string>
     <string name="todos_archived">“%s” is archived</string>
     <string name="todos_share">Share</string>
@@ -377,7 +377,7 @@
     <string-array name="todos_help_rings_terms">
         <item>Open</item>
         <item>Done</item>
-        <item>Dropped</item>
+        <item>Won\'t do</item>
         <item>Deleted</item>
     </string-array>
     <string-array name="todos_help_rings_texts">

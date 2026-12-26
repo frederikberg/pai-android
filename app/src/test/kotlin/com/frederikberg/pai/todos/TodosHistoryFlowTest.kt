@@ -50,7 +50,7 @@ class TodosHistoryFlowTest : TodosWalk() {
             compose.onAllNodes(hasText("Undo"))[0].performClick()
             waitForText("This took an earlier change back.")
             shot("undone")
-            waitForText("Taken back since.")
+            waitForText("Undone later.")
         }
 
     private fun change(number: Int) = "00000000-0000-4000-8000-%012x".format(0xfd0000 + number)
