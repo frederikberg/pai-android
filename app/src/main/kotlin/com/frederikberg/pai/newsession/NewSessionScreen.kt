@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -18,11 +17,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.GuestCredit
@@ -150,16 +152,16 @@ fun NewSessionScreen(
             val room = maxOf(maxHeight * BLOCK_SHARE, BLOCK_LEAST)
             Column(Modifier.fillMaxSize().padding(padding)) {
                 BoxWithConstraints(Modifier.weight(1f)) {
-                    Column(
-                        Modifier
-                            // From its end: what stands right above the message box is seen first where not all of it fits.
-                            .verticalScroll(rememberScrollState(Int.MAX_VALUE))
-                            .fillMaxWidth()
-                            .heightIn(min = maxHeight)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                    AboveMessageBox(
+                        least = maxHeight,
+                        invitation = { Invitation(state.isUltrafast) },
+                        modifier =
+                            Modifier
+                                // From its end: what stands right above the message box is seen first where not all of it fits.
+                                .verticalScroll(rememberScrollState(Int.MAX_VALUE))
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
                     ) {
-                        Invitation(state.isUltrafast)
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (state.claudeSignedOut) {
                                 NoticeCard(
@@ -219,6 +221,36 @@ fun NewSessionScreen(
         Choosing.Kind -> KindSheet(state, pickers, onType) { choosing = null }
         Choosing.Model -> NewModelSheet(pickers, onModel, onThinking) { choosing = null }
         null -> Unit
+    }
+}
+
+/**
+ * The [invitation] at the top and what has to be known at the bottom of a height of at least [least]. Where the two
+ * do not fit, the invitation is left out whole: cut in half by what stands under it, it reads as a fault.
+ */
+@Composable
+private fun AboveMessageBox(
+    least: Dp,
+    invitation: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    block: @Composable () -> Unit,
+) {
+    Layout(listOf(invitation, block), modifier) { (top, bottom), constraints ->
+        val free = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val known = bottom.map { it.measure(free) }
+        val asks = top.map { it.measure(free) }
+        val taken = known.sumOf { it.height }
+        val asked = asks.sumOf { it.height }
+        val fits = taken + asked <= least.roundToPx()
+        val height = maxOf(taken, least.roundToPx())
+        layout(constraints.maxWidth, height) {
+            if (fits) asks.forEach { it.place(0, 0) }
+            var y = height - taken
+            known.forEach {
+                it.place(0, y)
+                y += it.height
+            }
+        }
     }
 }
 

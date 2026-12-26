@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- "Edit" in Quick Actions is in the More menu, so the title is whole on a narrow phone.
+- New session leaves its greeting out where large text and the keyboard leave no room for it, instead of showing half.
+- The bar of an ultra-fast chat says what is left of the month in amber with no green mark beside it, as Home does.
+
+### Fixed
+
+- A message written without a network goes as soon as the network is back, not up to a minute later.
+- A report's page says "Loading the report…" until it is really drawn, not only until it has arrived.
+- Settings > Account names the person signed in, not the sign-in provider's number for them.
+
 ## [0.10.0] - 2026-12-26
 
 ### Changed

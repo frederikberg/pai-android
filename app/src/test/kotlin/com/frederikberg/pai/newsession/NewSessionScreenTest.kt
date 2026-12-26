@@ -2,6 +2,7 @@ package com.frederikberg.pai.newsession
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -186,5 +187,21 @@ class NewSessionScreenTest {
         compose.onNodeWithTag(GoesAlongTags.takeOff("q1")).performClick()
         compose.onNodeWithTag(GoesAlongTags.TAKE_ALL_OFF).performClick()
         assertEquals(listOf("open:r1", "off:q1", "off:r1,q1"), calls)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h420dp-xhdpi", fontScale = 1.5f)
+    fun whereTheRoomIsShortTheInvitationIsLeftOutWholeAndTheOptionsStay() {
+        show(NewSessionState(pickers = pickers("ns-anja"), claudeSignedOut = true))
+
+        compose.onNodeWithText("What can PAI do for you?").assertIsNotDisplayed()
+        compose.onNodeWithTag(NewSessionTags.OPTIONS).assertIsDisplayed()
+    }
+
+    @Test
+    fun withRoomTheInvitationStandsAboveTheBlock() {
+        show(NewSessionState(pickers = pickers("ns-anja")))
+
+        compose.onNodeWithText("What can PAI do for you?").assertIsDisplayed()
     }
 }
