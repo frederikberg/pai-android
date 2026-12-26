@@ -50,6 +50,7 @@ import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -103,6 +104,7 @@ fun TodoRowItem(
             if (selected != null) SelectBox(selected) else Tick(row, canTick, onTick)
         },
         second = todo.bodyPreview.takeIf { marks.isEmpty() && it.isNotBlank() && !row.done },
+        secondStyle = PaiType.body2.written,
         secondLines = 1,
         value = date.takeUnless { dateBelow },
         valueStyle = dateStyle,
@@ -113,9 +115,9 @@ fun TodoRowItem(
         titleLines = 3,
         titleStyle =
             if (row.done) {
-                PaiType.row.copy(color = colors.on3, textDecoration = TextDecoration.LineThrough)
+                PaiType.row.written.copy(color = colors.on3, textDecoration = TextDecoration.LineThrough)
             } else {
-                PaiType.row
+                PaiType.row.written
             },
         onLongClick = onLongPress,
         onClick = onOpen,

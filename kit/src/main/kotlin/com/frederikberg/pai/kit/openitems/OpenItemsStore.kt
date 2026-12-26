@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -101,7 +100,6 @@ data class OpenItemsState(
     val draftTexts: Map<String, String> = emptyMap(),
 ) {
     val openItems: List<OpenItem> get() = items.filter { it.isOpen }
-    val summary: OpenItemSummary get() = OpenItemSummary.of(items)
 
     /** One session's items as the pin shows them, in reading order. */
     fun itemsOfSession(sessionId: String): List<OpenItem> = items.filter { it.owner.sessionId == sessionId }
@@ -110,11 +108,7 @@ data class OpenItemsState(
     val slotItems: List<OpenItem> get() = items.filter { it.owner.kind == OpenItemOwnerKind.New }
 
     /** The line the owner's message holds for [item], null when it holds none. */
-    fun lineOf(item: OpenItem): String? {
-        val label = item.label ?: return null
-        val text = item.owner.draftKey?.let(draftTexts::get) ?: return null
-        return AnswerLines.itemAnswers(text)[label]
-    }
+    fun lineOf(item: OpenItem): String? = AnswerLines.lineOf(item, draftTexts)
 
     /** One session's items in every state, null before its first read. */
     fun listedOfSession(sessionId: String): List<OpenItem>? =
@@ -190,10 +184,6 @@ class OpenItemsStore(
             refresh()
         }
     }
-
-    /** One session's items in every state: what the cards inside its replies draw. Null before its first read. */
-    fun itemsOfSession(sessionId: String): Flow<List<OpenItem>?> =
-        state.map { it.listedOfSession(sessionId) }.distinctUntilChanged()
 
     // region Reading
 
@@ -410,9 +400,6 @@ class OpenItemsStore(
             mutableState.update { it.copy(busy = it.busy - item.id) }
         }
     }
-
-    /** Sends every pick that is waiting for the connection again now. */
-    fun retryPicks() = saver.retryNow()
 
     // endregion
 

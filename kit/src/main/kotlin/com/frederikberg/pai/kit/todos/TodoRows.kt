@@ -2,7 +2,6 @@ package com.frederikberg.pai.kit.todos
 
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoStatus
-import com.frederikberg.pai.contract.TodoView
 
 /** One todo as a row shows it: the server's copy with what the person did since laid over it. */
 data class TodoRow(
@@ -126,8 +125,4 @@ object TodoRows {
             todo.body == null && todo.bodyPreview.isNotEmpty() -> null
             else -> todo.body.orEmpty()
         }
-
-    /** The saved views the app can draw: the plain lists, pinned first. */
-    fun drawableViews(views: List<TodoView>) =
-        views.filter { it.isPlainList }.sortedWith(compareBy({ !it.pinned }, { it.rank }))
 }

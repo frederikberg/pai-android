@@ -216,8 +216,6 @@ class ReportListStore(
             state.copy(reports = state.reports.map { if (it.id == report.id) report else it })
         }
 
-    fun clearError() = mutableState.update { it.copy(error = null) }
-
     private suspend fun write(
         fallback: String,
         reload: Boolean = true,

@@ -18,8 +18,6 @@ class TodosWireTest {
         val me = ContractJson.decodeFromString(TodosMe.serializer(), TodosFixtures.routes.getValue("GET /api/todos/me"))
         assertEquals(listOf("Persönlich", "Haushalt"), me.lists.take(2).map { it.name })
         assertTrue(me.lists.all { it.canWrite })
-        // The agenda view needs a screen of its own, so only the plain ones are offered.
-        assertEquals(listOf("Today", "All", "Chrono", "Anrufe"), TodoRows.drawableViews(me.views).map { it.name })
         val page =
             ContractJson.decodeFromString(
                 TodoQueryAnswer.serializer(),

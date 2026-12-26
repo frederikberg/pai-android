@@ -8,7 +8,6 @@ import com.frederikberg.pai.contract.TextState
 import com.frederikberg.pai.kit.api.DraftAttachmentText
 import com.frederikberg.pai.kit.composer.settle
 import com.frederikberg.pai.kit.net.ApiError
-import com.frederikberg.pai.kit.net.RawBody
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -45,11 +44,6 @@ class AttachmentStoreTest {
             key: String,
             id: String,
         ) = Unit
-
-        override suspend fun bytes(
-            key: String,
-            id: String,
-        ): RawBody = throw ApiError.Transport("offline", IOException())
 
         /** What the next switch answers: the row as the server then holds it, or a refusal. */
         var switchAnswer: (DraftAttachment) -> DraftAttachment = { it }

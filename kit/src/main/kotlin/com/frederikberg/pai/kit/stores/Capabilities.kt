@@ -14,9 +14,6 @@ data class Capabilities(
     /** The owner reaches every namespace and the surfaces only they have. */
     val isOwner: Boolean get() = role == UserRole.Owner
 
-    /** Alert notifications and their push channel exist for the owner only. */
-    val seesAlerts: Boolean get() = isOwner
-
     /** Any signed-in person the server knows a role for; the per-person apps are open to a guest too. */
     private val isPerson: Boolean get() = role == UserRole.Owner || role == UserRole.Guest
 

@@ -7,7 +7,6 @@ object ComposeRoutes : RouteArea {
     override val calls: Map<String, suspend ApiClient.() -> Unit> =
         mapOf(
             "postMessage" to { postMessage("m1", "hi", sessionId = SAMPLE_SESSION_ID) },
-            "startSession" to { startSession("hi") },
             "getSessionTypes" to { getSessionTypes() },
             "getSessionModels" to { getSessionModels() },
             "setSessionModel" to { setSessionModel(SAMPLE_SESSION_ID, "opus", "high") },
@@ -20,9 +19,7 @@ object ComposeRoutes : RouteArea {
             "getClaudeAuth" to { getClaudeAuth() },
             "listDrafts" to { listDrafts() },
             "putDraft" to { putDraft(SAMPLE_SESSION_ID, "t", "dev") },
-            "discardDraft" to { discardDraft(SAMPLE_SESSION_ID) },
             "addDraftAttachment" to { addDraftAttachment(SAMPLE_SESSION_ID, "a1", "p.png", "image/png", ByteArray(3)) },
             "removeDraftAttachment" to { removeDraftAttachment(SAMPLE_SESSION_ID, "a1") },
-            "getDraftAttachmentBytes" to { getDraftAttachmentBytes(SAMPLE_SESSION_ID, "a1") },
         )
 }

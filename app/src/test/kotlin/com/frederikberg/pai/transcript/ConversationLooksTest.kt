@@ -161,7 +161,7 @@ class ConversationLooksTest {
             listState = rememberLazyListState(),
             list = ConversationParts.list(),
             rows = ConversationParts.rowContext(running = display == DisplayState.Working, marked = marked),
-            actions = ConversationParts.actions(terminal = false),
+            actions = ConversationParts.actions(),
             slots = TranscriptSlots(),
             turnBegan = Instant.now().minusSeconds(12),
         )

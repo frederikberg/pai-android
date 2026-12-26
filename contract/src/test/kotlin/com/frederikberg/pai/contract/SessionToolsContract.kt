@@ -2,7 +2,7 @@ package com.frederikberg.pai.contract
 
 import kotlinx.serialization.KSerializer
 
-/** A session's terminal and reading replies aloud. */
+/** Reading replies aloud. */
 object SessionToolsContract : ContractArea {
     override val file = "sessiontools"
 

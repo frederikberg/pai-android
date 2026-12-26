@@ -2,7 +2,6 @@ package com.frederikberg.pai.kit.drafts
 
 import com.frederikberg.pai.contract.DraftAttachment
 import com.frederikberg.pai.contract.DraftAttachmentState
-import com.frederikberg.pai.contract.ImageTextState
 import com.frederikberg.pai.contract.ReadAs
 import com.frederikberg.pai.contract.TextState
 
@@ -48,12 +47,4 @@ object PictureReading {
         row != null &&
             (row.state == DraftAttachmentState.Stored || row.state == DraftAttachmentState.Unclaimed) &&
             isReadable(row.filename)
-
-    /** What a sent picture says about itself, null when it was never to go as text. */
-    fun sentAs(state: ImageTextState): ReadingMark =
-        when (state) {
-            ImageTextState.Ready -> ReadingMark.Text
-            ImageTextState.Empty -> ReadingMark.NoText
-            else -> ReadingMark.NotRead
-        }
 }

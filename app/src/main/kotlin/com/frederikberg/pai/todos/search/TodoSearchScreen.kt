@@ -93,6 +93,7 @@ import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -180,8 +181,6 @@ fun TodoSearchScreen(
         acts =
             SearchActions(
                 onBack = nav::back,
-                onDictate = { recording = true },
-                onClear = { field.clearText() },
                 onText = { field.setTextAndPlaceCursorAtEnd(it) },
                 onOpen = ::open,
                 onTick = { actions.tick(it) },
@@ -254,8 +253,6 @@ internal data class Recent(
 
 internal class SearchActions(
     val onBack: () -> Unit = {},
-    val onDictate: () -> Unit = {},
-    val onClear: () -> Unit = {},
     val onText: (String) -> Unit = {},
     val onOpen: (Todo) -> Unit = {},
     val onTick: (Todo) -> Unit = {},
@@ -487,12 +484,13 @@ private fun HitRow(
             ),
         titleStyle =
             if (row.done) {
-                PaiType.row.copy(color = colors.on3, textDecoration = TextDecoration.LineThrough)
+                PaiType.row.written.copy(color = colors.on3, textDecoration = TextDecoration.LineThrough)
             } else {
-                PaiType.row
+                PaiType.row.written
             },
         titleIcon = if (row.encrypted) PaiIcons.lock else null,
         titleLines = 3,
+        secondStyle = PaiType.body2.written,
         atFirstLine = true,
         onClick = onOpen,
         modifier = modifier.testTag(TodosTags.row(row.todo.id)),

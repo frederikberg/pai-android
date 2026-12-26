@@ -51,7 +51,6 @@
 
     <string name="places_weather_now">Now</string>
     <string name="places_weather_later">Later</string>
-    <string name="places_weather_rain">Rain</string>
     <string name="places_weather_hours">Next hours</string>
     <string name="places_weather_uv">UV index</string>
     <string name="places_weather_uv_now">UV %1$s now · %2$s</string>

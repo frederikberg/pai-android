@@ -70,6 +70,3 @@ suspend fun ApiClient.forkSession(
         method = "POST",
         body = encode(JsonObject.serializer(), buildJsonObject { put("message_id", messageId) }),
     )
-
-/** `GET /api/session/{id}/export`: the transcript as one JSON file, named by the server. */
-suspend fun ApiClient.exportSession(sessionId: String): RawBody = sendRaw("/session/$sessionId/export")

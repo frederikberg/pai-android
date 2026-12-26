@@ -43,6 +43,7 @@ import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.CancellationException
 
 object FileViewerTags {
@@ -113,7 +114,7 @@ fun FileViewerScreen(
                     // The end of a file's name says what it is: a long one is shortened in the middle.
                     Text(
                         AttachmentPaths.filename(shown),
-                        style = PaiType.title,
+                        style = PaiType.title.written,
                         color = PaiColors.current.on,
                         maxLines = 1,
                         overflow = TextOverflow.MiddleEllipsis,

@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +21,7 @@ import com.frederikberg.pai.attachments.AttachmentTags
 import com.frederikberg.pai.attachments.FileViewerTags
 import com.frederikberg.pai.composer.ComposerTags
 import com.frederikberg.pai.kit.fixtures.Fixtures
+import com.frederikberg.pai.ui.waitForTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,15 +48,10 @@ class TranscriptFlowTest {
         return ActivityScenario.launch(intent)
     }
 
-    private fun waitFor(tag: String) =
-        compose.waitUntil(
-            timeoutMillis = 10_000,
-        ) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
-
     @Test
     fun aLinkToAMessageLandsOnItMarked() {
         launch("https://pai.example.com/session/${Fixtures.SESSION_HOME}?m=103").use {
-            waitFor(TranscriptRowTags.MARKED)
+            compose.waitForTag(TranscriptRowTags.MARKED)
             compose.onNodeWithTag(TranscriptRowTags.MARKED).assertIsDisplayed()
         }
     }
@@ -64,7 +59,7 @@ class TranscriptFlowTest {
     @Test
     fun theReadersPlaceSurvivesOpeningAFileAndComingBack() {
         launch("pai://session/${Fixtures.SESSION_HOME}").use { scenario ->
-            waitFor(TranscriptListTags.LIST)
+            compose.waitForTag(TranscriptListTags.LIST)
             compose.waitForIdle()
             // The fixture session is longer than a screen: opened at its end, its top is out of view.
             assertFalse(shown("Earlier messages were summarised"))
@@ -76,10 +71,10 @@ class TranscriptFlowTest {
             }
             assertEquals(0f, listOffset(), 0f)
             compose.onAllNodesWithTag(AttachmentTags.PICTURE).onFirst().performClick()
-            waitFor(FileViewerTags.SHARE)
+            compose.waitForTag(FileViewerTags.SHARE)
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitFor(TranscriptListTags.LIST)
+            compose.waitForTag(TranscriptListTags.LIST)
             compose.waitForIdle()
 
             assertTrue(shown("Earlier messages were summarised"))
@@ -89,16 +84,16 @@ class TranscriptFlowTest {
     @Test
     fun findFromTheMenuOpensTheSearchAndBackBringsTheComposer() {
         launch("pai://session/${Fixtures.SESSION_HOME}").use { scenario ->
-            waitFor(TranscriptListTags.LIST)
+            compose.waitForTag(TranscriptListTags.LIST)
             compose.onNodeWithTag(TranscriptTags.MENU).performClick()
             compose.waitUntil(timeoutMillis = 10_000) {
                 compose.onAllNodesWithText("Find").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Find").performClick()
-            waitFor(TranscriptTags.SEARCH)
+            compose.waitForTag(TranscriptTags.SEARCH)
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitFor(ComposerTags.FIELD)
+            compose.waitForTag(ComposerTags.FIELD)
         }
     }
 

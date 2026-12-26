@@ -46,6 +46,7 @@ import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 
 /** A page of its own over a sheet, edge to edge. Back and [onClose] are the same. */
@@ -153,7 +154,7 @@ fun DescriptionEditor(
                     .focusWhenShown()
                     .testTag(TodosTags.DESCRIPTION_FIELD)
                     .semantics { contentDescription = name },
-                textStyle = PaiType.body.copy(color = colors.on),
+                textStyle = PaiType.body.written.copy(color = colors.on),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
                 cursorBrush = SolidColor(colors.accentText),
                 decorator = { field ->

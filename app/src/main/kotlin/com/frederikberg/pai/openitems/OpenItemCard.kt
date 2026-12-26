@@ -63,6 +63,7 @@ import com.frederikberg.pai.ui.markdown.MarkdownText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 
 object OpenItemTags {
@@ -290,7 +291,7 @@ internal fun AskHead(
 internal fun AskTitle(text: String) =
     Text(
         text,
-        style = PaiType.title.copy(fontSize = 19.sp),
+        style = PaiType.title.written.copy(fontSize = 19.sp),
         color = PaiColors.current.on,
         modifier = Modifier.semantics { heading() },
     )
@@ -320,7 +321,7 @@ internal fun Answer(
     ) {
         PaiRadio(selected)
         Column(Modifier.weight(1f)) {
-            Text(text, style = PaiType.row, color = ink)
+            Text(text, style = PaiType.row.written, color = ink)
             if (recommended) {
                 Text(
                     stringResource(R.string.openitems_recommended),
@@ -449,6 +450,7 @@ internal fun OwnWordsSheet(
         onDismiss = onDismiss,
         title = stringResource(R.string.openitems_own_words_title),
         subtitle = item.title,
+        subtitleStyle = PaiType.body2.written,
         footer = {
             PaiButton(
                 stringResource(

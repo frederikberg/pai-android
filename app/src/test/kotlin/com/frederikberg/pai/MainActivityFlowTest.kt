@@ -38,6 +38,9 @@ import com.frederikberg.pai.start.AppTile
 import com.frederikberg.pai.start.AppsSheetTags
 import com.frederikberg.pai.start.StartTags
 import com.frederikberg.pai.ui.AppHeaderTags
+import com.frederikberg.pai.ui.waitForGone
+import com.frederikberg.pai.ui.waitForTag
+import com.frederikberg.pai.ui.waitForText
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -70,29 +73,11 @@ class MainActivityFlowTest {
         return ActivityScenario.launch(intent)
     }
 
-    private fun waitForTag(tag: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
-        }
-
     /** The tile's app has taken the screen: the start screen is gone from under it. */
-    private fun waitForAppOpened(id: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasTestTag(StartTags.tile(id))).fetchSemanticsNodes().isEmpty()
-        }
-
-    private fun waitForGone(tag: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()
-        }
+    private fun waitForAppOpened(id: String) = compose.waitForGone(StartTags.tile(id))
 
     /** The guest's tiles appear once `GET /api/me` has answered. */
-    private fun waitForStart() = waitForTag(StartTags.tile(AppRegistry.TODOS))
-
-    private fun waitForText(text: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-        }
+    private fun waitForStart() = compose.waitForTag(StartTags.tile(AppRegistry.TODOS))
 
     @Test
     fun fixtureModeOpensOnTheStartScreenAndWalksToSettingsAndBackToSignIn() {
@@ -101,7 +86,7 @@ class MainActivityFlowTest {
             check(ApplicationProvider.getApplicationContext<PaiApp>().currentGraph().fixtureMode)
 
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Yours")
+            compose.waitForText("Yours")
 
             compose.onNodeWithTag(SettingsTags.ACCOUNT).performClick()
             compose.onNodeWithTag(AccountTags.SIGN_OUT).performScrollTo().performClick()
@@ -117,11 +102,11 @@ class MainActivityFlowTest {
     fun theQuestionThatHoldsPaiUpIsAnsweredOverHome() {
         launchFixture().use {
             waitForStart()
-            waitForTag(StartTags.WAITING)
+            compose.waitForTag(StartTags.WAITING)
             compose.mainClock.advanceTimeBy(1_000)
             captureScreenRoboImage("build/outputs/roborazzi/home-waiting.png")
             compose.onNodeWithTag(StartTags.WAITING).performClick()
-            waitForText("Own answer")
+            compose.waitForText("Own answer")
             captureScreenRoboImage("build/outputs/roborazzi/home-waiting-answer.png")
             compose.onNodeWithTag(StartTags.tile(AppRegistry.TODOS)).assertExists()
         }
@@ -132,19 +117,24 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Yours")
+            compose.waitForText("Yours")
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performScrollTo().performClick()
-            listOf("sessions", "todos", "reports", "alarm").forEach { waitForTag(NotificationTags.everywhere(it)) }
+            listOf(
+                "sessions",
+                "todos",
+                "reports",
+                "alarm",
+            ).forEach { compose.waitForTag(NotificationTags.everywhere(it)) }
             compose.onNodeWithTag(NotificationTags.everywhere("reports")).assertIsOff()
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Appearance)).performScrollTo().performClick()
-            waitForTag(AppearanceTags.app(AppRegistry.SESSIONS))
+            compose.waitForTag(AppearanceTags.app(AppRegistry.SESSIONS))
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Voices)).performScrollTo().performClick()
-            waitForTag(PlaybackTags.VOICE_SPEED)
+            compose.waitForTag(PlaybackTags.VOICE_SPEED)
         }
     }
 
@@ -153,27 +143,27 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Yours")
+            compose.waitForText("Yours")
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Devices)).performScrollTo().performClick()
-            waitForTag(DevicesTags.menu(SettingsFixtures.SIGN_IN_IPHONE))
+            compose.waitForTag(DevicesTags.menu(SettingsFixtures.SIGN_IN_IPHONE))
             compose.onNodeWithTag(DevicesTags.menu(SettingsFixtures.SIGN_IN_THIS_PHONE)).assertDoesNotExist()
-            waitForTag(DevicesTags.watchKey(SettingsFixtures.WATCH_KEY))
+            compose.waitForTag(DevicesTags.watchKey(SettingsFixtures.WATCH_KEY))
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
             compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performScrollTo().performClick()
-            waitForTag(NotificationTags.device(SettingsFixtures.DEVICE_IPHONE))
+            compose.waitForTag(NotificationTags.device(SettingsFixtures.DEVICE_IPHONE))
             compose
                 .onNodeWithTag(
                     NotificationTags.device(SettingsFixtures.DEVICE_IPHONE),
                 ).performScrollTo()
                 .performClick()
-            waitForTag(DevicePageTags.PAUSED)
+            compose.waitForTag(DevicePageTags.PAUSED)
             compose.onNodeWithTag(DevicePageTags.SLEEP).assertExists()
             compose.onNodeWithTag(DevicePageTags.tick("todos")).assertIsOff()
             // Back from the device returns to the Notifications page, not to the list.
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitForTag(NotificationTags.everywhere("sessions"))
+            compose.waitForTag(NotificationTags.everywhere("sessions"))
         }
     }
 
@@ -228,7 +218,7 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Yours")
+            compose.waitForText("Yours")
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
@@ -242,7 +232,9 @@ class MainActivityFlowTest {
             waitForStart()
             AppRegistry.all.forEach { entry ->
                 compose.onNodeWithTag(StartTags.tile(entry.id)).performScrollTo().performClick()
-                waitForText(ApplicationProvider.getApplicationContext<PaiApp>().getString(AppTile.of(entry.id)!!.label))
+                compose.waitForText(
+                    ApplicationProvider.getApplicationContext<PaiApp>().getString(AppTile.of(entry.id)!!.label),
+                )
                 waitForAppOpened(entry.id)
 
                 scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -283,7 +275,7 @@ class MainActivityFlowTest {
             ).forEach { (id, expected) ->
                 compose.onNodeWithTag(StartTags.tile(id)).performScrollTo().performClick()
                 waitForAppOpened(id)
-                waitForTag(NotificationsTags.BELL)
+                compose.waitForTag(NotificationsTags.BELL)
                 assertEquals(id, expected, leftToRight(*(shared + own[id].orEmpty()).toTypedArray()))
                 compose.onRoot().captureRoboImage("build/outputs/roborazzi/header_$id.png")
 
@@ -299,19 +291,19 @@ class MainActivityFlowTest {
             waitForStart()
             val sessions = NavigationBarTags.item(AppRegistry.SESSIONS)
             compose.onNodeWithTag(sessions).performClick()
-            waitForTag(SessionsTags.NEW)
+            compose.waitForTag(SessionsTags.NEW)
             val row = SessionsTags.row(Fixtures.SESSION_HOME)
             compose.onNodeWithTag(row).performClick()
-            waitForGone(sessions)
+            compose.waitForGone(sessions)
 
             // A conversation has no navigation bar; the Apps button in its header leads to the other apps.
             compose.onNodeWithTag(AppHeaderTags.APPS).assertIsDisplayed()
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitForTag(sessions)
+            compose.waitForTag(sessions)
             compose.onNodeWithTag(NavigationBarTags.item(AppRegistry.TODOS)).performClick()
-            waitForGone(SessionsTags.NEW)
+            compose.waitForGone(SessionsTags.NEW)
             compose.onNodeWithTag(sessions).performClick()
-            waitForTag(SessionsTags.NEW)
+            compose.waitForTag(SessionsTags.NEW)
 
             // Back from an app of the bar is Home, whatever was visited before.
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -324,27 +316,27 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performScrollTo().performClick()
-            waitForTag(AppHeaderTags.APPS)
+            compose.waitForTag(AppHeaderTags.APPS)
             compose.onNodeWithTag(AppHeaderTags.APPS).performClick()
-            waitForTag(AppsSheetTags.HOME)
+            compose.waitForTag(AppsSheetTags.HOME)
             compose.onNodeWithTag(StartTags.tile(AppRegistry.TODOS)).performScrollTo().performClick()
-            waitForTag(NavigationBarTags.item(AppRegistry.TODOS))
+            compose.waitForTag(NavigationBarTags.item(AppRegistry.TODOS))
 
             // Sessions was not opened before: its place in the bar is a fresh one, not the screens left behind.
             compose.onNodeWithTag(NavigationBarTags.item(AppRegistry.SESSIONS)).performClick()
-            waitForTag(SessionsTags.NEW)
+            compose.waitForTag(SessionsTags.NEW)
             compose.onNodeWithTag(NavigationBarTags.item(HOME_ID)).performClick()
             waitForStart()
 
             compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performScrollTo().performClick()
-            waitForTag(AppHeaderTags.APPS)
+            compose.waitForTag(AppHeaderTags.APPS)
             compose.onNodeWithTag(AppHeaderTags.APPS).performClick()
-            waitForTag(AppsSheetTags.HOME)
+            compose.waitForTag(AppsSheetTags.HOME)
             compose.onNodeWithTag(StartTags.tile(AppRegistry.ALARM)).performScrollTo().performClick()
-            waitForTag(AlarmTags.ADD)
+            compose.waitForTag(AlarmTags.ADD)
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitForText("Usage")
-            waitForGone(AlarmTags.ADD)
+            compose.waitForText("Usage")
+            compose.waitForGone(AlarmTags.ADD)
         }
     }
 
@@ -353,7 +345,7 @@ class MainActivityFlowTest {
         launchFixture().use {
             waitForStart()
             compose.onNodeWithTag(StartTags.tile(AppRegistry.NOTIFICATIONS)).performScrollTo().performClick()
-            waitForTag(NotificationsTags.MORE)
+            compose.waitForTag(NotificationsTags.MORE)
             compose.onNodeWithTag(AppHeaderTags.APPS).assertExists()
             compose.onNodeWithTag(NotificationsTags.BELL).assertDoesNotExist()
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/header_notifications.png")
@@ -365,12 +357,12 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.tile(AppRegistry.USAGE)).performScrollTo().performClick()
-            waitForTag(NotificationsTags.BELL)
+            compose.waitForTag(NotificationsTags.BELL)
             compose.onNodeWithTag(NotificationsTags.BELL).performClick()
-            waitForTag(NotificationsTags.MORE)
+            compose.waitForTag(NotificationsTags.MORE)
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitForTag(AppHeaderTags.APPS)
+            compose.waitForTag(AppHeaderTags.APPS)
             compose.onNodeWithTag(NotificationsTags.BELL).assertExists()
         }
     }
@@ -380,7 +372,7 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(NotificationsTags.BELL).performClick()
-            waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
+            compose.waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
 
             compose.onNodeWithTag(NotificationsTags.FILTERS).performClick()
             // The chips are the guest's served kinds: no Alerts, no Reminders, and the alarm has no rows in the inbox.
@@ -390,24 +382,24 @@ class MainActivityFlowTest {
             listOf("alerts", "alarm").forEach { compose.onNodeWithTag(NotificationsTags.kind(it)).assertDoesNotExist() }
             // Choosing one closes the sheet.
             compose.onNodeWithTag(NotificationsTags.kind("all")).performClick()
-            waitForGone(NotificationsTags.kind("all"))
+            compose.waitForGone(NotificationsTags.kind("all"))
 
             compose.onNodeWithTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO)).performClick()
             waitForAppOpened(AppRegistry.NOTIFICATIONS)
-            waitForText("Todos")
+            compose.waitForText("Todos")
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
+            compose.waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
         }
     }
 
     @Test
     fun aLinkTheAppIsOpenedWithShowsItsPlaceWithItsAppUnderneath() {
         launchFixture("pai://reports/r1").use { scenario ->
-            waitForText("Report")
+            compose.waitForText("Report")
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitForText("Reports")
+            compose.waitForText("Reports")
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitForStart()
         }

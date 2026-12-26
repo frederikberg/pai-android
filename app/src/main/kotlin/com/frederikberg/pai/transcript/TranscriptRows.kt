@@ -70,6 +70,7 @@ import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHueColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object TranscriptRowTags {
     const val BUBBLE = "transcript-bubble"
@@ -493,7 +494,7 @@ internal fun PendingMessage(
             if (text.isNotEmpty()) {
                 Text(
                     text,
-                    style = PaiType.body,
+                    style = PaiType.body.written,
                     color = colors.onAccent,
                     maxLines = lines,
                     overflow = TextOverflow.Ellipsis,

@@ -94,11 +94,6 @@ sealed interface Route {
         val parentId: String,
     ) : Route
 
-    @Serializable
-    data class Terminal(
-        val sessionId: String,
-    ) : Route
-
     /** The notification centre; [notificationId] is one to open from there, resolved to its session if it has one. */
     @Serializable
     data class Notifications(

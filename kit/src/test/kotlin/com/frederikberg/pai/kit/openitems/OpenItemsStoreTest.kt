@@ -16,7 +16,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -104,7 +106,8 @@ class OpenItemsStoreTest {
     private var decide = true
 
     private fun TestScope.store(
-        refreshOn: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
+        refreshOn: Flow<Unit> = emptyFlow(),
+        retryOn: Flow<Unit> = emptyFlow(),
         disk: InMemoryDiskStore? = null,
         scope: CoroutineScope = backgroundScope,
     ) = OpenItemsStore(
@@ -113,6 +116,7 @@ class OpenItemsStoreTest {
         drafts,
         canDecide = { decide },
         refreshOn = refreshOn,
+        retryOn = retryOn,
         disk = disk,
         io = StandardTestDispatcher(testScheduler),
     )
@@ -358,7 +362,8 @@ class OpenItemsStoreTest {
         runTest {
             remote.open = listOf(decision(1))
             remote.failPick = ApiError.Transport("offline")
-            val store = store()
+            val connectionReturned = MutableSharedFlow<Unit>()
+            val store = store(retryOn = connectionReturned)
             store.refresh()
             store.pick(
                 store.state.value.items
@@ -368,7 +373,7 @@ class OpenItemsStoreTest {
             runCurrent()
             remote.failPick = null
 
-            store.retryPicks()
+            connectionReturned.emit(Unit)
             runCurrent()
 
             assertEquals(2, remote.picks.size)
@@ -605,7 +610,11 @@ class OpenItemsStoreTest {
             store.markSent(decision(1), "yes")
             store.refresh()
 
-            assertEquals(1, store.state.value.summary.decisions)
+            assertEquals(
+                1,
+                store.state.value.items
+                    .count { it.isOpen },
+            )
             assertEquals(
                 OpenItemState.Answered,
                 store.state.value.items

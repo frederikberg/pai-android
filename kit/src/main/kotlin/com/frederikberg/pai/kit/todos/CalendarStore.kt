@@ -701,9 +701,6 @@ class CalendarStore(
         load()
     }
 
-    /** Leaves the flow and keeps a link made at step 3 as "not started". */
-    fun closeConnect() = _state.update { it.copy(connect = null) }
-
     private fun setForm(change: (ConnectForm) -> ConnectForm) =
         _state.update { s -> s.connect?.let { s.copy(connect = change(it)) } ?: s }
 

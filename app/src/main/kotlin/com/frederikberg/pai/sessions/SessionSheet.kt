@@ -51,6 +51,8 @@ import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
@@ -65,7 +67,6 @@ data class SessionSheetState(
     val readAloud: Boolean = false,
     /** Helpers the session runs; no row without one. */
     val helpers: Int = 0,
-    val terminal: Boolean = false,
     val now: Instant = Instant.now(),
 )
 
@@ -83,7 +84,6 @@ class SessionSheetCallbacks(
     val onCopyLink: () -> Unit = {},
     val onDetails: () -> Unit = {},
     val onHelpers: () -> Unit = {},
-    val onTerminal: () -> Unit = {},
     val onResume: () -> Unit = {},
     val onCompact: () -> Unit = {},
     val onClose: () -> Unit = {},
@@ -126,6 +126,7 @@ fun SessionActionsSheet(
         Modifier.testTag(SessionsTags.ACTIONS),
         title = sessionName(session),
         subtitle = headLine(state),
+        titleStyle = PaiType.title.written,
     ) {
         val pinned = session.pinnedAt != null
         ActionTiles(
@@ -249,15 +250,6 @@ private fun MoreSettings(
                 opens = RowOpens.Place,
                 modifier = tag(SessionsTags.ACTION_HELPERS),
                 onClick = callbacks.onHelpers,
-            )
-        }
-        if (state.terminal) {
-            Entry(
-                R.string.sessions_terminal,
-                Sign.Terminal.icon,
-                SessionsTags.ACTION_TERMINAL,
-                place = true,
-                onClick = callbacks.onTerminal,
             )
         }
         if (SessionActionRules.canCompactAndClose(session)) {

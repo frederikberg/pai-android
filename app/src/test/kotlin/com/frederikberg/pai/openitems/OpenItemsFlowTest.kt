@@ -3,7 +3,6 @@ package com.frederikberg.pai.openitems
 import android.content.Intent
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -18,6 +17,8 @@ import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.reports.ReportsTags
 import com.frederikberg.pai.start.StartTags
+import com.frederikberg.pai.ui.waitForTag
+import com.frederikberg.pai.ui.waitForText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,16 +34,6 @@ class OpenItemsFlowTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    private fun waitForTag(tag: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
-        }
-
-    private fun waitForText(text: String) =
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-        }
-
     @Test
     fun reportsLeadToTheListWithTheFixtureDecisionAndSuggestionAndAPickGoesToTheServer() {
         val intent =
@@ -51,12 +42,12 @@ class OpenItemsFlowTest {
                 MainActivity::class.java,
             ).putExtra(FixtureMode.EXTRA, true)
         ActivityScenario.launch<MainActivity>(intent).use {
-            waitForTag(StartTags.tile(AppRegistry.REPORTS))
+            compose.waitForTag(StartTags.tile(AppRegistry.REPORTS))
             compose.onNodeWithTag(StartTags.tile(AppRegistry.REPORTS)).performScrollTo().performClick()
-            waitForTag(ReportsTags.OPEN_ITEMS)
+            compose.waitForTag(ReportsTags.OPEN_ITEMS)
             compose.onNodeWithTag(ReportsTags.OPEN_ITEMS).performClick()
 
-            waitForText("Welche Verbindung soll ich vormerken?")
+            compose.waitForText("Welche Verbindung soll ich vormerken?")
             compose
                 .onNode(
                     hasScrollToNodeAction(),
@@ -64,7 +55,7 @@ class OpenItemsFlowTest {
 
             val graph = ApplicationProvider.getApplicationContext<PaiApp>().currentGraph()
             compose.onNodeWithTag("open-item-D1-option-ICE 583 um 07:28").performClick()
-            waitForTag("open-item-D1-send")
+            compose.waitForTag("open-item-D1-send")
             compose.waitUntil(timeoutMillis = 10_000) {
                 graph.httpClient.interceptors
                     .filterIsInstance<com.frederikberg.pai.kit.fixtures.FixtureInterceptor>()

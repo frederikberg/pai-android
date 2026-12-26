@@ -32,7 +32,6 @@ object SessionsTags {
     const val ACTION_LINK = "sessions-action-link"
     const val ACTION_DETAILS = "sessions-action-details"
     const val ACTION_HELPERS = "sessions-action-helpers"
-    const val ACTION_TERMINAL = "sessions-action-terminal"
     const val ACTION_RESUME = "sessions-action-resume"
     const val ACTION_COMPACT = "sessions-action-compact"
     const val ACTION_CLOSE = "sessions-action-close"

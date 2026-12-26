@@ -1,22 +1,13 @@
 package com.frederikberg.pai.nav
 
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.dictation.PastRecordingsRoute
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.terminal.TerminalScreen
-import com.frederikberg.pai.terminal.openTerminal
-import kotlinx.coroutines.launch
 
-/** A session's terminal. */
+/** The recordings made in a session, or in all of them. */
 fun NavGraphBuilder.sessionToolsDestinations(
     graph: AppGraph,
     connection: Connection,
@@ -24,23 +15,5 @@ fun NavGraphBuilder.sessionToolsDestinations(
 ) {
     composable<Route.PastRecordings> { entry ->
         PastRecordingsRoute(graph, connection, nav, entry.toRoute<Route.PastRecordings>().sessionId)
-    }
-    composable<Route.Terminal> { entry ->
-        val sessionId = entry.toRoute<Route.Terminal>().sessionId
-        val store = remember(sessionId) { graph.openTerminal(connection, sessionId) }
-        DisposableEffect(store) {
-            store.start()
-            onDispose { store.close() }
-        }
-        LaunchedEffect(store) { store.failures.collect { graph.notices.show(it) } }
-        val scope = rememberCoroutineScope()
-        val state by store.state.collectAsState()
-        TerminalScreen(
-            state = state,
-            nowMs = System::currentTimeMillis,
-            onSend = store::sendInput,
-            onScroll = { direction -> scope.launch { store.scroll(direction) } },
-            onBack = nav::back,
-        )
     }
 }

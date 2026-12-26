@@ -8,20 +8,10 @@ import java.io.File
 /**
  * What makes a screen fall out of the app's look, or makes the keyboard cover a field, is not written at all: the
  * shared parts in `ui/kit` have the filled field, the icons and the keyboard's room.
- *
- * `src/test/resources/old-look/<package>.txt` names the files of a package that were written before the shared parts
- * and still hold such a thing, one per line. A file leaves the list with the thing; no file joins it.
  */
 class LookGuardTest {
     private val sources = File("src/main/kotlin/com/frederikberg/pai")
     private val files = sources.walk().filter { it.extension == "kt" }.toList()
-    private val listed =
-        File("src/test/resources/old-look")
-            .listFiles()
-            .orEmpty()
-            .flatMap { it.readLines() }
-            .filter { it.isNotBlank() }
-            .toSet()
 
     private fun found(): Map<String, List<String>> =
         files
@@ -35,14 +25,7 @@ class LookGuardTest {
     fun `no screen brings its own outlined box, stock icon, endless motion or keyboard room`() {
         assertTrue("no sources under ${sources.absolutePath}", files.any { it.name == "MainActivity.kt" })
 
-        val offending = found().filterKeys { it !in listed }
-
-        assertEquals("use the shared parts of ui/kit", emptyMap<String, List<String>>(), offending)
-    }
-
-    @Test
-    fun `a file that no longer needs it is off the list`() {
-        assertEquals("delete these lines from src/test/resources/old-look", emptySet<String>(), listed - found().keys)
+        assertEquals("use the shared parts of ui/kit", emptyMap<String, List<String>>(), found())
     }
 
     private companion object {
@@ -53,7 +36,6 @@ class LookGuardTest {
                 "ui/kit/PaiSheet.kt",
                 "ui/kit/PaiField.kt",
                 "ui/kit/PaiTimeInput.kt",
-                "ui/AboveKeyboard.kt",
             )
 
         val FORBIDDEN =

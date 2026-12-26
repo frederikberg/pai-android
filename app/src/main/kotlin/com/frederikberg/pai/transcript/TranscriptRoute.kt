@@ -29,12 +29,10 @@ import com.frederikberg.pai.composer.pendingSends
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.ForkResponse
 import com.frederikberg.pai.contract.SessionKind
-import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.api.ForkAction
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.Jump
@@ -150,7 +148,6 @@ fun TranscriptRoute(
         }
     // The message whose words went back into the message box: nothing more to say about it.
     var putBackOf by rememberSaveable(id) { mutableStateOf<Long?>(UNTOUCHED) }
-    val me by connection.me.me.collectAsState()
     val visibleItems = remember(id) { mutableStateOf(emptySet<ShownItem>()) }
     VisibleItems(listState, state.rows, visibleItems)
     val items = remember(id) { ConversationItems(visibleItems) { item -> store.showItem(item.messageId, item.marker) } }
@@ -248,10 +245,6 @@ fun TranscriptRoute(
                             onRestart = store::restart,
                             onUnhide = { session?.let(sessionActions::toggleHidden) },
                             onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
-                            onOpenTerminal =
-                                session
-                                    ?.takeIf { SessionRows.isDrivable(it) && me?.role != UserRole.Guest }
-                                    ?.let { { nav.open(Route.Terminal(id)) } },
                             onPutBack = { words ->
                                 putBackOf = sent?.atMs
                                 hub.drafts.appendLines(id, listOf(words))

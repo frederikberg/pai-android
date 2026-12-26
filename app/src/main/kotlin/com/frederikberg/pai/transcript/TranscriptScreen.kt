@@ -64,6 +64,7 @@ import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -218,7 +219,7 @@ private fun Title(
     ) {
         Text(
             title,
-            style = PaiType.row.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+            style = PaiType.row.written.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
             color = PaiColors.current.on,
             maxLines = if (isLargeText()) 2 else 1,
             overflow = TextOverflow.Ellipsis,

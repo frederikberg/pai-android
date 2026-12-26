@@ -8,14 +8,12 @@ import androidx.compose.ui.graphics.Color
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.UsagePaceLevel
 
-/** Colours that hold in both modes, for a surface that has no mode of its own (the terminal). Screens use [PaiTokens]. */
+/** Colours that are the same in light and dark. Screens use [PaiTokens]. */
 object PaiPalette {
     val blue400 = Color(0xFF60A5FA)
-    val surface400 = Color(0xFF94A3B8)
     val surface500 = Color(0xFF64748B)
     val green500 = Color(0xFF22C55E)
     val yellow500 = Color(0xFFEAB308)
-    val amber500 = Color(0xFFF59E0B)
     val orange500 = Color(0xFFF97316)
     val red500 = Color(0xFFEF4444)
 }
@@ -32,18 +30,7 @@ data class PaiRoles(
     val dotError: Color get() = tokens.red.solid
     val dotClosed: Color get() = tokens.outline
 
-    /** The person's own message bubble. */
-    val ownBubble: Color get() = tokens.accent
-    val relayBubble: Color get() = tokens.green.text
-    val assistantMark: Color get() = tokens.assistant
-
-    /** The ring around the message a link landed on. */
-    val deeplinkRing: Color get() = tokens.amber.solid
-    val warn: Color get() = tokens.amber.text
     val error: Color get() = tokens.red.text
-
-    val paceSlightlyOver: Color get() = tokens.amber.solid
-    val paceOver: Color get() = tokens.red.solid
 
     /** The dot of a session by what the server says it shows; an unknown state is drawn as closed. */
     fun dot(state: DisplayState?): Color =
@@ -58,9 +45,6 @@ data class PaiRoles(
 
     /** A usage bar's fill by its pace level. */
     fun paceFill(level: UsagePaceLevel?): Color = pace(level).solid
-
-    /** The same levels as text, which needs more contrast than a fill. */
-    fun paceText(level: UsagePaceLevel?): Color = pace(level).text
 
     private fun pace(level: UsagePaceLevel?): PaiHueColors =
         when (level) {

@@ -3,7 +3,6 @@ package com.frederikberg.pai.kit.transcript
 import com.frederikberg.pai.contract.ApiSessionCatalog
 import com.frederikberg.pai.contract.ModelSwitchApplied
 import com.frederikberg.pai.contract.SessionEngine
-import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.SessionModelInfo
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SetSessionModelResponse
@@ -45,15 +44,6 @@ private class FakeModelRemote(
 }
 
 class SessionModelSwitchTest {
-    @Test
-    fun onlySessionsWithAModelToSwitchOfferTheChip() {
-        assertTrue(SessionModelSwitch.canSwitch(session()))
-        assertTrue(SessionModelSwitch.canSwitch(session { copy(kind = SessionKind.Ultrafast) }))
-        assertFalse(SessionModelSwitch.canSwitch(session { copy(kind = SessionKind.Subagent) }))
-        assertFalse(SessionModelSwitch.canSwitch(session { copy(kind = SessionKind.Computer) }))
-        assertFalse(SessionModelSwitch.canSwitch(null))
-    }
-
     @Test
     fun aHermesRouteIsOfferedOnlyWhereTheSessionTypeAllowsIt() {
         assertEquals(listOf("opus", "hermes:kimi"), SessionModelSwitch.options(CATALOG, session()).map { it.id })

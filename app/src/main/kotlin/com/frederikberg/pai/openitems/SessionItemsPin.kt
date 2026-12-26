@@ -47,7 +47,6 @@ import com.frederikberg.pai.ui.theme.PaiType
 
 object PinTags {
     const val PIN = "items-pin"
-    const val TOGGLE = "items-pin-toggle"
     const val SEND = "items-pin-send"
 }
 

@@ -10,7 +10,6 @@ import com.frederikberg.pai.kit.api.ForkAction
 import com.frederikberg.pai.kit.api.MessageWindow
 import com.frederikberg.pai.kit.api.answerBlocker
 import com.frederikberg.pai.kit.api.closeSession
-import com.frederikberg.pai.kit.api.exportSession
 import com.frederikberg.pai.kit.api.findMessages
 import com.frederikberg.pai.kit.api.forkSession
 import com.frederikberg.pai.kit.api.getNotification
@@ -106,8 +105,6 @@ interface TranscriptRemote {
         messageId: Long,
         action: ForkAction,
     ): ForkResponse
-
-    suspend fun export(sessionId: String): RawBody
 }
 
 class ApiTranscriptRemote(
@@ -186,6 +183,4 @@ class ApiTranscriptRemote(
         messageId: Long,
         action: ForkAction,
     ) = api.forkSession(sessionId, messageId, action)
-
-    override suspend fun export(sessionId: String) = api.exportSession(sessionId)
 }

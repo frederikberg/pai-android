@@ -77,21 +77,6 @@ class OpenItemPresentationTest {
     }
 
     @Test
-    fun theSummaryCountsOpenItemsOnly() {
-        val summary =
-            OpenItemSummary.of(
-                listOf(
-                    decision(1, pick = "yes", blocks = true),
-                    decision(2, state = OpenItemState.Dismissed),
-                    suggestion(1),
-                    suggestion(2),
-                ),
-            )
-        assertEquals(OpenItemSummary(decisions = 1, suggestions = 2, picked = 1, blocking = 1), summary)
-        assertEquals(3, summary.open)
-    }
-
-    @Test
     fun theListGroupsBySourceWithQuestionsFirstAndNewestFirst() {
         val report = OpenItemReport("r1", "Garden report", "2026-11-22T08:00:00+00:00")
         val older = sessionOwner(SESSION_B).copy(lastActivityAt = "2026-11-18T08:00:00+00:00")

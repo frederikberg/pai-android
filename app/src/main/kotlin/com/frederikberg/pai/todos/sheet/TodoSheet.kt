@@ -74,6 +74,7 @@ import com.frederikberg.pai.ui.markdown.MarkdownBlocks
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 /** Everything the page of one todo shows. */
 data class TodoSheetUi(
@@ -272,7 +273,7 @@ private fun Title(
     val colors = PaiColors.current
     val done = ui.row.done
     val style =
-        PaiType.headline.copy(
+        PaiType.headline.written.copy(
             fontSize = PaiType.title.fontSize * TITLE_GROWS,
             color = if (done) colors.on3 else colors.on,
             textDecoration = if (done) TextDecoration.LineThrough else null,

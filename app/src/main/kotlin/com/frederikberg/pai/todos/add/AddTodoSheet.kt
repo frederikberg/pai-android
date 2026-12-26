@@ -116,6 +116,7 @@ import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiHueColors
 import com.frederikberg.pai.ui.theme.PaiTokens
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -576,7 +577,7 @@ private fun AddLine(
     val colors = PaiColors.current
     val lit = tokens.map { it to tokenColors(it, look, colors, look.tags.of(NewTodo.nameOf(it)).colors) }
     val hint = stringResource(R.string.todos_add_line)
-    val style = PaiType.title.copy(fontWeight = FontWeight.Medium, color = colors.on)
+    val style = PaiType.title.written.copy(fontWeight = FontWeight.Medium, color = colors.on)
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     BasicTextField(
         value,

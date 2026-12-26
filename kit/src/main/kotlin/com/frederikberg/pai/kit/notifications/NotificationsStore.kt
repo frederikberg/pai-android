@@ -570,15 +570,6 @@ class NotificationsStore(
     // Single rows
 
     /**
-     * Where opening [id] should land in its session's transcript: the message it was raised from. The
-     * server resolves that link lazily, so a row loaded before the message existed is read again.
-     */
-    suspend fun anchorOf(id: String): Long? {
-        loadedRow(id)?.anchor?.let { return it.messageId }
-        return fetch(id)?.anchor?.messageId
-    }
-
-    /**
      * The notification [id], read from the server and put at the top of the list when it is not loaded: a
      * tapped link may name a row far older than the first page. Null when it is gone.
      */

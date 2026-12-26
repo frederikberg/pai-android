@@ -58,10 +58,11 @@ private val large = flex(24f)
  * The type of the app. [display] stops growing at 1.25 times its size, so a first screen's title keeps to a line or
  * two; everything else follows the person's text size.
  *
- * What is written here is German, whatever language the phone shows its own words in, so every style divides words by
- * German rules. Left to itself the system takes the rules of the phone's first language, which on an English phone puts
- * the hyphen of a German word in the wrong place ("Geburt-stage"). Not hyphenating at all is no way out: a word wider
- * than its line is then cut wherever the line ends.
+ * Every style divides words by the rules of the app's own language, English. What a person or PAI wrote is German most
+ * of the time and is drawn in the style's [written] form; under the other language's rules the hyphen lands in the wrong
+ * place ("Notificati-ons", "Geburt-stage"), and so it does under those of the phone's first language, which the system
+ * takes when a style names none. Not hyphenating at all is no way out: a word wider than its line is then cut wherever
+ * the line ends.
  */
 @Immutable
 class PaiTypeStyles(
@@ -117,18 +118,23 @@ class PaiTypeStyles(
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         hyphens = Hyphens.Auto,
         lineBreak = LineBreak.Paragraph,
-        localeList = GERMAN,
+        localeList = OWN_WORDS,
     )
 
     private companion object {
         const val DISPLAY_SIZE = 32
         const val DISPLAY_LINE = 38
         const val DISPLAY_MAX_SCALE = 1.25f
-        val GERMAN = LocaleList("de")
+        val OWN_WORDS = LocaleList("en-US")
 
         fun Density.capped(size: Int): TextUnit = (size * fontScale.coerceAtMost(DISPLAY_MAX_SCALE)).dp.toSp()
     }
 }
+
+private val WRITTEN_WORDS = LocaleList("de")
+
+/** This style for words that are not the app's own: a message, a title, a name, whatever stands in a field. */
+val TextStyle.written: TextStyle get() = copy(localeList = WRITTEN_WORDS)
 
 /** The same styles under Material's names, for stock components and for screens written against them. */
 internal fun PaiTypeStyles.material(): Typography =
