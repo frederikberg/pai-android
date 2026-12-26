@@ -7,8 +7,8 @@ import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.RequestFactory
 import com.frederikberg.pai.kit.stores.Capabilities
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals

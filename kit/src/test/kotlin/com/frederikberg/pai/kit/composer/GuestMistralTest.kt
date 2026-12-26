@@ -16,7 +16,9 @@ import org.junit.Test
 
 /** A guest's answers from a running pod, and what the pickers and the used-up banner make of them. */
 class GuestMistralTest {
-    private fun resource(name: String) = checkNotNull(javaClass.getResourceAsStream("/pod/$name")).bufferedReader().readText()
+    private fun resource(
+        name: String,
+    ) = checkNotNull(javaClass.getResourceAsStream("/pod/$name")).bufferedReader().readText()
 
     private val catalog: SessionModelsResponse =
         ContractJson.decodeFromString(SessionModelsResponse.serializer(), resource("guest-session-models.json"))
@@ -85,18 +87,29 @@ class GuestMistralTest {
         assertTrue(picked.models.single { it.id == "vibe:large" }.unavailable)
         assertNull("the choice falls back to Default, which is what a launch sends", picked.selectedModel)
         assertEquals(SessionBilling.ClaudePlan, picked.billing)
-        assertEquals("vibe:large", pickers(catalog, DraftEntry(sessionType = "ns-guest", model = "vibe:large")).selectedModel)
+        assertEquals(
+            "vibe:large",
+            pickers(catalog, DraftEntry(sessionType = "ns-guest", model = "vibe:large")).selectedModel,
+        )
     }
 
     @Test
     fun theStartModelPreselectsOnlyAnUntouchedDraftAndOnlyWhenTheServerSaysItCanStart() {
-        val start = ContractJson.decodeFromString(com.frederikberg.pai.contract.SessionStart.serializer(), """{"model":"vibe:large","thinking":"high","available":true}""")
+        val start =
+            ContractJson.decodeFromString(
+                com.frederikberg.pai.contract.SessionStart
+                    .serializer(),
+                """{"model":"vibe:large","thinking":"high","available":true}""",
+            )
         val withStart = catalog.copy(start = start)
         val untouched = DraftEntry(sessionType = "ns-guest")
 
         assertEquals(StartChoice("vibe:large", "high"), NewSessionRules.startChoice(withStart, untouched))
         assertNull(NewSessionRules.startChoice(withStart, untouched.copy(model = "opus")))
-        assertNull("a fast session has its own default", NewSessionRules.startChoice(withStart, DraftEntry(sessionType = "fast")))
+        assertNull(
+            "a fast session has its own default",
+            NewSessionRules.startChoice(withStart, DraftEntry(sessionType = "fast")),
+        )
 
         val cannot = withStart.copy(start = start.copy(available = false, note = "Mistral is used up for now"))
         assertNull(NewSessionRules.startChoice(cannot, untouched))
@@ -106,7 +119,10 @@ class GuestMistralTest {
     @Test
     fun theBannerShowsOnlyForAMistralPlanChatWhileTheShareIsUsedUp() {
         val closed = catalog.copy(mistralOffer = usedUp)
-        val signedOut = catalog.copy(mistralOffer = MistralOffer(false, com.frederikberg.pai.contract.MistralOfferReason.SignedOut))
+        val signedOut =
+            catalog.copy(
+                mistralOffer = MistralOffer(false, com.frederikberg.pai.contract.MistralOfferReason.SignedOut),
+            )
 
         assertTrue(GuestMistral.bannerShows(closed, "vibe:large"))
         assertFalse("a Claude chat is not stopped", GuestMistral.bannerShows(closed, "opus"))
@@ -116,7 +132,12 @@ class GuestMistralTest {
 
     @Test
     fun switchingToClaudeTakesTheStartModelThenTheDefaultAndNeverAMistralOne() {
-        val start = ContractJson.decodeFromString(com.frederikberg.pai.contract.SessionStart.serializer(), """{"model":"vibe:large","available":true}""")
+        val start =
+            ContractJson.decodeFromString(
+                com.frederikberg.pai.contract.SessionStart
+                    .serializer(),
+                """{"model":"vibe:large","available":true}""",
+            )
 
         assertEquals("opus", GuestMistral.claudeToSwitchTo(catalog.copy(start = start)))
         assertNull(GuestMistral.claudeToSwitchTo(null))
