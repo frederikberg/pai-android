@@ -109,7 +109,7 @@ data class TodoPlaces(
             name: String,
             needle: String,
         ): Int? {
-            val at = Regex(Regex.escape(needle)).findAll(name).map { it.range.first }.toList()
+            val at = name.indices.filter { name.startsWith(needle, it) }
             return when {
                 name == needle -> 0
                 at.isEmpty() -> null
