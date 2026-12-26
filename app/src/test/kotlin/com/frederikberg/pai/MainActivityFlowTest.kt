@@ -2,6 +2,7 @@ package com.frederikberg.pai
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -249,8 +250,8 @@ class MainActivityFlowTest {
             compose.onNodeWithTag(row).performClick()
             waitForGone(sessions)
 
-            // The Apps sheet opens an app over the conversation; from its bar the way leads back into it.
-            compose.onNodeWithTag(AppHeaderTags.APPS).assertDoesNotExist()
+            // A conversation has no navigation bar; the Apps button in its header leads to the other apps.
+            compose.onNodeWithTag(AppHeaderTags.APPS).assertIsDisplayed()
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitForTag(sessions)
             compose.onNodeWithTag(NavigationBarTags.item(AppRegistry.TODOS)).performClick()
