@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.FixtureMode
@@ -42,13 +45,22 @@ class SessionPartsFlowTest {
             compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
         }
 
+    private fun waitForNone(tag: String) =
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isEmpty()
+        }
+
     @Test
-    fun aReplysDecisionBlockDrawsItsCardAndTheSessionPinShows() {
+    fun aReplysDecisionBlockDrawsItsCardAndTheLineAboveShowsOnlyWithTheCardOutOfSight() {
         open(Fixtures.SESSION_HOME).use {
-            waitFor(PinTags.PIN)
             // The card the server made from the block: found by the reply's id, so not the block as plain text.
             waitFor("open-item-D1")
             compose.onAllNodesWithTag(InlineItemTags.BLOCK).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+            waitForNone(PinTags.PIN)
+
+            compose.onNodeWithTag(TranscriptListTags.LIST).performTouchInput { repeat(4) { swipeDown() } }
+            waitForNone("open-item-D1")
+            waitFor(PinTags.PIN)
         }
     }
 
