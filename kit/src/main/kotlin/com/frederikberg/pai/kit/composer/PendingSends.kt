@@ -12,7 +12,7 @@ enum class PendingState {
     /** Accepted by the server and waiting for the session to take it. */
     Queued,
 
-    /** Not sent; it stays until the person sends it again or pulls it back. */
+    /** Not sent: several attempts did not reach the server. It is tried again by itself, or at once by [PendingSends.retry]. */
     Failed,
 }
 
@@ -39,6 +39,9 @@ interface PendingSends {
 
     /** Takes the message back into the composer, if it has not been delivered. */
     fun pullBack(id: String)
+
+    /** Tries a message that did not get through again now instead of at its next turn. */
+    fun retry(id: String)
 }
 
 /** Pending messages set by hand, for tests and for screens built before the composer. */
@@ -57,6 +60,14 @@ class InMemoryPendingSends : PendingSends {
     }
 
     override fun pending(sessionId: String): Flow<List<PendingBubble>> = bySession.map { it[sessionId].orEmpty() }
+
+    /** Every id [retry] was called with, oldest first. */
+    val retried: List<String> get() = synchronized(_retried) { _retried.toList() }
+    private val _retried = mutableListOf<String>()
+
+    override fun retry(id: String) {
+        synchronized(_retried) { _retried += id }
+    }
 
     override fun pullBack(id: String) {
         synchronized(_pulledBack) { _pulledBack += id }

@@ -186,11 +186,15 @@ class Outbox(
         return entry
     }
 
-    /** Sends a failed entry again under its own id; never mints a new one. */
+    /**
+     * Sends an entry again now under its own id; never mints a new one. What waits in front of it goes first, so that is
+     * tried at once too. The attempts made stay counted: any of them may have reached the server.
+     */
     fun retry(id: String) {
-        val entry = find(id) ?: return
-        if (entry.state == OutboxState.Sending) return
-        patch(id) { it.copy(state = OutboxState.Queued, nextAttemptAtMs = 0, attempts = 0, lastError = null) }
+        val key = find(id)?.target?.key ?: return
+        _entries.value
+            .filter { it.target.key == key && it.state == OutboxState.Queued }
+            .forEach { entry -> patch(entry.id) { it.copy(nextAttemptAtMs = 0) } }
         pump()
     }
 

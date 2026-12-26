@@ -251,6 +251,8 @@ class ComposerHub(
             pendingBubbles(sessionId, Outbox.entriesFor(entries, sessionId), delivery)
         }
 
+    override fun retry(id: String) = outbox.retry(id)
+
     override fun pullBack(id: String) {
         val entry = outbox.entries.value.firstOrNull { it.id == id }
         if (entry != null && entry.result == null && !entry.mayHaveLeft) {
@@ -365,6 +367,9 @@ class ComposerHub(
 
         const val POLL_INTERVAL_MS = 5_000L
 
+        /** A connection that stumbles once or twice is no news; after this many attempts the bubble says so. */
+        const val NOT_SENT_AFTER = 3
+
         /** How long "send now" waits for a slow connection before the message just goes in its turn. */
         const val SEND_NOW_WAIT_MS = 20_000L
 
@@ -391,8 +396,8 @@ class ComposerHub(
                             text = it.text,
                             state =
                                 when {
-                                    it.state == OutboxState.Failed -> PendingState.Failed
                                     it.result != null -> PendingState.Queued
+                                    it.attempts >= NOT_SENT_AFTER -> PendingState.Failed
                                     else -> PendingState.Sending
                                 },
                             canPullBack = true,
