@@ -91,14 +91,7 @@ fun UsageBadgeContent(
         if (share == null && !alert) return
         val description = spoken(listOfNotNull(share), alert)
         Row(modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description }) {
-            Text(MISTRAL_MARK, color = dim, maxLines = 1)
-            share?.let {
-                Text(
-                    " " + resources.getString(R.string.usage_left, it.percentLeft),
-                    color = paceColor(it.level),
-                    maxLines = 1,
-                )
-            }
+            share?.let { Text(usageSentence(context, it), color = paceColor(it.level)) }
             if (alert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
         }
         return
@@ -111,16 +104,18 @@ fun UsageBadgeContent(
         Row(
             modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             PaiIcon(Sign.GuestShare.icon, null, tint = dim, size = 14.dp)
+            // In the whole sentence, since the number beside a model says nothing of whose it is.
             share?.let {
                 Text(
-                    " " + resources.getString(R.string.usage_left, it.percentLeft),
+                    usageSentence(context, it),
                     color = paceColor(it.level),
-                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
-            if (guest.showsPlanAlert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
+            if (guest.showsPlanAlert) Text("⚠", color = PaiPalette.red500, maxLines = 1)
         }
         return
     }
@@ -146,6 +141,3 @@ fun UsageBadgeContent(
         Text(text, maxLines = 1, overflow = TextOverflow.Clip)
     }
 }
-
-/** Mistral's own mark where the Claude badge has the hourglass. */
-private const val MISTRAL_MARK = "M"

@@ -47,6 +47,7 @@ import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.composer.percentLeft
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.parseIsoInstant
+import com.frederikberg.pai.kit.usage.Budget
 import com.frederikberg.pai.kit.usage.UsageRow
 import com.frederikberg.pai.kit.usage.UsageState
 import com.frederikberg.pai.kit.usage.percentLeftOf
@@ -69,6 +70,7 @@ import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.Sign
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -216,7 +218,8 @@ fun UsageScreen(
                                 GuestMistralShare(mistral, now, Modifier.testTag(UsageTags.MISTRAL_SHARE))
                             }
                         }
-                        state.credit?.let { Credit(it) }
+                        // Where the sentence above is about the month of ultra-fast, its card would say it twice.
+                        if (state.tightest()?.budget != Budget.Ultrafast) state.credit?.let { Credit(it) }
                         var details by rememberSaveable { mutableStateOf(false) }
                         PaiGroup {
                             PaiRow(
@@ -318,6 +321,8 @@ private fun Summary(
     val forecast = allowance.forecastPercent
     val heading =
         when {
+            allowance.credit == GuestCreditState.Economy -> stringResource(R.string.usage_credit_economy)
+            allowance.credit == GuestCreditState.Paused -> stringResource(R.string.usage_credit_paused)
             allowance.isUsedUp -> null
             allowance.fullAt != null ->
                 stringResource(
@@ -333,21 +338,40 @@ private fun Summary(
             Modifier.padding(20.dp).semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                Modifier.padding(bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                PaiIcon(icon, null, tint = hue.text, size = 56.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(usageSentence(context, allowance, now), style = PaiType.title, color = colors.on)
-                    heading?.let { Text(it, style = PaiType.body2, color = colors.on2) }
+            val words =
+                @Composable {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(usageSentence(context, allowance, now), style = PaiType.title, color = colors.on)
+                        heading?.let { Text(it, style = PaiType.body2, color = colors.on2) }
+                    }
+                }
+            // Large text gets the whole width: beside the icon it breaks inside words.
+            if (isLargeText()) {
+                Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PaiIcon(icon, null, tint = hue.text, size = 56.dp)
+                    words()
+                }
+            } else {
+                Row(
+                    Modifier.padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    PaiIcon(icon, null, tint = hue.text, size = 56.dp)
+                    words()
                 }
             }
             val pace = if (allowance.isUsedUp) UsagePaceLevel.Over else allowance.level
             Bar(allowance.percentLeft.toDouble(), null, PaiColors.roles.paceFill(pace), null)
             allowance.resetsAt?.takeIf { !allowance.isUsedUp }?.let {
-                Text(resets(it, now), style = PaiType.body2, color = colors.on2)
+                val text =
+                    if (allowance.budget == Budget.Ultrafast) {
+                        val day = PaiTime.date(it.atZone(ZoneId.of("UTC")).toLocalDate())
+                        stringResource(R.string.usage_credit_refills, day)
+                    } else {
+                        resets(it, now)
+                    }
+                Text(text, style = PaiType.body2, color = colors.on2)
             }
         }
     }
