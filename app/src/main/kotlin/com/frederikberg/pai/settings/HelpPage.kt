@@ -28,6 +28,8 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.HelpState
 import com.frederikberg.pai.kit.settings.HelpStore
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.ReportProblemEntry
 import kotlinx.coroutines.launch
 
 object HelpTags {
@@ -102,6 +104,7 @@ fun ColumnScope.HelpPage(
             }
         }
     }
+    PaiGroup { ReportProblemEntry(squareIcon = true) }
 }
 
 /** One entry: its glyph in a fixed column, its name, and what it is. */
