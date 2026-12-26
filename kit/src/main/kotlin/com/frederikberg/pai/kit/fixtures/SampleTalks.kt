@@ -193,7 +193,7 @@ internal object SampleTalks {
                 """,
                 thinking = "Liste in drei Gruppen.",
             )
-            system("duration", "Die Antwort hat 1 Minute 12 Sekunden gedauert.")
+            system("duration", "72.4s")
             me("Perfekt, so machen wir das.")
             reply(
                 """

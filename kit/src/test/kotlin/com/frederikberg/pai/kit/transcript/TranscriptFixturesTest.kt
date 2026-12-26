@@ -12,7 +12,7 @@ class TranscriptFixturesTest {
     fun theFixtureSessionDrawsEveryKindOfRow() {
         val page = TranscriptFixtures.patterns.getValue("GET /api/session/{id}/messages")
         val messages = ContractJson.decodeFromString(ListSerializer(Message.serializer()), page)
-        val rows = messages.flatMap { MessageRouting.rows(it, TimeLabels()) }
+        val rows = messages.flatMap { MessageRouting.rows(it) }
 
         val shapes =
             rows
@@ -23,10 +23,12 @@ class TranscriptFixturesTest {
                         is TranscriptRow.Prose -> "prose"
                         is TranscriptRow.Divider -> "divider"
                         is TranscriptRow.Pending -> "pending"
+                        is TranscriptRow.Question -> "question"
+                        is TranscriptRow.Activity, is TranscriptRow.AnswerEnd -> "folded"
                     }
                 }.toSet()
         val expected =
-            setOf("divider", "prose") +
+            setOf("divider", "prose", "question") +
                 listOf(BubbleKind.Own, BubbleKind.Command, BubbleKind.Relayed).map { "bubble:$it" } +
                 listOf(
                     CardKind.ToolCall,

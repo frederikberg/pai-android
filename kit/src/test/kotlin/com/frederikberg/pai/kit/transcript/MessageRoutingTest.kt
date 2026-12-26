@@ -13,12 +13,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.ZoneOffset
+import java.time.Instant
 
 class MessageRoutingTest {
-    private val labels = TimeLabels(ZoneOffset.UTC)
-
-    private fun rows(message: Message) = MessageRouting.rows(message, labels)
+    private fun rows(message: Message) = MessageRouting.rows(message)
 
     @Test
     fun machineryInAUserEntryIsNeverDrawnAsThePersonsOwnWords() {
@@ -33,7 +31,7 @@ class MessageRoutingTest {
     }
 
     @Test
-    fun anAssistantTurnDrawsThinkingCallsAndReplyInOrderWithItsTimeOnTheFirstRow() {
+    fun anAssistantTurnDrawsThinkingCallsAndReplyInOrder() {
         val message =
             Message(
                 7,
@@ -48,8 +46,7 @@ class MessageRoutingTest {
         val drawn = rows(message)
 
         assertEquals(listOf("m7:thinking", "m7:call:c1", "m7:prose"), drawn.map { it.key })
-        assertEquals("09:15", drawn.first().timeLabel)
-        assertTrue(drawn.drop(1).all { it.timeLabel == null })
+        assertTrue(drawn.all { it.at == Instant.parse("2026-11-20T09:15:00Z") })
         assertEquals("ls -la", (drawn[1] as TranscriptRow.Card).headline)
     }
 
@@ -78,8 +75,11 @@ class MessageRoutingTest {
         val drawn = rows(message).filterIsInstance<TranscriptRow.Card>()
 
         assertEquals(listOf(CardKind.ToolResult, CardKind.Diff, CardKind.Diff, CardKind.Diff), drawn.map { it.kind })
-        assertEquals("~/garden.md · +2 −0", drawn[1].headline)
-        assertTrue(drawn.last().headline.startsWith("2 more files"))
+        assertEquals(
+            StepFacts.Changed("/home/alex/garden.md", FileChange.Edited, added = 2, removed = 0),
+            drawn[1].facts,
+        )
+        assertEquals(StepFacts.MoreChanged(2), drawn.last().facts)
     }
 
     @Test
@@ -93,7 +93,7 @@ class MessageRoutingTest {
             )
         val card = rows(message).single() as TranscriptRow.Card
         assertEquals(Tone.Error, card.tone)
-        assertEquals("mail: send failed", card.label)
+        assertEquals("mail: send", (card.facts as StepFacts.Result).name)
     }
 
     @Test

@@ -1,2 +1,0 @@
-attachments/FileViewerScreen.kt
-attachments/PictureTextPanel.kt

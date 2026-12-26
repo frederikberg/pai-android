@@ -3,18 +3,20 @@ package com.frederikberg.pai.transcript
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -32,6 +34,10 @@ import com.frederikberg.pai.kit.transcript.LandingTarget
 import com.frederikberg.pai.kit.transcript.RowPosition
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptState
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -60,6 +66,10 @@ private const val PREFETCH_ROWS = 12
  * identity when a page is joined above or a row changes height. Every write the app makes to the
  * position is one immediate scroll announced to the store first, so the follow latch never mistakes
  * it for the reader; every other scroll, however it was started, is the reader's and moves the latch.
+ *
+ * A landing holds: rows around it still take their final height afterwards (a card that is read, a bar
+ * that appears), so the row landed on is put back where it was until the reader moves the list.
+ * Following holds the same way, by the end of the last row.
  */
 @Composable
 fun TranscriptList(
@@ -91,10 +101,13 @@ fun TranscriptList(
     // The landing applied last. Following waits for it: a second scroll started meanwhile would cut the
     // landing's own scroll off half way.
     var applied by remember { mutableIntStateOf(-1) }
+    var held by remember { mutableStateOf<Held?>(null) }
     LaunchedEffect(state.landing?.serial) {
         val landing = current.landing ?: return@LaunchedEffect
+        held = null
         appScroll { land(listState, current, landing, leadPx) }
         applied = landing.serial
+        held = listState.placeOf(landing.rowKey)
         callbacks.landed()
     }
 
@@ -104,9 +117,32 @@ fun TranscriptList(
         appScroll { toEnd(listState, listIndex(current, current.rows.lastIndex)) }
     }
 
+    // What was reached is kept while rows change their height and the keyboard takes its room.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo to applied }.collect {
+            if (listState.isScrollInProgress || current.landing?.serial != applied) return@collect
+            if (current.following) {
+                if (listState.canScrollForward) {
+                    appScroll { toEnd(listState, listIndex(current, current.rows.lastIndex)) }
+                }
+                return@collect
+            }
+            val hold = held ?: return@collect
+            val now = listState.placeOf(hold.key)
+            if (now == null) {
+                held = null
+            } else if (now.offset != hold.offset) {
+                appScroll { listState.scrollBy((now.offset - hold.offset).toFloat()) }
+            }
+        }
+    }
+
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect {
-            if (it is DragInteraction.Start) callbacks.readerBeganMoving()
+            if (it is DragInteraction.Start) {
+                held = null
+                callbacks.readerBeganMoving()
+            }
         }
     }
     LaunchedEffect(listState) {
@@ -114,6 +150,7 @@ fun TranscriptList(
             if (!moving) {
                 callbacks.readerStoppedMoving()
             } else if (!appScrolling.get()) {
+                held = null
                 callbacks.readerBeganMoving()
             }
         }
@@ -121,12 +158,27 @@ fun TranscriptList(
     LaunchedEffect(listState) {
         snapshotFlow {
             Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, listState.canScrollForward)
-        }.collect { (first, _, canForward) ->
+        }.collect { (_, _, canForward) ->
             callbacks.scrolled(!canForward)
             position(listState)?.let { (top, lastSeen) ->
                 callbacks.reportPosition(top, lastSeen.takeIf { !canForward })
             }
-            if (first < PREFETCH_ROWS && current.hasOlder && !current.loadingOlder) callbacks.loadOlder()
+        }
+    }
+    // A page of nothing but work joins the line above and changes no row: whether the next page is due is
+    // asked again whenever a page has landed, not only when the list moves.
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val near = listState.firstVisibleItemIndex < PREFETCH_ROWS
+            near &&
+                current.hasOlder &&
+                !current.loadingOlder &&
+                !current.olderFailed &&
+                current.landing?.serial == applied
+        }.distinctUntilChanged().collect { due -> if (due) callbacks.loadOlder() }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo to current.loadingNewer }.collect {
             val last =
                 listState.layoutInfo.visibleItemsInfo
                     .lastOrNull()
@@ -141,22 +193,32 @@ fun TranscriptList(
     }
 
     Box(modifier) {
-        LazyColumn(state = listState, modifier = Modifier.testTag(TranscriptListTags.LIST)) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().testTag(TranscriptListTags.LIST),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
+        ) {
             if (state.hasOlder || state.olderFailed) {
                 item(key = "older") {
                     Box(
-                        Modifier.fillMaxWidth().padding(8.dp).testTag(TranscriptListTags.OLDER),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 8.dp)
+                            .testTag(TranscriptListTags.OLDER),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (state.olderFailed) {
-                            TextButton(
-                                onClick = callbacks.loadOlder,
-                            ) { Text(stringResource(R.string.transcript_older_failed)) }
+                            PaiButton(
+                                stringResource(R.string.transcript_older_failed),
+                                callbacks.loadOlder,
+                                style = PaiButtonStyle.Text,
+                            )
                         } else {
                             Text(
                                 stringResource(R.string.transcript_older_loading),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = PaiType.meta,
+                                color = PaiColors.current.on3,
                             )
                         }
                     }
@@ -166,6 +228,15 @@ fun TranscriptList(
         }
     }
 }
+
+/** A row and where its top stands in the viewport. */
+private data class Held(
+    val key: String,
+    val offset: Int,
+)
+
+private fun LazyListState.placeOf(key: String?): Held? =
+    layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { Held(it.key as String, it.offset) }
 
 /** The list index of row [rowIndex]: the older-page row above the transcript, when shown, comes first. */
 fun listIndex(
@@ -230,7 +301,8 @@ private suspend fun toEnd(
     fun last() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == lastIndex }
     // Before the list's first layout there is nothing to read yet.
     val info = last() ?: withFrameNanos { }.let { last() } ?: return
-    val below = info.offset + info.size - listState.layoutInfo.viewportEndOffset
+    val layout = listState.layoutInfo
+    val below = info.offset + info.size + layout.afterContentPadding - layout.viewportEndOffset
     if (below > 0) listState.scrollBy(below.toFloat())
 }
 

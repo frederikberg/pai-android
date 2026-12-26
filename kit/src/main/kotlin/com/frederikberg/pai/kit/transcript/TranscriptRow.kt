@@ -3,6 +3,7 @@ package com.frederikberg.pai.kit.transcript
 import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.markdown.MarkdownBlock
 import com.frederikberg.pai.kit.openitems.ItemMarker
+import java.time.Instant
 
 /** Which of the person's own voices a bubble is. */
 enum class BubbleKind {
@@ -18,6 +19,54 @@ enum class BubbleKind {
     /** A slash command or skill invocation; the label is its name. */
     Command,
 }
+
+/** What a tool call is to a person who reads along. */
+enum class ToolKind { WebSearch, WebPage, File, FileSearch, Change, Command, Helper, Skill, Other }
+
+enum class FileChange { Created, Deleted, Edited }
+
+/** What a card of machine work says that its words alone do not: how it is counted, paired and named. */
+sealed interface StepFacts {
+    /** The server withholds the thought itself. */
+    data object Withheld : StepFacts
+
+    data class Call(
+        val id: String,
+        val tool: ToolKind,
+        val name: String,
+    ) : StepFacts
+
+    data class Result(
+        val callId: String,
+        val tool: ToolKind,
+        val name: String,
+    ) : StepFacts
+
+    data class Changed(
+        val path: String,
+        val change: FileChange,
+        val added: Int,
+        val removed: Int,
+    ) : StepFacts
+
+    /** Files changed beyond those listed. */
+    data class MoreChanged(
+        val files: Int,
+    ) : StepFacts
+
+    data class Took(
+        val seconds: Double,
+    ) : StepFacts
+
+    /** The person stopped the reply. */
+    data object Interrupted : StepFacts
+
+    /** A prompt a schedule wrote; it says why the session acts and is never folded away. */
+    data object Scheduled : StepFacts
+}
+
+/** The boundaries of a conversation. */
+enum class Boundary { Compacted, }
 
 /** What a card is about; the screen picks its glyph from this. */
 enum class CardKind {
@@ -63,11 +112,6 @@ sealed interface ReplySegment {
     data class FileChip(
         val path: String,
     ) : ReplySegment
-
-    /** An open item the reply asks or suggests, drawn by the open items' own card. */
-    data class Item(
-        val marker: ItemMarker,
-    ) : ReplySegment
 }
 
 /**
@@ -78,43 +122,91 @@ sealed interface ReplySegment {
 sealed interface TranscriptRow {
     val key: String
 
-    /** `HH:mm`, present only on the first row of a message that starts a new minute. */
-    val timeLabel: String?
+    /** When its message was written; null for a send still on its way. */
+    val at: Instant?
+
+    /** The time drawn above the row, present only where a new day or a pause is worth telling. */
+    val timeLabel: Instant?
 
     data class Bubble(
         override val key: String,
-        override val timeLabel: String?,
+        override val at: Instant?,
         val kind: BubbleKind,
         val label: String?,
         val text: Bounded,
         val attachments: List<AttachmentRef>,
+        override val timeLabel: Instant? = null,
     ) : TranscriptRow
 
     data class Prose(
         override val key: String,
-        override val timeLabel: String?,
+        override val at: Instant?,
         val segments: List<ReplySegment>,
         /** The reply is longer than the slice drawn; the full text has its own screen. */
         val cut: Boolean,
+        override val timeLabel: Instant? = null,
     ) : TranscriptRow
 
-    /** A one-line header that opens to its [body] when there is one. */
+    /** An open item the reply asks or suggests, drawn by the open items' own card. */
+    data class Question(
+        override val key: String,
+        override val at: Instant?,
+        val marker: ItemMarker,
+        override val timeLabel: Instant? = null,
+    ) : TranscriptRow
+
+    /** What stands under a finished answer: the way to hear it, and when it was written. */
+    data class AnswerEnd(
+        override val key: String,
+        override val at: Instant?,
+        val messageId: Long,
+        /** Nothing a person reads follows; while the turn still runs this is not the end yet. */
+        val trailing: Boolean = false,
+    ) : TranscriptRow {
+        override val timeLabel: Instant? get() = null
+    }
+
+    /**
+     * Everything done between two things a person reads, as one line. [key] is that of the first card
+     * the run was shown with, and stays while the run grows at either end.
+     */
+    data class Activity(
+        override val key: String,
+        override val at: Instant?,
+        val steps: List<ActivityStep>,
+        val summary: ActivitySummary,
+        val tookSeconds: Double? = null,
+        /** Nothing a person reads follows yet: the run may still be growing. */
+        val trailing: Boolean = false,
+        /** The keys of every card folded into the line. */
+        val cardKeys: List<String> = steps.map { it.key },
+        override val timeLabel: Instant? = null,
+    ) : TranscriptRow {
+        val failed: Boolean get() = steps.any { it.failed }
+
+        fun holds(messageId: Long): Boolean = cardKeys.any { messageIdOf(it) == messageId }
+    }
+
+    /** One line about something that happened; it opens to its [body] when there is one. */
     data class Card(
         override val key: String,
-        override val timeLabel: String?,
+        override val at: Instant?,
         val kind: CardKind,
         val tone: Tone,
         val label: String?,
         val headline: String,
         val body: CardBody?,
+        val facts: StepFacts? = null,
+        override val timeLabel: Instant? = null,
     ) : TranscriptRow
 
     /** A boundary in the conversation rather than something anyone said. */
     data class Divider(
         override val key: String,
-        val label: String,
+        override val at: Instant?,
+        val boundary: Boundary,
     ) : TranscriptRow {
-        override val timeLabel: String? get() = null
+        override val timeLabel: Instant? get() = null
     }
 
     /**
@@ -131,15 +223,18 @@ sealed interface TranscriptRow {
         val canPullBack: Boolean = false,
         val attachmentCount: Int = 0,
     ) : TranscriptRow {
-        override val timeLabel: String? get() = null
+        override val at: Instant? get() = null
+        override val timeLabel: Instant? get() = null
     }
 
-    fun withTimeLabel(label: String?): TranscriptRow =
+    fun withTimeLabel(label: Instant?): TranscriptRow =
         when (this) {
             is Bubble -> copy(timeLabel = label)
             is Prose -> copy(timeLabel = label)
             is Card -> copy(timeLabel = label)
-            is Divider, is Pending -> this
+            is Question -> copy(timeLabel = label)
+            is Activity -> copy(timeLabel = label)
+            is Divider, is Pending, is AnswerEnd -> this
         }
 
     companion object {

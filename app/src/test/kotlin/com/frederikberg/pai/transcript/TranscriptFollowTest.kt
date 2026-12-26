@@ -9,21 +9,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
-import com.frederikberg.pai.attachments.AttachmentSource
-import com.frederikberg.pai.contract.ContractJson
-import com.frederikberg.pai.contract.Message
-import com.frederikberg.pai.kit.fixtures.TranscriptFixtures
-import com.frederikberg.pai.kit.net.RawBody
 import com.frederikberg.pai.kit.transcript.FollowLatch
 import com.frederikberg.pai.kit.transcript.Landing
 import com.frederikberg.pai.kit.transcript.LandingTarget
-import com.frederikberg.pai.kit.transcript.MessageRouting
-import com.frederikberg.pai.kit.transcript.TimeLabels
 import com.frederikberg.pai.kit.transcript.TranscriptPhase
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptState
 import com.frederikberg.pai.ui.theme.PaiTheme
-import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,7 +25,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.ZoneOffset
 
 /**
  * Whether the list lets go of the live edge for every way a reader moves it: the accessibility
@@ -46,25 +37,24 @@ class TranscriptFollowTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val fixtureRows =
-        ContractJson
-            .decodeFromString(
-                ListSerializer(Message.serializer()),
-                TranscriptFixtures.patterns.getValue("GET /api/session/{id}/messages"),
-            ).flatMap { MessageRouting.rows(it, TimeLabels(ZoneOffset.UTC)) }
+    private val fixtureRows = ConversationParts.rows(ConversationParts.trip)
 
     private val latch = FollowLatch()
     private lateinit var listState: LazyListState
     private var state by mutableStateOf(TranscriptState())
 
-    private fun open() {
+    private fun open(
+        target: LandingTarget = LandingTarget.End,
+        rowKey: String? = null,
+    ) {
+        if (target != LandingTarget.End) latch.restoredAwayFromEnd()
         state =
             TranscriptState(
                 phase = TranscriptPhase.Ready,
                 rows = fixtureRows,
-                landing = Landing(LandingTarget.End, null, 1),
+                landing = Landing(target, rowKey, 1),
+                following = latch.following,
             )
-        val source = AttachmentSource { RawBody(ByteArray(0), "image/png", null) }
         val callbacks =
             ListCallbacks(
                 readerBeganMoving = latch::readerBeganMoving,
@@ -76,8 +66,7 @@ class TranscriptFollowTest {
                 loadOlder = {},
                 loadNewer = {},
             )
-        val context =
-            RowContext("s1", emptySet(), null, source, {}, {}, { _, _ -> }, {}, null, {}, { _, _ -> }, {})
+        val context = ConversationParts.rowContext()
         listState = LazyListState(initialIndex(state, state.landing!!))
         compose.setContent {
             PaiTheme {
@@ -129,4 +118,27 @@ class TranscriptFollowTest {
         assertFalse(listState.canScrollForward)
         assertTrue(latch.following)
     }
+
+    @Test
+    fun theRowLandedOnStaysPutWhileWhatStandsAboveItGrows() {
+        val bubbles = fixtureRows.withIndex().filter { it.value is TranscriptRow.Bubble }
+        val (index, target) = bubbles[bubbles.size / 2]
+        open(LandingTarget.Target(TranscriptRow.messageIdOf(target.key)!!), target.key)
+        val before = topOf(target.key)
+
+        // The row above takes its height late, as a card does once it has been read.
+        val above = index - 1
+        val taller = fixtureRows.filterIsInstance<TranscriptRow.Bubble>().maxBy { it.text.shown.length }
+        val grown = taller.copy(key = state.rows[above].key)
+        state = state.copy(rows = state.rows.toMutableList().also { it[above] = grown })
+        compose.waitForIdle()
+
+        assertEquals(before, topOf(target.key))
+        assertFalse(latch.following)
+    }
+
+    private fun topOf(key: String): Int =
+        listState.layoutInfo.visibleItemsInfo
+            .first { it.key == key }
+            .offset
 }

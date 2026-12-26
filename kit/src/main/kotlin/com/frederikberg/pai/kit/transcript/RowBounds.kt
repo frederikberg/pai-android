@@ -18,11 +18,14 @@ object RowBounds {
     /** A card's body once the reader has opened it. */
     const val CARD_LINES = 24
 
+    /** What surely fits one line of a phone at a usual text size; anything longer is offered in full. */
+    const val PREVIEW_CHARS = 36
+
     /** Most visual lines a source line is credited with when slicing; wider screens than any phone's. */
     const val MAX_CHARS_PER_VISUAL_LINE = 200
 
-    /** A picture inside a reply or a message is drawn in a box of this height, loaded or not. */
-    const val PICTURE_HEIGHT_DP = 160
+    /** A picture inside a reply is drawn in a box of this height, loaded or not. */
+    const val PICTURE_HEIGHT_DP = 240
 }
 
 /** A body cut to what a row can show; [cut] is its own fact because the visual clip cannot be inferred from the text left. */

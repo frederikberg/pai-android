@@ -3,15 +3,13 @@ package com.frederikberg.pai.transcript
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -21,10 +19,10 @@ import com.frederikberg.pai.FixtureMode
 import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.attachments.AttachmentTags
 import com.frederikberg.pai.attachments.FileViewerTags
-import com.frederikberg.pai.composer.ComposerTags
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,7 +65,7 @@ class TranscriptFlowTest {
             waitFor(TranscriptListTags.LIST)
             compose.waitForIdle()
             // The fixture session is longer than a screen: opened at its end, its top is out of view.
-            assertFalse(runCatching { compose.onNodeWithTag(TranscriptRowTags.DIVIDER).assertIsDisplayed() }.isSuccess)
+            assertFalse(shown("Earlier messages were summarised"))
 
             // A drag, as a reader's: only that lets go of the end the list is following.
             repeat(MAX_SWIPES) {
@@ -82,24 +80,12 @@ class TranscriptFlowTest {
             waitFor(TranscriptListTags.LIST)
             compose.waitForIdle()
 
-            compose.onNodeWithTag(TranscriptRowTags.DIVIDER).assertIsDisplayed()
+            assertTrue(shown("Earlier messages were summarised"))
         }
     }
 
-    @Test
-    fun aFindBarLeftOpenIsGoneWhenTheSessionIsOpenedAgain() {
-        launch("pai://sessions").use {
-            openTrip()
-            compose.onNodeWithContentDescription("Search this session").performClick()
-            waitFor(TranscriptTags.SEARCH)
-
-            compose.onNodeWithContentDescription("Back").performClick()
-            openTrip()
-
-            compose.onNodeWithTag(ComposerTags.FIELD).assertIsDisplayed()
-            compose.onAllNodesWithTag(TranscriptTags.SEARCH).assertCountEquals(0)
-        }
-    }
+    private fun shown(text: String): Boolean =
+        runCatching { compose.onNodeWithText(text).assertIsDisplayed() }.isSuccess
 
     private fun listOffset(): Float =
         compose
@@ -107,14 +93,6 @@ class TranscriptFlowTest {
             .fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange]
             .value()
-
-    private fun openTrip() {
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText("Reise nach Südtirol planen").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onAllNodesWithText("Reise nach Südtirol planen").onFirst().performClick()
-        waitFor(TranscriptListTags.LIST)
-    }
 
     private companion object {
         const val MAX_SWIPES = 30

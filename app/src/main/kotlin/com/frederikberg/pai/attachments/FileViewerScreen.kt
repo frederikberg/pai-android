@@ -4,27 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,12 +29,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.drafts.PictureReading
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
 import com.frederikberg.pai.kit.transcript.TranscriptPicture
 import com.frederikberg.pai.kit.transcript.TranscriptPictures
+import com.frederikberg.pai.ui.kit.EmptyState
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.theme.PaiColors
 import kotlinx.coroutines.CancellationException
 
 object FileViewerTags {
@@ -59,9 +52,8 @@ object FileViewerTags {
 /**
  * One file a session's transcript names. A picture is shown whole, pinch to zoom, and swiping steps
  * through every picture the transcript holds in its order, starting at the one tapped in message
- * [messageId]; any other file is offered to the apps that can open or receive it.
+ * [messageId]; a PDF is shown page under page; any other file is offered to the apps that can open or receive it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileViewerScreen(
     sessionId: String,
@@ -86,31 +78,32 @@ fun FileViewerScreen(
     val versions = remember(pictures) { TranscriptPictures.versions(pictures) }
     val pager = rememberPagerState(initialPage = start.coerceAtLeast(0)) { steps.size }
     val shown = if (isPicture) steps.getOrNull(pager.currentPage)?.path ?: path else path
-    Scaffold(
+    val step =
+        if (steps.size >
+            1
+        ) {
+            stringResource(R.string.transcript_picture_step, pager.currentPage + 1, steps.size)
+        } else {
+            null
+        }
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(AttachmentPaths.filename(shown), maxLines = 1)
-                        if (steps.size > 1) {
-                            Text(
-                                stringResource(R.string.transcript_picture_step, pager.currentPage + 1, steps.size),
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { onShare(shown) }, modifier = Modifier.testTag(FileViewerTags.SHARE)) {
-                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.transcript_file_share))
-                    }
-                },
-            )
+            PushedBar(AttachmentPaths.filename(shown), onBack, subtitle = step) {
+                if (!isPicture) {
+                    PaiIconButton(
+                        PaiIcons.openInNew,
+                        stringResource(R.string.transcript_file_open),
+                        { onOpenWith(shown) },
+                        Modifier.testTag(FileViewerTags.OPEN),
+                    )
+                }
+                PaiIconButton(
+                    PaiIcons.iosShare,
+                    stringResource(R.string.transcript_file_share),
+                    { onShare(shown) },
+                    Modifier.testTag(FileViewerTags.SHARE),
+                )
+            }
         },
     ) { padding ->
         if (isPicture) {
@@ -123,28 +116,26 @@ fun FileViewerScreen(
                     key(pager.currentPage) { SentPictureText(texts, shownMessage, shown) }
                 }
             }
+        } else if (isPdf(path)) {
+            PdfPages(path, source, padding) { FileCard(path, onOpenWith, R.string.transcript_pdf_failed) }
         } else {
-            Column(
-                Modifier.fillMaxSize().padding(padding).padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(AttachmentPaths.filename(path), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    path,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { onOpenWith(path) }, modifier = Modifier.testTag(FileViewerTags.OPEN)) {
-                        Text(stringResource(R.string.transcript_file_open))
-                    }
-                    OutlinedButton(onClick = { onShare(path) }) { Text(stringResource(R.string.transcript_file_share)) }
-                }
-            }
+            FileCard(path, onOpenWith, R.string.transcript_file_elsewhere)
         }
     }
 }
+
+/** A file this app does not show itself: what it is, and the way to one that does. */
+@Composable
+private fun FileCard(
+    path: String,
+    onOpenWith: (String) -> Unit,
+    text: Int,
+) = EmptyState(
+    fileIcon(path),
+    AttachmentPaths.filename(path),
+    stringResource(text),
+    action = NoticeAction(stringResource(R.string.transcript_file_open)) { onOpenWith(path) },
+)
 
 @Composable
 private fun ZoomablePicture(
@@ -201,7 +192,7 @@ private fun ZoomablePicture(
                             ),
                 )
             failed -> Text(stringResource(R.string.transcript_picture_failed, AttachmentPaths.filename(path)))
-            else -> Text(AttachmentPaths.filename(path), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Text(AttachmentPaths.filename(path), color = PaiColors.current.on2)
         }
     }
 }

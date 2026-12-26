@@ -25,7 +25,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -281,7 +280,11 @@ class TranscriptStoreTest {
                 rig.store.state.value.landing
                     ?.target,
             )
-            assertEquals("3 of 3", rig.store.state.value.search.summary)
+            assertEquals(
+                2 to 3,
+                rig.store.state.value.search
+                    .let { it.current to it.total },
+            )
 
             rig.store.searchOlder()
             runCurrent()
@@ -330,10 +333,6 @@ class TranscriptStoreTest {
             runCurrent()
 
             assertTrue(store.state.value.search.error != null)
-            assertNull(
-                store.state.value.search.summary
-                    ?.takeIf { it == "No results" },
-            )
         }
 
     private fun pendingKeys(rig: Rig) =

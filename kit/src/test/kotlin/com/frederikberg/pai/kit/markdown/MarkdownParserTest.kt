@@ -61,4 +61,31 @@ class MarkdownParserTest {
             segments.filterIsInstance<FileMarkers.Segment.File>(),
         )
     }
+
+    @Test
+    fun aTablesCellsAreReadOutOfItsLines() {
+        val source = "| Gewürz | Menge |\n|:-|-:|\n| **Paprika** | 2 TL |\n| `a|b` \\| c | |\n| Salz |"
+        val table = MarkdownParser.parse(source).single() as MarkdownBlock.Table
+
+        assertEquals(listOf(ColumnAlignment.Start, ColumnAlignment.End), table.alignments)
+        assertEquals(
+            listOf(listOf("Paprika", "2 TL"), listOf("a|b | c", ""), listOf("Salz", "")),
+            table.rows.map { row -> row.map { cell -> cell.joinToString("") { it.text } } },
+        )
+        assertTrue(table.rows[0][0].single().bold)
+        assertEquals("Gewürz\tMenge\nPaprika\t2 TL\na|b | c\t\nSalz\t", PlainText.of(table))
+    }
+
+    @Test
+    fun aLineOfDashesUnderAPipeIsNotATable() {
+        assertEquals(listOf("Paragraph", "Rule"), kinds("a | b\n---"))
+    }
+
+    @Test
+    fun aFormulaKeepsItsSignsAndAPriceIsNoFormula() {
+        val spans = InlineParser.parse("${'$'}a_1 = b_1${'$'} costs ${'$'}5 or ${'$'}10")
+        assertEquals("${'$'}a_1 = b_1${'$'}", spans.first().text)
+        assertTrue(spans.first().code)
+        assertEquals(" costs ${'$'}5 or ${'$'}10", spans.last().text)
+    }
 }

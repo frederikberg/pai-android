@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.playback
 
 import com.frederikberg.pai.kit.markdown.MarkdownBlock
 import com.frederikberg.pai.kit.markdown.Span
+import com.frederikberg.pai.kit.transcript.Boundary
 import com.frederikberg.pai.kit.transcript.ReplySegment
 import com.frederikberg.pai.kit.transcript.TranscriptRow
 import org.junit.Assert.assertEquals
@@ -23,7 +24,7 @@ class PlaybackRepliesTest {
                 prose(1, paragraph("Both halves are **done**.")),
                 prose(2, MarkdownBlock.Code("kotlin", "val x = 1")),
                 TranscriptRow.Prose("m3:prose", null, listOf(ReplySegment.Picture("a.png")), cut = false),
-                TranscriptRow.Divider("d", "New conversation"),
+                TranscriptRow.Divider("d", null, Boundary.Compacted),
             )
         assertEquals(listOf(1L), PlaybackReplies.of(rows).map { it.messageId })
     }
