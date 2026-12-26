@@ -71,7 +71,7 @@ class NewSessionScreenTest {
     }
 
     @Test
-    fun aGuestPicksNoFolderAndSaysWhereASharedUltraFastChatIsKept() {
+    fun aGuestMayPickAFolderAndSaysWhereASharedUltraFastChatIsKept() {
         show(
             NewSessionState(
                 pickers = pickers("ultrafast"),
@@ -81,7 +81,7 @@ class NewSessionScreenTest {
             ),
         )
 
-        compose.onNodeWithTag(NewSessionTags.FOLDER).assertDoesNotExist()
+        compose.onNodeWithTag(NewSessionTags.FOLDER).assertExists()
         compose.onNodeWithText("Everyone in Familie can read this chat.").assertIsDisplayed()
         compose.onNodeWithTag(NewSessionTags.space("anja")).performClick()
         assertEquals(listOf("space:anja"), calls)

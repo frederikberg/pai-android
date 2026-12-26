@@ -194,6 +194,7 @@ class SubagentBarTest {
     fun theTypedTextGoesToTheStore() {
         show(running())
         compose.onNodeWithTag(SubagentBarTags.FIELD).performTextInput("hi")
+        compose.waitForIdle()
         assertEquals(listOf("text:hi"), calls)
     }
 

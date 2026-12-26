@@ -1,28 +1,14 @@
 package com.frederikberg.pai.notifications
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -30,23 +16,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
-import com.frederikberg.pai.contract.NotificationKind
 import com.frederikberg.pai.contract.PaiNotification
 import com.frederikberg.pai.kit.notifications.GoneTarget
 import com.frederikberg.pai.kit.notifications.NotificationTarget
@@ -54,31 +38,34 @@ import com.frederikberg.pai.kit.notifications.isUnread
 import com.frederikberg.pai.kit.notifications.listBody
 import com.frederikberg.pai.kit.notifications.listTitle
 import com.frederikberg.pai.kit.notifications.plainPreview
-import com.frederikberg.pai.kit.sessions.SessionTime
+import com.frederikberg.pai.kit.transcript.ServerTime
 import com.frederikberg.pai.ui.SlideBackAfterSwipe
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.PressMenu
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.Instant
-import java.time.ZoneId
 
-/** The mark of a notification kind: the icon of the app a tap opens, in that kind's colour. */
+/** The mark of a notification kind: the icon of the app a tap opens, in that app's hue. */
 data class KindStyle(
-    val icon: ImageVector,
-    val color: Color,
+    val icon: Int,
+    val hue: PaiHue,
 )
 
 /** The kind's mark; a kind this app does not know is a plain bell. */
-@Composable
-fun kindStyle(channel: String?): KindStyle {
-    val roles = PaiColors.roles
-    return when (channel) {
-        "sessions" -> KindStyle(Icons.Filled.Email, MaterialTheme.colorScheme.onSurfaceVariant)
-        "alerts" -> KindStyle(Icons.Filled.Warning, roles.warn)
-        "todos" -> KindStyle(Icons.Filled.CheckCircle, roles.dotDone)
-        "reports" -> KindStyle(Icons.AutoMirrored.Filled.List, roles.assistantMark)
-        "reminders" -> KindStyle(Icons.Filled.Notifications, roles.dotWorking)
-        else -> KindStyle(Icons.Filled.Notifications, MaterialTheme.colorScheme.onSurfaceVariant)
+fun kindStyle(channel: String?): KindStyle =
+    when (channel) {
+        "sessions" -> KindStyle(PaiIcons.forum, PaiHue.Blue)
+        "alerts" -> KindStyle(PaiIcons.warning, PaiHue.Red)
+        "todos" -> KindStyle(PaiIcons.checklist, PaiHue.Green)
+        "reports" -> KindStyle(PaiIcons.article, PaiHue.Indigo)
+        "reminders" -> KindStyle(PaiIcons.alarm, PaiHue.Amber)
+        else -> KindStyle(PaiIcons.notifications, PaiHue.Rose)
     }
-}
 
 /** What a row asks of the list around it. */
 class NotificationRowCallbacks(
@@ -87,12 +74,12 @@ class NotificationRowCallbacks(
 )
 
 /**
- * One feed row: an unread dot and bold title while unread, the kind's icon, the time, a clamped preview
- * and a muted footer line. A tap opens the row ([NotificationTarget]); a swipe to the right, the long-press
- * menu and the accessibility action each toggle read and unread, which are each other's reverse.
- * [expanded] shows the whole body in place, which a row with nowhere else to go opens into.
+ * One feed row: the kind's icon with a dot while unread, the title and time, up to two lines of the body. A tap
+ * opens what it is about ([NotificationTarget]); a swipe to the right, the long-press menu and the accessibility
+ * action each toggle read and unread, which are each other's reverse. A body that does not fit gets a chevron
+ * that opens it in place; [expanded] shows all of it.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationRow(
     row: PaiNotification,
@@ -100,59 +87,62 @@ fun NotificationRow(
     now: Instant,
     expanded: Boolean,
     callbacks: NotificationRowCallbacks,
+    onExpand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     val toggleLabel =
         stringResource(
             if (row.isUnread) R.string.notifications_row_mark_read else R.string.notifications_row_mark_unread,
         )
+    val openLabel = stringResource(R.string.notifications_row_open)
+    val current by rememberUpdatedState(row)
     val swipe = rememberSwipeToDismissBoxState()
-    swipe.SlideBackAfterSwipe { callbacks.onToggleRead(row) }
-    SwipeToDismissBox(
-        state = swipe,
-        enableDismissFromEndToStart = false,
-        modifier = modifier,
-        backgroundContent = {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        MaterialTheme.colorScheme.secondaryContainer,
-                    ).padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(toggleLabel, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
+    swipe.SlideBackAfterSwipe { callbacks.onToggleRead(current) }
+    PressMenu(
+        items = {
+            Item(
+                toggleLabel,
+                if (row.isUnread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                Modifier.testTag(NotificationsTags.ACTION_TOGGLE_READ),
+            ) { callbacks.onToggleRead(row) }
+            Item(openLabel, PaiIcons.openInNew) { callbacks.onOpen(row) }
         },
-    ) {
-        Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        modifier = modifier,
+    ) { openMenu ->
+        SwipeToDismissBox(
+            state = swipe,
+            enableDismissFromEndToStart = false,
+            backgroundContent = {
+                SwipeHint(
+                    if (row.isUnread) PaiIcons.markEmailRead else PaiIcons.markEmailUnread,
+                    toggleLabel,
+                    PaiColors.current.accentContainer,
+                    PaiColors.current.onAccentContainer,
+                    atEnd = false,
+                )
+            },
+        ) {
             RowContent(
                 row = row,
                 channel = channel,
                 now = now,
                 expanded = expanded,
+                onExpand = onExpand,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .combinedClickable(onClick = { callbacks.onOpen(row) }, onLongClick = { menuOpen = true })
-                        .semantics {
+                        .background(PaiColors.current.bg)
+                        .combinedClickable(
+                            role = Role.Button,
+                            onClick = { callbacks.onOpen(row) },
+                            onLongClick = openMenu,
+                        ).semantics {
                             customActions =
                                 listOf(
                                     CustomAccessibilityAction(toggleLabel) { callbacks.onToggleRead(row).let { true } },
                                 )
                         }.testTag(NotificationsTags.row(row.id)),
             )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(toggleLabel) },
-                    onClick = {
-                        menuOpen = false
-                        callbacks.onToggleRead(row)
-                    },
-                    modifier = Modifier.testTag(NotificationsTags.ACTION_TOGGLE_READ),
-                )
-            }
         }
     }
 }
@@ -163,105 +153,96 @@ private fun RowContent(
     channel: String?,
     now: Instant,
     expanded: Boolean,
+    onExpand: () -> Unit,
     modifier: Modifier,
 ) {
     val unread = row.isUnread
     val style = kindStyle(channel)
-    val unreadLabel = stringResource(R.string.notifications_row_unread_dot)
-    val time = SessionTime.label(row.createdAt, now, ZoneId.systemDefault(), Locale.current.platformLocale)
+    val context = LocalContext.current
+    val time = ServerTime.instant(row.createdAt)?.let { PaiTime.moment(context, it, now) }
     val gone = (NotificationTarget.of(row) as? NotificationTarget.InPlace)?.gone
-    Row(modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
-        Box(
-            Modifier
-                .padding(top = 7.dp, end = 8.dp)
-                .size(8.dp)
-                .background(if (unread) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
-                .semantics { if (unread) contentDescription = unreadLabel },
-        )
-        Icon(
-            style.icon,
-            contentDescription = null,
-            tint = style.color,
-            modifier = Modifier.padding(top = 2.dp, end = 10.dp).size(20.dp),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+    val preview = remember(row.id, row.body) { plainPreview(row.listBody) }
+    // Whether the two lines cut something off, which only the layout knows.
+    var cut by remember(row.id, row.body) { mutableStateOf(false) }
+    Row(
+        modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        UnreadIcon(style.icon, style.hue, unread)
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            val title: @Composable (Modifier) -> Unit = {
                 Text(
                     row.listTitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = if (expanded) Int.MAX_VALUE else 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    style = if (unread) PaiType.row.copy(fontWeight = FontWeight.SemiBold) else PaiType.row,
+                    color = PaiColors.current.on,
+                    modifier = it,
                 )
-                time?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            }
+            // In large text the time would squeeze the title, so it goes under it.
+            if (isLargeText()) {
+                title(Modifier)
+                time?.let { Text(it, style = PaiType.meta, color = PaiColors.current.on3) }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    title(Modifier.weight(1f))
+                    time?.let { Text(it, style = PaiType.meta, color = PaiColors.current.on3) }
                 }
             }
-            val preview = remember(row.id, row.body) { plainPreview(row.listBody) }
             if (preview.isNotEmpty()) {
                 Text(
                     preview,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
                     maxLines = if (expanded) Int.MAX_VALUE else PREVIEW_LINES,
                     overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
                 )
             }
-            if (expanded && gone != null) {
-                Text(
-                    stringResource(
-                        if (gone ==
-                            GoneTarget.Todo
-                        ) {
-                            R.string.notifications_gone_todo
-                        } else {
-                            R.string.notifications_gone_report
-                        },
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(NotificationsTags.GONE),
-                )
-            }
-            footer(row)?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            if (expanded) Extra(row, gone)
+        }
+        if (cut) {
+            PaiIconButton(
+                if (expanded) PaiIcons.expandLess else PaiIcons.expandMore,
+                stringResource(
+                    if (expanded) R.string.notifications_row_more_text else R.string.notifications_row_all_text,
+                ),
+                onExpand,
+                Modifier.align(Alignment.Bottom).testTag(NotificationsTags.more(row.id)),
+            )
         }
     }
 }
 
-/** The muted line under a row: what raised it, in the words of the app it opens. */
+/** What an opened row adds under its body: that what it pointed to is gone, or how an alert stands. */
 @Composable
-private fun footer(row: PaiNotification): String? {
-    val alert = row.alert
-    return when {
-        row.kind == NotificationKind.Todo -> stringResource(R.string.notifications_footer_todo)
-        row.kind == NotificationKind.Report -> stringResource(R.string.notifications_footer_report)
-        alert != null -> {
-            val state =
+private fun Extra(
+    row: PaiNotification,
+    gone: GoneTarget?,
+) {
+    if (gone != null) {
+        Text(
+            stringResource(
+                if (gone == GoneTarget.Todo) R.string.notifications_gone_todo else R.string.notifications_gone_report,
+            ),
+            style = PaiType.label,
+            color = PaiColors.current.on2,
+            modifier = Modifier.testTag(NotificationsTags.GONE),
+        )
+    }
+    row.alert?.let { alert ->
+        Text(
+            stringResource(
                 if (alert.active) {
                     R.string.notifications_footer_alert_active
                 } else {
                     R.string.notifications_footer_alert_resolved
-                }
-            stringResource(state, alert.key)
-        }
-        row.reminderName != null -> stringResource(R.string.notifications_footer_reminder, row.reminderName.orEmpty())
-        row.sessionTitle != null && row.taskName != null ->
-            stringResource(R.string.notifications_footer_session, row.taskName.orEmpty(), row.sessionTitle.orEmpty())
-        else -> row.sessionTitle ?: row.taskName
+                },
+                alert.key,
+            ),
+            style = PaiType.meta,
+            color = PaiColors.current.on2,
+        )
     }
 }
 
-private const val PREVIEW_LINES = 4
+private const val PREVIEW_LINES = 2

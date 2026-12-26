@@ -1,50 +1,21 @@
 package com.frederikberg.pai.notifications
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -52,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.notifications.NotificationFilter
@@ -61,14 +30,34 @@ import com.frederikberg.pai.kit.notifications.NotificationsState
 import com.frederikberg.pai.kit.notifications.SourceChoice
 import com.frederikberg.pai.kit.notifications.channelIn
 import com.frederikberg.pai.ui.AppHeaderActions
+import com.frederikberg.pai.ui.kit.ChipRow
+import com.frederikberg.pai.ui.kit.EmptyState
+import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.MoreButton
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRefresh
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.Instant
 
 object NotificationsTags {
     const val SCREEN = "notifications-screen"
     const val LIST = "notifications-list"
     const val FILTER_BAR = "notifications-filter-bar"
+    const val FILTERS = "notifications-filters"
     const val UNREAD_TOGGLE = "notifications-unread-toggle"
+    const val ALL = "notifications-all"
     const val MARK_SHOWN = "notifications-mark-shown"
     const val MORE = "notifications-more"
     const val SETTINGS = "notifications-settings"
@@ -82,6 +71,8 @@ object NotificationsTags {
     const val BELL = "notifications-bell"
 
     fun row(id: String) = "notifications-row-$id"
+
+    fun more(id: String) = "notifications-row-more-$id"
 
     fun kind(id: String) = "notifications-kind-$id"
 
@@ -98,16 +89,16 @@ class NotificationsCallbacks(
     val onMarkShownRead: () -> Unit,
     val onRefresh: () -> Unit,
     val onLoadMore: () -> Unit,
+    val onExpand: (String) -> Unit,
     val rows: NotificationRowCallbacks,
 )
 
 /**
- * The notification centre: the filter bar (an Unread-only switch, then All and one chip per kind with rows in
- * the inbox, each with its unread count spelled as such), the Sessions sub-choice for the owner, and the rows newest first.
- * [listState] belongs to the list shown now: the route builds a new one for another filter, so a new list
- * starts at its top. [expanded] names the rows opened in place.
+ * The notification centre: All and Unread as chips under the title, the kind and source filters in a sheet (each
+ * active one a chip that takes it back), and the rows newest first. [listState] belongs to the list shown now:
+ * the route builds a new one for another filter, so a new list starts at its top. [expanded] names the rows
+ * opened in place.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     state: NotificationsState,
@@ -115,186 +106,146 @@ fun NotificationsScreen(
     expanded: Set<String>,
     refreshing: Boolean,
     callbacks: NotificationsCallbacks,
-    snackbarHost: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Scaffold(
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    val filtered =
+        state.filter.kindId != NotificationFilter.ALL ||
+            (state.offersSourceChoice && state.filter.source != SourceChoice.Any)
+    val markWords =
+        stringResource(
+            if (state.filter.kindId == NotificationFilter.ALL) {
+                R.string.notifications_mark_all_read
+            } else {
+                R.string.notifications_mark_these_read
+            },
+        )
+    val settingsWords = stringResource(R.string.notifications_settings)
+    PaiScaffold(
         modifier = modifier.testTag(NotificationsTags.SCREEN),
-        snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.notifications_title)) },
-                navigationIcon = {
-                    IconButton(onClick = callbacks.onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    AppHeaderActions(
-                        withBell = false,
-                        after = {
-                            IconButton(
-                                onClick = callbacks.onMarkShownRead,
+            FirstScreenBar(stringResource(R.string.notifications_title), onBack = callbacks.onBack) {
+                AppHeaderActions(
+                    withBell = false,
+                    before = {
+                        PaiIconButton(
+                            PaiIcons.tune,
+                            stringResource(
+                                if (filtered) {
+                                    R.string.notifications_filters_active
+                                } else {
+                                    R.string.notifications_filters
+                                },
+                            ),
+                            { filtering = true },
+                            Modifier.testTag(NotificationsTags.FILTERS),
+                            tint = if (filtered) PaiColors.current.accentText else PaiColors.current.on,
+                        )
+                    },
+                    after = {
+                        MoreButton(Modifier.testTag(NotificationsTags.MORE)) {
+                            Item(
+                                markWords,
+                                PaiIcons.markEmailRead,
+                                Modifier.testTag(NotificationsTags.MARK_SHOWN),
                                 enabled = state.shownUnread > 0,
-                                modifier = Modifier.testTag(NotificationsTags.MARK_SHOWN),
-                            ) {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription =
-                                        stringResource(
-                                            if (state.filter.kindId == NotificationFilter.ALL) {
-                                                R.string.notifications_mark_all_read
-                                            } else {
-                                                R.string.notifications_mark_these_read
-                                            },
-                                        ),
-                                )
-                            }
-                            IconButton(
-                                onClick = { menuOpen = true },
-                                modifier = Modifier.testTag(NotificationsTags.MORE),
-                            ) {
-                                Icon(
-                                    Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.notifications_more),
-                                )
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.notifications_settings)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        callbacks.onOpenSettings()
-                                    },
-                                    modifier = Modifier.testTag(NotificationsTags.SETTINGS),
-                                )
-                            }
-                        },
-                    )
-                },
-            )
+                                onClick = callbacks.onMarkShownRead,
+                            )
+                            Item(
+                                settingsWords,
+                                PaiIcons.settings,
+                                Modifier.testTag(NotificationsTags.SETTINGS),
+                                onClick = callbacks.onOpenSettings,
+                            )
+                            ReportProblem()
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            FilterBar(state, callbacks)
-            if (state.offersSourceChoice) SourceChoiceRow(state.filter.source, callbacks.onSource)
-            if (state.hiddenUnread >
-                0
-            ) {
-                HiddenUnreadHint(state.hiddenUnread) { callbacks.onKind(NotificationFilter.ALL) }
-            }
-            PullToRefreshBox(
-                isRefreshing = refreshing,
-                onRefresh = callbacks.onRefresh,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                when {
-                    state.rows.isNotEmpty() -> Rows(state, listState, expanded, callbacks)
-                    state.loadError != null && !state.loaded ->
-                        LoadError(
-                            state.loadError.orEmpty(),
-                            callbacks.onRefresh,
-                        )
-                    !state.loaded -> Message(stringResource(R.string.notifications_loading))
-                    else -> Message(emptyText(state), NotificationsTags.EMPTY)
-                }
-            }
+        PaiRefresh(refreshing = refreshing, onRefresh = callbacks.onRefresh) {
+            Rows(state, listState, padding, expanded, callbacks)
         }
     }
+    if (filtering) FilterSheet(state, callbacks) { filtering = false }
 }
 
 @Composable
-private fun FilterBar(
+private fun Chips(
     state: NotificationsState,
     callbacks: NotificationsCallbacks,
 ) {
-    val allLabel = stringResource(R.string.notifications_filter_all)
-    val chips = listOf(NotificationFilter.ALL to allLabel) + state.feedKinds.map { it.id to it.label.ifBlank { it.id } }
-    val selected = chips.indexOfFirst { it.first == state.filter.kindId }.coerceAtLeast(0)
-    val barState = rememberLazyListState()
-    // A remembered chip may sit past the edge of a sideways-scrolling row; bring it in view.
-    LaunchedEffect(selected, chips.size) { barState.scrollToItem((selected - 1).coerceAtLeast(0)) }
-    LazyRow(
-        state = barState,
-        modifier = Modifier.fillMaxWidth().testTag(NotificationsTags.FILTER_BAR),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        item(key = "~unread") {
-            // A switch, not a chip: it narrows what the kind chips list, where a chip picks one kind.
+    Column(Modifier.testTag(NotificationsTags.FILTER_BAR)) {
+        ChipRow(Modifier.padding(bottom = 4.dp)) {
             val unreadOnly = state.filter.unreadOnly
-            Row(
-                Modifier
-                    .toggleable(
-                        value = unreadOnly,
-                        role = Role.Switch,
-                        onValueChange = callbacks.onUnreadOnly,
-                    ).padding(start = 4.dp)
-                    .testTag(NotificationsTags.UNREAD_TOGGLE),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.notifications_filter_unread_only),
-                    style = MaterialTheme.typography.labelLarge,
+            PaiChip(
+                stringResource(R.string.notifications_filter_all),
+                Modifier.testTag(NotificationsTags.ALL),
+                selected = !unreadOnly,
+                onClick = { callbacks.onUnreadOnly(false) },
+            )
+            PaiChip(
+                stringResource(R.string.notifications_filter_unread),
+                Modifier.testTag(NotificationsTags.UNREAD_TOGGLE),
+                selected = unreadOnly,
+                count = state.unread.takeIf { it > 0 },
+                onClick = { callbacks.onUnreadOnly(true) },
+            )
+            if (state.filter.kindId != NotificationFilter.ALL) {
+                PaiChip(
+                    state.kindLabel?.ifBlank { null } ?: state.filter.kindId,
+                    onRemove = { callbacks.onKind(NotificationFilter.ALL) },
                 )
-                Switch(checked = unreadOnly, onCheckedChange = null)
+            }
+            if (state.offersSourceChoice && state.filter.source != SourceChoice.Any) {
+                PaiChip(sourceWords(state.filter.source), onRemove = { callbacks.onSource(SourceChoice.Any) })
             }
         }
-        item(key = "~divider") { VerticalDivider(Modifier.height(24.dp)) }
-        items(chips, key = { it.first }) { (id, label) ->
-            val count = if (id == NotificationFilter.ALL) state.unread else state.unreadByChannel[id] ?: 0
-            FilterChip(
-                selected = id == state.filter.kindId,
-                onClick = { callbacks.onKind(id) },
-                label = {
-                    Text(
-                        if (count >
-                            0
-                        ) {
-                            stringResource(R.string.notifications_filter_kind_unread, label, count)
-                        } else {
-                            label
-                        },
-                        maxLines = 1,
-                    )
-                },
-                modifier = Modifier.testTag(NotificationsTags.kind(id)),
-            )
-        }
+        if (state.hiddenUnread > 0) HiddenUnreadHint(state.hiddenUnread) { callbacks.onKind(NotificationFilter.ALL) }
     }
 }
 
 @Composable
-private fun SourceChoiceRow(
-    source: SourceChoice,
-    onSource: (SourceChoice) -> Unit,
+private fun sourceWords(choice: SourceChoice): String =
+    stringResource(
+        when (choice) {
+            SourceChoice.Any -> R.string.notifications_source_any
+            SourceChoice.Scheduled -> R.string.notifications_source_scheduled
+            SourceChoice.NotScheduled -> R.string.notifications_source_not_scheduled
+        },
+    )
+
+@Composable
+private fun FilterSheet(
+    state: NotificationsState,
+    callbacks: NotificationsCallbacks,
+    onDismiss: () -> Unit,
 ) {
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            stringResource(R.string.notifications_source_label),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SourceChoice.entries.forEachIndexed { index, choice ->
-                SegmentedButton(
-                    selected = source == choice,
-                    onClick = { onSource(choice) },
-                    shape = SegmentedButtonDefaults.itemShape(index, SourceChoice.entries.size),
-                    modifier = Modifier.testTag(NotificationsTags.source(choice)),
-                ) {
-                    Text(
-                        stringResource(
-                            when (choice) {
-                                SourceChoice.Any -> R.string.notifications_source_any
-                                SourceChoice.Scheduled -> R.string.notifications_source_scheduled
-                                SourceChoice.NotScheduled -> R.string.notifications_source_not_scheduled
-                            },
-                        ),
-                        maxLines = 1,
+    PaiSheet(onDismiss = onDismiss, title = stringResource(R.string.notifications_filters_title)) { sheet ->
+        val all = stringResource(R.string.notifications_filter_all)
+        ChipRow {
+            (listOf(NotificationFilter.ALL to all) + state.feedKinds.map { it.id to it.label.ifBlank { it.id } })
+                .forEach { (id, label) ->
+                    val count = if (id == NotificationFilter.ALL) state.unread else state.unreadByChannel[id] ?: 0
+                    PaiChip(
+                        label,
+                        Modifier.testTag(NotificationsTags.kind(id)),
+                        selected = id == state.filter.kindId,
+                        count = count.takeIf { it > 0 },
+                        onClick = { sheet.close { callbacks.onKind(id) } },
+                    )
+                }
+        }
+        if (state.offersSourceChoice) {
+            SectionLabel(stringResource(R.string.notifications_source_label))
+            ChipRow {
+                SourceChoice.entries.forEach { choice ->
+                    PaiChip(
+                        sourceWords(choice),
+                        Modifier.testTag(NotificationsTags.source(choice)),
+                        selected = state.filter.source == choice,
+                        onClick = { callbacks.onSource(choice) },
                     )
                 }
             }
@@ -309,61 +260,21 @@ private fun HiddenUnreadHint(
     onShowAll: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(NotificationsTags.HINT),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).testTag(NotificationsTags.HINT),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             pluralStringResource(R.plurals.notifications_hidden_unread, count, count),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = PaiType.body2,
+            color = PaiColors.current.on2,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onShowAll, modifier = Modifier.testTag(NotificationsTags.SHOW_ALL)) {
-            Text(stringResource(R.string.notifications_show_all))
-        }
-    }
-}
-
-@Composable
-private fun emptyText(state: NotificationsState): String {
-    val kind = state.kindLabel?.lowercase(Locale.current.platformLocale)
-    val unread = state.filter.unreadOnly
-    return when {
-        kind != null && unread -> stringResource(R.string.notifications_empty_unread_kind, kind)
-        kind != null -> stringResource(R.string.notifications_empty_kind, kind)
-        unread -> stringResource(R.string.notifications_empty_unread)
-        else -> stringResource(R.string.notifications_empty)
-    }
-}
-
-@Composable
-private fun Message(
-    text: String,
-    tag: String? = null,
-) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.TopCenter) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
+        PaiButton(
+            stringResource(R.string.notifications_show_all),
+            onShowAll,
+            Modifier.testTag(NotificationsTags.SHOW_ALL),
+            style = PaiButtonStyle.Text,
         )
-    }
-}
-
-@Composable
-private fun LoadError(
-    text: String,
-    onRetry: () -> Unit,
-) {
-    Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(text, color = PaiColors.roles.error, modifier = Modifier.testTag(NotificationsTags.ERROR))
-        Button(onClick = onRetry) { Text(stringResource(R.string.notifications_retry)) }
     }
 }
 
@@ -374,6 +285,7 @@ private const val LOAD_AHEAD_ROWS = 15
 private fun Rows(
     state: NotificationsState,
     listState: LazyListState,
+    padding: PaddingValues,
     expanded: Set<String>,
     callbacks: NotificationsCallbacks,
 ) {
@@ -388,20 +300,56 @@ private fun Rows(
             if (state.hasMore && last >= state.rows.size - LOAD_AHEAD_ROWS) callbacks.onLoadMore()
         }
     }
-    LazyColumn(Modifier.fillMaxSize().testTag(NotificationsTags.LIST), state = listState) {
-        items(state.rows, key = { it.id }) { row ->
-            NotificationRow(row, row.channelIn(state.feedKinds), now, row.id in expanded, callbacks.rows)
-            HorizontalDivider()
+    LazyColumn(Modifier.fillMaxSize().testTag(NotificationsTags.LIST), state = listState, contentPadding = padding) {
+        item(key = "~chips") { Chips(state, callbacks) }
+        when {
+            state.rows.isNotEmpty() ->
+                itemsIndexed(state.rows, key = { _, row -> row.id }) { index, row ->
+                    NotificationRow(
+                        row,
+                        row.channelIn(state.feedKinds),
+                        now,
+                        row.id in expanded,
+                        callbacks.rows,
+                        onExpand = { callbacks.onExpand(row.id) },
+                        modifier = Modifier.animateItem().hairlineAbove(index > 0),
+                    )
+                }
+            state.loadError != null && !state.loaded ->
+                item(key = "~failed") {
+                    EmptyState(
+                        PaiIcons.warning,
+                        stringResource(R.string.notifications_load_failed),
+                        state.loadError.orEmpty(),
+                        Modifier.testTag(NotificationsTags.ERROR),
+                        action = NoticeAction(stringResource(R.string.notifications_retry), callbacks.onRefresh),
+                    )
+                }
+            !state.loaded -> item(key = "~loading") { LoadingText() }
+            else -> item(key = "~empty") { Empty(state) }
         }
         if (state.loadingMore) {
-            item(key = "~older") {
-                Text(
-                    stringResource(R.string.notifications_loading_older),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(12.dp).testTag(NotificationsTags.OLDER),
-                )
-            }
+            item(key = "~older") { LoadingText(Modifier.testTag(NotificationsTags.OLDER)) }
         }
     }
+}
+
+@Composable
+private fun Empty(state: NotificationsState) {
+    val kind = state.kindLabel
+    val unread = state.filter.unreadOnly
+    val title =
+        when {
+            kind != null && unread -> stringResource(R.string.notifications_empty_unread_kind, kind)
+            kind != null -> stringResource(R.string.notifications_empty_kind, kind)
+            unread -> stringResource(R.string.notifications_empty_unread)
+            else -> stringResource(R.string.notifications_empty)
+        }
+    EmptyState(
+        PaiIcons.notifications,
+        title,
+        stringResource(R.string.notifications_empty_text),
+        Modifier.testTag(NotificationsTags.EMPTY),
+        hue = PaiHue.Rose,
+    )
 }

@@ -1,31 +1,18 @@
 package com.frederikberg.pai.subagents
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -43,7 +30,16 @@ import com.frederikberg.pai.kit.subagents.SubagentBarPresenter
 import com.frederikberg.pai.kit.subagents.SubagentControlsState
 import com.frederikberg.pai.kit.subagents.subagentLabel
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiCard
+import com.frederikberg.pai.ui.kit.PaiCircleButton
+import com.frederikberg.pai.ui.kit.PaiField
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 
 object SubagentBarTags {
     const val BAR = "subagent-bar"
@@ -121,32 +117,24 @@ fun SubagentBarContent(
             MessageField(state, label, onText, onSend)
             Hints(state, controls)
         } else {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth().testTag(SubagentBarTags.READ_ONLY),
-            ) {
+            PaiCard(Modifier.testTag(SubagentBarTags.READ_ONLY)) {
                 Text(
                     controls?.reason ?: stringResource(R.string.openitems_bar_read_only),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
             if (state.endsForGood) EndAgent(state, label, onStop, onConfirmEnd)
         }
-        if (controls ==
-            null
-        ) {
-            state.loadError?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PaiColors.roles.error,
-                )
-            }
+        if (controls == null) {
+            state.loadError?.let { Text(it, style = PaiType.body2, color = PaiColors.current.red.text) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             if (controls != null && controls.canNudge && controls.canInterrupt) {
                 val title =
                     when {
@@ -156,14 +144,13 @@ fun SubagentBarContent(
                     }
                 StopButton(title, enabled = !state.isBusy, onClick = onStop, tag = SubagentBarTags.STOP)
             }
-            Spacer(Modifier.weight(1f))
             if (parentId != null) {
-                TextButton(
-                    onClick = { onOpenParent(parentId) },
-                    modifier = Modifier.testTag(SubagentBarTags.OPEN_PARENT),
-                ) {
-                    Text(stringResource(R.string.openitems_bar_open_parent))
-                }
+                PaiButton(
+                    stringResource(R.string.openitems_bar_open_parent),
+                    { onOpenParent(parentId) },
+                    Modifier.testTag(SubagentBarTags.OPEN_PARENT),
+                    style = PaiButtonStyle.Text,
+                )
             }
         }
     }
@@ -176,24 +163,26 @@ private fun MessageField(
     onText: (String) -> Unit,
     onSend: () -> Unit,
 ) {
-    // The field owns its text while it is typed into: a value read back through the store's flow lags the keys
-    // and drops some. The store's text is taken in when a send or a stop ends, which may have emptied it.
-    var text by remember { mutableStateOf(state.text) }
-    LaunchedEffect(state.isBusy) { if (!state.isBusy) text = state.text }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                text = it
-                onText(it)
-            },
-            placeholder = { Text(stringResource(R.string.openitems_bar_message_field, label)) },
-            maxLines = 5,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag(SubagentBarTags.FIELD),
-        )
-        IconButton(onClick = onSend, enabled = state.canSend, modifier = Modifier.testTag(SubagentBarTags.SEND)) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.openitems_bar_send))
+        // The field owns its text while it is typed into; the store's is taken in when a send or a stop ends.
+        Box(Modifier.weight(1f)) {
+            PaiField(
+                value = state.text,
+                onValueChange = onText,
+                revision = state.isBusy,
+                placeholder = stringResource(R.string.openitems_bar_message_field, label),
+                singleLine = false,
+                lines = 5,
+                modifier = Modifier.testTag(SubagentBarTags.FIELD),
+            )
         }
+        PaiCircleButton(
+            PaiIcons.arrowUpward,
+            stringResource(R.string.openitems_bar_send),
+            onSend,
+            Modifier.testTag(SubagentBarTags.SEND),
+            enabled = state.canSend,
+        )
     }
 }
 
@@ -210,8 +199,7 @@ private fun Hints(
 }
 
 @Composable
-private fun Hint(text: String) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Hint(text: String) = Text(text, style = PaiType.meta, color = PaiColors.current.on2)
 
 /** A foreground agent cannot be continued, so ending it asks first: the first tap arms the button, the second ends the agent. */
 @Composable
@@ -226,11 +214,13 @@ private fun EndAgent(
         Hint(SubagentBarPresenter.endHint(confirming, label))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (confirming) {
-                TextButton(onClick = {
-                    onConfirmEnd(false)
-                }, enabled = !state.isBusy, modifier = Modifier.testTag(SubagentBarTags.END_CANCEL)) {
-                    Text(stringResource(R.string.openitems_bar_cancel))
-                }
+                PaiButton(
+                    stringResource(R.string.openitems_bar_cancel),
+                    { onConfirmEnd(false) },
+                    Modifier.testTag(SubagentBarTags.END_CANCEL),
+                    style = PaiButtonStyle.Text,
+                    enabled = !state.isBusy,
+                )
             }
             val title =
                 when {
@@ -252,15 +242,7 @@ private fun StopButton(
     onClick: () -> Unit,
     tag: String,
 ) {
-    val error = PaiColors.roles.error
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        border = BorderStroke(1.dp, error.copy(alpha = 0.45f)),
-        modifier = Modifier.heightIn(min = 48.dp).testTag(tag),
-    ) {
-        Text(title, color = error)
-    }
+    PaiButton(title, onClick, Modifier.testTag(tag), style = PaiButtonStyle.Danger, enabled = enabled)
 }
 
 @Composable
@@ -268,9 +250,7 @@ private fun NudgeRow(nudge: SubagentNudge) {
     val failed = nudge.state == SubagentNudgeState.Failed
     val done = SubagentBarPresenter.isDone(nudge)
     val kind =
-        if (nudge.kind ==
-            SubagentNudgeKind.Interrupt
-        ) {
+        if (nudge.kind == SubagentNudgeKind.Interrupt) {
             stringResource(R.string.openitems_bar_stop_kind)
         } else {
             stringResource(R.string.openitems_bar_message_kind)
@@ -280,27 +260,23 @@ private fun NudgeRow(nudge: SubagentNudge) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(kind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Surface(
-            shape = RoundedCornerShape(4.dp),
-            color =
-                when {
-                    failed -> PaiColors.roles.error.copy(alpha = 0.15f)
-                    done -> PaiColors.roles.dotDone.copy(alpha = 0.15f)
-                    else -> MaterialTheme.colorScheme.surfaceContainer
+        Text(kind, style = PaiType.meta, color = PaiColors.current.on2)
+        Tag(
+            SubagentBarPresenter.stateLabel(nudge.state),
+            PaiColors.current.hue(
+                if (failed) {
+                    PaiHue.Red
+                } else if (done) {
+                    PaiHue.Green
+                } else {
+                    PaiHue.Blue
                 },
-        ) {
-            Text(
-                SubagentBarPresenter.stateLabel(nudge.state),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (failed) PaiColors.roles.error else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+            ),
+        )
         Text(
             SubagentBarPresenter.detail(nudge),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = PaiType.meta,
+            color = PaiColors.current.on2,
             modifier = Modifier.weight(1f),
         )
     }

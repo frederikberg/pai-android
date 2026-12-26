@@ -86,7 +86,7 @@ data class NewSessionState(
     val claudeSignedOut: Boolean = false,
     /** The first message is queued and the session not created yet. */
     val starting: Boolean = false,
-    /** A guest picks no folder, and an ultra-fast chat of theirs is kept in one of their namespaces. */
+    /** An ultra-fast chat of a guest is kept in one of their namespaces. */
     val guest: Boolean = false,
     val spaces: List<GuestSpace> = emptyList(),
     /** The namespace the chat would be kept in, null where the person has to say. */
@@ -205,16 +205,14 @@ private fun Choices(
             modifier = Modifier.testTag(NewSessionTags.MODEL),
             onClick = { onChoose(Choosing.Model) },
         )
-        if (!state.guest) {
-            PaiRow(
-                title = stringResource(R.string.sessions_new_folder),
-                value = state.workingDir?.let(::folderName) ?: stringResource(R.string.sessions_new_folder_default),
-                leading = { PaiIcon(PaiIcons.folder, null) },
-                opens = RowOpens.Place,
-                modifier = Modifier.testTag(NewSessionTags.FOLDER),
-                onClick = onPickFolder,
-            )
-        }
+        PaiRow(
+            title = stringResource(R.string.sessions_new_folder),
+            value = state.workingDir?.let(::folderName) ?: stringResource(R.string.sessions_new_folder_default),
+            leading = { PaiIcon(PaiIcons.folder, null) },
+            opens = RowOpens.Place,
+            modifier = Modifier.testTag(NewSessionTags.FOLDER),
+            onClick = onPickFolder,
+        )
         PaiSwitchRow(
             stringResource(R.string.compose_no_memory),
             pickers.noMemory,

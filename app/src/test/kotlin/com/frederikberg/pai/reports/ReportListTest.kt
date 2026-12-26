@@ -185,7 +185,13 @@ class ReportListTest {
         show()
         compose.onNodeWithTag(ReportsTags.LIST).performScrollToIndex(30)
         compose.waitForIdle()
-        compose.onNodeWithTag(ReportsTags.view(ReportListView.Unread)).performClick()
+        // The tabs have scrolled away with the rows; the list changes the way a tap on one would.
+        store.launch {
+            setQuery(
+                store.state.value.query
+                    .copy(view = ReportListView.Unread),
+            )
+        }
         compose.waitUntil(5_000) { store.state.value.loaded && store.state.value.query.view == ReportListView.Unread }
         compose.waitForIdle()
         assertEquals(0f, compose.onNodeWithTag(ReportsTags.LIST).scrolled(), 0f)

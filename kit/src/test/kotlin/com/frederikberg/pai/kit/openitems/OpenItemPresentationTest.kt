@@ -92,83 +92,30 @@ class OpenItemPresentationTest {
     }
 
     @Test
-    fun pinRowsPutFreeItemsFirstThenOneSubHeadPerReportWithItsItems() {
-        val report = OpenItemReport("r1", "Garden report")
-        val rows =
-            OpenItemPinRow.rows(
-                listOf(decision(1, report = report), decision(2), suggestion(1, report = report), suggestion(2)),
-            )
-        assertEquals(
-            listOf("d2-$SESSION_A", "s2-$SESSION_A", "report:r1", "d1-$SESSION_A", "s1-$SESSION_A"),
-            rows.map { it.key },
-        )
-    }
-
-    @Test
-    fun pinRowsKeepAnItemClosedHereWhileItsUndoIsShownAndHonourTheFilter() {
-        val closed = decision(1, state = OpenItemState.Todo)
-        val items = listOf(closed, decision(2, pick = "yes"), suggestion(1))
-        assertEquals(listOf(decision(2).id, suggestion(1).id), OpenItemPinRow.rows(items).map { it.key })
-        assertEquals(
-            listOf(
-                closed.id,
-                decision(2).id,
-                suggestion(1).id,
-            ),
-            OpenItemPinRow.rows(items, keeping = closed.id).map {
-                it.key
-            },
-        )
-        assertEquals(listOf(decision(2).id), OpenItemPinRow.rows(items, OpenItemPinFilter.Picked).map { it.key })
-        assertEquals(listOf(suggestion(1).id), OpenItemPinRow.rows(items, OpenItemPinFilter.Suggestions).map { it.key })
-    }
-
-    @Test
-    fun theListGroupsByReportThenSessionThenSlotAndOrdersGroupsNewestFirst() {
+    fun theListGroupsBySourceWithQuestionsFirstAndNewestFirst() {
         val report = OpenItemReport("r1", "Garden report", "2026-11-22T08:00:00+00:00")
         val older = sessionOwner(SESSION_B).copy(lastActivityAt = "2026-11-18T08:00:00+00:00")
         val slot = OpenItemOwner(OpenItemOwnerKind.New)
-        val sections =
-            OpenItemSections.of(
+        val groups =
+            OpenItemGroup.of(
                 listOf(
+                    suggestion(3, sessionOwner(SESSION_B)),
                     decision(2, older),
                     decision(1, report = report),
                     decision(3),
+                    suggestion(1),
                     decision(1, slot),
                     decision(2),
-                    suggestion(1),
                 ),
             )
-        assertEquals(
-            listOf(
-                "report:r1",
-                "session:$SESSION_A",
-                "slot",
-                "session:$SESSION_B",
-            ).sorted(),
-            sections.needsYou
-                .map {
-                    it.key
-                }.sorted(),
-        )
-        assertEquals("report:r1", sections.needsYou.first().key)
-        assertEquals(
-            listOf(decision(2).id, decision(3).id),
-            sections.needsYou
-                .first {
-                    it.key == "session:$SESSION_A"
-                }.items
-                .map { it.id },
-        )
-        assertEquals(listOf("session:$SESSION_A"), sections.youCould.map { it.key })
-        assertEquals("Garden report", sections.needsYou.first().title)
-        assertNull(sections.needsYou.first { it.key == "slot" }.title)
-    }
 
-    @Test
-    fun aSessionGroupIsNamedByItsScheduledTaskBeforeItsTitle() {
-        val sections = OpenItemSections.of(listOf(decision(1, sessionOwner(taskName = "Nightly"))))
-        assertEquals("Nightly", sections.needsYou.single().title)
+        assertEquals("report:r1", groups.first().key)
+        assertEquals("Garden report", groups.first().title)
+        assertNull(groups.first { it.key == "slot" }.title)
+        assertEquals(
+            listOf(decision(2).id, decision(3).id, suggestion(1).id),
+            groups.first { it.key == "session:$SESSION_A" }.items.map { it.id },
+        )
     }
 
     @Test
@@ -189,50 +136,6 @@ class OpenItemPresentationTest {
         assertFalse(sessionOwner(state = "closed").hasLiveComposer)
         assertTrue(OpenItemOwner(OpenItemOwnerKind.New).hasLiveComposer)
         assertFalse(OpenItemOwner().hasLiveComposer)
-    }
-
-    @Test
-    fun aClosedItemSaysHowItEnded() {
-        assertEquals(
-            "answered: yes",
-            ItemWords.closedPhrase(decision(1).copy(state = OpenItemState.Answered, answer = "yes")),
-        )
-        assertEquals("made a todo", ItemWords.closedPhrase(decision(1, state = OpenItemState.Todo)))
-        val moved =
-            decision(
-                1,
-                state = OpenItemState.Moved,
-            ).copy(
-                movedTo =
-                    com.frederikberg.pai.contract
-                        .DecisionMovedTo("x", "Other", 4),
-            )
-        assertEquals("moved to Other as D4", ItemWords.closedPhrase(moved))
-        assertEquals("D1 Decision 1 — dismissed", ItemWords.closedLine(decision(1, state = OpenItemState.Dismissed)))
-    }
-
-    @Test
-    fun aRecommendedDecisionOptionSaysSoAndASuggestionsDoesNot() {
-        assertEquals("yes (recommended)", ItemWords.optionLabel(decision(1), "yes", "(recommended)"))
-        assertEquals("no", ItemWords.optionLabel(decision(1), "no", "(recommended)"))
-        assertEquals(
-            "Do it",
-            ItemWords.optionLabel(suggestion(1).copy(recommendation = "Do it"), "Do it", "(recommended)"),
-        )
-    }
-
-    @Test
-    fun theAnswerGridEndsWithOtherTodoAndDismiss() {
-        assertEquals(
-            listOf(
-                ItemWords.Answer.Option("yes"),
-                ItemWords.Answer.Option("no"),
-                ItemWords.Answer.OwnWords,
-                ItemWords.Answer.Todo,
-                ItemWords.Answer.Dismiss,
-            ),
-            ItemWords.answers(decision(1)),
-        )
     }
 
     @Test
@@ -265,13 +168,5 @@ class OpenItemPresentationTest {
         val report = OpenItemReport("r1", "Weekly")
         assertTrue(TransferCandidates.canMove(decision(1)))
         assertFalse(TransferCandidates.canMove(suggestion(2, report = report)))
-        assertFalse(
-            ItemWords
-                .answers(
-                    suggestion(2, report = report),
-                    offersTransfer = true,
-                ).contains(ItemWords.Answer.Transfer),
-        )
-        assertTrue(ItemWords.answers(decision(1), offersTransfer = true).last() == ItemWords.Answer.Transfer)
     }
 }

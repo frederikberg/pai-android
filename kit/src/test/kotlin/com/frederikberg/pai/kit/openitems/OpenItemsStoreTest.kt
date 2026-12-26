@@ -596,30 +596,22 @@ class OpenItemsStoreTest {
         }
 
     @Test
-    fun pickAllRecommendedPicksOnlyOpenDecisionsWithoutAPick() =
-        runTest {
-            remote.open = listOf(decision(1), decision(2, pick = "no"), decision(3, recommendation = ""), suggestion(1))
-            val store = store()
-            store.refresh()
-
-            store.pickAllRecommended(store.state.value.items)
-            runCurrent()
-
-            assertEquals(listOf(decision(1).id to "yes"), remote.picks)
-        }
-
-    @Test
-    fun pickAllRecommendedAnswersHowManyTheServerRefused() =
+    fun anItemAnsweredByAMessageStaysAnsweredWhileTheServerStillListsItOpen() =
         runTest {
             remote.open = listOf(decision(1), decision(2))
-            remote.failPick = ApiError.Detail("Not open", 409)
             val store = store()
             store.refresh()
 
-            val refused = store.pickAllRecommended(store.state.value.items)
-            runCurrent()
+            store.markSent(decision(1), "yes")
+            store.refresh()
 
-            assertEquals(2, refused.await())
+            assertEquals(1, store.state.value.summary.decisions)
+            assertEquals(
+                OpenItemState.Answered,
+                store.state.value.items
+                    .first()
+                    .state,
+            )
         }
 
     @Test

@@ -90,7 +90,8 @@ fun SessionRow(
             },
         leading = { StateDot(PaiColors.roles.dot(session.displayState)) },
         second = second,
-        secondLines = 1,
+        // What the session is doing is read in full; its first words are only a hint and take one line.
+        secondLines = if (dot == Dot.Done || dot == Dot.Closed) 1 else Int.MAX_VALUE,
         value = time,
         atFirstLine = true,
         titleIcon = PaiIcons.keepFill.takeIf { pinned },
