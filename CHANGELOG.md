@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Times and dates are written the same way everywhere and follow the phone's 12 or 24 hour setting.
-- On a phone that lists German among its languages, long words break at German syllables; otherwise they are not divided.
+- Long words break at German syllables, also on a phone set to another language.
 - At large text the button over a list shows its icon alone, and a number stays on the line of its unit.
 - A conversation shows answers as plain text. Everything done on the way to one is a single line, "Thought and looked things up · 4 steps · 19 s", that always opens to the steps. Only what ends in an arrow or is a button opens.
 - Tables are drawn as tables, changed files line by line in colour, and formulas are kept as they are written.

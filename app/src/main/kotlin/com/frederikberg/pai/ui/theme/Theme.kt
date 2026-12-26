@@ -12,10 +12,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 
 /** The corner radii of the app; a pill or a circle is `CircleShape`. */
 object PaiShapes {
@@ -83,9 +81,7 @@ fun PaiTheme(
 ) {
     val tokens = if (darkTheme) PaiTokens.Dark else PaiTokens.Light
     val density = LocalDensity.current
-    val languages = LocalConfiguration.current.locales
-    val german = (0 until languages.size()).any { languages[it].language == Locale.GERMAN.language }
-    val type = remember(density, german) { PaiTypeStyles(density, german) }
+    val type = remember(density) { PaiTypeStyles(density) }
     val colors = remember(tokens) { tokens.material() }
     val typography = remember(type) { type.material() }
     CompositionLocalProvider(LocalPaiTokens provides tokens, LocalPaiType provides type) {
