@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.MeResponse
 import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.settings.SettingsPage
@@ -94,7 +95,7 @@ class SettingsScreenTest {
     fun signingOutAsksFirstAndOnlyThenSignsOut() {
         show()
 
-        compose.onNodeWithTag(SettingsTags.SIGN_OUT).performClick()
+        compose.onNodeWithTag(SettingsTags.SIGN_OUT).performScrollTo().performClick()
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithText("Sign out?").assertExists()
         compose.onNodeWithTag(SettingsTags.CONFIRM_SIGN_OUT).performClick()
@@ -106,7 +107,7 @@ class SettingsScreenTest {
     fun cancellingTheConfirmationKeepsThePersonSignedIn() {
         show()
 
-        compose.onNodeWithTag(SettingsTags.SIGN_OUT).performClick()
+        compose.onNodeWithTag(SettingsTags.SIGN_OUT).performScrollTo().performClick()
         compose.onNodeWithText("Cancel").performClick()
 
         assertEquals(emptyList<String>(), calls)
