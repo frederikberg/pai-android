@@ -77,6 +77,8 @@ data class OutboxEntry(
     val landsAtUserCount: Int = 0,
     /** How the message was captured, fixed at Send and kept through every retry; null for an ordinary message. */
     val clientMode: String? = null,
+    /** An attempt ended without saying whether the server has the message. */
+    val mayHaveArrived: Boolean = false,
 ) {
     val draftKey: String get() = target.draftKey
 
@@ -85,9 +87,9 @@ data class OutboxEntry(
 
     /**
      * Whether a request carrying this entry may have reached the server: one is in the air, or an earlier
-     * one failed without an answer. The only entries that cannot are those no request was ever issued for.
+     * one got through to it, or may have. One that never found a connection is still only on this phone.
      */
-    val mayHaveLeft: Boolean get() = state == OutboxState.Sending || attempts > 0
+    val mayHaveLeft: Boolean get() = state == OutboxState.Sending || mayHaveArrived
 }
 
 /** Where the outbox keeps entries across a process death. */

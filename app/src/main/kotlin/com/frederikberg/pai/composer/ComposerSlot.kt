@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -23,7 +24,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.DisplayState
@@ -50,11 +54,13 @@ import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.drafts.PictureReading
 import com.frederikberg.pai.kit.drafts.StagedState
+import com.frederikberg.pai.kit.live.Reachability
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.LocalAppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.playback.playback
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.transcript.PendingMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -225,11 +231,21 @@ internal fun ComposerPanel(
             (Outbox.entriesFor(outboxEntries, sessionId).isNotEmpty() || deliveries[sessionId]?.hasQueued == true)
     val runs = session?.displayState == DisplayState.Working
     val usualMode = graph.takeMode(connection)
+    // The first message of a new session stands here in the person's sight until its session opens.
+    var sentHere by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    val first = if (sessionId == null) Outbox.firstMessageWaiting(outboxEntries, sentHere) else null
+    val reachability by connection.reachability.collectAsState()
 
     fun send() {
         val outbox = if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
-        hub.send(outbox)?.let(onQueued)
+        hub.send(outbox)?.let {
+            sentHere = it.id
+            onQueued(it)
+        }
     }
+
+    // One that was waiting when the person came here is theirs to follow too.
+    LaunchedEffect(first?.id) { first?.takeIf { it.id != sentHere }?.let(onQueued) }
 
     fun attachPasted(uris: List<Uri>) {
         scope.launch {
@@ -254,13 +270,22 @@ internal fun ComposerPanel(
         }
     }
     var plusOpen by rememberSaveable(key) { mutableStateOf(false) }
+    if (first != null) {
+        FirstMessage(
+            first,
+            online = reachability == Reachability.Online,
+            onRetry = { hub.retry(first.id) },
+            onTakeBack = { hub.takeFirstMessageBack(first.id) },
+            modifier = modifier,
+        )
+    }
     ComposerBar(
         field = field,
         view =
             ComposerView(
                 chips = chips,
                 marks = marks,
-                canSend = text.isNotBlank() || chips.isNotEmpty(),
+                canSend = first == null && (text.isNotBlank() || chips.isNotEmpty()),
                 turnRuns = runs,
                 refusal = refusals[key],
                 earlierDraft = draft?.overtaken != null,
@@ -384,6 +409,31 @@ internal fun ComposerPanel(
         )
     }
 }
+
+/** The message a new session begins with, on its way: what it says, what it waits for, and the way back. */
+@Composable
+internal fun FirstMessage(
+    entry: OutboxEntry,
+    online: Boolean,
+    onRetry: () -> Unit,
+    onTakeBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // One stumble of a connection that is there is no news.
+    val waits = entry.attempts > if (online) 1 else 0
+    PendingMessage(
+        entry.text,
+        entry.draftAttachmentIds.size + entry.inline.size,
+        stringResource(if (waits) R.string.compose_first_waits else R.string.compose_first_starting),
+        modifier.testTag(ComposerTags.FIRST_MESSAGE).padding(horizontal = 16.dp),
+        lines = FIRST_MESSAGE_LINES,
+        onRetry = onRetry.takeIf { waits },
+        onTakeBack = onTakeBack.takeIf { waits && !entry.mayHaveArrived },
+    )
+}
+
+/** Enough to know the message by, with the keyboard open and large text. */
+private const val FIRST_MESSAGE_LINES = 5
 
 private fun other(mode: TakeMode) = if (mode == TakeMode.Live) TakeMode.Batch else TakeMode.Live
 

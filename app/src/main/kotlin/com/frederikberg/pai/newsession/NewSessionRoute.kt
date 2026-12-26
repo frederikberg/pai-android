@@ -109,6 +109,7 @@ fun NewSessionRoute(
     LaunchedEffect(waiting?.result) {
         val created = waiting?.result?.sessionId ?: return@LaunchedEffect
         waitingFor = null
+        hub.followInto(created)
         nav.back()
         nav.openSession(created)
     }

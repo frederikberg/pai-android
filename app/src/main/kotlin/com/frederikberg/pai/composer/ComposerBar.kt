@@ -62,6 +62,7 @@ object ComposerTags {
     const val ATTACHMENTS = "composer-attachments"
     const val RESUME = "composer-resume"
     const val PLAYBACK = "composer-menu-playback"
+    const val FIRST_MESSAGE = "composer-first-message"
     const val REFUSAL = "composer-refusal"
 }
 

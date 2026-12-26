@@ -67,7 +67,6 @@ object NewSessionTags {
     const val KIND = "new-session-kind"
     const val MODEL = "new-session-model"
     const val NO_MEMORY = "new-session-no-memory"
-    const val STARTING = "new-session-starting"
     const val READERS = "new-session-readers"
     const val CREDIT = "new-session-credit"
     const val OPTIONS = "new-session-options"
@@ -94,7 +93,7 @@ data class NewSessionState(
     /** The folder a custom session starts in, null for the type's own. */
     val workingDir: String? = null,
     val claudeSignedOut: Boolean = false,
-    /** The first message is queued and the session not created yet. */
+    /** The first message is on its way: it stands above the message box, and what it was sent with is settled. */
     val starting: Boolean = false,
     /** An ultra-fast chat of a guest is kept in one of their namespaces. */
     val guest: Boolean = false,
@@ -143,6 +142,7 @@ fun NewSessionScreen(
         topBar = { PushedBar(stringResource(R.string.sessions_new_title), onBack) },
         bottomBar = { composer(Modifier) },
     ) { padding ->
+        if (state.starting) return@PaiScaffold
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Column(
                 Modifier
@@ -193,14 +193,6 @@ fun NewSessionScreen(
                                 }
                             }
                         }
-                    }
-                    if (state.starting) {
-                        Text(
-                            stringResource(R.string.sessions_new_starting),
-                            style = PaiType.body2,
-                            color = PaiColors.current.accentText,
-                            modifier = Modifier.testTag(NewSessionTags.STARTING),
-                        )
                     }
                 }
             }

@@ -102,6 +102,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The first message of a new session stays in sight until its session opens. Without a connection it says what it waits
+  for, can be tried again or taken back, and goes out once; what is typed meanwhile moves into the new conversation.
+- A message that never found a connection can be taken back while still offline.
 - The large title of an app comes back when its list is scrolled to the top again, and in Todos the small title opens the
   same menu of views, lists and tags.
 - An alarm wakes the phone and opens its screen also while other notifications of the app are showing.

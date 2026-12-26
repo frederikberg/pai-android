@@ -136,7 +136,10 @@ class Outbox(
     /** Reads what an earlier process left and sends it. An entry found mid-flight was interrupted, and the send is idempotent under its own id. */
     suspend fun hydrate() {
         val stored = runCatching { storage.loadAll() }.getOrDefault(emptyList())
-        val revived = stored.map { if (it.state == OutboxState.Sending) it.copy(state = OutboxState.Queued) else it }
+        val revived =
+            stored.map {
+                if (it.state == OutboxState.Sending) it.copy(state = OutboxState.Queued, mayHaveArrived = true) else it
+            }
         _entries.update { (it + revived.filter { e -> it.none { x -> x.id == e.id } }).sortedBy { e -> e.createdAtMs } }
         revived.forEach { attachments.withhold(it.draftKey, it.namedRows) }
         revived
@@ -469,6 +472,7 @@ class Outbox(
                     attempts = attempts,
                     nextAttemptAtMs = clock() + backoff(attempts),
                     lastError = e.userMessage,
+                    mayHaveArrived = it.mayHaveArrived || (e as? ApiError.Transport)?.neverLeft != true,
                 )
             }
         }
@@ -489,6 +493,15 @@ class Outbox(
                 is ApiError.ProxyRequiresBrowserLogin -> false
                 else -> error.statusCode == null || error.isTransient
             }
+
+        /**
+         * The first message that stands for the conversation it will begin: the one sent under [sentHere], or one that
+         * found no way to the server and waits, wherever it was written.
+         */
+        fun firstMessageWaiting(
+            entries: List<OutboxEntry>,
+            sentHere: String?,
+        ): OutboxEntry? = entriesFor(entries, null).firstOrNull { it.id == sentHere || it.attempts > 0 }
 
         /** Every entry the session's strip draws a bubble for, including one that created the session, which carries its id only in its result. */
         fun entriesFor(

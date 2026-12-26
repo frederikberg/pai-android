@@ -188,8 +188,14 @@ class ComposerHub(
      * Turns the draft of [target] into a queued message and empties the composer at once. Answers the
      * queued entry, or null when there is nothing to send. The text is sent as typed apart from
      * surrounding blank space.
+     *
+     * While a first message waits for a connection, another one is not taken: written after it, it belongs to the
+     * same conversation and would begin a second one.
      */
     fun send(target: OutboxTarget): OutboxEntry? {
+        if (target is OutboxTarget.NewSession && Outbox.firstMessageWaiting(outbox.entries.value, null) != null) {
+            return null
+        }
         val key = target.draftKey
         val draft = drafts.get(key)
         val text = draft.text.trim()
@@ -250,6 +256,35 @@ class ComposerHub(
         combine(outbox.entries, _deliveries.map { it[sessionId] ?: SessionDelivery() }) { entries, delivery ->
             pendingBubbles(sessionId, Outbox.entriesFor(entries, sessionId), delivery)
         }
+
+    /**
+     * The first message of [sessionId] was taken: what was typed after it goes into that conversation's message box.
+     * With files it stays where it is, because they are filed under the draft they were added to.
+     */
+    fun followInto(sessionId: String) {
+        val typed = drafts.get(NEW_DRAFT_KEY).text
+        val hasFiles =
+            attachments.state.value
+                .chips(NEW_DRAFT_KEY)
+                .isNotEmpty()
+        if (typed.isBlank() || hasFiles) return
+        drafts.prependText(sessionId, typed)
+        drafts.replaceText(NEW_DRAFT_KEY, "")
+    }
+
+    /**
+     * Takes a first message that waits for a connection back into the message box. There is no session yet the server
+     * could be asked about, so one that may have arrived stays: it goes out again under its own id.
+     */
+    fun takeFirstMessageBack(id: String) {
+        scope.launch {
+            val settled =
+                outbox.entries
+                    .map { all -> all.firstOrNull { it.id == id } }
+                    .first { it == null || it.state != OutboxState.Sending }
+            if (settled != null && settled.result == null && !settled.mayHaveLeft) outbox.putBackInComposer(id)
+        }
+    }
 
     override fun retry(id: String) = outbox.retry(id)
 

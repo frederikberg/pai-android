@@ -76,6 +76,7 @@ class DiskOutboxStorage(
         val seenMessageId: Long? = null,
         val landsAtUserCount: Int = 0,
         val clientMode: String? = null,
+        val mayHaveArrived: Boolean? = null,
     ) {
         fun toEntry(): OutboxEntry {
             val target =
@@ -106,6 +107,8 @@ class DiskOutboxStorage(
                 seenMessageId = seenMessageId,
                 landsAtUserCount = landsAtUserCount,
                 clientMode = clientMode,
+                // An entry kept without the answer: any attempt may have arrived.
+                mayHaveArrived = mayHaveArrived ?: (attempts > 0),
             )
         }
 
@@ -141,6 +144,7 @@ class DiskOutboxStorage(
                     seenMessageId = entry.seenMessageId,
                     landsAtUserCount = entry.landsAtUserCount,
                     clientMode = entry.clientMode,
+                    mayHaveArrived = entry.mayHaveArrived,
                 )
             }
         }

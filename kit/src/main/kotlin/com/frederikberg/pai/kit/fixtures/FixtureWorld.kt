@@ -21,6 +21,9 @@ enum class FixtureScenario(
     /** Every request but the sign-in's fails as without a network. */
     Offline("offline"),
 
+    /** As without a network for as long as the phone has none, and a normal week again once it is back. */
+    PhoneNetwork("phone_network"),
+
     /** The server answers every request but the sign-in's with an error. */
     Error("error"),
 
@@ -43,6 +46,8 @@ enum class FixtureScenario(
 class FixtureWorld(
     clock: Clock = Clock.systemDefaultZone(),
     val scenario: FixtureScenario = FixtureScenario.Normal,
+    /** Asked before each answer. */
+    private val online: () -> Boolean = { scenario != FixtureScenario.Offline },
 ) {
     internal val time = FixtureTime(clock)
 
@@ -60,11 +65,7 @@ class FixtureWorld(
     @Synchronized
     internal fun answer(call: FixtureCall): FixtureAnswer? {
         if (call.segments != listOf("me")) {
-            if (scenario ==
-                FixtureScenario.Offline
-            ) {
-                throw UnknownHostException("Unable to resolve host \"fixture.invalid\"")
-            }
+            if (!online()) throw UnknownHostException("Unable to resolve host \"fixture.invalid\"")
             if (scenario == FixtureScenario.Error) return refusal(500, "Something went wrong on the server.")
         }
         return todos.handle(call)
