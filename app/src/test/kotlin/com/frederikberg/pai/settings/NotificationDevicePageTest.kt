@@ -1,6 +1,8 @@
 package com.frederikberg.pai.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -111,7 +113,8 @@ class NotificationDevicePageTest {
         compose.onNodeWithTag(DevicePageTags.tick("todos")).performClick()
         compose.onNodeWithTag(DevicePageTags.tick("reports")).performClick()
 
-        assertEquals(listOf("tick:todos:true", "tick:reports:false"), calls)
+        compose.onNodeWithTag(DevicePageTags.tick("reports")).assertIsOff().assertIsNotEnabled()
+        assertEquals(listOf("tick:todos:true"), calls)
     }
 
     @Test

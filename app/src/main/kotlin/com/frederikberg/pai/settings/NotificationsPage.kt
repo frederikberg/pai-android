@@ -1,11 +1,18 @@
 package com.frederikberg.pai.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.PushDevice
@@ -13,6 +20,7 @@ import com.frederikberg.pai.kit.settings.NotificationRow
 import com.frederikberg.pai.kit.settings.NotificationRows
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiSwitch
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.RowOpens
@@ -21,20 +29,23 @@ import java.time.Instant
 object NotificationTags {
     fun everywhere(kindId: String) = "notifications-everywhere-$kindId"
 
+    fun kind(kindId: String) = "notifications-kind-$kindId"
+
     fun phone(kindId: String) = "notifications-phone-$kindId"
 
     fun mail(kindId: String) = "notifications-mail-$kindId"
 
     fun device(deviceId: String) = "notifications-device-$deviceId"
 
+    const val SLEEP = "notifications-sleep"
     const val TICKS_UNAVAILABLE = "notifications-ticks-unavailable"
     const val NOTHING = "notifications-nothing"
 }
 
 /**
- * What reaches the person. This phone first: its push state ([thisPhone]), pausing it and sleep mode
- * ([pauseAndSleep]). Then, drawn from the server's list of kinds and nothing else: one switch per kind that turns it
- * off everywhere, a tick per kind for this phone, the other devices, and a mail switch for the kinds that mail.
+ * What may notify the person. This phone first: its push state ([thisPhone]) and pausing it ([pause]). Then one list
+ * of the server's kinds, each with one switch for whether it may notify at all; a row opens to where (this phone,
+ * mail). Sleep mode ([sleepValue] is what it is set to) and the other devices have their own pages.
  */
 @Composable
 fun NotificationsPage(
@@ -46,26 +57,17 @@ fun NotificationsPage(
     otherDevices: List<PushDevice>,
     pausedUntil: (PushDevice) -> Instant?,
     onOpenDevice: (PushDevice) -> Unit,
+    sleepValue: String,
+    onOpenSleep: () -> Unit,
     thisPhone: @Composable () -> Unit,
-    pauseAndSleep: @Composable () -> Unit = {},
+    pause: @Composable () -> Unit = {},
 ) {
     PageIntro(stringResource(R.string.settings_notifications_intro))
     thisPhone()
-    pauseAndSleep()
+    pause()
     if (rows.isNotEmpty()) {
-        PageSection(
-            stringResource(R.string.settings_notifications_reach),
-            stringResource(R.string.settings_notifications_reach_intro),
-        ) {
-            rows.forEach { row ->
-                PaiSwitchRow(
-                    row.kind.label.ifBlank { row.kind.id },
-                    row.everywhere,
-                    { onEverywhere(row, it) },
-                    Modifier.testTag(NotificationTags.everywhere(row.kind.id)),
-                    second = row.kind.help.ifBlank { null },
-                )
-            }
+        PageSection(stringResource(R.string.settings_notifications_reach)) {
+            rows.forEach { row -> KindRows(row, onEverywhere, onPhoneTick, onMail) }
         }
         if (NotificationRows.reachesNothing(rows)) {
             NoticeCard(
@@ -73,45 +75,21 @@ fun NotificationsPage(
                 Modifier.padding(top = 8.dp).testTag(NotificationTags.NOTHING),
             )
         }
-    }
-    val ticks = rows.filter { it.phoneTick != null }
-    if (phoneKnown && ticks.isNotEmpty()) {
-        PageSection(
-            stringResource(R.string.settings_notifications_this_phone_ticks),
-            stringResource(R.string.settings_notifications_ticks_intro),
-        ) {
-            ticks.forEach { row ->
-                TickRow(
-                    label = row.kind.label.ifBlank { row.kind.id },
-                    checked = row.phoneTick == true,
-                    dimmed = !row.everywhere,
-                    onChange = { onPhoneTick(row, it) },
-                    tag = NotificationTags.phone(row.kind.id),
-                )
-            }
+        if (!phoneKnown) {
+            PageIntro(
+                stringResource(R.string.settings_notifications_ticks_unavailable),
+                Modifier.padding(top = 8.dp).testTag(NotificationTags.TICKS_UNAVAILABLE),
+            )
         }
-    } else if (!phoneKnown && rows.isNotEmpty()) {
-        PageIntro(
-            stringResource(R.string.settings_notifications_ticks_unavailable),
-            Modifier.padding(top = 12.dp).testTag(NotificationTags.TICKS_UNAVAILABLE),
+    }
+    PageSection(null, modifier = Modifier.padding(top = 20.dp)) {
+        PaiRow(
+            title = stringResource(R.string.settings_sleep_switch),
+            modifier = Modifier.testTag(NotificationTags.SLEEP),
+            value = sleepValue,
+            opens = RowOpens.Place,
+            onClick = onOpenSleep,
         )
-    }
-    val mailRows = rows.filter { it.mail != null }
-    if (mailRows.isNotEmpty()) {
-        PageSection(
-            stringResource(R.string.settings_notifications_mail),
-            stringResource(R.string.settings_notifications_mail_intro),
-        ) {
-            mailRows.forEach { row ->
-                TickRow(
-                    label = row.kind.label.ifBlank { row.kind.id },
-                    checked = row.mail == true,
-                    dimmed = !row.everywhere,
-                    onChange = { onMail(row, it) },
-                    tag = NotificationTags.mail(row.kind.id),
-                )
-            }
-        }
     }
     if (otherDevices.isNotEmpty()) {
         PageSection(
@@ -140,20 +118,89 @@ fun NotificationsPage(
     }
 }
 
-/** One kind on one target; while the kind is off everywhere the row says so (it still can be switched). */
+/**
+ * One kind: its switch turns it off everywhere. While it is on and there is a choice of where, the rest of the row
+ * opens that choice under it, and the second line says so when this phone is left out.
+ */
+@Composable
+private fun KindRows(
+    row: NotificationRow,
+    onEverywhere: (NotificationRow, Boolean) -> Unit,
+    onPhoneTick: (NotificationRow, Boolean) -> Unit,
+    onMail: (NotificationRow, Boolean) -> Unit,
+) {
+    val id = row.kind.id
+    val label = row.kind.label.ifBlank { id }
+    val choices = row.everywhere && (row.phoneTick != null || row.mail != null)
+    val second =
+        when {
+            !row.everywhere -> stringResource(R.string.settings_notifications_off_everywhere)
+            row.phoneTick == false -> stringResource(R.string.settings_notifications_not_here)
+            else -> row.kind.help.ifBlank { null }
+        }
+    if (!choices) {
+        PaiSwitchRow(
+            label,
+            row.everywhere,
+            { onEverywhere(row, it) },
+            Modifier.testTag(NotificationTags.everywhere(id)),
+            second = second,
+        )
+        return
+    }
+    var open by rememberSaveable(id) { mutableStateOf(false) }
+    Column {
+        PaiRow(
+            title = label,
+            modifier = Modifier.testTag(NotificationTags.kind(id)),
+            second = second,
+            secondLines = 4,
+            trailing = {
+                PaiSwitch(
+                    row.everywhere,
+                    { onEverywhere(row, it) },
+                    Modifier.testTag(NotificationTags.everywhere(id)).semantics { contentDescription = label },
+                )
+            },
+            opens = RowOpens.Here(open),
+            onClick = { open = !open },
+        )
+        if (!open) return@Column
+        val inset = Modifier.padding(start = 20.dp)
+        row.phoneTick?.let { ticked ->
+            PaiSwitchRow(
+                stringResource(R.string.settings_notifications_on_phone),
+                ticked,
+                { onPhoneTick(row, it) },
+                inset.testTag(NotificationTags.phone(id)),
+            )
+        }
+        row.mail?.let { mails ->
+            PaiSwitchRow(
+                stringResource(R.string.settings_notifications_by_mail),
+                mails,
+                { onMail(row, it) },
+                inset.testTag(NotificationTags.mail(id)),
+            )
+        }
+    }
+}
+
+/** One kind on one device; while the kind is off on all devices its switch is off and says why. */
 @Composable
 internal fun TickRow(
     label: String,
     checked: Boolean,
-    dimmed: Boolean,
+    offEverywhere: Boolean,
     onChange: (Boolean) -> Unit,
     tag: String,
 ) {
     PaiSwitchRow(
         label,
-        checked,
+        checked && !offEverywhere,
         onChange,
         Modifier.testTag(tag),
-        second = if (dimmed) stringResource(R.string.settings_notifications_off_everywhere) else null,
+        second = if (offEverywhere) stringResource(R.string.settings_notifications_off_change) else null,
+        enabled = !offEverywhere,
     )
 }

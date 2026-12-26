@@ -49,7 +49,8 @@ enum class PausePreset {
             }
         }
 
-    private companion object {
+    companion object {
+        /** When "until morning" ends. */
         const val MORNING_HOUR = 7
     }
 }

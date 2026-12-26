@@ -19,6 +19,8 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 object DevicePageTags {
     fun pause(preset: PausePreset) = "device-pause-${preset.name}"
@@ -36,6 +38,7 @@ object DevicePageTags {
 @Composable
 fun PauseSection(
     title: String,
+    intro: String,
     pausedUntil: Instant?,
     onPause: (PausePreset) -> Unit,
     onResume: () -> Unit,
@@ -61,11 +64,11 @@ fun PauseSection(
             )
         }
     } else {
-        PageIntro(stringResource(R.string.settings_device_pause_intro))
+        PageIntro(intro)
         ChipRow {
             PausePreset.entries.forEach { preset ->
                 PaiChip(
-                    stringResource(preset.label),
+                    pauseLabel(preset),
                     Modifier.testTag(DevicePageTags.pause(preset)),
                     onClick = { onPause(preset) },
                 )
@@ -91,7 +94,13 @@ fun NotificationDevicePage(
         PageIntro(stringResource(R.string.settings_device_gone), Modifier.testTag(DevicePageTags.GONE))
         return
     }
-    PauseSection(stringResource(R.string.settings_device_pause), pausedUntil, onPause, onResume)
+    PauseSection(
+        stringResource(R.string.settings_device_pause),
+        stringResource(R.string.settings_device_pause_intro),
+        pausedUntil,
+        onPause,
+        onResume,
+    )
     device.sleep?.let {
         PageIntro(
             stringResource(R.string.settings_device_sleep, it.start, it.end),
@@ -114,11 +123,24 @@ fun NotificationDevicePage(
                         tick.row.kind.label
                             .ifBlank { tick.row.kind.id },
                     checked = tick.ticked,
-                    dimmed = !tick.row.everywhere,
+                    offEverywhere = !tick.row.everywhere,
                     onChange = { onTick(tick, it) },
                     tag = DevicePageTags.tick(tick.row.kind.id),
                 )
             }
         }
     }
+}
+
+/** A pause as its chip says it; the morning is written the way the phone writes a clock. */
+@Composable
+fun pauseLabel(preset: PausePreset): String {
+    if (preset != PausePreset.UntilMorning) return stringResource(preset.label)
+    val morning =
+        LocalDate
+            .now()
+            .atTime(PausePreset.MORNING_HOUR, 0)
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+    return stringResource(preset.label, PaiTime.clock(LocalContext.current, morning))
 }

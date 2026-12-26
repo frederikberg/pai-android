@@ -122,12 +122,11 @@ fun AppearancePage(
                         Row(row.testTag(AppearanceTags.LINE), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.settings_app_line),
-                                style = PaiType.label,
-                                color = PaiColors.current.accentText,
+                                style = PaiType.meta,
+                                color = PaiColors.current.on3,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                                modifier = Modifier.weight(1f).padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
                             )
-                            ReorderHandle(reorder, id, stringResource(R.string.settings_app_line_name))
                         }
                     } else {
                         val tile = AppTile.of(id)
