@@ -64,7 +64,7 @@ object ConversationParts {
         onFork = { log("fork:$it") },
         onListen = { log("listen:$it") },
         onPullBack = { log("back:$it") },
-        onRetry = {},
+        onRetry = { log("retry:$it") },
         item = { _, _ -> },
         listen = {},
     )
