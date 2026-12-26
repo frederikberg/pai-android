@@ -50,7 +50,7 @@ fun DeepLink.routes(): List<Route> =
                 ?: listOf(Route.Notifications(notificationId = id))
         DeepLink.Sessions -> listOf(Route.Sessions)
         is DeepLink.CreateSession -> listOf(Route.Sessions, Route.NewSession(type))
-        DeepLink.QuickActions -> listOf(Route.QuickActions)
+        is DeepLink.QuickActions -> listOf(Route.QuickActions(camera))
         DeepLink.OpenItems -> listOf(Route.Reports(Route.Reports.OPEN_ITEMS))
         DeepLink.Notifications -> listOf(Route.Notifications())
         is DeepLink.Reports -> listOfNotNull(Route.Reports(), id?.let { Route.Report(it) })
