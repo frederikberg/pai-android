@@ -59,8 +59,10 @@ sealed interface DeepLink {
         val type: String? = null,
     ) : DeepLink
 
-    /** The tiles that do one thing each. */
-    data object QuickActions : DeepLink
+    /** The tiles that do one thing each; [camera] takes a picture for a new session at once. */
+    data class QuickActions(
+        val camera: Boolean = false,
+    ) : DeepLink
 
     /** The open items, a tab of the Reports app. */
     data object OpenItems : DeepLink
@@ -96,7 +98,7 @@ sealed interface DeepLink {
          * must not open some other screen. Three forms are read:
          *
          * - `pai://session/<id>`, `pai://notification/<id>`, `pai://sessions`, `pai://createsession[/<type>]`,
-         *   `pai://quickactions`, `pai://notifications`, `pai://reports[/<id>]`, `pai://openitems`,
+         *   `pai://quickactions[/camera]`, `pai://notifications`, `pai://reports[/<id>]`, `pai://openitems`,
          *   `pai://alarm[/new]`, `pai://weather`, `pai://usage`, `pai://newtodo` and
          *   `pai://todos[/add|/desk|/search|/goto|/v/<view>|/l/<list>|/t/<number>]`
          *   (also with an empty host: `pai:///session/<id>`);
@@ -134,7 +136,7 @@ sealed interface DeepLink {
                 "notification" -> id?.let { Notification(it) }
                 "sessions" -> Sessions.takeIf { single }
                 "createsession" -> if (single) CreateSession() else id?.let { CreateSession(it.lowercase()) }
-                "quickactions" -> QuickActions.takeIf { single }
+                "quickactions" -> if (single) QuickActions() else QuickActions(camera = true).takeIf { id == "camera" }
                 "openitems" -> OpenItems.takeIf { single }
                 "notifications" -> Notifications.takeIf { single }
                 "alarm" -> if (single) Alarm() else Alarm(create = true).takeIf { id == "new" }

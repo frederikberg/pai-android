@@ -128,9 +128,11 @@ sealed interface Route {
         val sessionId: String? = null,
     ) : Route
 
-    /** The tiles that do one thing each. */
+    /** The tiles that do one thing each; [camera] takes a picture for a new session at once. */
     @Serializable
-    data object QuickActions : OnePage
+    data class QuickActions(
+        val camera: Boolean = false,
+    ) : OnePage
 
     /** The Reports app, on its first tab or on [tab]. */
     @Serializable

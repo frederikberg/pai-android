@@ -92,7 +92,8 @@ class DeepLinkTest {
         assertEquals(DeepLink.Todos(door = TodoDoor.Desk), DeepLink.parse("pai://todos/desk"))
         assertEquals(DeepLink.Todos(TodoPage.View("a/b")), DeepLink.parse("pai://todos/v/a%2Fb"))
         assertEquals(DeepLink.Alarm(create = true), DeepLink.parse("pai://alarm/new"))
-        assertEquals(DeepLink.QuickActions, DeepLink.parse("pai://quickactions"))
+        assertEquals(DeepLink.QuickActions(), DeepLink.parse("pai://quickactions"))
+        assertEquals(DeepLink.QuickActions(camera = true), DeepLink.parse("pai://quickactions/camera"))
     }
 
     @Test

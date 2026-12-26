@@ -4,4 +4,75 @@
     <string name="quickactions_tile_ultrafast">Ultra-fast</string>
     <string name="quickactions_tile_todo">New todo</string>
     <string name="quickactions_tile_alarm">Alarm</string>
+
+    <string name="quickactions_ultrafast">Ultra-fast</string>
+    <string name="quickactions_camera">Camera</string>
+    <string name="quickactions_session">Session</string>
+    <string name="quickactions_new_todo">New todo</string>
+    <string name="quickactions_search_todos">Search todos</string>
+    <string name="quickactions_goto">Go to</string>
+    <string name="quickactions_desk">Desk</string>
+    <string name="quickactions_pause">Pause push</string>
+    <string name="quickactions_does_type">Type</string>
+    <string name="quickactions_does_add">Add</string>
+    <string name="quickactions_does_open">Open</string>
+    <string name="quickactions_does_find">Find</string>
+    <string name="quickactions_does_goto">View or list</string>
+    <string name="quickactions_does_desk">In full</string>
+    <string name="quickactions_does_phone">This phone</string>
+    <string name="quickactions_does_link">Link</string>
+    <string name="quickactions_more">More</string>
+    <string name="quickactions_more_does">Other actions</string>
+    <string name="quickactions_nothing">Nothing on the grid. Press Edit to put actions on it.</string>
+
+    <string name="quickactions_edit">Edit</string>
+    <string name="quickactions_done">Done</string>
+    <string name="quickactions_add_home">Add to home screen</string>
+    <string name="quickactions_to_more">Move to More</string>
+    <string name="quickactions_to_grid">Move to the grid</string>
+    <string name="quickactions_hide">Hide</string>
+    <string name="quickactions_no_shortcuts">This home screen does not take shortcuts.</string>
+    <string name="quickactions_link_failed">No app on this phone can open this link.</string>
+    <string name="quickactions_camera_failed">No camera app on this phone.</string>
+
+    <string name="quickactions_phone_title">Also on your phone</string>
+    <string name="quickactions_home_title">Put an action on the home screen</string>
+    <string name="quickactions_home_text">Press and hold a tile</string>
+    <string name="quickactions_qs_title">Quick Settings tiles</string>
+    <string name="quickactions_qs_add">Add</string>
+    <string name="quickactions_qs_all_there">The tiles are already in your Quick Settings.</string>
+    <string name="quickactions_qs_failed">Android could not add the tile.</string>
+
+    <string name="quickactions_section_grid">Grid</string>
+    <string name="quickactions_section_more">More</string>
+    <string name="quickactions_section_hidden">Hidden</string>
+    <string name="quickactions_add_link">Add a link</string>
+    <string name="quickactions_add_page">Add a Todos view or list</string>
+    <string name="quickactions_edit_link">Edit link</string>
+    <string name="quickactions_link_name">Name</string>
+    <string name="quickactions_link_name_hint">Rezepte</string>
+    <string name="quickactions_link_address">Address</string>
+    <string name="quickactions_link_address_hint">chefkoch.de or an app link</string>
+    <string name="quickactions_link_address_bad">This is not an address a tile can open.</string>
+    <string name="quickactions_link_icon">Icon</string>
+    <string name="quickactions_link_colour">Colour</string>
+    <string name="quickactions_save">Save</string>
+    <string name="quickactions_delete">Delete</string>
+    <string name="quickactions_remove">Remove</string>
+    <string name="quickactions_views">Views</string>
+    <string name="quickactions_lists">Lists</string>
+    <string name="quickactions_page_failed">Your todos could not be loaded.</string>
+
+    <string name="quickactions_pause_title">Pause push</string>
+    <string name="quickactions_pause_no_push">This phone gets no push yet. Turn it on in Settings, Notifications.</string>
+
+    <string name="quickactions_hue_rose">Rose</string>
+    <string name="quickactions_hue_amber">Amber</string>
+    <string name="quickactions_hue_green">Green</string>
+    <string name="quickactions_hue_teal">Teal</string>
+    <string name="quickactions_hue_sky">Sky blue</string>
+    <string name="quickactions_hue_blue">Blue</string>
+    <string name="quickactions_hue_indigo">Indigo</string>
+    <string name="quickactions_hue_violet">Violet</string>
+    <string name="quickactions_hue_fuchsia">Fuchsia</string>
 </resources>

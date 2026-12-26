@@ -42,7 +42,7 @@ data class AppTile(
                 AppTile(
                     AppRegistry.QUICK_ACTIONS,
                     R.string.app_quick_actions,
-                    Route.QuickActions,
+                    Route.QuickActions(),
                     PaiIcons.bolt,
                     PaiIcons.boltFill,
                     PaiHue.Violet,
