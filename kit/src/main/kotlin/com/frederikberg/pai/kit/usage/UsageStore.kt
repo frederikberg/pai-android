@@ -1,6 +1,7 @@
 package com.frederikberg.pai.kit.usage
 
 import com.frederikberg.pai.contract.GuestCredit
+import com.frederikberg.pai.contract.GuestMistralUsage
 import com.frederikberg.pai.contract.GuestShare
 import com.frederikberg.pai.contract.ScopedUsageWindow
 import com.frederikberg.pai.contract.Usage
@@ -95,6 +96,9 @@ data class UsageState(
 ) {
     val rows: List<UsageRow> get() = usage?.let(::usageRows).orEmpty()
     val guest: GuestUsageView? get() = usage?.let(::guestView)
+
+    /** A guest's share of the Mistral week; null for the owner, an older server and while Vibe is not installed. */
+    val guestMistral: GuestMistralUsage? get() = usage?.guestMistral
 }
 
 class UsageStore(

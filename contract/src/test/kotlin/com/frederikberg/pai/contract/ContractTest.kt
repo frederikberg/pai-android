@@ -34,13 +34,22 @@ class ContractTest {
     private val models: Map<String, KSerializer<*>> = areas.flatMap { it.models.entries }.associate { it.toPair() }
     private val enums: Map<String, Set<String>> = areas.flatMap { it.enums.entries }.associate { it.toPair() }
     private val addsToBase: Set<String> = areas.flatMap { it.addsToBase }.toSet()
+    private val undeclared: Map<String, Set<String>> = areas.flatMap { it.undeclared.entries }.associate { it.toPair() }
 
     @Test
     fun everyModelHasExactlyTheFieldsOfItsInterface() {
         models.forEach { (path, serializer) ->
             val expected =
-                if (path in addsToBase) interfaceAt(path).fields.keys else fieldsOf(path)
+                (if (path in addsToBase) interfaceAt(path).fields.keys else fieldsOf(path)) +
+                    undeclared[path].orEmpty()
             assertEquals("fields of $path", expected, serializer.descriptor.elementNames.toSet())
+        }
+    }
+
+    @Test
+    fun aFieldTheDeclarationLacksIsNotListedOnceItNamesIt() {
+        undeclared.forEach { (path, fields) ->
+            assertEquals("declared after all: $path", emptySet<String>(), fields.intersect(fieldsOf(path)))
         }
     }
 

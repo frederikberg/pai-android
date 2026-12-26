@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.SessionBilling
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.contract.UsageWindow
 import com.frederikberg.pai.kit.session.Connection
@@ -33,15 +34,17 @@ object UsageBadgeTags {
 }
 
 /**
- * The plan's usage in a few characters, for the session header and the new-session screen: the 5-hour
- * and 7-day windows each in the colour of its own pace, and when the 5-hour one resets. A guest sees
- * the guests' share of the week instead, with a warning sign when the plan itself is nearly full.
- * Draws nothing until the server has a report.
+ * The plan's usage in a few characters, for the new-session screen: the 5-hour and 7-day windows each in the
+ * colour of its own pace, and when the 5-hour one resets. A guest sees the guests' share of the week instead, with a
+ * warning sign when the plan itself is nearly full. It follows what the chosen model draws on ([billing]): on the
+ * Mistral plan it is a guest's Mistral share, on a model paid per use there is no plan to show. Draws nothing until
+ * the server has a report.
  */
 @Composable
 fun UsageBadge(
     graph: AppGraph,
     connection: Connection,
+    billing: SessionBilling? = null,
     modifier: Modifier = Modifier,
 ) {
     val store = remember(graph, connection) { graph.usageStore(connection) }
@@ -50,7 +53,7 @@ fun UsageBadge(
         store.refresh()
         store.poll()
     }
-    state.usage?.let { UsageBadgeContent(it, modifier) }
+    state.usage?.let { UsageBadgeContent(it, modifier, billing) }
 }
 
 /** The badge for a report already read. */
@@ -58,10 +61,29 @@ fun UsageBadge(
 fun UsageBadgeContent(
     usage: Usage,
     modifier: Modifier = Modifier,
+    billing: SessionBilling? = null,
 ) {
     val resources = LocalContext.current.resources
-    val guest = guestView(usage)
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
+    if (billing == SessionBilling.Api) return
+    if (billing == SessionBilling.MistralPlan) {
+        val mistral = usage.guestMistral ?: return
+        val percent = mistral.share?.percent?.roundToInt()
+        val alert = mistral.planAlert.isNotEmpty()
+        if (percent == null && !alert) return
+        val description =
+            listOfNotNull(
+                percent?.let { resources.getString(R.string.usage_badge_guest_mistral, it) },
+                if (alert) resources.getString(R.string.usage_badge_plan_alert) else null,
+            ).joinToString(". ")
+        Row(modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description }) {
+            Text(MISTRAL_MARK, color = dim, maxLines = 1)
+            percent?.let { Text(" $it%", color = paceColor(mistral.share?.level), maxLines = 1) }
+            if (alert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
+        }
+        return
+    }
+    val guest = guestView(usage)
     if (guest != null) {
         if (guest.isEmpty) return
         val description =
@@ -106,5 +128,8 @@ fun UsageBadgeContent(
 }
 
 internal const val HOURGLASS = "⏳"
+
+/** Mistral's own mark where the Claude badge has the hourglass. */
+private const val MISTRAL_MARK = "M"
 
 private fun percent(window: UsageWindow?): String = window?.let { "${it.utilization.roundToInt()}%" } ?: "–"

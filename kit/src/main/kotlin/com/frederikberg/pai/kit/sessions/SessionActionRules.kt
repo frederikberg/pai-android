@@ -10,6 +10,9 @@ object SessionActionRules {
 
     private fun isPodResident(kind: SessionKind?) = kind == SessionKind.Ultrafast
 
+    /** Any session can be taken out of the list and put back, except one that belongs to an app of its own. */
+    fun canHide(session: Session): Boolean = session.app == null
+
     fun canClose(session: Session): Boolean = isOpen(session)
 
     /** A live conversation with a Claude process of its own that is worth keeping: a no-memory one is deleted on close, so compacting it is pointless. */

@@ -151,4 +151,8 @@
     <string name="settings_sign_ins_intro">Where you are signed in. Signing a device out ends its sign-in at once.</string>
     <string name="settings_watch_keys_intro">A key lets a Garmin watch set and dismiss alarms as you. Paste it into the watch app\'s settings.</string>
     <string name="settings_help_report">Something not working? Report a problem.</string>
+    <string name="settings_new_sessions">New sessions</string>
+    <string name="settings_new_sessions_start_with">Start with</string>
+    <string name="settings_new_sessions_intro">New sessions open on this choice. The new-session screen still lets you pick another one for a single session.</string>
+    <string name="settings_new_sessions_default">Default</string>
 </resources>

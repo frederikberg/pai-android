@@ -42,6 +42,7 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.GuestCredit
 import com.frederikberg.pai.contract.GuestCreditState
+import com.frederikberg.pai.contract.GuestMistralUsage
 import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.composer.percentLeft
 import com.frederikberg.pai.kit.nav.UsageLevel
@@ -80,6 +81,9 @@ object UsageTags {
     const val UNKNOWN = "usage-unknown"
     const val SUMMARY = "usage-summary"
     const val GUEST_SHARE = "usage-guest-share"
+    const val MISTRAL_SHARE = "usage-mistral-share"
+    const val MISTRAL_USED_UP = "usage-mistral-used-up"
+    const val MISTRAL_ALERT = "usage-mistral-alert"
     const val PLAN_ALERT = "usage-plan-alert"
     const val CREDIT = "usage-credit"
     const val DETAILS = "usage-details"
@@ -192,6 +196,24 @@ fun UsageScreen(
                                 icon = PaiIcons.warning,
                             )
                         }
+                        state.guestMistral?.let { mistral ->
+                            if (mistral.planAlert.isNotEmpty()) {
+                                val resources = LocalContext.current.resources
+                                NoticeCard(
+                                    stringResource(
+                                        R.string.usage_guest_mistral_alert,
+                                        planAlertWords(resources, mistral.planAlert),
+                                    ),
+                                    Modifier.testTag(UsageTags.MISTRAL_ALERT),
+                                    hue = PaiHue.Red,
+                                    icon = PaiIcons.warning,
+                                )
+                            }
+                            // A used-up share is what a guest has to see; otherwise it unfolds with the other limits.
+                            if (!mistral.available) {
+                                GuestMistralShare(mistral, now, Modifier.testTag(UsageTags.MISTRAL_SHARE))
+                            }
+                        }
                         state.credit?.let { Credit(it) }
                         var details by rememberSaveable { mutableStateOf(false) }
                         PaiGroup {
@@ -234,6 +256,9 @@ private fun Limits(
             right = parseIsoInstant(share.resetsAt)?.let { resets(it, now) },
             modifier = Modifier.testTag(UsageTags.GUEST_SHARE),
         )
+    }
+    state.guestMistral?.takeIf { it.available }?.let { mistral ->
+        GuestMistralShare(mistral, now, Modifier.testTag(UsageTags.MISTRAL_SHARE))
     }
     state.rows.forEach { row ->
         Limit(
@@ -360,6 +385,44 @@ private fun Limit(
     }
 }
 
+/**
+ * The guests' share of the Mistral week. Unlike Claude's it is a hard stop, so the card says what happens at the limit
+ * and, once it is reached, until when.
+ */
+@Composable
+private fun GuestMistralShare(
+    mistral: GuestMistralUsage,
+    now: Instant,
+    modifier: Modifier = Modifier,
+) {
+    val share = mistral.share
+    if (share == null && mistral.available) return
+    val colors = PaiColors.current
+    val resetsAt = parseIsoInstant(mistral.until) ?: parseIsoInstant(share?.resetsAt)
+    PaiCard(modifier.semantics(mergeDescendants = true) {}) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.usage_guest_mistral_title), style = PaiType.row, color = colors.on)
+            share?.let {
+                Bar(it.percent, null, PaiColors.roles.paceFill(if (it.percent >= FULL) UsagePaceLevel.Over else it.level), null)
+                Ends(
+                    stringResource(R.string.usage_used, it.percent.roundToInt()),
+                    parseIsoInstant(it.resetsAt)?.let { at -> resets(at, now) },
+                )
+            }
+            Text(stringResource(R.string.usage_guest_mistral_limit), style = PaiType.body2, color = colors.on2)
+            if (!mistral.available) {
+                Text(
+                    resetsAt?.let { stringResource(R.string.usage_guest_mistral_used_up, PaiTime.inSentence(LocalContext.current, it, now)) }
+                        ?: stringResource(R.string.usage_guest_mistral_used_up_open),
+                    style = PaiType.body2,
+                    color = colors.red.text,
+                    modifier = Modifier.testTag(UsageTags.MISTRAL_USED_UP),
+                )
+            }
+        }
+    }
+}
+
 /** Two short facts at the two ends of a line, below each other when large text leaves no room. */
 @Composable
 private fun Ends(
@@ -449,6 +512,7 @@ internal fun HowUsageWorks(onBack: () -> Unit) {
             listOf(
                 R.string.usage_how_limits_title to R.string.usage_how_limits,
                 R.string.usage_how_guest_title to R.string.usage_how_guest,
+                R.string.usage_how_mistral_title to R.string.usage_how_mistral,
                 R.string.usage_how_ultrafast_title to R.string.usage_how_ultrafast,
                 R.string.usage_how_alert_title to R.string.usage_how_alert,
             ).forEach { (title, text) ->

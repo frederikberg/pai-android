@@ -126,6 +126,10 @@ data class PersonSettingValues(
     @SerialName("location_sign_in_id") val locationSignInId: String? = null,
     /** App ids in the person's order; the ids before the entry `---` are shown directly. */
     @SerialName("app_order") val appOrder: List<String>? = null,
+    /** The model id new sessions start on; null starts on the server's default. */
+    @SerialName("start_model") val startModel: String? = null,
+    /** The thinking level those sessions start with; null is the model's own. */
+    @SerialName("start_thinking") val startThinking: String? = null,
 )
 
 /** The `detail` of a 422 from a settings write: the setting and the rule it broke, never the value. */

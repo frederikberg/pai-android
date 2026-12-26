@@ -41,6 +41,7 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.LocalNoticeBoard
+import com.frederikberg.pai.ui.kit.NoticeBoard
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
@@ -103,8 +104,8 @@ fun ArrivalBannerOverlay(
         }
     // Every screen makes room for the strip under its bar, so that it covers nothing.
     DisposableEffect(board, strip) {
-        board?.strip = strip
-        onDispose { board?.strip = null }
+        board?.setStrip(NoticeBoard.ALARM_SLOT, strip)
+        onDispose { board?.setStrip(NoticeBoard.ALARM_SLOT, null) }
     }
     val over = strip?.takeIf { board?.stripHasPlace != true }
     if (shown == null && over == null) return

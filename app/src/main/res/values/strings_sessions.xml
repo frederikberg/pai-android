@@ -145,4 +145,12 @@
     <string name="sessions_new_credit_paused">Ultra-fast is paused until %1$s. Your other chats work as usual.</string>
     <string name="sessions_new_no_memory_explained">Uses and keeps no memory. Deleted when it closes.</string>
     <string name="sessions_new_starting">Starting the session…</string>
+    <string name="sessions_hide">Hide from list</string>
+    <string name="sessions_unhide">Unhide</string>
+    <string name="sessions_notice_hidden">Hidden. Turn on Show hidden in the filter to see it again.</string>
+    <string name="sessions_notice_unhidden">Back in the list.</string>
+    <string name="sessions_show_hidden">Show hidden</string>
+    <string name="sessions_hidden_shown">Hidden shown</string>
+    <string name="sessions_hidden_mark">Hidden from the list</string>
+    <string name="sessions_hidden_banner">Hidden from the list. It still opens from a notification, a link or a search.</string>
 </resources>

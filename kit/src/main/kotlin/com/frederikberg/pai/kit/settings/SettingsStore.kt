@@ -41,12 +41,18 @@ data class SettingsState(
             ?: (schema[key]?.default as? JsonPrimitive)?.booleanOrNull
             ?: true
 
+    /** The model new sessions start on, and its thinking level; null is the server's default. */
+    val startModel: String? get() = (person[START_MODEL] as? JsonPrimitive)?.contentOrNull
+    val startThinking: String? get() = (person[START_THINKING] as? JsonPrimitive)?.contentOrNull
+
     /** The person's order of apps ([com.frederikberg.pai.kit.nav.AppOrder]); empty until their settings have been read. */
     val appOrder: List<String>
         get() = (person[APP_ORDER] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 
     companion object {
         const val APP_ORDER = "app_order"
+        const val START_MODEL = "start_model"
+        const val START_THINKING = "start_thinking"
     }
 }
 
@@ -105,12 +111,15 @@ class SettingsStore(
     suspend fun update(
         key: String,
         value: JsonElement,
-    ): Boolean =
+    ): Boolean = update(mapOf(key to value))
+
+    /** Writes several of the caller's keys in one request, which takes all of them or none. */
+    suspend fun update(values: Map<String, JsonElement>): Boolean =
         writes.withLock {
             val before = _state.value
-            publish(before.copy(refusal = null, person = JsonObject(before.person + (key to value))))
+            publish(before.copy(refusal = null, person = JsonObject(before.person + values)))
             try {
-                val person = api.patchPersonSettings(JsonObject(mapOf(key to value)))
+                val person = api.patchPersonSettings(JsonObject(values))
                 publish(_state.value.copy(person = person))
                 keep()
                 true

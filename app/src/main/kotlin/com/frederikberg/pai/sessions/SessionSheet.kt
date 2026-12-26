@@ -72,6 +72,7 @@ data class SessionSheetState(
 class SessionSheetCallbacks(
     val onFind: () -> Unit = {},
     val onPin: () -> Unit = {},
+    val onHide: () -> Unit = {},
     val onRename: () -> Unit = {},
     val onExport: () -> Unit = {},
     val onModel: () -> Unit = {},
@@ -224,6 +225,15 @@ private fun MoreSettings(
             place = true,
             onClick = callbacks.onIdle,
         )
+        if (SessionActionRules.canHide(session)) {
+            val hidden = session.hiddenAt != null
+            Entry(
+                if (hidden) R.string.sessions_unhide else R.string.sessions_hide,
+                if (hidden) PaiIcons.visibility else PaiIcons.visibilityOff,
+                SessionsTags.ACTION_HIDE,
+                onClick = callbacks.onHide,
+            )
+        }
         Entry(
             R.string.sessions_details,
             PaiIcons.info,
