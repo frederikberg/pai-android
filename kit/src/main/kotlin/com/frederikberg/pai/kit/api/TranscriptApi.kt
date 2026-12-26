@@ -3,12 +3,10 @@ package com.frederikberg.pai.kit.api
 import com.frederikberg.pai.contract.ForkResponse
 import com.frederikberg.pai.contract.ImageText
 import com.frederikberg.pai.kit.net.ApiClient
-import com.frederikberg.pai.kit.net.MultipartForm
 import com.frederikberg.pai.kit.net.RawBody
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /** `GET /api/session/{id}/attachment?path=`: the bytes of a file named by a path on the session's machine. */
@@ -72,28 +70,6 @@ suspend fun ApiClient.forkSession(
         method = "POST",
         body = encode(JsonObject.serializer(), buildJsonObject { put("message_id", messageId) }),
     )
-
-/**
- * Files a report about a session (`POST /api/feedback`, multipart). [clientMessageId] makes it
- * idempotent: a retry reuses the id and lands on the same report. Answers whether the server had
- * already taken it.
- */
-suspend fun ApiClient.postFeedback(
-    sessionId: String,
-    text: String,
-    clientMessageId: String,
-): Boolean {
-    val form =
-        MultipartForm
-            .Builder()
-            .field("text", text)
-            .field("session_id", sessionId)
-            .field("client_message_id", clientMessageId)
-            .build()
-    val answer =
-        send(JsonObject.serializer(), "/feedback", method = "POST", body = form.bytes, contentType = form.contentType)
-    return answer["duplicate"]?.jsonPrimitive?.content == "true"
-}
 
 /** `GET /api/session/{id}/export`: the transcript as one JSON file, named by the server. */
 suspend fun ApiClient.exportSession(sessionId: String): RawBody = sendRaw("/session/$sessionId/export")

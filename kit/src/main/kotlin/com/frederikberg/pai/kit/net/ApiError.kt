@@ -25,6 +25,8 @@ sealed class ApiError(
         val detail: String,
         override val statusCode: Int,
         val code: String? = null,
+        /** The whole answer, for a refusal that carries more than its sentence. */
+        val body: String = "",
     ) : ApiError(detail)
 
     /** The server answered with a body that is not JSON, or has no `detail`; the status line is all there is. */
@@ -115,7 +117,7 @@ sealed class ApiError(
         ): ApiError {
             val detail = detailOf(body)
             return if (detail != null) {
-                Detail(detail.first, statusCode, detail.second)
+                Detail(detail.first, statusCode, detail.second, body.decodeToString())
             } else {
                 Http(statusCode, reasonPhrase(statusCode))
             }
