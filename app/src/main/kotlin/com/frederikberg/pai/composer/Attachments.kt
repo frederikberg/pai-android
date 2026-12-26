@@ -107,7 +107,7 @@ internal fun Attachments(
 ) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(ComposerTags.ATTACHMENTS),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.Top,
     ) {
         chips.forEach { chip ->
@@ -174,9 +174,9 @@ private fun Thumbnail(
             ChipState.Failed -> stringResource(R.string.compose_chip_failed, chip.name)
             ChipState.Ready -> chip.name
         }
-    Column(Modifier.widthIn(max = 128.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The X sits on the corner with a full touch target of its own, so the picture is drawn in from the edge.
-        Box(Modifier.size(80.dp, 76.dp)) {
+    Column(Modifier.widthIn(max = 128.dp)) {
+        // The X on the corner has a target of its own that leaves the middle of the picture alone.
+        Box(Modifier.size(96.dp, 76.dp)) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -200,10 +200,10 @@ private fun Thumbnail(
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .size(48.dp)
+                    .size(48.dp, 40.dp)
                     .clickable(role = Role.Button) { onRemove(chip.id) }
-                    .padding(start = 8.dp, bottom = 8.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(start = 4.dp, top = 2.dp),
+                contentAlignment = Alignment.TopStart,
             ) {
                 Box(Modifier.background(colors.on, CircleShape).padding(3.dp)) {
                     PaiIcon(

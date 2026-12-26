@@ -155,7 +155,6 @@ fun ShareScreen(
                     stringResource(R.string.compose_share_todo_title),
                     Modifier.fillMaxWidth().testTag(ShareTags.TITLE),
                     singleLine = false,
-                    lines = 4,
                 )
                 ListChip(state, onList)
             }
