@@ -232,6 +232,25 @@ class SessionControllerTest {
         assertEquals(1, states.count { it is SessionState.SignedOut })
     }
 
+    /** The renewed credential arrives when nobody is signed in any more; it must not land back on the phone. */
+    @Test
+    fun aRenewalThatEndsAfterTheSignOutStoresNothing() {
+        val controller = controller()
+        signIn(controller)
+        val connection = signedInConnection(controller)
+        server.script("/api/me", TestServer.jsonError(401, "token_expired"))
+        val asked = server.requestsTo(OidcFixtures.TOKEN).size
+        val late = OidcFixtures.tokenAnswer("access-2", "refresh-2").newBuilder()
+        server.script(OidcFixtures.TOKEN, late.bodyDelay(400, TimeUnit.MILLISECONDS).build())
+
+        val request = scope.async { runCatching { connection.api.getMe() } }
+        while (server.requestsTo(OidcFixtures.TOKEN).size == asked) Thread.sleep(5)
+        controller.signOut()
+        runBlocking { request.await() }
+
+        assertNull(tokens.read())
+    }
+
     /** A refusal that arrives while another is still ending the session must not return before the sign-in screen is showing. */
     @Test
     fun aSecondRefusalReturnsOnlyOnceTheSessionHasEnded() {
