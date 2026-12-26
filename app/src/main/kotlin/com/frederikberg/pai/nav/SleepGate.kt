@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -56,13 +57,14 @@ fun SleepGate(
 ) {
     val entry by controller.currentBackStackEntryAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val blocked = state.asleep && entry?.destination?.isSessionSurface() == true
     LaunchedEffect(state.asleep) { if (state.asleep) graph.playback(connection).pause() }
     LaunchedEffect(blocked) {
         if (!blocked) return@LaunchedEffect
         nav.home()
         val until = state.until ?: return@LaunchedEffect
-        graph.notices.show(context.getString(R.string.settings_sleep_blocked, PaiTime.clock(context, until)))
+        graph.notices.show(resources.getString(R.string.settings_sleep_blocked, PaiTime.clock(context, until)))
     }
     if (blocked) Box(Modifier.fillMaxSize().background(PaiColors.current.bg))
 }
