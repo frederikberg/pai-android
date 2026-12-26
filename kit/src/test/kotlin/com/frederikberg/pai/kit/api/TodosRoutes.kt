@@ -32,6 +32,7 @@ object TodosRoutes : RouteArea {
                 applyTodoChange(TodoChangeRequest("c1", listOf(buildJsonObject { put("op", "todo.complete") })))
             },
             "undoTodoChange" to { undoTodoChange("c1", "c2") },
+            "getTodoChanges" to { getTodoChanges("t1", 7) },
             "getTodosToday" to { getTodosToday() },
             "composeTodos" to { composeTodos(TodoComposeRequest("buy milk and call Sam")) },
             "putTodoBlob" to { putTodoBlob(byteArrayOf(1), "image/png") },

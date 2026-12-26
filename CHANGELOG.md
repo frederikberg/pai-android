@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A todo's description is written on a page of its own, by hand or by dictation, and saves itself. If it was changed
   elsewhere meanwhile, you choose which one stays.
 - A deadline and a repeat can be chosen while adding a todo.
+- History in a todo's menu: what changed, who did it and when, by day, with Undo for each change and the reason when
+  one can no longer be taken back.
 - Todos: go to any view, list or tag from the title, search with the matching words marked, see the days ahead and what
   is late, and look back in the logbook.
 - Todos settings: lists and the people on them, tags (merging included), views, reminders every todo gets by itself,

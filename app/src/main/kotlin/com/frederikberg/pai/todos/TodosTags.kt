@@ -68,6 +68,12 @@ object TodosTags {
     fun field(name: String) = "todos-field-$name"
 
     /** An entry of the todo's menu. */
+    const val HISTORY = "todos-history"
+
+    fun change(id: String) = "todos-change-$id"
+
+    fun undo(change: String) = "todos-undo-$change"
+
     fun action(name: String) = "todos-action-$name"
 
     fun bulk(what: String) = "todos-bulk-$what"

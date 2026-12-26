@@ -29,12 +29,27 @@ internal class TodosWorld(
     private class Undoable(
         val before: Map<String, SampleTodo?>,
         val after: Map<String, Int>,
-        val desk: List<SampleDeskItem>,
-        val completions: List<SampleCompletion>,
-        val arranged: TodosArranged,
+        /** What else stood then; null where the change touched only todos. */
+        val desk: List<SampleDeskItem>? = null,
+        val completions: List<SampleCompletion>? = null,
+        val arranged: TodosArranged? = null,
     )
 
     private val changes = HashMap<String, Undoable>()
+
+    /** The history, oldest first. */
+    private val log = mutableListOf<SampleChange>()
+
+    init {
+        todos.values.firstOrNull { it.number == TAX_LETTER }?.let { letter ->
+            TodosHistorySample.seeds(time, letter, ::tagId).asReversed().forEach { seed ->
+                log += seed.change
+                val version = if (seed.last) letter.version else -1
+                changes[seed.change.id] = Undoable(mapOf(letter.id to seed.before), mapOf(letter.id to version))
+            }
+        }
+    }
+
     private val results = HashMap<String, JsonObject>()
     private val blobs = HashMap<String, Pair<String, Int>>()
     private var recents: List<JsonObject> =
@@ -88,6 +103,7 @@ internal class TodosWorld(
         call.match("GET", "todos/todos/*")?.let { (ref) ->
             return detail(ref, closed = call.query("closed") == "1", body = call.query("body") != "0")
         }
+        call.match("GET", "todos/changes")?.let { return answer(history(call.query("todo").orEmpty())) }
         call.match("GET", "todos/events")?.let { return answer(eventsAfter(call.query("after")?.toLongOrNull() ?: 0)) }
         call.match("POST", "todos/apply")?.let { return apply(call.body()) }
         call.match("POST", "todos/changes/*/undo")?.let { (id) -> return undo(id, call.body().str("change_id")) }
@@ -576,6 +592,45 @@ internal class TodosWorld(
 
     // ---- writing
 
+    private fun history(todoId: String): JsonObject {
+        val todo = todos[todoId] ?: return obj("changes" to emptyList<Any>(), "next_before_seq" to null)
+        val logged = log.filter { it.about(todoId) }.asReversed()
+        // Every todo was made once, whether or not the run saw it.
+        val made =
+            SampleChange(
+                "made-$todoId",
+                0,
+                todo.createdAt,
+                TodosHistorySample.events(null, todo, ::tagId),
+                SampleActor(
+                    principal =
+                        if (todo.createdBy ==
+                            TodosSample.ME_NAME
+                        ) {
+                            TodosSample.PRINCIPAL
+                        } else {
+                            TodosSample.PARTNER
+                        },
+                    label = todo.createdBy,
+                ),
+            )
+        val told =
+            logged.any { change ->
+                change.events.any { it.str("op") == "create" && it.str("todo_id") == todoId }
+            }
+        val all = if (told) logged else logged + made
+        return obj("changes" to all.map { it.wire() }, "next_before_seq" to null)
+    }
+
+    private fun tagId(
+        todo: SampleTodo,
+        name: String,
+    ): String =
+        arranged.tags
+            .firstOrNull { it.list == todo.listId && it.name == name }
+            ?.id
+            .orEmpty()
+
     private fun eventsAfter(after: Long): JsonObject {
         val newer = events.filter { (it.str("seq")?.toLong() ?: 0) > after }
         return obj("events" to newer, "head" to seq, "reset" to false)
@@ -598,6 +653,7 @@ internal class TodosWorld(
     private fun change(
         changeId: String,
         touched: List<String>,
+        undoOf: String? = null,
         write: () -> Unit,
     ) {
         val before = touched.associateWith { todos[it] }
@@ -606,8 +662,16 @@ internal class TodosWorld(
         val oldArranged = arranged
         write()
         seq++
+        val written = ArrayList<JsonObject>()
         touched.forEach { id ->
             todos[id]?.let { todos = todos + (id to it.copy(version = it.version + 1, seq = seq)) }
+            val own = TodosHistorySample.events(before[id], todos[id], ::tagId).toMutableList()
+            val onDesk = desk.any { it.todoId == id }
+            if (onDesk != oldDesk.any { it.todoId == id }) {
+                val op = if (onDesk) "create" else "delete"
+                own += obj("entity" to "desk_item", "entity_id" to id, "todo_id" to id, "op" to op)
+            }
+            written += own
             events +=
                 obj(
                     "seq" to seq,
@@ -621,6 +685,7 @@ internal class TodosWorld(
                     "after" to null,
                 )
         }
+        log += SampleChange(changeId, seq, time.now(), written, undoOf = undoOf)
         changes[changeId] =
             Undoable(before, touched.associateWith { todos[it]?.version ?: 0 }, oldDesk, oldCompletions, oldArranged)
     }
@@ -689,14 +754,17 @@ internal class TodosWorld(
             return todosRefusal(409, "undo_conflict", "It changed since, so it stays as it is.")
         }
         val id = undoId ?: "undo-$changeId"
-        change(id, done.before.keys.toList()) {
+        change(id, done.before.keys.toList(), undoOf = changeId) {
             done.before.forEach { (todoId, before) ->
-                todos = if (before == null) todos - todoId else todos + (todoId to before)
+                // The version goes on from where it is, so an app's older copy never looks newer.
+                val version = todos[todoId]?.version ?: 0
+                todos = if (before == null) todos - todoId else todos + (todoId to before.copy(version = version))
             }
-            desk = done.desk
-            completions = done.completions
-            arranged = done.arranged
+            done.desk?.let { desk = it }
+            done.completions?.let { completions = it }
+            done.arranged?.let { arranged = it }
         }
+        log.replaceAll { if (it.id == changeId) it.copy(undoneBy = id) else it }
         changes.remove(changeId)
         val restored =
             done.before.keys
@@ -1256,6 +1324,9 @@ internal class TodosWorld(
 
     private companion object {
         val PART_REMOVALS = setOf("attachment.remove", "nudge.remove", "link.remove")
+
+        /** The sample todo that has a past. */
+        const val TAX_LETTER = 24
         val HORIZONS = listOf("now" to "Next", "week" to "This week", "soon" to "Soon", "whenever" to "Whenever")
         val DAY_WORDS =
             listOf("heute" to 0L, "morgen" to 1L, "übermorgen" to 2L, "today" to 0L, "tomorrow" to 1L)
