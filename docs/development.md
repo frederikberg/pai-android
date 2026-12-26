@@ -78,6 +78,25 @@ Tab need a device or emulator.
 turns that into `Capabilities`; until the answer arrives, and for a role the app does not know,
 nothing owner-only is offered. The server refuses an owner's routes to a guest regardless.
 
+## Models, Mistral and hidden sessions
+
+`GET /api/session-models` is read through `ModelCatalogStore`. Its `groups` divide the model pickers
+(`ModelPicker.sections`, one section per group in the server's order; a model whose engine no group names
+follows in a list of its own, and a server that sends no groups gets one list). `mistral_offer` says whether
+the Mistral plan's models can be started or switched to now: while it says no, the group stays with the reason
+and its rows are drawn but cannot be chosen. A model's `payer_label`, `payer_tag`, `preview` and `preview_note`
+are shown as the server words them. `start` is the person's own start model as the server judges it; the
+New sessions settings page (listed only where the server declares `start_model`) writes `start_model` and
+`start_thinking` in one request.
+
+A guest's `GET /api/usage` carries `guest_mistral` (the guests' common Mistral share, its plan alert,
+`available` and `until`), never the owner's `mistral`. A send, create or switch refused with the 409
+`guest_mistral_used_up` keeps the text in the message box; a Mistral chat shows the used-up banner while the
+offer says so, and Switch to Claude changes the chat's model to the start model, else the server's default.
+
+A session is hidden by `PATCH /api/session/{id}` with `hidden`; its `hidden_at` keeps it out of the list unless
+Show hidden is on (kept per phone) or a search is open. Hiding unpins it.
+
 ## Event streams
 
 Two streams exist, both over `SseClient` (reconnect with backoff and jitter, `Last-Event-ID` resume,
