@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +24,7 @@ class E2EStoreTest {
         /** The next upload is stored, but its answer never arrives. */
         var loseNextAnswer = false
         var offline = false
+        var refuses = false
 
         override suspend fun get(): E2EKeyRow? {
             if (offline) throw ApiError.Transport("offline")
@@ -31,6 +33,7 @@ class E2EStoreTest {
 
         override suspend fun put(upload: E2EKeyUpload): E2EKeyRow {
             if (offline) throw ApiError.Transport("offline")
+            if (refuses) throw ApiError.Detail("Not now", 403)
             puts += upload
             val existing = row
             if (existing != null && existing.kid != upload.kid) throw ApiError.Detail("You already have a key", 409)
@@ -142,5 +145,17 @@ class E2EStoreTest {
             assertNull(store.key.value)
             assertNull(vault.read())
             assertNull(store.state.value.justCreated)
+        }
+
+    @Test
+    fun aKeyTheServerRefusesAtOnceLeavesNothingToFinish() =
+        runTest {
+            val vault = InMemoryE2EVault()
+            val store = store(FakeServer().apply { refuses = true }, vault)
+            store.create()
+
+            assertEquals(E2EProblem.Refused, store.state.value.problem)
+            assertFalse(store.state.value.unfinished)
+            assertNull(vault.read())
         }
 }

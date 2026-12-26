@@ -27,6 +27,9 @@ internal class SettingsWorld(
             )
         }
 
+    /** The guest's encryption key as the server keeps it; none until one is made. */
+    private var encryptionKey: JsonObject? = null
+
     private fun parse(text: String) = ContractJson.parseToJsonElement(text)
 
     private fun device(
@@ -270,6 +273,12 @@ internal class SettingsWorld(
             val revoked = found.with("revoked_at" to time.now(), "active" to false)
             signIns = signIns.map { if (it.str("id") == id) revoked else it }
             return answer(revoked)
+        }
+        call.match("GET", "e2e/key")?.let { return encryptionKey?.let(::answer) ?: refusal(404, "No key yet") }
+        call.match("PUT", "e2e/key")?.let {
+            val kept = encryptionKey
+            if (kept != null && kept.str("kid") != call.body().str("kid")) return refusal(409, "You already have a key")
+            return answer(kept ?: call.body().with("created_at" to time.now()).also { encryptionKey = it })
         }
         call.match("GET", "watch-keys")?.let { return answer(JsonArray(keys)) }
         call.match("POST", "watch-keys")?.let {
