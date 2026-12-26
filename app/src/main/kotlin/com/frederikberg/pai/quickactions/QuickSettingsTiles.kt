@@ -35,12 +35,12 @@ data class QuickSettingsTile(
 }
 
 /** How asking for the tiles ended. */
-enum class TileAddResult { Added, AllThere, Declined, Failed }
+enum class TileAddResult { AllThere, Declined, Failed }
 
-/** Asks Android to add the first of [tiles] that is not added yet; the system says which are. */
+/** Asks Android for each of [tiles] that is not added yet, one after the other, until the person declines one. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @SuppressLint("WrongConstant")
-fun addNextTile(
+fun addTiles(
     context: Context,
     tiles: List<QuickSettingsTile>,
     done: (TileAddResult) -> Unit,
@@ -53,8 +53,9 @@ fun addNextTile(
         context.mainExecutor,
     ) { result ->
         when (result) {
-            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> addNextTile(context, tiles.drop(1), done)
-            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> done(TileAddResult.Added)
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+            -> addTiles(context, tiles.drop(1), done)
             StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> done(TileAddResult.Declined)
             else -> done(TileAddResult.Failed)
         }

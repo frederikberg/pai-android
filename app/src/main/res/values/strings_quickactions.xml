@@ -38,7 +38,7 @@
     <string name="quickactions_home_text">Press and hold a tile</string>
     <string name="quickactions_qs_title">Quick Settings tiles</string>
     <string name="quickactions_qs_add">Add</string>
-    <string name="quickactions_qs_all_there">The tiles are already in your Quick Settings.</string>
+    <string name="quickactions_qs_all_there">The tiles are in your Quick Settings.</string>
     <string name="quickactions_qs_failed">Android could not add the tile.</string>
 
     <string name="quickactions_section_grid">Grid</string>
