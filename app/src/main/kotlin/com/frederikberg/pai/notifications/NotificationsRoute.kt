@@ -1,9 +1,6 @@
 package com.frederikberg.pai.notifications
 
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +40,6 @@ fun NotificationsRoute(
     val store = remember(graph, connection) { graph.notificationsStore(connection) }
     val state by store.state.collectAsState()
     val notice by store.notice.collectAsState()
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     var expanded by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -57,7 +53,7 @@ fun NotificationsRoute(
     LaunchedEffect(store) { if (store.state.value.loaded) store.refreshLoadedRows() else store.ensureLoaded() }
     LaunchedEffect(notice) {
         notice?.let {
-            snackbar.showSnackbar(it)
+            graph.notices.show(it)
             store.clearNotice()
         }
     }
@@ -81,20 +77,13 @@ fun NotificationsRoute(
         scope.launch {
             val change = store.async { markShownRead() }.await() ?: return@launch
             if (change.marked > 0) {
-                val answer =
-                    snackbar.showSnackbar(
-                        resources.getString(R.string.notifications_marked_read, change.marked),
-                        actionLabel =
-                            if (change.ids.isEmpty()) {
-                                null
-                            } else {
-                                resources.getString(
-                                    R.string.notifications_undo,
-                                )
-                            },
-                        duration = SnackbarDuration.Long,
-                    )
-                if (answer == SnackbarResult.ActionPerformed) store.async { undoMarkRead(change.ids) }.await()
+                val undo: (() -> Unit)? =
+                    if (change.ids.isEmpty()) null else ({ store.launch { undoMarkRead(change.ids) } })
+                graph.notices.show(
+                    resources.getString(R.string.notifications_marked_read, change.marked),
+                    resources.getString(R.string.notifications_undo).takeIf { undo != null },
+                    undo,
+                )
             }
         }
     }
@@ -104,22 +93,12 @@ fun NotificationsRoute(
         scope.launch {
             val wasUnread = row.isUnread
             store.async { if (wasUnread) markRead(row.id) else markUnread(row.id) }.await()
-            snackbar.currentSnackbarData?.dismiss()
-            val answer =
-                snackbar.showSnackbar(
-                    resources.getString(
-                        if (wasUnread) {
-                            R.string.notifications_marked_one_read
-                        } else {
-                            R.string.notifications_marked_one_unread
-                        },
-                    ),
-                    actionLabel = resources.getString(R.string.notifications_undo),
-                    duration = SnackbarDuration.Long,
-                )
-            if (answer == SnackbarResult.ActionPerformed) {
-                store.async { if (wasUnread) markUnread(row.id) else markRead(row.id) }.await()
-            }
+            graph.notices.show(
+                resources.getString(
+                    if (wasUnread) R.string.notifications_marked_one_read else R.string.notifications_marked_one_unread,
+                ),
+                resources.getString(R.string.notifications_undo),
+            ) { store.launch { if (wasUnread) markUnread(row.id) else markRead(row.id) } }
         }
     }
 
@@ -142,6 +121,7 @@ fun NotificationsRoute(
                 }
             },
             onLoadMore = { store.launch { loadMore() } },
+            onExpand = { id -> expanded = if (id in expanded) expanded - id else expanded + id },
             rows =
                 NotificationRowCallbacks(
                     onOpen = open,
@@ -150,5 +130,5 @@ fun NotificationsRoute(
         )
     // Another filter is another list, which starts at its top.
     val listState = key(state.identity) { rememberLazyListState() }
-    NotificationsScreen(state, listState, expanded.toSet(), refreshing, callbacks, snackbar)
+    NotificationsScreen(state, listState, expanded.toSet(), refreshing, callbacks)
 }

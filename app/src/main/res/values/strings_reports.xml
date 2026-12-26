@@ -1,47 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="reports_report_title">Report</string>
-    <string name="reports_view_unread_count">Unread · %1$d</string>
-    <string name="reports_more_actions">List actions</string>
     <string name="reports_mark_all_read">Mark all read</string>
     <string name="reports_view_inbox">Inbox</string>
     <string name="reports_view_unread">Unread</string>
     <string name="reports_view_archive">Archive</string>
     <string name="reports_search">Search reports</string>
-    <string name="reports_search_clear">Clear the search</string>
     <string name="reports_filter">Filter</string>
-    <string name="reports_filter_count">Filter · %1$d</string>
-    <string name="reports_showing">Showing: %1$s</string>
-    <string name="reports_filter_clear">Clear the filter</string>
-    <string name="reports_filter_title">Show types</string>
-    <string name="reports_filter_search">Search types</string>
-    <string name="reports_filter_done">Done</string>
-    <string name="reports_filter_none">Clear</string>
-    <string name="reports_loading">Loading reports…</string>
+    <string name="reports_filters_active">Filter, on</string>
+    <string name="reports_view_open_items">Open items</string>
+    <string name="reports_filter_title">Show only</string>
     <string name="reports_retry">Retry</string>
-    <string name="reports_empty_filtered">No report matches these filters.</string>
-    <string name="reports_empty_inbox">No reports yet. When a session or a scheduled run publishes one, it shows up here.</string>
-    <string name="reports_empty_unread">Nothing unread.</string>
-    <string name="reports_empty_archive">Nothing archived.</string>
+    <string name="reports_empty_filtered">No report matches</string>
+    <string name="reports_empty_inbox">No reports yet</string>
+    <string name="reports_empty_inbox_text">When PAI writes you a longer answer, it arrives here.</string>
+    <string name="reports_empty_unread">Nothing unread</string>
+    <string name="reports_empty_archive">Nothing archived</string>
     <string name="reports_older">Older reports</string>
     <string name="reports_unread_dot">Unread</string>
-    <string name="reports_row_actions">Actions for %1$s</string>
     <string name="reports_mark_read">Mark read</string>
     <string name="reports_mark_unread">Mark unread</string>
     <string name="reports_archive">Archive</string>
     <string name="reports_unarchive">Unarchive</string>
-    <string name="reports_transfer">Transfer</string>
+    <string name="reports_transfer">Move to another session</string>
     <string name="reports_delete">Delete</string>
     <string name="reports_delete_title">Delete this report for good?</string>
-    <string name="reports_delete_confirm">Delete</string>
     <string name="reports_cancel">Cancel</string>
-    <string name="reports_transfer_title">Move %1$s</string>
-    <string name="reports_transfer_search">Search sessions</string>
-    <string name="reports_transfer_new">New session</string>
-    <string name="reports_transfer_nobody">No session</string>
-    <string name="reports_transfer_live">live</string>
-    <string name="reports_transfer_closed">closed</string>
-    <string name="reports_transfer_scheduled">scheduled</string>
     <string name="reports_loading_report">Loading the report…</string>
     <string name="reports_viewer_menu">Report actions</string>
     <string name="reports_archived_notice">Archived</string>
@@ -55,7 +39,7 @@
     <string name="reports_bar_session_fallback">The session</string>
     <string name="reports_bar_new_session">New session</string>
     <string name="reports_bar_no_session">No session</string>
-    <string name="reports_bar_transfer">Transfer</string>
+    <string name="reports_bar_transfer">Move to another session</string>
     <string name="reports_bar_assign">Assign</string>
     <string name="reports_bar_resume">Resume</string>
     <string name="reports_bar_resuming">Resuming…</string>
@@ -64,4 +48,17 @@
     <string name="reports_moved_to">Moved to %1$s</string>
     <string name="reports_moved_new">Moved to a new session</string>
     <string name="reports_moved_nobody">Moved to no session</string>
+    <string name="reports_load_failed">The reports could not be loaded</string>
+    <string name="reports_marked_read">Marked read</string>
+    <string name="reports_marked_unread">Marked unread</string>
+    <plurals name="reports_questions">
+        <item quantity="one">%1$d question</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <plurals name="reports_dismiss_suggestions">
+        <item quantity="one">Dismiss %1$d suggestion</item>
+        <item quantity="other">Dismiss all %1$d suggestions</item>
+    </plurals>
+    <string name="reports_bar_archive">Archive</string>
+    <string name="reports_bar_in_session">In %1$s</string>
 </resources>

@@ -4,8 +4,6 @@
     <string name="notifications_bell">Notifications</string>
     <string name="notifications_bell_unread">Notifications, %1$d unread</string>
     <string name="notifications_arrival_untitled">New notification</string>
-
-    <string name="notifications_more">More</string>
     <string name="notifications_settings">Notification settings</string>
     <string name="notifications_mark_all_read">Mark all read</string>
     <string name="notifications_mark_these_read">Mark these read</string>
@@ -14,9 +12,6 @@
     <string name="notifications_marked_one_unread">Marked unread</string>
     <string name="notifications_undo">Undo</string>
     <string name="notifications_undone">Marked unread again</string>
-
-    <string name="notifications_filter_unread_only">Unread only</string>
-    <string name="notifications_filter_kind_unread">%1$s · %2$d unread</string>
     <string name="notifications_filter_all">All</string>
     <string name="notifications_source_label">Sessions from</string>
     <string name="notifications_source_any">All</string>
@@ -27,25 +22,19 @@
         <item quantity="other">%1$d more unread in other kinds</item>
     </plurals>
     <string name="notifications_show_all">Show all</string>
-
-    <string name="notifications_loading">Loading…</string>
-    <string name="notifications_loading_older">Loading older notifications…</string>
     <string name="notifications_retry">Try again</string>
-    <string name="notifications_empty">No notifications yet.</string>
-    <string name="notifications_empty_unread">Nothing unread.</string>
-    <string name="notifications_empty_kind">No %1$s.</string>
-    <string name="notifications_empty_unread_kind">No unread %1$s.</string>
+    <string name="notifications_empty">Nothing new</string>
+    <string name="notifications_empty_text">What PAI tells you is kept here.</string>
+    <string name="notifications_empty_unread">Nothing unread</string>
+    <string name="notifications_empty_kind">No %1$s</string>
+    <string name="notifications_empty_unread_kind">No unread %1$s</string>
 
     <string name="notifications_row_unread_dot">Unread</string>
     <string name="notifications_row_mark_read">Mark read</string>
     <string name="notifications_row_mark_unread">Mark unread</string>
     <string name="notifications_row_more_text">Show less</string>
-    <string name="notifications_footer_todo">Todos · nudge</string>
-    <string name="notifications_footer_report">Reports</string>
     <string name="notifications_footer_alert_active">%1$s · still active</string>
     <string name="notifications_footer_alert_resolved">%1$s · resolved</string>
-    <string name="notifications_footer_reminder">%1$s · reminder</string>
-    <string name="notifications_footer_session">%1$s · %2$s</string>
     <string name="notifications_gone_todo">This todo was deleted.</string>
     <string name="notifications_gone_report">This report was deleted.</string>
 
@@ -53,4 +42,14 @@
     <string name="notifications_tray_mark_read">Mark read</string>
     <string name="notifications_tray_reply_label">Reply to the session</string>
     <string name="notifications_tray_reply_not_sent">Not sent: %1$s Your reply: %2$s</string>
+    <string name="notifications_filter_unread">Unread</string>
+    <string name="notifications_filters">Filter</string>
+    <string name="notifications_filters_active">Filter, on</string>
+    <string name="notifications_filters_title">Show only</string>
+    <string name="notifications_load_failed">The notifications could not be loaded</string>
+    <string name="notifications_row_open">Open</string>
+    <string name="notifications_row_all_text">Show all of it</string>
+    <string name="notifications_alarm_ringing">Alarm: %1$s</string>
+    <string name="notifications_alarm_ringing_unnamed">Alarm</string>
+    <string name="notifications_alarm_stop">Stop</string>
 </resources>

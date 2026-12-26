@@ -52,9 +52,10 @@ read: the parts underneath are worth reusing (below).
   notification to stop it. Quiet stretches are not sent, and a stretch the connection missed is
   transcribed from the phone's own copy of the recording once it is back.
 - **New session.** Kind, model and effort, a folder browser with favourites, and the no-memory switch.
-- **Open items.** The decisions and suggestions agents ask for appear as cards inside replies, in a
-  pin above the transcript and in an Open items list. A pick is stored on the server and sent again
-  until it lands; Add to message writes the picks into the draft as answer lines.
+- **Open items.** The questions and suggestions agents ask for appear as cards inside replies and as a tab
+  of Reports, with one line under a conversation's bar while one waits out of sight. Tapping an answer marks
+  it, and a button sends it to the session; a card can also be answered in your own words, made a todo, moved
+  to another session or dismissed.
 - **Subagents and the terminal.** A session's subagents as a list, with a bar to message or stop one.
   The terminal shows the live pane in colour with scrollback, arrow, Esc, Ctrl and new-line keys, and a
   field whose text is sent only when asked.
@@ -72,8 +73,8 @@ read: the parts underneath are worth reusing (below).
   a personal list encrypts it, and the lock beside the add line adds new todos encrypted. Days, the desk,
   search, the logbook, settings and editing anything but the title are not built.
 - **Notifications app.** One list for the agent replies, todo nudges and reports waiting for you, with a
-  bell on the start screen that counts every unread one. A filter bar has an Unread toggle and one chip
-  per kind (each with its unread count); the last choice is remembered on this phone. Swiping a row to
+  bell on the start screen that counts every unread one. All and Unread are chips, the kind is chosen in the
+  filter sheet, and the last choice is remembered on this phone. Swiping a row to
   the right marks it read or unread, a tap opens what it is about, and marking what the filter shows as
   read offers Undo. While the app is open the server pushes nothing and a banner shows the arrival
   instead (shown again once when the app comes back within 30 seconds of one that arrived in the
@@ -112,7 +113,7 @@ server's list of signed-in devices no longer shows the phone.
   when the app was left; a reply that arrives in a session the person navigated away from is not read.
   The app stays awake for the next reply for two minutes after the last sign that the session is still
   working, and never longer than half an hour; a notification with Stop ends the wait sooner.
-- **Open items.** An open item cannot be transferred to another session. Add to message does not see
+- **Open items.** Add to message does not see
   changes made to the draft afterwards, and there is no Update message for a decision line already
   added. A decision picked while the phone is offline is lost if the app is closed before the pick is
   saved, and after a restart Add to message does not know which items it already added.

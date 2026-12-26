@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.frederikberg.pai.alarm.AlarmTags
@@ -327,15 +326,15 @@ class MainActivityFlowTest {
             compose.onNodeWithTag(NotificationsTags.BELL).performClick()
             waitForTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO))
 
+            compose.onNodeWithTag(NotificationsTags.FILTERS).performClick()
             // The chips are the guest's served kinds: no Alerts, no Reminders, and the alarm has no rows in the inbox.
             listOf("all", "sessions", "todos", "reports").forEach {
-                // The bar scrolls sideways, so a chip off screen is reached by scrolling to it.
-                compose
-                    .onNodeWithTag(NotificationsTags.FILTER_BAR)
-                    .performScrollToNode(hasTestTag(NotificationsTags.kind(it)))
                 compose.onNodeWithTag(NotificationsTags.kind(it)).assertExists()
             }
             listOf("alerts", "alarm").forEach { compose.onNodeWithTag(NotificationsTags.kind(it)).assertDoesNotExist() }
+            // Choosing one closes the sheet.
+            compose.onNodeWithTag(NotificationsTags.kind("all")).performClick()
+            waitForGone(NotificationsTags.kind("all"))
 
             compose.onNodeWithTag(NotificationsTags.row(NotificationsFixtures.NOTIFICATION_TODO)).performClick()
             waitForAppOpened(AppRegistry.NOTIFICATIONS)

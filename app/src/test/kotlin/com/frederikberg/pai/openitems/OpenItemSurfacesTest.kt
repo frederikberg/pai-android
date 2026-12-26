@@ -1,10 +1,7 @@
 package com.frederikberg.pai.openitems
 
 import androidx.compose.material3.Text
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -19,7 +16,6 @@ import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.kit.openitems.AddToMessage
 import com.frederikberg.pai.kit.openitems.InlineItemDisplay
 import com.frederikberg.pai.kit.openitems.OpenItemDraftState
-import com.frederikberg.pai.kit.openitems.OpenItemPinFilter
 import com.frederikberg.pai.kit.openitems.OpenItemsState
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -128,7 +124,7 @@ class InlineItemTest {
         val closed = decision(1, OpenItemState.Answered, answer = "yes")
         show(InlineItemDisplay.Closed(closed))
 
-        compose.onNodeWithText("D1 Decision 1 — answered: yes").assertExists()
+        compose.onNodeWithText("You answered: yes").assertExists()
         compose.onNodeWithText("Context of 1").assertDoesNotExist()
         compose.onNodeWithTag(InlineItemTags.line(closed)).performClick()
         assertEquals(listOf("d1"), toggled)
@@ -142,7 +138,7 @@ class InlineItemTest {
         compose.onNodeWithText("Recommended: yes").assertExists()
         compose.onNodeWithText("Context of 1").assertExists()
         compose.onNodeWithText("no").assertExists()
-        compose.onNodeWithText("D1 Decision 1 — answered: yes").performClick()
+        compose.onNodeWithText("You answered: yes").performClick()
         assertEquals(listOf("d1"), toggled)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/inline-item-reopened.png")
     }
@@ -151,14 +147,14 @@ class InlineItemTest {
     fun aMovedItemSaysWhereItWent() {
         val moved = decision(1, OpenItemState.Moved).copy(movedTo = DecisionMovedTo("x", "Another session", 3))
         show(InlineItemDisplay.Closed(moved))
-        compose.onNodeWithText("D1 Decision 1 — moved to Another session as D3").assertExists()
+        compose.onNodeWithText("Moved to Another session").assertExists()
     }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-class ItemsPinTest {
+class ItemsStripTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -166,95 +162,44 @@ class ItemsPinTest {
 
     private fun show(
         items: List<OpenItem>,
-        open: Boolean,
-        add: AddToMessage = AddToMessage.Disabled,
-        filter: OpenItemPinFilter = OpenItemPinFilter.All,
-        expanded: String? = null,
+        ready: Int = 0,
     ) {
         compose.setContent {
             PaiTheme {
-                ItemsPinView(
+                StripLine(
                     items = items,
-                    addToMessage = add,
-                    isOpen = open,
-                    onToggle = { calls += "toggle" },
+                    ready = ready,
+                    add = AddToMessage.Disabled,
+                    onOpen = { calls += "open" },
+                    onSend = { calls += "send" },
                     onAdd = { calls += "add" },
-                    filter = filter,
-                    onFilter = { calls += "filter:$it" },
-                    expandedId = expanded,
-                    onExpand = { calls += "expand:$it" },
-                    onAllRecommended = { calls += "all-recommended" },
-                    onOpenReport = { calls += "report:${it.id}" },
-                    card = { Text("card of ${it.label}") },
                 )
             }
         }
     }
 
-    private val mixed =
-        listOf(
-            decision(1, pick = "yes"),
-            decision(2, report = OpenItemReport("r1", "Garden report")),
-            suggestion(1),
-        )
-
     @Test
-    fun foldedItIsOneRowOfCountsWithAddToMessage() {
-        show(mixed, open = false, add = AddToMessage.Add(1))
-
-        compose.onNodeWithText("3 open · 2 decisions · 1 suggestion · 1 picked").assertExists()
-        compose.onNodeWithText("Show").assertExists()
-        compose.onNodeWithText("Add 1 to message").assertExists()
-        compose.onNodeWithTag(PinTags.row(decision(1))).assertDoesNotExist()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/items-pin-folded.png")
-
-        compose.onNodeWithTag(PinTags.TOGGLE).performClick()
-        compose.onNodeWithTag(AddToMessageTags.BUTTON).performClick()
-        assertEquals(listOf("toggle", "add"), calls)
+    fun itSaysHowManyQuestionsWaitAndATapGoesToThem() {
+        show(listOf(decision(1), decision(2), suggestion(1)))
+        compose.onNodeWithText("2 questions wait for you").assertExists()
+        compose.onNodeWithTag(PinTags.SEND).assertDoesNotExist()
+        compose.onNodeWithTag(PinTags.PIN).performClick()
+        assertEquals(listOf("open"), calls)
     }
 
     @Test
-    fun nothingOpenMeansNothingDrawn() {
-        show(listOf(decision(1, OpenItemState.Answered)), open = true)
-        compose.onNodeWithTag(PinTags.PIN).assertDoesNotExist()
-    }
-
-    @Test
-    fun openItListsFreeItemsThenEachReportWithItsItemsAndAnItemUnfoldsItsCard() {
-        show(mixed, open = true, expanded = "d1")
-
-        compose.onNodeWithText("Hide").assertExists()
-        compose.onNodeWithTag(PinTags.row(decision(1))).assertExists()
-        compose.onNodeWithTag(PinTags.REPORT).assertExists()
-        compose.onNodeWithText("card of D1").assertExists()
-        compose.onNodeWithText("card of S1").assertDoesNotExist()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/items-pin-open.png")
-
-        compose.onNodeWithTag(PinTags.row(suggestion(1))).performClick()
-        compose.onNodeWithTag(PinTags.REPORT).performClick()
-        compose.onNodeWithTag(PinTags.ALL_RECOMMENDED).performClick()
-        assertEquals(listOf("expand:s1", "report:r1", "all-recommended"), calls)
-    }
-
-    @Test
-    fun theFilterRowAppearsAboveTenItems() {
-        show((1..11).map { decision(it) }, open = true)
-        compose.onNodeWithText("Suggestions").assertExists()
-        compose.onNodeWithText("Picked").performClick()
-        assertEquals(listOf("filter:Picked"), calls)
-    }
-
-    @Test
-    fun noFilterRowForAShortList() {
-        show(mixed, open = true)
-        compose.onNodeWithText("Suggestions").assertDoesNotExist()
+    fun markedAnswersAreSentFromTheLine() {
+        show(listOf(decision(1, pick = "yes")), ready = 1)
+        compose.onNodeWithText("1 answer ready").assertExists()
+        compose.onNodeWithTag(PinTags.SEND).performClick()
+        assertEquals(listOf("send"), calls)
     }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
-class OpenItemsScreenTest {
+class OpenItemsListTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -263,15 +208,16 @@ class OpenItemsScreenTest {
     private fun show(state: OpenItemsState) {
         compose.setContent {
             PaiTheme {
-                OpenItemsScreen(
+                OpenItemsList(
                     state = state,
                     refreshing = false,
                     onRefresh = { calls += "refresh" },
-                    onDismissAll = { calls += "dismiss-all:${it.items.size}" },
-                    onOpenReport = { calls += "report:$it" },
-                    onOpenSession = { calls += "session:$it" },
-                    onNewSession = { calls += "new-session" },
-                    onBack = { calls += "back" },
+                    links =
+                        OpenItemLinks(
+                            onOpenReport = { calls += "report:$it" },
+                            onOpenSession = { calls += "session:$it" },
+                            onNewSession = { calls += "new-session" },
+                        ),
                     card = { Text("card of ${it.label}") },
                 )
             }
@@ -281,7 +227,7 @@ class OpenItemsScreenTest {
     private val report = OpenItemReport("r1", "Garden report", "2026-11-22T08:00:00+00:00")
 
     @Test
-    fun beforeTheFirstReadItSaysLoadingAndAfterAnEmptyOneNothingWaits() {
+    fun beforeTheFirstReadItSaysLoading() {
         show(OpenItemsState())
         compose.onNodeWithText("Loading…").assertExists()
     }
@@ -293,82 +239,26 @@ class OpenItemsScreenTest {
     }
 
     @Test
-    fun decisionsAreNeedsYouAndSuggestionsAreYouCouldEachGroupedByItsOwner() {
-        show(
-            OpenItemsState(
-                items = listOf(decision(1, report = report), decision(2), suggestion(1), suggestion(2)),
-                loaded = true,
-            ),
-        )
+    fun aGroupLabelLeadsToItsReportOrSession() {
+        show(OpenItemsState(items = listOf(decision(1, report = report), decision(2)), loaded = true))
 
-        compose.onNodeWithText("NEEDS YOU · 2").assertExists()
-        compose.onNodeWithText("YOU COULD · 2").assertExists()
-        compose.onNodeWithText("Report: Garden report").assertExists()
-        compose.onAllNodesWithText("Session: Plan the garden").assertCountEquals(2)
-        compose.onNodeWithText("card of D1").assertExists()
-        compose.onNodeWithText("card of S2").assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/open-items.png")
-    }
-
-    @Test
-    fun aGroupLinksToItsReportAndSession() {
-        show(OpenItemsState(items = listOf(decision(1, report = report)), loaded = true))
-
-        compose.onNodeWithText("Open report").performClick()
-        compose.onNodeWithText("Open session").performClick()
+        compose.onNodeWithText("Garden report").performClick()
+        compose.onNodeWithText("Plan the garden").performClick()
 
         assertEquals(listOf("report:r1", "session:$SESSION"), calls)
+        compose.onNodeWithText("card of D1").assertExists()
     }
 
     @Test
-    fun dismissAllAsksFirstAndOnlyGroupsWithSuggestionsOfferIt() {
-        val items = listOf(decision(1), suggestion(1), suggestion(2))
-        show(OpenItemsState(items = items, loaded = true))
-        val group =
-            com.frederikberg.pai.kit.openitems.OpenItemSections
-                .of(items)
-                .youCould
-                .single()
-
-        compose.onNodeWithTag(OpenItemsTags.dismissAll(group)).performClick()
-        compose.onNodeWithText("Dismiss all?").assertExists()
-        assertEquals(emptyList<String>(), calls)
-        compose.onNodeWithTag(OpenItemsTags.DISMISS_ALL_CONFIRM).performClick()
-
-        assertEquals(listOf("dismiss-all:2"), calls)
-    }
-
-    @Test
-    fun aGroupOfOnlyDecisionsOffersNoDismissAll() {
-        val items = listOf(decision(1))
-        show(OpenItemsState(items = items, loaded = true))
-        val group =
-            com.frederikberg.pai.kit.openitems.OpenItemSections
-                .of(items)
-                .needsYou
-                .single()
-        compose.onNodeWithTag(OpenItemsTags.dismissAll(group)).assertDoesNotExist()
-    }
-
-    @Test
-    fun pickedItemsAreCountedAndAWriteErrorIsShown() {
+    fun anItemClosedHereKeepsItsPlaceInItsGroup() {
         show(
             OpenItemsState(
-                items = listOf(decision(1, pick = "yes")),
+                items = listOf(decision(1, OpenItemState.Dismissed), decision(2)),
                 loaded = true,
                 error = "This item was answered, closed or changed meanwhile.",
             ),
         )
-        compose.onNodeWithText("1 picked · sent from the report or the session").assertExists()
-        compose.onNodeWithText("This item was answered, closed or changed meanwhile.").assertExists()
-    }
-
-    @Test
-    fun aFailedReadIsShownAndTheItemsStayAndABackPressLeaves() {
-        show(OpenItemsState(items = listOf(decision(1)), loaded = true, loadError = "no connection"))
-        compose.onNodeWithText("no connection").assertExists()
         compose.onNodeWithText("card of D1").assertExists()
-        compose.onNodeWithContentDescription("Back").performClick()
-        assertEquals(listOf("back"), calls)
+        compose.onNodeWithText("This item was answered, closed or changed meanwhile.").assertExists()
     }
 }

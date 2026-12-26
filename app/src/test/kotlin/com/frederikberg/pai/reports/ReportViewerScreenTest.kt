@@ -3,8 +3,8 @@ package com.frederikberg.pai.reports
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -37,6 +37,7 @@ class ReportViewerScreenTest {
             onMarkRead = { said += "read" },
             onMarkUnread = { said += "unread" },
             onArchive = { said += "archive $it" },
+            onMove = { said += "move" },
             onDelete = { said += "delete" },
             onDismissNotice = { said += "dismiss" },
         )
@@ -74,22 +75,21 @@ class ReportViewerScreenTest {
     }
 
     @Test
-    fun `the frame names the report's type over its title and archives or unarchives with the corner button`() {
+    fun `the frame names the report's type under its title and archives with the bar's button`() {
         compose.setContent { Frame(ReportViewerHeader("energy", "Weekly energy review", unread = true)) }
-        compose.onNodeWithTag(ReportViewerTags.TYPE).assertIsDisplayed()
+        compose.onNodeWithTag(ReportViewerTags.TYPE, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Weekly energy review").assertIsDisplayed()
         compose.onNodeWithTag(ReportViewerTags.ARCHIVE).performClick()
         assertEquals(listOf("archive true"), said)
     }
 
     @Test
-    fun `in the Archive the corner button and the menu unarchive`() {
+    fun `an archived report's button takes it back`() {
         compose.setContent { Frame(ReportViewerHeader("Session", "Compost", archived = true)) }
-        compose.onNodeWithText("Unarchive").assertIsDisplayed()
-        compose.onNodeWithTag(ReportViewerTags.ARCHIVE).performClick()
+        compose.onNodeWithContentDescription("Unarchive").performClick()
         compose.onNodeWithTag(ReportViewerTags.MENU).performClick()
-        compose.onNodeWithTag(ReportViewerTags.MENU_ARCHIVE).performClick()
-        assertEquals(listOf("archive false", "archive false"), said)
+        compose.onNodeWithTag(ReportViewerTags.MENU_MOVE).performClick()
+        assertEquals(listOf("archive false", "move"), said)
     }
 
     @Test
@@ -106,19 +106,18 @@ class ReportViewerScreenTest {
     fun `a notice can be dismissed`() {
         compose.setContent { Frame(ReportViewerHeader("Session", "Compost"), notice = "This report is read-only.") }
         compose.onNodeWithText("This report is read-only.").assertIsDisplayed()
-        compose.onNodeWithTag(ReportViewerTags.NOTICE_DISMISS).performClick()
+        compose.onNodeWithText("Dismiss").performClick()
         assertEquals(listOf("dismiss"), said)
     }
 
     @Test
-    fun `a live session's bar opens it, adds the picks and transfers, with its composer below`() {
+    fun `a live session's bar opens it and adds the picks, with its composer below`() {
         compose.setContent { Bar(ReportOwnerState.Live) }
         compose.onNodeWithText("Add 2 to message").assertIsDisplayed()
         compose.onNodeWithText("composer").assertIsDisplayed()
         compose.onNodeWithTag(ReportBarTags.OWNER).performClick()
         compose.onNodeWithTag(AddToMessageTags.BUTTON).performClick()
-        compose.onNodeWithTag(ReportBarTags.TRANSFER).performClick()
-        assertEquals(listOf("open session", "add", "transfer"), said)
+        assertEquals(listOf("open session", "add"), said)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/report_bar_live.png")
     }
 
@@ -137,11 +136,12 @@ class ReportViewerScreenTest {
     }
 
     @Test
-    fun `with nobody owning it the bar says so, greys Add to message and offers Assign`() {
+    fun `with nobody owning it the bar says so and offers Assign`() {
         compose.setContent { Bar(ReportOwnerState.Nobody, phase = AddToMessage.Disabled) }
         compose.onNodeWithTag(ReportBarTags.NO_SESSION).assertIsDisplayed()
-        compose.onNodeWithTag(AddToMessageTags.BUTTON).assertIsNotEnabled()
-        compose.onNodeWithText("Assign").assertIsDisplayed()
+        compose.onNodeWithTag(AddToMessageTags.BUTTON).assertDoesNotExist()
+        compose.onNodeWithTag(ReportBarTags.TRANSFER).performClick()
+        assertEquals(listOf("transfer"), said)
     }
 
     @Test

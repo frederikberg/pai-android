@@ -1,42 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="openitems_title">Open items</string>
     <string name="openitems_nothing_waiting">Nothing is waiting on you.</string>
-    <string name="openitems_loading">Loading…</string>
-    <string name="openitems_needs_you">NEEDS YOU · %1$d</string>
-    <string name="openitems_you_could">YOU COULD · %1$d</string>
-    <string name="openitems_picked_footer">%1$d picked · sent from the report or the session</string>
-
-    <string name="openitems_group_report">Report: %1$s</string>
-    <string name="openitems_group_session">Session: %1$s</string>
+    <string name="openitems_empty_title">All answered</string>
     <string name="openitems_group_session_untitled">Untitled session</string>
     <string name="openitems_group_slot">New session</string>
-    <string name="openitems_group_slot_sub">the next session you start</string>
-    <string name="openitems_group_owner">owner %1$s</string>
-    <string name="openitems_owner_nobody">nobody</string>
-    <string name="openitems_owner_session">a session</string>
     <string name="openitems_scheduled">scheduled</string>
-    <string name="openitems_last_active">last active %1$s</string>
-    <string name="openitems_open_report">Open report</string>
-    <string name="openitems_open_session">Open session</string>
     <string name="openitems_new_session">New session</string>
-    <string name="openitems_dismiss_all">Dismiss all</string>
-    <string name="openitems_dismiss_all_title">Dismiss all?</string>
+    <string name="openitems_dismiss_all">Dismiss all suggestions</string>
+    <string name="openitems_dismiss_all_title">Dismiss all suggestions?</string>
+    <string name="openitems_dismiss_all_text">Questions stay. A suggestion can be opened again from the report or session it came from.</string>
     <string name="openitems_dismiss_all_confirm">Dismiss %1$d</string>
 
-    <string name="openitems_blocks">blocks</string>
-    <string name="openitems_picked">picked</string>
-    <string name="openitems_recommended">(recommended)</string>
-    <string name="openitems_other">Other…</string>
-    <string name="openitems_todo">Todo</string>
+    <string name="openitems_question">Question</string>
+    <string name="openitems_suggestion">Suggestion</string>
+    <string name="openitems_waits">Waits for you</string>
+    <string name="openitems_recommended">Recommended</string>
+    <string name="openitems_send_answer">Send answer</string>
+    <string name="openitems_send">Send</string>
+    <string name="openitems_answer_sent">Answer sent</string>
+    <string name="openitems_own_answer">Own answer</string>
+    <string name="openitems_not_now">Not now</string>
+    <string name="openitems_later_question">Question · not answered</string>
+    <string name="openitems_later_suggestion">Suggestion · not answered</string>
+    <string name="openitems_more">More for this question</string>
+    <string name="openitems_todo">Make it a todo</string>
+    <string name="openitems_move">Move to another session</string>
     <string name="openitems_dismiss">Dismiss</string>
-    <string name="openitems_transfer">⇄ Transfer</string>
-    <string name="openitems_transfer_title">Move %1$s</string>
-    <string name="openitems_transfer_title_generic">Move item</string>
-    <string name="openitems_transfer_search">Search sessions…</string>
+    <string name="openitems_continues">PAI continues once you have answered.</string>
+    <string name="openitems_you_answered">You answered: %1$s</string>
+    <string name="openitems_answered">Answered</string>
+    <string name="openitems_withdrawn">No longer needed</string>
+    <string name="openitems_expired">Expired</string>
+    <string name="openitems_moved_to">Moved to %1$s</string>
+    <string name="openitems_moved_away">Moved</string>
+    <string name="openitems_closed">Closed</string>
+    <string name="openitems_transfer_search">Search sessions</string>
     <string name="openitems_transfer_live">live</string>
     <string name="openitems_transfer_closed">closed</string>
-    <string name="openitems_transfer_cancel">Cancel</string>
+    <string name="openitems_transfer_nobody">No session</string>
     <string name="openitems_transfer_moved">Moved to %1$s</string>
     <string name="openitems_transfer_failed">That could not be moved.</string>
     <string name="openitems_undo">Undo</string>
@@ -44,44 +45,32 @@
     <string name="openitems_dismissed">Dismissed</string>
     <string name="openitems_in_message">In your message</string>
     <string name="openitems_changed_since_added">Changed since added: your message says “%1$s”</string>
-    <string name="openitems_picked_not_in_message">Picked: %1$s · not in your message yet</string>
-    <string name="openitems_show_context">Shows what it is about</string>
+    <string name="openitems_picked_not_in_message">Picked: %1$s · goes with your next message</string>
 
     <string name="openitems_add_to_message">Add to message</string>
     <string name="openitems_add_n_to_message">Add %1$d to message</string>
     <string name="openitems_update_message">Update message</string>
     <string name="openitems_in_your_message_done">In your message ✓</string>
 
-    <string name="openitems_own_words_title">Your answer to %1$s</string>
-    <string name="openitems_own_words_title_generic">Your answer</string>
+    <string name="openitems_own_words_title">Your answer</string>
+    <string name="openitems_own_words_hint">Write your answer</string>
     <string name="openitems_own_words_save">Save</string>
-    <string name="openitems_own_words_cancel">Cancel</string>
-    <string name="openitems_own_words_remove">Remove</string>
+    <string name="openitems_own_words_remove">Remove my answer</string>
 
-    <string name="openitems_pin_headline_open">%1$d open</string>
-    <plurals name="openitems_pin_decisions">
-        <item quantity="one">1 decision</item>
-        <item quantity="other">%1$d decisions</item>
+    <string name="openitems_sheet_title">Waiting for you</string>
+    <plurals name="openitems_strip_questions">
+        <item quantity="one">%1$d question waits for you</item>
+        <item quantity="other">%1$d questions wait for you</item>
     </plurals>
-    <plurals name="openitems_pin_suggestions">
-        <item quantity="one">1 suggestion</item>
-        <item quantity="other">%1$d suggestions</item>
+    <plurals name="openitems_strip_suggestions">
+        <item quantity="one">%1$d suggestion for you</item>
+        <item quantity="other">%1$d suggestions for you</item>
     </plurals>
-    <string name="openitems_pin_n_picked">%1$d picked</string>
-    <string name="openitems_pin_n_blocks">%1$d blocking</string>
-    <string name="openitems_pin_show">Show</string>
-    <string name="openitems_pin_hide">Hide</string>
-    <string name="openitems_pin_all_recommended">All as recommended</string>
-    <plurals name="openitems_pin_all_recommended_refused">
-        <item quantity="one">The server refused %1$d recommended pick.</item>
-        <item quantity="other">The server refused %1$d recommended picks.</item>
+    <plurals name="openitems_strip_ready">
+        <item quantity="one">%1$d answer ready</item>
+        <item quantity="other">%1$d answers ready</item>
     </plurals>
-    <string name="openitems_pin_filter_all">All</string>
-    <string name="openitems_pin_filter_decisions">Decisions</string>
-    <string name="openitems_pin_filter_suggestions">Suggestions</string>
-    <string name="openitems_pin_filter_picked">Picked</string>
 
-    <string name="openitems_inline_shows_whole">Shows the whole item</string>
     <string name="openitems_inline_recommended">Recommended: %1$s</string>
 
     <string name="openitems_subagents_title">Subagents</string>
