@@ -65,6 +65,8 @@
     <string name="sessiontools_recording_offline">No connection. Still recording, the words come later.</string>
     <string name="sessiontools_recording_later">The words come after Done.</string>
     <string name="sessiontools_recording_offline_kept">No connection. The recording is kept in Past recordings.</string>
+    <string name="sessiontools_recording_allow">Allow</string>
+    <string name="sessiontools_recording_ask_again">To write down what you say, PAI needs the microphone.</string>
     <string name="sessiontools_recording_not_allowed">PAI may not use the microphone. You can allow it in the phone\'s settings, under Permissions.</string>
     <string name="sessiontools_recording_discarded">Recording discarded</string>
     <string name="sessiontools_undo">Undo</string>

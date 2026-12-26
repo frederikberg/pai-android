@@ -177,7 +177,7 @@ class InboxPicturesTest {
     fun theStripsOverAScreen() {
         compose.recordScreen("inbox-banner") {
             Column(Modifier.fillMaxSize().background(PaiColors.current.bg).padding(top = 64.dp)) {
-                AlarmStrip("Kuchen aus dem Ofen", {}, {})
+                AlarmStrip("Kuchen aus dem Ofen", {}, {}, {})
                 ArrivalBanner(Arrival("n1", "Einkaufsliste ist fertig"), "sessions", {}, {})
             }
         }

@@ -34,8 +34,7 @@ fun SessionDot(
 ) {
     val color = PaiColors.roles.dot(displayState)
     if (displayState == DisplayState.Working) {
-        // A ring of the dot's size reads smaller than the dot.
-        StateRing(color, modifier, size + 1.dp)
+        StateRing(color, modifier, size)
     } else {
         StateDot(color, modifier, size)
     }
