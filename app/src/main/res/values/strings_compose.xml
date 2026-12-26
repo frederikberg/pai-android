@@ -134,4 +134,5 @@
     <string name="compose_share_unreadable">What was shared could not be read.</string>
     <string name="compose_share_working">One moment…</string>
     <string name="compose_chip_named">%1$s · %2$s</string>
+    <string name="compose_share_asleep">Kept in the message box. You can send it when sleep mode ends.</string>
 </resources>

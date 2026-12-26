@@ -1,5 +1,6 @@
 package com.frederikberg.pai.usage
 
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -344,7 +345,10 @@ private fun Credit(credit: GuestCredit) {
     val locale = LocalConfiguration.current.locales[0]
     val refills =
         parseIsoInstant(share.resetsAt)?.let {
-            DateTimeFormatter.ofPattern("d MMMM", locale).withZone(ZoneId.systemDefault()).format(it)
+            DateTimeFormatter
+                .ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale)
+                .withZone(ZoneId.systemDefault())
+                .format(it)
         }
     val note =
         when (share.state) {

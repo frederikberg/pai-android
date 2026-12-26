@@ -203,7 +203,13 @@ internal class SessionsWorld(
             return answer(obj("status" to "cancelled"))
         }
         call.match("POST", "session/*/blocker/answer")?.let { (id) ->
-            update(id, "blocker" to null, "state" to "ready", "display_state" to "working")
+            update(
+                id,
+                "blocker" to null,
+                "state" to "ready",
+                "display_state" to "working",
+                "updated_at" to time.now(),
+            )
             return answer(obj("status" to "ok"))
         }
         call.match("POST", "session/*/model")?.let { (id) ->
@@ -359,7 +365,8 @@ internal class SessionsWorld(
             into ?: form["session_id"]?.firstOrNull() ?: newSession(text, form["session_type"]?.firstOrNull())
         if (id !in sessions) return notFound()
         val files = form["files"].orEmpty().map { "/home/guest/.claude/attachments/new/$it" }
-        val message = entry(id, "user", "content" to (listOf(text) + files).joinToString("\n\n"))
+        val entered = entry(id, "user", "content" to (listOf(text) + files).joinToString("\n\n"))
+        val message = entered.with("outbox_id" to entered.int("id"))
         talks.getOrPut(id) { mutableListOf() } += message
         val state = sessions.getValue(id).str("display_state")
         update(

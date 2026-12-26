@@ -614,7 +614,11 @@ class TranscriptStore(
         }
     }
 
-    fun answerBlocker(key: String) {
+    /** Presses the option [key] of the question the session stops at; [onTaken] once the server has the answer. */
+    fun answerBlocker(
+        key: String,
+        onTaken: suspend () -> Unit = {},
+    ) {
         if (_state.value.answeringKey != null || _state.value.restarting) return
         publish(rebuild = false) { it.copy(answeringKey = key) }
         scope.launch {
@@ -628,6 +632,7 @@ class TranscriptStore(
                 } catch (e: ApiError) {
                     e.userMessage
                 }
+            if (failure == null) onTaken()
             publish(rebuild = false) { it.copy(answeringKey = null, notice = failure ?: it.notice) }
         }
     }

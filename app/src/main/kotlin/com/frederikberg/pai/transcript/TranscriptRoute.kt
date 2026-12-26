@@ -106,13 +106,6 @@ fun TranscriptRoute(
         }
     }
 
-    // The live stream says what became of an answer, but may lag: the session is read again as soon as one was taken.
-    var answering by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(state.answeringKey) {
-        if (answering && state.answeringKey == null) runCatching { directory.refresh(id) }
-        answering = state.answeringKey != null
-    }
-
     var listState by remember(id) { mutableStateOf<LazyListState?>(null) }
     val landing = state.landing
     if (listState == null && landing != null) listState = LazyListState(initialIndex(state, landing))
@@ -226,7 +219,10 @@ fun TranscriptRoute(
                     onSearchNewer = store::searchNewer,
                     banners =
                         BannerActions(
-                            onAnswer = store::answerBlocker,
+                            // The live stream says what became of an answer, but may lag: the session is read again at once.
+                            onAnswer = { key ->
+                                store.answerBlocker(key) { runCatching { directory.refresh(id) } }
+                            },
                             onRestart = store::restart,
                             onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
                             onOpenTerminal =
