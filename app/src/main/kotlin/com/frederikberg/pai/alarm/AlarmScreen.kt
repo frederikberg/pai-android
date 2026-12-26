@@ -1,41 +1,22 @@
 package com.frederikberg.pai.alarm
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,17 +24,41 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Alarm
+import com.frederikberg.pai.contract.RingingAlarm
 import com.frederikberg.pai.kit.alarm.AlarmTime
 import com.frederikberg.pai.kit.alarm.AlarmUiState
 import com.frederikberg.pai.ui.AppHeaderActions
+import com.frederikberg.pai.ui.kit.EmptyState
+import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.MoreButton
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiCard
+import com.frederikberg.pai.ui.kit.PaiFab
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRefresh
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -63,251 +68,207 @@ object AlarmTags {
     const val RINGING = "alarm-ringing"
     const val STOP = "alarm-stop"
     const val FULLSCREEN = "alarm-fullscreen"
-    const val FULLSCREEN_ALLOW = "alarm-fullscreen-allow"
     const val SAVE = "alarm-save"
     const val NAME = "alarm-name"
     const val MODE_TIME = "alarm-mode-time"
     const val MODE_IN = "alarm-mode-in"
-    const val IN_HOURS = "alarm-in-hours"
-    const val IN_MINUTES = "alarm-in-minutes"
-    const val IN_SECONDS = "alarm-in-seconds"
+    const val OTHER = "alarm-in-other"
+    const val AMOUNT = "alarm-in-amount"
 
     fun row(id: String) = "alarm-row-$id"
 
-    fun delete(id: String) = "alarm-delete-$id"
+    fun options(id: String) = "alarm-options-$id"
+
+    fun minutes(minutes: Int) = "alarm-in-$minutes"
 }
 
+/** What the Alarm screen asks for. The two saves and the delete answer whether the server took it. */
+data class AlarmActions(
+    val onSaveAt: suspend (day: LocalDate?, hour: Int, minute: Int, name: String) -> Boolean,
+    val onSaveIn: suspend (minutes: Int, name: String) -> Boolean,
+    val onDelete: suspend (Alarm) -> Boolean,
+    val onStop: () -> Unit,
+    val onRefresh: () -> Unit,
+    val onRingSettings: () -> Unit,
+    val onAllowFullScreen: () -> Unit,
+    val onBack: () -> Unit,
+)
+
 /**
- * The armed alarms with a `+` to arm another. A ring the screen could not stop by itself (offline)
- * is a card with a Stop button above them. [onSaveAt] and [onSaveIn] answer whether the alarm was
- * saved: the dialog closes then and keeps what was typed otherwise.
+ * The armed alarms, a card each, with a button to arm another. A ring the screen could not stop by itself
+ * (offline) is a card with a Stop button above them. [startAdding] opens the sheet for a new one at once.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmScreen(
     state: AlarmUiState,
     now: Instant,
     zone: ZoneId,
     initialTime: LocalTime,
-    onSaveAt: suspend (hour: Int, minute: Int, name: String) -> Boolean,
-    onSaveIn: suspend (hours: Int, minutes: Int, seconds: Int, name: String) -> Boolean,
-    onDelete: (Alarm) -> Unit,
-    onStop: () -> Unit,
-    onBack: () -> Unit,
+    actions: AlarmActions,
+    refreshing: Boolean = false,
     startAdding: Boolean = false,
     fullScreenAllowed: Boolean = true,
-    onAllowFullScreen: () -> Unit = {},
 ) {
     var adding by rememberSaveable { mutableStateOf(startAdding) }
-    Scaffold(
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_alarm)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-                actions = {
-                    AppHeaderActions(
-                        before = {
-                            IconButton(onClick = { adding = true }, modifier = Modifier.testTag(AlarmTags.ADD)) {
-                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.places_alarm_new))
-                            }
-                        },
-                    )
-                },
+            FirstScreenBar(stringResource(R.string.app_alarm), onBack = actions.onBack) {
+                MoreButton {
+                    Item(
+                        stringResource(R.string.places_alarm_ring_settings),
+                        PaiIcons.tune,
+                    ) { actions.onRingSettings() }
+                    ReportProblem()
+                }
+                AppHeaderActions()
+            }
+        },
+        fab = {
+            PaiFab(
+                PaiIcons.add,
+                stringResource(R.string.places_alarm_new),
+                { adding = true },
+                Modifier.testTag(AlarmTags.ADD),
+                text = stringResource(R.string.places_alarm_new),
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (!fullScreenAllowed) FullScreenCard(onAllowFullScreen)
-            state.ringing.forEach { ring ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    modifier = Modifier.fillMaxWidth().padding(16.dp).testTag(AlarmTags.RINGING),
-                ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("⏰ ${ring.name}", style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.places_alarm_ringing))
-                        }
-                        Button(onClick = onStop, modifier = Modifier.testTag(AlarmTags.STOP)) {
-                            Text(stringResource(R.string.places_alarm_stop))
-                        }
+        PaiRefresh(refreshing, actions.onRefresh) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = padding.calculateBottomPadding() + 8.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (!fullScreenAllowed) {
+                    item(key = "fullscreen") {
+                        NoticeCard(
+                            stringResource(R.string.places_alarm_fullscreen_text),
+                            Modifier.testTag(AlarmTags.FULLSCREEN),
+                            title = stringResource(R.string.places_alarm_fullscreen_title),
+                            icon = PaiIcons.alarm,
+                            action =
+                                NoticeAction(
+                                    stringResource(R.string.places_alarm_fullscreen_allow),
+                                    actions.onAllowFullScreen,
+                                ),
+                        )
                     }
                 }
-            }
-            when {
-                !state.loaded -> Centered(stringResource(R.string.places_loading))
-                state.alarms.isEmpty() -> Centered(stringResource(R.string.places_alarm_empty), AlarmTags.EMPTY)
-                else ->
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        items(state.alarms, key = { it.id }) { alarm -> AlarmRow(alarm, now, zone, onDelete) }
+                items(state.ringing, key = { "ring-${it.id}" }) { RingCard(it, actions.onStop) }
+                if (!state.loaded) {
+                    item(key = "loading") { LoadingText() }
+                } else if (state.alarms.isEmpty() && state.ringing.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyState(
+                            PaiIcons.alarm,
+                            stringResource(R.string.places_alarm_empty_title),
+                            stringResource(R.string.places_alarm_empty),
+                            Modifier.testTag(AlarmTags.EMPTY),
+                            hue = PaiHue.Amber,
+                            action = NoticeAction(stringResource(R.string.places_alarm_new)) { adding = true },
+                        )
                     }
+                }
+                items(state.alarms, key = { it.id }) { AlarmCard(it, now, zone, actions.onDelete) }
             }
         }
     }
     if (adding) {
-        NewAlarmDialog(initialTime, onSaveAt, onSaveIn) { adding = false }
-    }
-}
-
-/** Android 14 and later lets the person decide whether an alarm may take over the locked screen. */
-@Composable
-private fun FullScreenCard(onAllow: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().padding(16.dp).testTag(AlarmTags.FULLSCREEN)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.places_alarm_fullscreen_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.places_alarm_fullscreen_text), style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onAllow, modifier = Modifier.testTag(AlarmTags.FULLSCREEN_ALLOW)) {
-                Text(stringResource(R.string.places_alarm_fullscreen_allow))
-            }
-        }
+        NewAlarmSheet(initialTime, now, zone, actions.onSaveAt, actions.onSaveIn) { adding = false }
     }
 }
 
 @Composable
-private fun Centered(
-    text: String,
-    tag: String? = null,
+private fun RingCard(
+    ring: RingingAlarm,
+    onStop: () -> Unit,
 ) {
-    Box(
-        Modifier.fillMaxSize().padding(32.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
-        contentAlignment = Alignment.Center,
+    val colors = PaiColors.current.red
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(PaiShapes.card)
+            .background(colors.container)
+            .padding(16.dp)
+            .testTag(AlarmTags.RINGING),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f)) {
+            Text(ring.name, style = PaiType.title, color = colors.text)
+            Text(stringResource(R.string.places_alarm_ringing), style = PaiType.body2, color = colors.text)
+        }
+        PaiButton(stringResource(R.string.places_alarm_stop), onStop, Modifier.testTag(AlarmTags.STOP))
     }
 }
 
 @Composable
-private fun AlarmRow(
+private fun AlarmCard(
     alarm: Alarm,
     now: Instant,
     zone: ZoneId,
-    onDelete: (Alarm) -> Unit,
+    onDelete: suspend (Alarm) -> Boolean,
 ) {
+    val context = LocalContext.current
     val at = AlarmTime.parse(alarm.fireAt)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(AlarmTags.row(alarm.id)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("⏰ ${alarm.name}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Column(horizontalAlignment = Alignment.End) {
-            Text(AlarmTime.clockText(at, zone), style = MaterialTheme.typography.titleMedium)
-            Text(
-                AlarmTime.dayLabel(at, now, zone),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val time = PaiTime.clock(context, at, zone)
+    val day = PaiTime.day(context, at.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
+    // Rounded up: "in 1 min" until the minute it rings.
+    val seconds = Duration.between(now, at).seconds
+    val soon = (seconds + 59) / 60
+    val named =
+        if (seconds > 0 && soon < 60) {
+            stringResource(
+                R.string.places_alarm_line,
+                stringResource(R.string.places_alarm_in_minutes, soon),
+                alarm.name,
             )
+        } else {
+            alarm.name
         }
-        IconButton(onClick = { onDelete(alarm) }, modifier = Modifier.testTag(AlarmTags.delete(alarm.id))) {
-            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.places_alarm_delete, alarm.name))
+    val line = stringResource(R.string.places_alarm_line, day, named)
+    val scope = rememberCoroutineScope()
+    val swipe = rememberSwipeToDismissBoxState()
+
+    suspend fun delete() {
+        if (!onDelete(alarm)) swipe.reset()
+    }
+    LaunchedEffect(swipe.settledValue) {
+        if (swipe.settledValue == SwipeToDismissBoxValue.EndToStart) delete()
+    }
+    SwipeToDismissBox(
+        state = swipe,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(PaiShapes.card)
+                    .background(PaiColors.current.red.container)
+                    .padding(24.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) { PaiIcon(PaiIcons.delete, null, tint = PaiColors.current.red.text) }
+        },
+    ) {
+        PaiCard(Modifier.testTag(AlarmTags.row(alarm.id))) {
+            Row(Modifier.padding(start = 20.dp, top = 12.dp, bottom = 14.dp, end = 4.dp)) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(time, style = PaiType.display.copy(fontFeatureSettings = "tnum"), color = PaiColors.current.on)
+                    Text(line, style = PaiType.body2, color = PaiColors.current.on2)
+                }
+                val options = stringResource(R.string.places_alarm_options, time, alarm.name)
+                MoreButton(Modifier.testTag(AlarmTags.options(alarm.id)).semantics { contentDescription = options }) {
+                    Item(stringResource(R.string.places_alarm_delete), PaiIcons.delete, danger = true) {
+                        scope.launch { delete() }
+                    }
+                }
+            }
         }
     }
-}
-
-/**
- * "At time" arms the next moment the clock shows the picked time; "In" arms a duration from the
- * moment Save is pressed. What was typed survives a rotation and a refused save.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun NewAlarmDialog(
-    initialTime: LocalTime,
-    onSaveAt: suspend (Int, Int, String) -> Boolean,
-    onSaveIn: suspend (Int, Int, Int, String) -> Boolean,
-    onDismiss: () -> Unit,
-) {
-    var relative by rememberSaveable { mutableStateOf(false) }
-    var hours by rememberSaveable { mutableStateOf("0") }
-    var minutes by rememberSaveable { mutableStateOf("0") }
-    var seconds by rememberSaveable { mutableStateOf("0") }
-    var name by rememberSaveable { mutableStateOf("") }
-    var saving by rememberSaveable { mutableStateOf(false) }
-    val picker = rememberTimePickerState(initialTime.hour, initialTime.minute, is24Hour = true)
-    val scope = rememberCoroutineScope()
-    val durationOk =
-        AlarmTime.relativeFireDate(
-            hours.toIntOrNull() ?: -1,
-            minutes.toIntOrNull() ?: -1,
-            seconds.toIntOrNull() ?: -1,
-            Instant.EPOCH,
-        ) !=
-            null
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.places_alarm_new)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !relative,
-                        onClick = { relative = false },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        modifier = Modifier.testTag(AlarmTags.MODE_TIME),
-                    ) { Text(stringResource(R.string.places_alarm_at_time)) }
-                    SegmentedButton(
-                        selected = relative,
-                        onClick = { relative = true },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        modifier = Modifier.testTag(AlarmTags.MODE_IN),
-                    ) { Text(stringResource(R.string.places_alarm_in)) }
-                }
-                if (relative) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DurationField(hours, R.string.places_alarm_hours, AlarmTags.IN_HOURS) { hours = it }
-                        DurationField(minutes, R.string.places_alarm_minutes, AlarmTags.IN_MINUTES) { minutes = it }
-                        DurationField(seconds, R.string.places_alarm_seconds, AlarmTags.IN_SECONDS) { seconds = it }
-                    }
-                } else {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(picker) }
-                }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.places_alarm_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag(AlarmTags.NAME),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = !saving && (!relative || durationOk),
-                modifier = Modifier.testTag(AlarmTags.SAVE),
-                onClick = {
-                    saving = true
-                    scope.launch {
-                        val saved =
-                            if (relative) {
-                                onSaveIn(hours.toInt(), minutes.toInt(), seconds.toInt(), name)
-                            } else {
-                                onSaveAt(picker.hour, picker.minute, name)
-                            }
-                        saving = false
-                        if (saved) onDismiss()
-                    }
-                },
-            ) { Text(stringResource(R.string.places_alarm_save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.places_alarm_cancel)) } },
-    )
-}
-
-@Composable
-private fun DurationField(
-    value: String,
-    label: Int,
-    tag: String,
-    onChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onChange(it.filter(Char::isDigit).take(2)) },
-        label = { Text(stringResource(label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.width(88.dp).testTag(tag),
-    )
 }
