@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -50,7 +51,6 @@ import com.frederikberg.pai.ui.theme.PaiType
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.WeekFields
-import java.util.Locale
 
 /** One month of days on a sheet; only days up to [last] can be chosen when it is given. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -288,7 +288,7 @@ fun RepeatSheet(
             if (unit == "week" && mode == TodoRepeats.SCHEDULE) {
                 SectionLabel(stringResource(R.string.todos_repeat_on))
                 ChipRow {
-                    val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+                    val first = WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
                     (0L..6L).map(first::plus).forEach { weekday ->
                         PaiChip(TodoWords.weekday(weekday), selected = weekday.value in weekdays) {
                             weekdays =
