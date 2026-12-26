@@ -116,6 +116,8 @@ internal fun ComposerPanel(
     sessionType: String? = null,
     /** The box opens with the microphone on, once. */
     dictate: Boolean = false,
+    /** Files the box opens with, added to its message once. */
+    attachUris: List<Uri> = emptyList(),
     newSessionTarget: (ComposerHub) -> OutboxTarget = { it.newSessionTarget(noMemory = false) },
     onQueued: (OutboxEntry) -> Unit = {},
 ) {
@@ -172,6 +174,15 @@ internal fun ComposerPanel(
 
     fun stage(uris: List<Uri>) {
         scope.launch { hub.attachments.addFiles(key, PickedFiles.read(context, uris)) }
+    }
+
+    var attachedAsked by rememberSaveable(key) { mutableStateOf(false) }
+    LaunchedEffect(attachUris) {
+        if (attachUris.isEmpty() || attachedAsked) return@LaunchedEffect
+        attachedAsked = true
+        val picked = PickedFiles.read(context, attachUris)
+        hub.attachments.addFiles(key, picked)
+        if (picked.size < attachUris.size) graph.notices.show(context.getString(R.string.compose_share_unreadable))
     }
 
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { stage(it) }
