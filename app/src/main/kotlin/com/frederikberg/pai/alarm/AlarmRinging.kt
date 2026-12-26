@@ -62,7 +62,7 @@ object AlarmRinging {
         val notification =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_alarm_fill)
                 .setContentTitle(
                     "⏰ ${name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.places_alarm_default_name)}",
                 ).setContentText(context.getString(R.string.places_alarm_ringing))
@@ -71,6 +71,9 @@ object AlarmRinging {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(screen)
                 .setFullScreenIntent(screen, true)
+                // Without a group of its own Android 16 puts it into one bundle with the app's other notifications
+                // while it is posted, and a bundled one neither opens its screen nor wakes the phone.
+                .setGroup(TAG)
                 .setAutoCancel(true)
                 .setTimeoutAfter(LONGEST_RING_MS)
                 .build()
