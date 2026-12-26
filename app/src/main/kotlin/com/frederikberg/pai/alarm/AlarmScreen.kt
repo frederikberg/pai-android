@@ -113,14 +113,17 @@ fun AlarmScreen(
     PaiScaffold(
         topBar = {
             FirstScreenBar(stringResource(R.string.app_alarm), onBack = actions.onBack) {
-                MoreButton {
-                    Item(
-                        stringResource(R.string.places_alarm_ring_settings),
-                        PaiIcons.tune,
-                    ) { actions.onRingSettings() }
-                    ReportProblem()
-                }
-                AppHeaderActions()
+                AppHeaderActions(
+                    after = {
+                        MoreButton {
+                            Item(
+                                stringResource(R.string.places_alarm_ring_settings),
+                                PaiIcons.tune,
+                            ) { actions.onRingSettings() }
+                            ReportProblem()
+                        }
+                    },
+                )
             }
         },
         fab = {
@@ -132,6 +135,8 @@ fun AlarmScreen(
                 text = stringResource(R.string.places_alarm_new),
             )
         },
+        // The card of a ringing alarm stands in the list.
+        showsStrip = false,
     ) { padding ->
         PaiRefresh(refreshing, actions.onRefresh) {
             LazyColumn(

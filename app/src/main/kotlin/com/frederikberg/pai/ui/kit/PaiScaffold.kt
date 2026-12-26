@@ -3,6 +3,7 @@ package com.frederikberg.pai.ui.kit
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,6 +54,8 @@ fun PaiScaffold(
     topBar: @Composable () -> Unit = {},
     bottomBar: (@Composable () -> Unit)? = null,
     fab: (@Composable () -> Unit)? = null,
+    /** False where the content itself says what the strip of [NoticeBoard.strip] would. */
+    showsStrip: Boolean = true,
     containerColor: Color = PaiColors.current.bg,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -59,10 +63,20 @@ fun PaiScaffold(
     val density = LocalDensity.current
     val ime = WindowInsets.ime
     val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val board = LocalNoticeBoard.current
+    DisposableEffect(board) {
+        board?.let { it.stripPlaces++ }
+        onDispose { board?.let { it.stripPlaces-- } }
+    }
     CompositionLocalProvider(LocalBarCollapse provides collapse) {
         Scaffold(
             modifier = modifier.nestedScroll(collapse),
-            topBar = topBar,
+            topBar = {
+                Column {
+                    topBar()
+                    if (showsStrip) board?.strip?.invoke()
+                }
+            },
             bottomBar = {
                 if (bottomBar != null) {
                     Box(

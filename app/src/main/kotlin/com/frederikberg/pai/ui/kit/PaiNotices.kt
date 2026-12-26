@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -58,6 +59,13 @@ class NoticeBoard {
     /** The height of the message on screen, 0 while there is none; a floating button moves up by it. */
     var messageHeight by mutableIntStateOf(0)
         internal set
+
+    /** What every screen shows under its bar for as long as it lasts, a ringing alarm; null while there is nothing. */
+    var strip: (@Composable () -> Unit)? by mutableStateOf(null)
+
+    /** Whether a screen in front gives [strip] its place; without one it has to be drawn over the screen. */
+    val stripHasPlace: Boolean get() = stripPlaces > 0
+    internal var stripPlaces by mutableIntStateOf(0)
 
     internal val clearance: Int get() = obstacles.values.maxOrNull() ?: 0
 
