@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoBlob
 import com.frederikberg.pai.contract.TodoDeadline
 import com.frederikberg.pai.contract.TodoHorizon
+import com.frederikberg.pai.contract.TodoNudge
 import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoParseToken
 import com.frederikberg.pai.contract.TodoRepeat
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import java.time.LocalDate
 
@@ -190,6 +192,10 @@ data class NewTodo(
                 fields,
         )
     }
+
+    /** The reminders it would be made with. */
+    fun reminders(today: String): List<TodoNudge> =
+        (op("new", today)["nudges"] as? JsonArray).orEmpty().map { TodoReminders.nudgeOf(it.jsonObject) }
 
     /** The todo as it would be made now, for the chips that say so before it is sent. */
     fun preview(

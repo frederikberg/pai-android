@@ -265,5 +265,11 @@ class TodoEditsTest {
         assertEquals("early in the day", "2026-12-12T09:00", offered(null, "2026-12-12T07:10"))
         assertEquals("a late todo", "2026-12-12T14:00", offered("2026-12-01", "2026-12-12T13:45"))
         assertEquals("before midnight", "2026-12-13T09:00", offered(null, "2026-12-12T23:20"))
+        val timed = TodoWhen("2026-12-13", "14:30")
+        assertEquals(
+            "the todo's own time",
+            "2026-12-13T14:30",
+            TodoReminders.proposed(timed, LocalDateTime.parse("2026-12-12T13:45")).toString(),
+        )
     }
 }

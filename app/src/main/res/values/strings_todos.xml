@@ -446,6 +446,7 @@
     <string name="todos_list">List</string>
     <string name="todos_tags">Tags</string>
     <string name="todos_reminder">Reminder</string>
+    <string name="todos_reminder_chip">Reminder %1$s</string>
     <string name="todos_file">Add a file</string>
     <string name="todos_this_weekend">This weekend</string>
     <string name="todos_next_week">Next week</string>
