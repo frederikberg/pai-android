@@ -21,8 +21,16 @@ object TodosTags {
     const val SHEET = "todos-sheet"
     const val SUBTASK_FIELD = "todos-subtask-field"
     const val ENCRYPT_NEW = "todos-encrypt-new"
-    const val ENCRYPT_ROW = "todos-encrypt-row"
-    const val ENCRYPT_SWITCH = "todos-encrypt-switch"
+    const val LENGTH_FIELD = "todos-length-field"
+    const val REPEAT_OWN = "todos-repeat-own"
+    const val TITLE = "todos-title"
+    const val DESCRIPTION = "todos-description"
+    const val DESCRIPTION_FIELD = "todos-description-field"
+    const val DESCRIPTION_DONE = "todos-description-done"
+    const val ADD_SUBTASK = "todos-add-subtask"
+    const val SHEET_MORE = "todos-sheet-more"
+    const val PARENT_FIELD = "todos-parent-field"
+    const val KEEP_MINE = "todos-keep-mine"
     const val DECRYPT_CONFIRM = "todos-decrypt-confirm"
 
     fun page(key: String) = "todos-open-$key"
@@ -30,6 +38,12 @@ object TodosTags {
     fun row(id: String) = "todos-row-$id"
 
     fun tick(id: String) = "todos-tick-$id"
+
+    /** A row of the todo's fields, by its name: `when`, `reminder`, `tags`, `more`, ... */
+    fun field(name: String) = "todos-field-$name"
+
+    /** An entry of the todo's menu. */
+    fun action(name: String) = "todos-action-$name"
 
     fun bulk(what: String) = "todos-bulk-$what"
 }

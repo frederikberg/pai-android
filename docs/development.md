@@ -225,6 +225,16 @@ rejected credential).
   over the defaults of the page it is added on (`AddPlace`), and the chips are read off the resulting op. A line the
   server has not read goes out as typed. Dictated words go through `POST /todos/compose`, which may make several todos,
   sent as one change. The line is kept on the phone until it is added.
+- **One todo** (`todos/sheet/`, its route `TodoSheetRoute.kt`) is drawn from `TodoSheetUi`. Its writes are in `TodoEdits.kt`,
+  `TodoReminders.kt` and `TodoRepeats.kt`; each is one change that is said with an Undo. A reminder's moment is computed on
+  the phone from what it was set as, so it moves with the day before the server answers. The sheets that choose a value
+  (`todos/pick/`) hold no store and serve adding and changing several as well.
+- **A description** is saved with the hash of the text it was written over (`saveBody`). While a save waits in the queue
+  a newer text takes its place; one the server refuses because the text changed elsewhere waits in `TodosState.unsaved`,
+  on disk, until the person keeps theirs or takes the other. The server's answer to a change carries no description,
+  so the one that was read stays until the next read.
+- **Files** go up first and are then named by an op (`TodoUploads`); one that did not get through stays in the list for
+  another try while the app runs.
 - **The page** (`todos/page/`) is stateless and drawn from `TodosPageUi`; `TodosRoute` fills it and hosts what opens over
   it. `TodoRowItem` is the one row, `TodoStyle.kt` the colours, symbols and words of days, `TodoActions` ticking and the
   message with Undo, `todos/pick/` the sheets that choose a day, a reminder, tags or a list.
@@ -234,7 +244,7 @@ rejected credential).
 - **Encrypted todos** carry `sealed_title` (and on the sheet `sealed_body`) while the server's `title` is the
   placeholder `Encrypted todo`. `TodosStore` opens every envelope it is shown with the person's key into
   `opened`, held in memory only, so the cached pages and the queue keep envelopes and never the words.
-  Renaming an encrypted todo sends `sealed_title`; the switch on the sheet sends `todo.encrypt` or
+  Renaming an encrypted todo sends `sealed_title`; the menu of the sheet sends `todo.encrypt` or
   `todo.decrypt`; an encrypted add sends the placeholder with `sealed_title` and skips `POST /todos/parse`.
   A change summary never names an encrypted title. Only a todo in a personal list the person writes is
   offered the switch; the server refuses the rest (422 `encrypted`).

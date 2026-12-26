@@ -12,17 +12,15 @@ import com.frederikberg.pai.contract.TodoRepeat
 import com.frederikberg.pai.contract.TodoWhen
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.todos.DayTone
+import com.frederikberg.pai.kit.todos.Reminder
 import com.frederikberg.pai.kit.todos.TagColors
 import com.frederikberg.pai.kit.todos.TodoColor
 import com.frederikberg.pai.kit.todos.TodoDates
+import com.frederikberg.pai.kit.todos.TodoRepeats
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHueColors
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -31,6 +29,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.abs
 
 /** What every row of a screen is read against: the person's day and hour, and the colours of their tags. */
 @Immutable
@@ -230,11 +229,91 @@ object TodoWords {
             },
         )
 
-    /** "Every day", "Every 3 days", "Every week on Mon, Thu". */
+    /** "15 min", "1 h", "1 h 30 min". */
+    fun length(
+        context: Context,
+        minutes: Int,
+    ): String =
+        when {
+            minutes < HOUR -> context.getString(R.string.todos_minutes, minutes)
+            minutes % HOUR == 0 -> context.getString(R.string.todos_hours, minutes / HOUR)
+            else -> context.getString(R.string.todos_hours_minutes, minutes / HOUR, minutes % HOUR)
+        }
+
+    /** "15 minutes", "2 days", "1 hour 30 minutes". */
+    fun span(
+        context: Context,
+        minutes: Int,
+    ): String {
+        fun some(
+            words: Int,
+            count: Int,
+        ) = context.resources.getQuantityString(words, count, count)
+        return when {
+            minutes >= DAY && minutes % DAY == 0 -> some(R.plurals.todos_span_days, minutes / DAY)
+            minutes < HOUR -> some(R.plurals.todos_span_minutes, minutes)
+            minutes % HOUR == 0 -> some(R.plurals.todos_span_hours, minutes / HOUR)
+            else ->
+                context.getString(
+                    R.string.todos_span_two,
+                    some(R.plurals.todos_span_hours, minutes / HOUR),
+                    some(R.plurals.todos_span_minutes, minutes % HOUR),
+                )
+        }
+    }
+
+    /** What a reminder was set as: "1 hour before", "On the day". */
+    fun reminder(
+        context: Context,
+        reminder: Reminder,
+    ): String =
+        when (reminder) {
+            is Reminder.At -> context.getString(R.string.todos_reminder_own)
+            is Reminder.Before ->
+                when {
+                    reminder.minutes == 0 -> context.getString(R.string.todos_reminder_due_time)
+                    reminder.minutes > 0 ->
+                        context.getString(R.string.todos_reminder_before, span(context, reminder.minutes))
+                    else -> context.getString(R.string.todos_reminder_after, span(context, -reminder.minutes))
+                }
+            is Reminder.DaysBefore -> {
+                val away = span(context, DAY * abs(reminder.days))
+                when {
+                    reminder.days == 0 && reminder.owed -> context.getString(R.string.todos_reminder_on_deadline)
+                    reminder.days == 0 -> context.getString(R.string.todos_reminder_on_day)
+                    reminder.days < 0 -> context.getString(R.string.todos_reminder_after, away)
+                    reminder.owed -> context.getString(R.string.todos_reminder_before_deadline, away)
+                    else -> context.getString(R.string.todos_reminder_before, away)
+                }
+            }
+        }
+
+    /** "Every day", "Every 3 days", "Every week on Mon, Thu", "3 days after it is done". */
     fun repeat(
         context: Context,
         rule: TodoRepeat,
     ): String {
+        val until = rule.until?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return round(context, rule)
+        return context.getString(R.string.todos_repeat_until, round(context, rule), PaiTime.day(context, until))
+    }
+
+    private fun round(
+        context: Context,
+        rule: TodoRepeat,
+    ): String {
+        if (rule.mode == TodoRepeats.AFTER_DONE) {
+            val span =
+                when (rule.unit) {
+                    "week" -> R.plurals.todos_span_weeks
+                    "month" -> R.plurals.todos_span_months
+                    "year" -> R.plurals.todos_span_years
+                    else -> R.plurals.todos_span_days
+                }
+            return context.getString(
+                R.string.todos_repeat_after_done,
+                context.resources.getQuantityString(span, rule.every, rule.every),
+            )
+        }
         val unit =
             when (rule.unit) {
                 "week" -> R.plurals.todos_every_week
@@ -243,24 +322,20 @@ object TodoWords {
                 else -> R.plurals.todos_every_day
             }
         val every = context.resources.getQuantityString(unit, rule.every, rule.every)
-        val days =
-            ((rule.on as? JsonObject)?.values?.firstOrNull() as? JsonArray)
-                .orEmpty()
-                .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-                .mapNotNull(::weekday)
-        return if (rule.unit != "week" || days.isEmpty()) {
-            every
-        } else {
-            context.getString(
-                R.string.todos_every_on,
-                every,
-                days.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) },
-            )
+        val days = TodoRepeats.weekdays(rule)
+        val monthDay = TodoRepeats.monthDay(rule)
+        return when {
+            rule.unit == "week" && days.isNotEmpty() ->
+                context.getString(R.string.todos_every_on, every, days.joinToString(", ") { weekday(it) })
+            monthDay == TodoRepeats.LAST -> context.getString(R.string.todos_repeat_on_last, every)
+            monthDay != null -> context.getString(R.string.todos_repeat_on_day, every, monthDay)
+            else -> every
         }
     }
 
-    /** A weekday as the wire names it: `mon`, or its number from Monday. */
-    private fun weekday(raw: String): DayOfWeek? =
-        raw.toIntOrNull()?.takeIf { it in 1..7 }?.let(DayOfWeek::of)
-            ?: DayOfWeek.entries.firstOrNull { raw.length >= 2 && it.name.startsWith(raw, ignoreCase = true) }
+    /** "Mon", in the phone's language. */
+    fun weekday(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault())
+
+    private const val HOUR = 60
+    private const val DAY = 1440
 }
