@@ -1,12 +1,15 @@
 package com.frederikberg.pai.reports
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,11 +18,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -28,21 +34,33 @@ import com.frederikberg.pai.composer.ComposerTarget
 import com.frederikberg.pai.composer.NotDrivable
 import com.frederikberg.pai.composer.ResumeBar
 import com.frederikberg.pai.composer.composerHub
+import com.frederikberg.pai.composer.goesAlong
 import com.frederikberg.pai.composer.newSessionStore
+import com.frederikberg.pai.composer.sayTakenOff
 import com.frederikberg.pai.contract.DynamicReport
+import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.composer.CatalogState
+import com.frederikberg.pai.kit.composer.GoingAlong
+import com.frederikberg.pai.kit.composer.GuestSpaces
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.composer.SessionActionResult
+import com.frederikberg.pai.kit.composer.Thing
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.openitems.AddToMessage
 import com.frederikberg.pai.kit.reports.ReportOwnerState
 import com.frederikberg.pai.kit.reports.ReportViewerStore
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
+import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.AddToMessageButton
+import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.ui.kit.MoreButton
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
@@ -53,18 +71,21 @@ object ReportBarTags {
     const val BAR = "report-bar"
     const val OWNER = "report-bar-owner"
     const val RESUME = "report-bar-resume"
-    const val TRANSFER = "report-bar-transfer"
+    const val MOVE = "report-bar-move"
+    const val MORE = "report-bar-more"
+    const val NEW_SESSION = "report-bar-new-session"
+    const val OPTIONS = "report-bar-options"
+    const val TAKE_OFF = "report-bar-take-off"
+    const val OTHERS = "report-bar-others"
     const val NO_SESSION = "report-bar-nobody"
     const val CLOSED_LINE = "report-bar-closed-line"
+    const val SENT_WITHOUT = "report-bar-sent-without"
 }
 
 /**
- * The bar under a report: who owns it, Add to message, Transfer, and under it the owner's composer while the
- * owner session runs. One row of fixed height whatever the owner, so nothing jumps when the owner changes:
- * a live session shows its name (opens it), Add to message and Transfer with its composer below; a closed
- * one its name, Resume and Transfer with one muted line instead of a composer; the slot New session (opens
- * the New Session screen), Add to message and Transfer with the New Session composer below; nobody "No
- * session", a greyed Add to message and Assign.
+ * The bar under a report: where it is, what can be done about it, and under it the field its questions are asked in.
+ * In no session, the report joins the next new session's message the moment the person uses the field or presses Add
+ * to message; the bar then says that a new session gets it, with a way to take it off again.
  */
 @Composable
 fun ReportOwnerBar(
@@ -75,7 +96,7 @@ fun ReportOwnerBar(
     addToMessage: AddToMessage,
     ownerLoads: Boolean,
     nav: AppNavigator,
-    onTransfer: () -> Unit,
+    onMove: () -> Unit,
 ) {
     val directory = remember(graph, connection) { graph.sessionDirectory(connection) }
     val ownerId = report.owner.sessionId
@@ -93,6 +114,25 @@ fun ReportOwnerBar(
     val hub = graph.composerHub(connection)
     val resumeFailed = stringResource(R.string.reports_bar_resume_failed)
 
+    val along = remember(graph, connection) { graph.goesAlong(connection) }
+    val alongState by along.state.collectAsState()
+    val items = remember(graph, connection) { graph.openItems(connection) }
+    val itemState by items.state.collectAsState()
+    val viewed by store.state.collectAsState()
+    val me by connection.me.me.collectAsState()
+    val drafts by hub.drafts.drafts.collectAsState()
+    val written = drafts[NEW_DRAFT_KEY]?.text.orEmpty()
+    // Taken off here: what is in the field goes without the report, until the field is empty.
+    var without by rememberSaveable(report.id) { mutableStateOf(false) }
+    // A refused join while typing changes nothing on screen: Send asks again and says why.
+    var refused by remember(report.id) { mutableStateOf(false) }
+    var queued by remember(report.id) { mutableStateOf(false) }
+    // Set by "New session", so the field it brings up has the cursor.
+    var focus by remember(report.id) { mutableStateOf(false) }
+    val free = ownerState == ReportOwnerState.Nobody
+    LaunchedEffect(written.isEmpty(), free) { if (written.isEmpty() || !free) without = false }
+    LaunchedEffect(ownerState) { if (ownerState == ReportOwnerState.Slot) along.refresh() }
+
     // A message went out from the composer under the report: it is read again (a slot's report belongs to the
     // session the send created), and the bar says so for a moment.
     val onSent: () -> Unit = {
@@ -101,6 +141,7 @@ fun ReportOwnerBar(
             store.refresh()
             delay(SENT_MS)
             sent = false
+            queued = false
         }
     }
     val resume: () -> Unit = {
@@ -119,6 +160,29 @@ fun ReportOwnerBar(
         }
     }
 
+    /** Puts the report into the message and writes its picks there; the labels exist only once it has joined. */
+    fun joinAndWrite(then: () -> Unit = {}) {
+        scope.launch {
+            val failure = along.join(report).await()
+            if (failure != null) {
+                graph.notices.show(failure)
+            } else {
+                items.addToMessage(
+                    items.state.value.slotItems
+                        .filter { it.report?.id == report.id },
+                )
+                then()
+            }
+        }
+    }
+
+    val picked = viewed.openItems.count { !it.pick.isNullOrBlank() }
+    val others =
+        GoingAlong
+            .of(alongState, itemState.slotItems, report.namespace.takeIf { me?.role == UserRole.Guest })
+            .things
+            .count { it.id != report.id }
+
     ReportOwnerBarContent(
         state = ownerState,
         ownerTitle =
@@ -126,49 +190,97 @@ fun ReportOwnerBar(
         sent = sent,
         resumable = ownerState == ReportOwnerState.Closed && reason == NotDrivable.Resume,
         resuming = resuming,
-        addToMessage = addToMessage,
+        // A report in no session has no labels to write until it has joined, so its picks are counted here.
+        addToMessage =
+            if (free) {
+                if (picked > 0) AddToMessage.Add(picked) else AddToMessage.Disabled
+            } else {
+                addToMessage
+            },
+        others = others,
+        without = without && written.isNotEmpty(),
+        starting = queued && written.isEmpty(),
         onOpenSession = { ownerId?.let { nav.openSession(it) } },
         onNewSession = {
-            nav.open(
-                com.frederikberg.pai.nav.Route
-                    .NewSession(),
-            )
+            focus = true
+            joinAndWrite()
         },
-        onAddToMessage = store::addToMessage,
+        onAddToMessage = { if (free) joinAndWrite() else store.addToMessage() },
         onResume = resume,
-        onTransfer = onTransfer,
+        onMove = onMove,
+        onOptions = { nav.open(Route.NewSession()) },
+        onTakeOff = {
+            graph.appScope.launch {
+                val taken = along.takeOff(listOf(Thing(report.id, isReport = true))).await()
+                graph.sayTakenOff(taken)
+                store.refresh()
+                if (taken.count > 0) without = true
+            }
+        },
     ) {
         when (ownerState) {
             ReportOwnerState.Live ->
                 if (ownerId != null && ownerLoads) {
                     ComposerPanel(graph, connection, ComposerTarget.Session(ownerId), owned, onQueued = { onSent() })
                 }
-            ReportOwnerState.Closed ->
-                if (reason == NotDrivable.Resume || reason == null) {
-                    Text(
-                        resumeError ?: stringResource(R.string.reports_bar_closed),
-                        style = PaiType.body2,
-                        color = if (resumeError == null) PaiColors.current.on2 else PaiColors.current.red.text,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = 12.dp,
-                                ).padding(bottom = 8.dp)
-                                .testTag(ReportBarTags.CLOSED_LINE),
-                    )
-                } else {
-                    ResumeBar(reason, onResume = resume)
+            ReportOwnerState.Closed -> {
+                val words =
+                    resumeError
+                        ?: if (picked > 0) {
+                            pluralStringResource(R.plurals.reports_bar_closed_answers, picked, picked)
+                        } else {
+                            stringResource(R.string.reports_bar_closed)
+                        }
+                BarLine(words, ReportBarTags.CLOSED_LINE, error = resumeError != null)
+                if (reason != null && reason != NotDrivable.Resume) ResumeBar(reason, onResume = resume)
+            }
+            ReportOwnerState.Slot, ReportOwnerState.Nobody -> {
+                if (sent && free && written.isEmpty()) {
+                    BarLine(stringResource(R.string.reports_bar_sent_without), ReportBarTags.SENT_WITHOUT)
                 }
-            ReportOwnerState.Slot -> SlotComposer(graph, connection, onSent)
-            ReportOwnerState.Nobody -> Unit
+                SlotComposer(
+                    graph,
+                    connection,
+                    focused = focus,
+                    onUse = {
+                        if (free && !refused && !(without && written.isNotEmpty())) {
+                            scope.launch { if (along.join(report).await() != null) refused = true }
+                        }
+                    },
+                    beforeSend = { along.settled(if (free && !without) along.join(report) else null) },
+                    onQueued = { queued = true },
+                    onSent = onSent,
+                )
+            }
         }
     }
 }
 
 private const val SENT_MS = 4000L
 
-/** The bar drawn from what it is given. */
+@Composable
+private fun BarLine(
+    text: String,
+    tag: String,
+    error: Boolean = false,
+) {
+    Text(
+        text,
+        style = PaiType.body2,
+        color = if (error) PaiColors.current.red.text else PaiColors.current.on2,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(bottom = 8.dp)
+                .testTag(tag),
+    )
+}
+
+/**
+ * The bar drawn from what it is given. Its row wraps where the words and the buttons do not fit side by side, and
+ * what says where the report is stays first.
+ */
 @Composable
 fun ReportOwnerBarContent(
     state: ReportOwnerState,
@@ -181,20 +293,26 @@ fun ReportOwnerBarContent(
     onNewSession: () -> Unit,
     onAddToMessage: () -> Unit,
     onResume: () -> Unit,
-    onTransfer: () -> Unit,
+    onMove: () -> Unit,
+    others: Int = 0,
+    without: Boolean = false,
+    starting: Boolean = false,
+    onOptions: () -> Unit = {},
+    onTakeOff: () -> Unit = {},
     below: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().testTag(ReportBarTags.BAR)) {
-        Row(
+        FlowRow(
             Modifier
                 .fillMaxWidth()
                 .hairlineAbove()
                 .heightIn(min = 52.dp)
-                .padding(start = 4.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = 4.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Box(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f).widthIn(min = STATUS_LEAST).heightIn(min = 52.dp), Alignment.CenterStart) {
                 when (state) {
                     ReportOwnerState.Live, ReportOwnerState.Closed ->
                         PaiButton(
@@ -207,49 +325,122 @@ fun ReportOwnerBarContent(
                             Modifier.testTag(ReportBarTags.OWNER),
                             style = PaiButtonStyle.Text,
                         )
-                    ReportOwnerState.Slot ->
-                        PaiButton(
-                            stringResource(R.string.reports_bar_new_session),
-                            onNewSession,
-                            Modifier.testTag(ReportBarTags.OWNER),
-                            style = PaiButtonStyle.Text,
-                        )
+                    ReportOwnerState.Slot -> SlotStatus(starting, others, onOptions)
                     ReportOwnerState.Nobody ->
                         Text(
-                            stringResource(R.string.reports_bar_no_session),
+                            stringResource(
+                                if (without) R.string.reports_bar_without else R.string.reports_bar_no_session,
+                            ),
                             style = PaiType.body2,
                             color = PaiColors.current.on2,
                             modifier = Modifier.padding(start = 12.dp).testTag(ReportBarTags.NO_SESSION),
                         )
                 }
             }
-            when {
-                state == ReportOwnerState.Nobody ->
-                    PaiButton(
-                        stringResource(R.string.reports_bar_assign),
-                        onTransfer,
-                        Modifier.testTag(ReportBarTags.TRANSFER),
-                        style = PaiButtonStyle.Tonal,
-                    )
-                resumable ->
+            if (state == ReportOwnerState.Closed) {
+                if (resumable) {
                     PaiButton(
                         stringResource(if (resuming) R.string.reports_bar_resuming else R.string.reports_bar_resume),
                         onResume,
                         Modifier.testTag(ReportBarTags.RESUME),
+                        style = PaiButtonStyle.Tonal,
                         enabled = !resuming,
                     )
-                addToMessage != AddToMessage.Disabled -> AddToMessageButton(addToMessage, onAddToMessage)
+                }
+                PaiButton(
+                    stringResource(R.string.reports_bar_new_session),
+                    onNewSession,
+                    Modifier.testTag(ReportBarTags.NEW_SESSION),
+                )
+                val move = Sign.MoveTo.title
+                MoreButton(Modifier.testTag(ReportBarTags.MORE)) {
+                    Item(move, Sign.MoveTo.icon, Modifier.testTag(ReportBarTags.MOVE)) { onMove() }
+                }
+            }
+            if (state == ReportOwnerState.Live || state == ReportOwnerState.Nobody) {
+                PaiButton(
+                    Sign.MoveTo.title,
+                    onMove,
+                    Modifier.testTag(ReportBarTags.MOVE),
+                    style = PaiButtonStyle.Text,
+                    icon = Sign.MoveTo.icon,
+                )
+            }
+            if (state == ReportOwnerState.Slot && !starting) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PaiButton(
+                        stringResource(R.string.reports_bar_options),
+                        onOptions,
+                        Modifier.testTag(ReportBarTags.OPTIONS),
+                        style = PaiButtonStyle.Text,
+                        icon = Sign.Filter.icon,
+                    )
+                    PaiIconButton(
+                        Sign.TakeOff.icon,
+                        Sign.TakeOff.title,
+                        onTakeOff,
+                        Modifier.testTag(ReportBarTags.TAKE_OFF),
+                    )
+                }
+            }
+            // Last, so that where it does not fit it is this that takes a line of its own.
+            if (state != ReportOwnerState.Closed && !starting && addToMessage != AddToMessage.Disabled) {
+                AddToMessageButton(addToMessage, onAddToMessage)
             }
         }
         below()
     }
 }
 
-/** The New Session screen's composer, as the report's own while the slot owns it: same draft, menu and attachments; the pickers stay on that screen. */
+private val STATUS_LEAST = 168.dp
+
+/** That a new session gets this report, and how many other things with it, which would otherwise go unseen. */
+@Composable
+private fun SlotStatus(
+    starting: Boolean,
+    others: Int,
+    onOthers: () -> Unit,
+) {
+    Row(
+        Modifier.padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PaiIcon(Sign.Reports.icon, null, tint = Sign.Reports.tint, size = 20.dp)
+        Column {
+            Text(
+                stringResource(
+                    if (starting) R.string.reports_bar_starting else R.string.reports_bar_with_report,
+                ),
+                style = PaiType.body2,
+                color = PaiColors.current.on,
+                modifier = Modifier.testTag(ReportBarTags.OWNER),
+            )
+            if (!starting && others > 0) {
+                Text(
+                    stringResource(R.string.reports_bar_and_more, others),
+                    style = PaiType.body2,
+                    color = PaiColors.current.accent,
+                    modifier =
+                        Modifier
+                            .clickable(role = Role.Button, onClick = onOthers)
+                            .heightIn(min = 32.dp)
+                            .testTag(ReportBarTags.OTHERS),
+                )
+            }
+        }
+    }
+}
+
+/** The New Session screen's composer, as the report's own: same draft, menu and attachments; the pickers stay on that screen. */
 @Composable
 private fun SlotComposer(
     graph: AppGraph,
     connection: Connection,
+    focused: Boolean,
+    onUse: () -> Unit,
+    beforeSend: suspend () -> String?,
+    onQueued: () -> Unit,
     onSent: () -> Unit,
 ) {
     val hub = graph.composerHub(connection)
@@ -257,6 +448,8 @@ private fun SlotComposer(
     LaunchedEffect(store) { store.load() }
     val catalog by store.state.collectAsState()
     val noMemory by store.noMemory.collectAsState()
+    val chosenSpace by store.space.collectAsState()
+    val me by connection.me.me.collectAsState()
     val drafts by hub.drafts.drafts.collectAsState()
     val draft = drafts[NEW_DRAFT_KEY] ?: hub.drafts.get(NEW_DRAFT_KEY)
     val loaded = catalog as? CatalogState.Loaded
@@ -266,6 +459,11 @@ private fun SlotComposer(
         val wanted = NewSessionRules.typeToSelect(NewSessionRules.offeredTypes(loaded.types), draft.sessionType)
         if (wanted != draft.sessionType) hub.drafts.selectSessionType(wanted)
     }
+    val namespace =
+        GuestSpaces
+            .resolve(chosenSpace, loaded?.let { GuestSpaces.of(it.types) }.orEmpty())
+            ?.slug
+            ?.takeIf { me?.role == UserRole.Guest && draft.sessionType == GuestSpaces.ULTRAFAST_TYPE }
     var waitingFor by remember { mutableStateOf<String?>(null) }
     val entries by hub.outbox.entries.collectAsState()
     val created = entries.firstOrNull { it.id == waitingFor }?.result?.sessionId
@@ -282,7 +480,14 @@ private fun SlotComposer(
         ComposerTarget.NewSession,
         session = null,
         sessionType = draft.sessionType,
-        newSessionTarget = { it.newSessionTarget(noMemory) },
-        onQueued = { waitingFor = it.id },
+        newSessionTarget = { it.newSessionTarget(noMemory, namespace) },
+        onQueued = {
+            waitingFor = it.id
+            onQueued()
+        },
+        placeholder = stringResource(R.string.reports_bar_ask),
+        focused = focused,
+        onUse = onUse,
+        beforeSend = beforeSend,
     )
 }

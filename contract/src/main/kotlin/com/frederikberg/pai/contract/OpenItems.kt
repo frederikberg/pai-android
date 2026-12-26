@@ -125,6 +125,10 @@ data class OpenItem(
     @SerialName("picked_at") val pickedAt: String? = null,
     @SerialName("todo_id") val todoId: String? = null,
     val owner: OpenItemOwner = OpenItemOwner(),
+    /** The namespace's slug; null is the owner's own. */
+    val namespace: String? = null,
+    /** For a question waiting for the next new session: the session it came from. */
+    @SerialName("came_from") val cameFrom: OpenItemCameFrom? = null,
     val report: OpenItemReport? = null,
     /** Its element's `id` in the report's page. */
     @SerialName("report_key") val reportKey: String? = null,
@@ -135,6 +139,13 @@ data class OpenItem(
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("updated_at") val updatedAt: String = "",
     @SerialName("resolved_at") val resolvedAt: String? = null,
+)
+
+/** The session a question left for the next new session. */
+@Serializable
+data class OpenItemCameFrom(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("session_title") val sessionTitle: String? = null,
 )
 
 /** How many items of each kind are open across the caller's namespaces. */

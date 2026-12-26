@@ -15,8 +15,8 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.OpenItemOwnerKind
 import com.frederikberg.pai.contract.ReportFacets
 import com.frederikberg.pai.contract.Session
-import com.frederikberg.pai.kit.api.ReportTransferTarget
 import com.frederikberg.pai.kit.openitems.TransferCandidates
+import com.frederikberg.pai.kit.openitems.TransferTarget
 import com.frederikberg.pai.kit.reports.ReportRow
 import com.frederikberg.pai.kit.reports.reportTypeName
 import com.frederikberg.pai.openitems.SessionPickSheet
@@ -82,14 +82,14 @@ fun ReportDeleteDialog(
 }
 
 /**
- * Where a report moves: New session first, then the namespace's sessions most recently active first, No session
- * last. One tap moves it.
+ * Where a report moves: New session, No session, then the namespace's sessions most recently active first, without
+ * the place it is in. One tap moves it.
  */
 @Composable
 fun ReportTransferSheet(
     row: ReportRow,
     sessions: List<Session>,
-    onMove: (ReportTransferTarget) -> Unit,
+    onMove: (TransferTarget, sessionName: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by rememberSaveable(row.id) { mutableStateOf("") }
@@ -98,10 +98,10 @@ fun ReportTransferSheet(
         query = query,
         onQuery = { query = it },
         onNewSession =
-            if (row.ownerKind != OpenItemOwnerKind.New) ({ onMove(ReportTransferTarget.NewSession) }) else null,
+            if (row.ownerKind != OpenItemOwnerKind.New) ({ onMove(TransferTarget.NewSession, null) }) else null,
         onNobody =
-            if (row.ownerKind != OpenItemOwnerKind.None) ({ onMove(ReportTransferTarget.Nobody) }) else null,
-        onSession = { onMove(ReportTransferTarget.Session(it.id)) },
+            if (row.ownerKind != OpenItemOwnerKind.None) ({ onMove(TransferTarget.Nobody, null) }) else null,
+        onSession = { onMove(TransferTarget.ToSession(it.id), it.title) },
         onDismiss = onDismiss,
     )
 }

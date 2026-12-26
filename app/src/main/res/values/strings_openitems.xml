@@ -22,7 +22,7 @@
     <string name="openitems_later_suggestion">Suggestion · not answered</string>
     <string name="openitems_more">More for this question</string>
     <string name="openitems_todo">Make it a todo</string>
-    <string name="openitems_move">Move to another session</string>
+    <string name="openitems_move">Move to…</string>
     <string name="openitems_dismiss">Dismiss without an answer</string>
     <string name="openitems_continues">PAI continues once you have answered.</string>
     <string name="openitems_you_answered">You answered: %1$s</string>

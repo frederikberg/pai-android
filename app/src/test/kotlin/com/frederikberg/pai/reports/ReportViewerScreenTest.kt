@@ -69,7 +69,10 @@ class ReportViewerScreenTest {
             onNewSession = { said += "new session" },
             onAddToMessage = { said += "add" },
             onResume = { said += "resume" },
-            onTransfer = { said += "transfer" },
+            onMove = { said += "move" },
+            others = 2,
+            onOptions = { said += "options" },
+            onTakeOff = { said += "take off" },
             below = { Text("composer") },
         )
     }
@@ -128,26 +131,32 @@ class ReportViewerScreenTest {
     }
 
     @Test
-    fun `a closed session offers Resume in place of Add to message`() {
+    fun `a closed session offers Resume and a new session, and Move to in its menu`() {
         compose.setContent { Bar(ReportOwnerState.Closed, resumable = true) }
         compose.onNodeWithTag(ReportBarTags.RESUME).performClick()
+        compose.onNodeWithTag(ReportBarTags.NEW_SESSION).performClick()
+        compose.onNodeWithTag(ReportBarTags.MORE).performClick()
+        compose.onNodeWithTag(ReportBarTags.MOVE).performClick()
         compose.onNodeWithTag(AddToMessageTags.BUTTON).assertDoesNotExist()
-        assertEquals(listOf("resume"), said)
+        assertEquals(listOf("resume", "new session", "move"), said)
     }
 
     @Test
-    fun `with nobody owning it the bar says so and offers Assign`() {
+    fun `a report in no session says so and can be moved`() {
         compose.setContent { Bar(ReportOwnerState.Nobody, phase = AddToMessage.Disabled) }
-        compose.onNodeWithTag(ReportBarTags.NO_SESSION).assertIsDisplayed()
+        compose.onNodeWithText("In no session").assertIsDisplayed()
         compose.onNodeWithTag(AddToMessageTags.BUTTON).assertDoesNotExist()
-        compose.onNodeWithTag(ReportBarTags.TRANSFER).performClick()
-        assertEquals(listOf("transfer"), said)
+        compose.onNodeWithTag(ReportBarTags.MOVE).performClick()
+        assertEquals(listOf("move"), said)
     }
 
     @Test
-    fun `the slot's bar opens the New Session screen`() {
+    fun `the report in the message is taken off with one tap, and the others are named`() {
         compose.setContent { Bar(ReportOwnerState.Slot) }
-        compose.onNodeWithTag(ReportBarTags.OWNER).performClick()
-        assertEquals(listOf("new session"), said)
+        compose.onNodeWithText("New session with this report").assertIsDisplayed()
+        compose.onNodeWithTag(ReportBarTags.OPTIONS).performClick()
+        compose.onNodeWithText("and 2 more").performClick()
+        compose.onNodeWithTag(ReportBarTags.TAKE_OFF).performClick()
+        assertEquals(listOf("options", "options", "take off"), said)
     }
 }

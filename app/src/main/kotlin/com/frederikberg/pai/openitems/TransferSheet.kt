@@ -16,8 +16,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.composer.goesAlong
+import com.frederikberg.pai.composer.sayTakenOff
 import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemOwnerKind
+import com.frederikberg.pai.kit.composer.Thing
 import com.frederikberg.pai.kit.openitems.TransferCandidate
 import com.frederikberg.pai.kit.openitems.TransferCandidates
 import com.frederikberg.pai.kit.openitems.TransferTarget
@@ -44,7 +47,8 @@ object TransferTags {
 
 /**
  * Where an item moves: New session first, then the namespace's sessions, most recently active first. One tap
- * moves it and says so with an Undo, so nothing asks first.
+ * moves it and says so with an Undo, so nothing asks first. One that waits for the next new session leaves its
+ * message by the same move, answer lines included.
  */
 @Composable
 fun TransferSheet(
@@ -64,7 +68,11 @@ fun TransferSheet(
     val move = { target: TransferTarget, name: String ->
         onDismiss()
         graph.appScope.launch {
-            if (store.transfer(item, target)) {
+            val along = graph.goesAlong(connection)
+            if (item.owner.kind == OpenItemOwnerKind.New) {
+                graph.sayTakenOff(along.takeOff(listOf(Thing(item.id, isReport = false)), target).await())
+            } else if (store.transfer(item, target)) {
+                if (target == TransferTarget.NewSession) along.carryFolder(item.owner.sessionId)
                 val putBack: (() -> Unit)? =
                     back?.let { origin -> { graph.appScope.launch { store.transfer(item, origin) } } }
                 graph.notices.show(movedTo.format(name), undo.takeIf { putBack != null }, putBack)
@@ -121,6 +129,16 @@ fun SessionPickSheet(
                     )
                 }
             }
+            if (onNobody != null) {
+                item(key = "~none") {
+                    PaiRow(
+                        title = stringResource(R.string.openitems_transfer_nobody),
+                        leading = { PaiIcon(PaiIcons.close, null) },
+                        modifier = Modifier.testTag(TransferTags.NOBODY),
+                        onClick = onNobody,
+                    )
+                }
+            }
             items(candidates, key = { it.id }) { candidate ->
                 val state =
                     listOfNotNull(
@@ -141,16 +159,6 @@ fun SessionPickSheet(
                     modifier = Modifier.testTag(TransferTags.session(candidate.id)),
                     onClick = { onSession(candidate) },
                 )
-            }
-            if (onNobody != null) {
-                item(key = "~none") {
-                    PaiRow(
-                        title = stringResource(R.string.openitems_transfer_nobody),
-                        leading = { PaiIcon(PaiIcons.close, null) },
-                        modifier = Modifier.testTag(TransferTags.NOBODY),
-                        onClick = onNobody,
-                    )
-                }
             }
         }
     }

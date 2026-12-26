@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- New session holds only what you put there. What goes along stands above the message box, each report or
+  question with its own ×, "Take all off" from two on, and always with Undo, which brings back the answer lines.
+- A report in no session has a field: writing, speaking or adding a file takes the report into the message of a
+  new session. The bar says where a report is, and "Move to…" replaces Transfer and Assign.
+- Send waits until the report has reached the server, and sends nothing when it cannot.
 - Usage says one thing everywhere, always what is left: Home, the Usage page, a new session, the bar of an
   ultra-fast chat and the mark beside the model name the budget and its share in the same sentence.
 - Help and "Report a problem" stand above the settings pages.
@@ -18,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A report no longer closes the app when the phone, short of memory, ends the process that draws it.
+- The refusals under the message box no longer speak of a terminal.
 - A problem report sent from a conversation's menu leads back to the conversation, keeps its words until the page has
   gone, and its thanks stay long enough to be read.
 - Making an encryption key says once what went wrong; a key the server refuses at once leaves nothing to finish.

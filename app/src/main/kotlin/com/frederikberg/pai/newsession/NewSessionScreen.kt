@@ -1,6 +1,7 @@
 package com.frederikberg.pai.newsession
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,8 @@ import com.frederikberg.pai.kit.composer.ModelLabels
 import com.frederikberg.pai.kit.composer.ModelPicker
 import com.frederikberg.pai.kit.composer.NewSessionPickers
 import com.frederikberg.pai.kit.composer.NewSessionRules
+import com.frederikberg.pai.kit.composer.Thing
+import com.frederikberg.pai.kit.openitems.AddToMessage
 import com.frederikberg.pai.kit.usage.ultrafastAllowance
 import com.frederikberg.pai.sessions.ChoiceSection
 import com.frederikberg.pai.sessions.ModelChoice
@@ -41,9 +44,6 @@ import com.frederikberg.pai.sessions.modelSections
 import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.NoticeCard
-import com.frederikberg.pai.ui.kit.PaiButton
-import com.frederikberg.pai.ui.kit.PaiButtonStyle
-import com.frederikberg.pai.ui.kit.PaiCard
 import com.frederikberg.pai.ui.kit.PaiChip
 import com.frederikberg.pai.ui.kit.PaiGroup
 import com.frederikberg.pai.ui.kit.PaiIcon
@@ -59,7 +59,6 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
-import com.frederikberg.pai.ui.theme.written
 import com.frederikberg.pai.usage.usageSentence
 
 object NewSessionTags {
@@ -79,13 +78,6 @@ object NewSessionTags {
     fun type(id: String) = "new-session-type-$id"
 }
 
-/** A report or a question that would move into the session the first message creates. */
-data class TakeOverRow(
-    val id: String,
-    val title: String,
-    val isReport: Boolean,
-)
-
 /** What the new-session screen shows. */
 data class NewSessionState(
     /** Null while the catalogue is read. */
@@ -103,7 +95,9 @@ data class NewSessionState(
     val space: GuestSpace? = null,
     /** A guest's month of ultra-fast, while it applies to what is chosen. */
     val credit: GuestCreditShare? = null,
-    val takeOver: List<TakeOverRow> = emptyList(),
+    val goesAlong: List<GoesAlongRow> = emptyList(),
+    /** What Add to message would do for the picks among what goes along. */
+    val addPicks: AddToMessage = AddToMessage.Disabled,
 ) {
     val isUltrafast: Boolean get() = workingDir == null && pickers?.selectedType == GuestSpaces.ULTRAFAST_TYPE
 
@@ -116,6 +110,10 @@ data class NewSessionState(
 }
 
 private enum class Choosing { Kind, Model }
+
+/** The most of the room above the message box that what goes along takes, and the least it needs for a row. */
+private const val BLOCK_SHARE = 0.6f
+private val BLOCK_LEAST = 144.dp
 
 /**
  * Starting a session is writing the first message. Above the message box stands only what has to be known before it is
@@ -135,7 +133,9 @@ fun NewSessionScreen(
     usageBadge: @Composable () -> Unit,
     composer: @Composable (Modifier) -> Unit,
     onSpace: (String) -> Unit = {},
-    onLeaveOut: (TakeOverRow) -> Unit = {},
+    onTakeOff: (List<Thing>) -> Unit = {},
+    onOpenThing: (Thing) -> Unit = {},
+    onAddPicks: () -> Unit = {},
 ) {
     var choosing by rememberSaveable { mutableStateOf<Choosing?>(null) }
     var options by rememberSaveable { mutableStateOf(false) }
@@ -145,55 +145,64 @@ fun NewSessionScreen(
     ) { padding ->
         if (state.starting) return@PaiScaffold
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            Column(
-                Modifier
-                    // From its end: what stands right above the message box is seen first where not all of it fits.
-                    .verticalScroll(rememberScrollState(Int.MAX_VALUE))
-                    .fillMaxWidth()
-                    .heightIn(min = maxHeight)
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Invitation(state.isUltrafast)
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (state.claudeSignedOut) {
-                        NoticeCard(
-                            stringResource(R.string.compose_claude_signed_out),
-                            Modifier.testTag(NewSessionTags.CLAUDE_BANNER),
-                            hue = PaiHue.Red,
-                            icon = Sign.Warning.icon,
-                        )
-                    }
-                    state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = Sign.Warning.icon) }
-                    state.credit?.takeIf { it.state != GuestCreditState.Ok }?.let {
-                        NoticeCard(
-                            creditSentence(it),
-                            Modifier.testTag(NewSessionTags.CREDIT),
-                            icon = Sign.GuestShare.icon,
-                        )
-                    }
-                    if (state.takeOver.isNotEmpty()) TakeOver(state.takeOver, onLeaveOut)
-                    val pickers = state.pickers
-                    if (pickers == null) {
-                        if (state.loadError == null) LoadingText()
-                    } else {
-                        PaiGroup {
-                            Readers(state, onSpace, onType)
-                            PaiRow(
-                                title = stringResource(R.string.sessions_new_options),
-                                second = differences(state, pickers),
-                                leading = { PaiIcon(PaiIcons.moreHoriz, null) },
-                                opens = RowOpens.Here(options),
-                                modifier = Modifier.testTag(NewSessionTags.OPTIONS),
-                                onClick = { options = !options },
-                            )
-                            if (options) {
-                                Choices(state, pickers, usageBadge, onSpace, onType, onNoMemory, onPickFolder) {
-                                    choosing = it
+            val room = maxOf(maxHeight * BLOCK_SHARE, BLOCK_LEAST)
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                BoxWithConstraints(Modifier.weight(1f)) {
+                    Column(
+                        Modifier
+                            // From its end: what stands right above the message box is seen first where not all of it fits.
+                            .verticalScroll(rememberScrollState(Int.MAX_VALUE))
+                            .fillMaxWidth()
+                            .heightIn(min = maxHeight)
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Invitation(state.isUltrafast)
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (state.claudeSignedOut) {
+                                NoticeCard(
+                                    stringResource(R.string.compose_claude_signed_out),
+                                    Modifier.testTag(NewSessionTags.CLAUDE_BANNER),
+                                    hue = PaiHue.Red,
+                                    icon = Sign.Warning.icon,
+                                )
+                            }
+                            state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = Sign.Warning.icon) }
+                            state.credit?.takeIf { it.state != GuestCreditState.Ok }?.let {
+                                NoticeCard(
+                                    creditSentence(it),
+                                    Modifier.testTag(NewSessionTags.CREDIT),
+                                    icon = Sign.GuestShare.icon,
+                                )
+                            }
+                            val pickers = state.pickers
+                            if (pickers == null) {
+                                if (state.loadError == null) LoadingText()
+                            } else {
+                                PaiGroup {
+                                    Readers(state, onSpace, onType)
+                                    PaiRow(
+                                        title = stringResource(R.string.sessions_new_options),
+                                        second = differences(state, pickers),
+                                        leading = { PaiIcon(PaiIcons.moreHoriz, null) },
+                                        opens = RowOpens.Here(options),
+                                        modifier = Modifier.testTag(NewSessionTags.OPTIONS),
+                                        onClick = { options = !options },
+                                    )
+                                    if (options) {
+                                        Choices(state, pickers, usageBadge, onSpace, onType, onNoMemory, onPickFolder) {
+                                            choosing = it
+                                        }
+                                    }
                                 }
                             }
                         }
+                    }
+                }
+                // Outside the scroll, so it is in sight whenever it is there, keyboard or not.
+                if (state.goesAlong.isNotEmpty()) {
+                    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+                        GoesAlongBlock(state.goesAlong, state.addPicks, room, onOpenThing, onTakeOff, onAddPicks)
                     }
                 }
             }
@@ -390,37 +399,6 @@ private fun Readers(
                         } else {
                             onType(GuestSpaces.typeOf(space.slug))
                         }
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TakeOver(
-    rows: List<TakeOverRow>,
-    onLeaveOut: (TakeOverRow) -> Unit,
-) {
-    PaiCard {
-        Column {
-            Text(
-                stringResource(R.string.sessions_new_takes_over),
-                style = PaiType.label,
-                color = PaiColors.current.on2,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
-            )
-            rows.forEach { row ->
-                PaiRow(
-                    title = row.title,
-                    titleStyle = PaiType.row.written,
-                    leading = { PaiIcon(if (row.isReport) Sign.Reports.icon else Sign.Question.icon, null) },
-                    trailing = {
-                        PaiButton(
-                            stringResource(R.string.sessions_new_leave),
-                            { onLeaveOut(row) },
-                            style = PaiButtonStyle.Text,
-                        )
                     },
                 )
             }

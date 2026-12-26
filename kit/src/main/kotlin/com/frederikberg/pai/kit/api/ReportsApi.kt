@@ -26,11 +26,11 @@ sealed interface ReportTransferTarget {
 
 /**
  * The caller's reports under the given filters, newest first, with the facets of the whole list. [view] is
- * `inbox`, `unread` or `archive`; [types] are kinds and PAI report families, any of which a report may be;
+ * `inbox`, `unread` or `archive`, null for every report; [types] are kinds and PAI report families, any of which a report may be;
  * [before] is the oldest `created_at` of the previous page. [owner] `new` keeps those waiting for the next new session.
  */
 suspend fun ApiClient.listReports(
-    view: String,
+    view: String?,
     types: List<String> = emptyList(),
     text: String = "",
     before: String? = null,

@@ -57,6 +57,17 @@ object AnswerLines {
         return if (kept.isEmpty()) "$line\n" else "$kept\n$line\n"
     }
 
+    /** [draft] with the label of each line swapped as [labels] says, all at once. */
+    fun renaming(
+        labels: Map<String, String>,
+        draft: String,
+    ): String =
+        draft.split("\n").joinToString("\n") { line ->
+            val found = itemLine.find(line)?.groups?.get(1)
+            val new = found?.let { labels[it.value] }
+            if (found == null || new == null) line else line.replaceRange(found.range, new)
+        }
+
     /** The line that answers [label] with [answer]: `D7: yes`. Null when [answer] is blank. */
     fun line(
         label: String,

@@ -28,7 +28,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.composer.draftLines
-import com.frederikberg.pai.kit.api.ReportTransferTarget
+import com.frederikberg.pai.composer.goesAlong
 import com.frederikberg.pai.kit.live.NotificationEvent
 import com.frederikberg.pai.kit.openitems.hasLiveComposer
 import com.frederikberg.pai.kit.reports.ApiReportViewerRemote
@@ -39,7 +39,6 @@ import com.frederikberg.pai.kit.reports.ReportRemoval
 import com.frederikberg.pai.kit.reports.ReportRow
 import com.frederikberg.pai.kit.reports.ReportViewerStore
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.sessions.sessionDirectory
@@ -149,6 +148,9 @@ fun ReportRoute(
             .filter { it.name == "reports" }
             .collect { reader.current.refresh() }
     }
+    // What the bar changed about where the report is shows without waiting for the account stream.
+    val moved by remember(graph, connection) { graph.goesAlong(connection).state }.collectAsState()
+    LaunchedEffect(reader, moved.revision) { if (moved.revision > 0) reader.current.refresh() }
     // A swipe that settled on a neighbour moves the reader; a read report left in the Unread view leaves the path.
     LaunchedEffect(pager, reader) {
         snapshotFlow { pager.settledPage }.collect { page ->
@@ -195,12 +197,14 @@ fun ReportRoute(
         scope.launch {
             val store = reader.current
             val reportId = store.reportId
-            if (!store.setArchived(archived)) return@launch
+            val shownReport = store.state.value.report ?: return@launch
+            val undo =
+                graph.archiveReport(connection, shownReport, archived) { store.setArchived(it) } ?: return@launch
             val view = reader.position.value.view
             val leavesView = view?.let { if (it == ReportListView.Archive) !archived else archived } ?: archived
             graph.notices.show(if (archived) archivedWords else unarchivedWords, undoWord) {
                 graph.appScope.launch {
-                    if (!store.setArchived(!archived)) return@launch
+                    undo()
                     reader.paging.restore(reportId)
                     shown = reader.position.value.rows
                     list.refresh()
@@ -261,7 +265,7 @@ fun ReportRoute(
                     addToMessage = state.addToMessage(canWrite = shownReport.owner.hasLiveComposer),
                     ownerLoads = state.ownerLoads,
                     nav = nav,
-                    onTransfer = { transferring = true },
+                    onMove = { transferring = true },
                 )
             }
         },
@@ -297,37 +301,14 @@ fun ReportRoute(
         )
     }
     if (transferring && report != null) {
-        val moved = stringResource(R.string.reports_moved_to)
-        val movedNew = stringResource(R.string.reports_moved_new)
-        val movedNobody = stringResource(R.string.reports_moved_nobody)
         ReportTransferSheet(
             row = ReportRow.of(report),
             sessions = sessions.rows,
-            onMove = { target ->
+            onMove = { target, name ->
                 transferring = false
-                scope.launch {
-                    val done = list.transfer(current.reportId, target)
+                graph.moveReport(connection, report, target, name) {
                     current.refresh()
-                    val words =
-                        when (target) {
-                            ReportTransferTarget.NewSession -> movedNew
-                            ReportTransferTarget.Nobody -> movedNobody
-                            is ReportTransferTarget.Session ->
-                                moved.format(
-                                    sessions.rows
-                                        .firstOrNull { it.id == target.id }
-                                        ?.let(SessionRows::title)
-                                        .orEmpty(),
-                                )
-                        }
-                    graph.notices.show(
-                        if (done) {
-                            words
-                        } else {
-                            list.state.value.error
-                                .orEmpty()
-                        },
-                    )
+                    list.refresh()
                 }
             },
             onDismiss = { transferring = false },

@@ -3,21 +3,31 @@ package com.frederikberg.pai.composer
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.api.CLIENT_MODE_PLAYBACK
+import com.frederikberg.pai.kit.composer.ApiGoesAlongRemote
+import com.frederikberg.pai.kit.composer.CatalogState
 import com.frederikberg.pai.kit.composer.ComposerHub
 import com.frederikberg.pai.kit.composer.ComposerReport
+import com.frederikberg.pai.kit.composer.GoesAlongStore
 import com.frederikberg.pai.kit.composer.ModelCatalogStore
 import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.composer.PendingSends
 import com.frederikberg.pai.kit.drafts.DraftLines
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
+import com.frederikberg.pai.kit.live.NotificationEvent
 import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.newsession.PreferenceSpaceMemory
+import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.playback.playbackIsOn
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.transcript.transcriptFacts
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -48,6 +58,28 @@ fun AppGraph.composerHub(connection: Connection): ComposerHub =
                     }
                 }
             }
+    }
+
+/** What goes along with the next new session, read again when the account stream says reports changed. */
+fun AppGraph.goesAlong(connection: Connection): GoesAlongStore =
+    connectionStores.get(connection, GoesAlongStore::class) { scope ->
+        val reportsChanged: Flow<Unit> =
+            connection.streams.notifications.events
+                .filterIsInstance<NotificationEvent.Signal>()
+                .filter { it.name == "reports" }
+                .map { }
+        val directory = sessionDirectory(connection)
+        val newSession = newSessionStore(connection)
+        GoesAlongStore(
+            remote = ApiGoesAlongRemote(connection.api),
+            scope = scope,
+            drafts = composerHub(connection).drafts,
+            items = openItems(connection),
+            session = { directory.session(it).value },
+            types = { (newSession.state.value as? CatalogState.Loaded)?.types.orEmpty() },
+            chooseSpace = newSession::chooseSpace,
+            refreshOn = merge(reportsChanged, connection.healSignals()),
+        )
     }
 
 /** The session types, models, folders and Claude sign-in the new-session screen offers. */

@@ -391,7 +391,7 @@ private fun ReportRowItem(
     }
     val readWords = stringResource(if (row.unread) R.string.reports_mark_read else R.string.reports_mark_unread)
     val archiveWords = stringResource(if (row.archived) R.string.reports_unarchive else R.string.reports_archive)
-    val moveWords = stringResource(R.string.reports_transfer)
+    val moveWords = Sign.MoveTo.title
     val deleteWords = stringResource(R.string.reports_delete)
     val source = row.source ?: row.chip
     val whenWords = ServerTime.instant(row.createdAt)?.let { PaiTime.moment(context, it) }
@@ -407,7 +407,7 @@ private fun ReportRowItem(
             Item(archiveWords, PaiIcons.archive, Modifier.testTag(ReportsTags.ACTION_ARCHIVE)) {
                 callbacks.onToggleArchived(row)
             }
-            Item(moveWords, PaiIcons.moveItem, Modifier.testTag(ReportsTags.ACTION_TRANSFER)) {
+            Item(moveWords, Sign.MoveTo.icon, Modifier.testTag(ReportsTags.ACTION_TRANSFER)) {
                 callbacks.onTransfer(row)
             }
             Item(deleteWords, PaiIcons.delete, Modifier.testTag(ReportsTags.ACTION_DELETE), danger = true) {

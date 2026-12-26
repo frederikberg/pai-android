@@ -118,7 +118,6 @@ class UsageSaysOneThingTest {
                             usageBadge = {},
                             composer = {},
                             onSpace = {},
-                            onLeaveOut = {},
                         )
                     Place.Bar ->
                         androidx.compose.material3.Text(monthSentence(LocalContext.current, state.credit).orEmpty())

@@ -20,7 +20,6 @@
     <string name="reports_mark_unread">Mark unread</string>
     <string name="reports_archive">Archive</string>
     <string name="reports_unarchive">Unarchive</string>
-    <string name="reports_transfer">Move to another session</string>
     <string name="reports_delete">Delete</string>
     <string name="reports_delete_title">Delete this report for good?</string>
     <string name="reports_cancel">Cancel</string>
@@ -34,14 +33,23 @@
     <string name="reports_bar_sent">Sent ✓ · open session</string>
     <string name="reports_bar_session_fallback">The session</string>
     <string name="reports_bar_new_session">New session</string>
-    <string name="reports_bar_no_session">No session</string>
-    <string name="reports_bar_assign">Assign</string>
+    <string name="reports_bar_no_session">In no session</string>
+    <string name="reports_bar_without">Your message goes without it</string>
+    <string name="reports_bar_with_report">New session with this report</string>
+    <string name="reports_bar_and_more">and %1$d more</string>
+    <string name="reports_bar_starting">Starting the session…</string>
+    <string name="reports_bar_options">Options</string>
+    <string name="reports_bar_ask">Ask about this report…</string>
+    <string name="reports_bar_sent_without">Sent ✓ · a new session started without this report</string>
     <string name="reports_bar_resume">Resume</string>
     <string name="reports_bar_resuming">Resuming…</string>
-    <string name="reports_bar_closed">The session is closed. Resume it to write to it here; picks are kept meanwhile.</string>
+    <string name="reports_bar_closed">This session is closed. Ask in a new one, or resume it.</string>
+    <plurals name="reports_bar_closed_answers">
+        <item quantity="one">This session is closed. Send your answer to a new one, or resume it.</item>
+        <item quantity="other">This session is closed. Send your %1$d answers to a new one, or resume it.</item>
+    </plurals>
     <string name="reports_bar_resume_failed">Could not resume this session.</string>
     <string name="reports_moved_to">Moved to %1$s</string>
-    <string name="reports_moved_new">Moved to a new session</string>
     <string name="reports_moved_nobody">Moved to no session</string>
     <string name="reports_load_failed">The reports could not be loaded</string>
     <string name="reports_marked_read">Marked read</string>
@@ -56,4 +64,5 @@
     </plurals>
     <string name="reports_bar_archive">Archive</string>
     <string name="reports_bar_in_session">In %1$s</string>
+    <string name="reports_page_gone">The page could not be shown. Tap to try again.</string>
 </resources>

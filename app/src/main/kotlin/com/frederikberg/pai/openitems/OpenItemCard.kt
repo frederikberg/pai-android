@@ -411,7 +411,7 @@ private fun Footer(
                     actions.onMove?.let { move ->
                         Item(
                             stringResource(R.string.openitems_move),
-                            PaiIcons.moveItem,
+                            Sign.MoveTo.icon,
                             Modifier.testTag(OpenItemTags.transfer(item)),
                             onClick = move,
                         )

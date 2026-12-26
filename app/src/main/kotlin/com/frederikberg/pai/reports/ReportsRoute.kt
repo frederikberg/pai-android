@@ -15,8 +15,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.composer.goesAlong
+import com.frederikberg.pai.contract.DynamicReport
 import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.kit.composer.TakenOff
+import com.frederikberg.pai.kit.openitems.TransferTarget
 import com.frederikberg.pai.kit.openitems.isOpen
 import com.frederikberg.pai.kit.reports.ReportListStore
 import com.frederikberg.pai.kit.reports.ReportViewport
@@ -67,6 +71,8 @@ fun ReportsRoute(
         onOpenItems = { onTab = it },
         onDismissSuggestions = { dismissing = true },
         onNotice = { text, undo, action -> graph.notices.show(text, undo, action) },
+        onMove = { report, target, name -> graph.moveReport(connection, report, target, name) { store.refresh() } },
+        leaveForArchive = { graph.goesAlong(connection).leaveForArchive(it) },
     )
     if (dismissing && suggestions.isNotEmpty()) {
         PaiDialog(
@@ -99,6 +105,9 @@ fun ReportListRoute(
     onOpenItems: (Boolean) -> Unit = {},
     onDismissSuggestions: () -> Unit = {},
     onNotice: (text: String, action: String?, onAction: (() -> Unit)?) -> Unit = { _, _, _ -> },
+    onMove: (DynamicReport, TransferTarget, sessionName: String?) -> Unit = { _, _, _ -> },
+    /** An archived report goes along with no new session's message; answers what Undo puts back. */
+    leaveForArchive: suspend (DynamicReport) -> TakenOff? = { null },
 ) {
     val state by store.state.collectAsState()
     var filtering by rememberSaveable { mutableStateOf(false) }
@@ -149,9 +158,16 @@ fun ReportListRoute(
                 }
             },
             onToggleArchived = { row ->
-                store.launch { setArchived(row.id, !row.archived) }
-                onNotice(if (row.archived) unarchivedWords else archivedWords, undoWord) {
-                    store.launch { setArchived(row.id, row.archived) }
+                store.launch {
+                    val report = state.reports.firstOrNull { it.id == row.id }
+                    val taken = if (row.archived || report == null) null else leaveForArchive(report)
+                    setArchived(row.id, !row.archived)
+                    onNotice(if (row.archived) unarchivedWords else archivedWords, undoWord) {
+                        store.launch {
+                            setArchived(row.id, row.archived)
+                            taken?.undo?.invoke()
+                        }
+                    }
                 }
             },
             onTransfer = { transferring = it.id },
@@ -173,9 +189,9 @@ fun ReportListRoute(
         ReportTransferSheet(
             row = row,
             sessions = sessions,
-            onMove = { target ->
+            onMove = { target, name ->
                 transferring = null
-                store.launch { transfer(row.id, target) }
+                state.reports.firstOrNull { it.id == row.id }?.let { onMove(it, target, name) }
             },
             onDismiss = { transferring = null },
         )
