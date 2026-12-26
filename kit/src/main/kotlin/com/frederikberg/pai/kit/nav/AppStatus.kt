@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.nav
 
+import com.frederikberg.pai.kit.usage.Allowance
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,13 +94,10 @@ sealed interface StatusPart {
     /** The weather knows no position yet. */
     data object NoPlace : StatusPart
 
-    /** How far the person's usage reaches, judged by the Usage app. */
+    /** The budget that limits the person most, judged by the Usage app. */
     data class Usage(
-        val level: UsageLevel,
+        val allowance: Allowance,
     ) : StatusPart {
-        override val tone get() =
-            if (level == UsageLevel.Low || level == UsageLevel.UsedUp) StatusTone.Warn else StatusTone.Plain
+        override val tone get() = if (allowance.isLow) StatusTone.Warn else StatusTone.Plain
     }
 }
-
-enum class UsageLevel { Plenty, OnTrack, Low, UsedUp }

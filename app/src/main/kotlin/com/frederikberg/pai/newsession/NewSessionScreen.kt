@@ -17,11 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.GuestCredit
 import com.frederikberg.pai.contract.GuestCreditShare
 import com.frederikberg.pai.contract.GuestCreditState
 import com.frederikberg.pai.contract.SessionType
@@ -31,12 +33,11 @@ import com.frederikberg.pai.kit.composer.ModelLabels
 import com.frederikberg.pai.kit.composer.ModelPicker
 import com.frederikberg.pai.kit.composer.NewSessionPickers
 import com.frederikberg.pai.kit.composer.NewSessionRules
-import com.frederikberg.pai.kit.composer.percentLeft
+import com.frederikberg.pai.kit.usage.ultrafastAllowance
 import com.frederikberg.pai.sessions.ChoiceSection
 import com.frederikberg.pai.sessions.ModelChoice
 import com.frederikberg.pai.sessions.SessionModelSheet
 import com.frederikberg.pai.sessions.modelSections
-import com.frederikberg.pai.sessions.momentOf
 import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.NoticeCard
@@ -52,7 +53,6 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
-import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.Sign
@@ -60,7 +60,7 @@ import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
 import com.frederikberg.pai.ui.theme.written
-import java.time.ZoneId
+import com.frederikberg.pai.usage.usageSentence
 
 object NewSessionTags {
     const val CLAUDE_BANNER = "new-session-claude-banner"
@@ -246,7 +246,7 @@ private fun differences(
             kind?.takeIf { state.workingDir == null && pickers.types.size > 1 && (state.isUltrafast || !state.simple) },
             state.credit
                 ?.takeIf { it.state == GuestCreditState.Ok }
-                ?.let { stringResource(R.string.usage_credit_short, it.percentLeft) },
+                ?.let { creditSentence(it) },
             pickers.models.firstOrNull { it.id != null && it.id == pickers.selectedModel }?.label,
             stringResource(R.string.compose_no_memory).takeIf { pickers.noMemory },
         )
@@ -530,15 +530,16 @@ private fun NewModelSheet(
     )
 }
 
-/** What is left of the month, in words and with the day it refills; never an amount of money. */
+/** The month of ultra-fast in the sentence every place says it in; a spent one is followed by what stays. */
 @Composable
 private fun creditSentence(share: GuestCreditShare): String {
-    val day =
-        momentOf(share.resetsAt)?.let { PaiTime.date(it.atZone(ZoneId.of("UTC")).toLocalDate()) }.orEmpty()
-    return when (share.state) {
-        GuestCreditState.Paused -> stringResource(R.string.sessions_new_credit_paused, day)
-        GuestCreditState.Economy -> stringResource(R.string.sessions_new_credit_economy, day)
-        else -> stringResource(R.string.sessions_new_credit_left, share.percentLeft, day)
+    val context = LocalContext.current
+    val allowance = ultrafastAllowance(GuestCredit(enabled = true, share = share)) ?: return ""
+    val words = usageSentence(context, allowance)
+    return if (allowance.credit == GuestCreditState.Paused) {
+        stringResource(R.string.sessions_new_credit_paused, words)
+    } else {
+        words
     }
 }
 

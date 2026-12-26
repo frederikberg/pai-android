@@ -117,7 +117,7 @@
     <string name="sessions_details_helpers">Subagents and tasks</string>
     <string name="sessions_details_helpers_value">%1$d subagents · %2$d tasks</string>
     <string name="sessions_details_usage">Plan usage</string>
-    <string name="sessions_details_usage_value">%1$d %% of the week used</string>
+    <string name="sessions_details_usage_value">This session used %1$d %% of the week</string>
     <string name="sessions_details_id">Conversation id</string>
     <string name="sessions_details_copy_id">Copy conversation id</string>
     <string name="sessions_details_id_copied">Conversation id copied</string>
@@ -138,9 +138,7 @@
     <string name="sessions_new_folder">Folder</string>
     <string name="sessions_new_folder_default">Default</string>
     <string name="sessions_new_leave_failed">Could not leave it out: %1$s</string>
-    <string name="sessions_new_credit_left">%1$d%% of this month is left, and it refills on %2$s.</string>
-    <string name="sessions_new_credit_economy">This month\'s Ultra-fast is used up. A simpler model answers until %1$s.</string>
-    <string name="sessions_new_credit_paused">Ultra-fast is paused until %1$s. Your other chats work as usual.</string>
+    <string name="sessions_new_credit_paused">%1$s. Your other chats work as usual.</string>
     <string name="sessions_new_no_memory_explained">Uses and keeps no memory. Deleted when it closes.</string>
     <string name="sessions_hide">Hide from list</string>
     <string name="sessions_unhide">Unhide</string>

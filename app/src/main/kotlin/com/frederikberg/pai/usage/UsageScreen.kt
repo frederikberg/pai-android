@@ -45,11 +45,12 @@ import com.frederikberg.pai.contract.GuestCreditState
 import com.frederikberg.pai.contract.GuestMistralUsage
 import com.frederikberg.pai.contract.UsagePaceLevel
 import com.frederikberg.pai.kit.composer.percentLeft
-import com.frederikberg.pai.kit.nav.UsageLevel
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import com.frederikberg.pai.kit.usage.UsageRow
 import com.frederikberg.pai.kit.usage.UsageState
+import com.frederikberg.pai.kit.usage.percentLeftOf
+import com.frederikberg.pai.kit.usage.tightest
 import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.kit.EmptyState
 import com.frederikberg.pai.ui.kit.FirstScreenBar
@@ -261,6 +262,16 @@ private fun Limits(
     state.guestMistral?.takeIf { it.available }?.let { mistral ->
         GuestMistralShare(mistral, now, Modifier.testTag(UsageTags.MISTRAL_SHARE))
     }
+    if (state.guest?.share != null && state.rows.isNotEmpty()) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            Text(stringResource(R.string.usage_plan_underneath), style = PaiType.row, color = PaiColors.current.on)
+            Text(
+                stringResource(R.string.usage_plan_underneath_note),
+                style = PaiType.body2,
+                color = PaiColors.current.on2,
+            )
+        }
+    }
     state.rows.forEach { row ->
         Limit(
             name =
@@ -289,46 +300,30 @@ private fun resets(
     now: Instant,
 ): String = stringResource(R.string.usage_resets, PaiTime.inSentence(LocalContext.current, at, now))
 
-/** The one sentence of the page: what the fullest limit means, and where it is heading. */
+/** The budget with the least left, in the same sentence as everywhere, and where it is heading. */
 @Composable
 private fun Summary(
     state: UsageState,
     now: Instant,
 ) {
-    val level = usageLevel(state) ?: return
+    val allowance = state.tightest() ?: return
     val context = LocalContext.current
-    val share = state.guest?.share
-    // The limit the sentence is about: a guest's own share, else the window that is worst off.
-    val row =
-        if (share == null) {
-            state.rows.maxWithOrNull(compareBy({ it.percent >= FULL }, { PACES.indexOf(it.level) }, { it.percent }))
-        } else {
-            null
-        }
-    val resetsAt = share?.resetsAt?.let(::parseIsoInstant) ?: row?.resetsAt
     val colors = PaiColors.current
     val (hue, icon) =
-        when (level) {
-            UsageLevel.Plenty -> colors.green to PaiIcons.checkCircle
-            UsageLevel.OnTrack -> colors.green to Sign.Usage.icon
-            UsageLevel.Low -> colors.amber to Sign.Warning.icon
-            UsageLevel.UsedUp -> colors.red to Sign.GuestShare.icon
-        }
-    val sentence =
         when {
-            level == UsageLevel.UsedUp && resetsAt != null ->
-                stringResource(R.string.usage_level_used_up_until, PaiTime.inSentence(context, resetsAt, now))
-            level == UsageLevel.UsedUp -> stringResource(R.string.usage_level_used_up)
-            level == UsageLevel.Low -> stringResource(R.string.usage_level_low)
-            level == UsageLevel.OnTrack -> stringResource(R.string.usage_level_on_track)
-            else -> stringResource(R.string.usage_level_plenty)
+            allowance.isUsedUp -> colors.red to Sign.GuestShare.icon
+            allowance.isLow -> colors.amber to Sign.Warning.icon
+            else -> colors.green to PaiIcons.checkCircle
         }
-    val forecast = share?.forecastPercent ?: row?.forecastPercent
+    val forecast = allowance.forecastPercent
     val heading =
         when {
-            level == UsageLevel.UsedUp -> null
-            row?.fullAt != null ->
-                stringResource(R.string.usage_forecast_full, PaiTime.inSentence(context, row.fullAt!!, now))
+            allowance.isUsedUp -> null
+            allowance.fullAt != null ->
+                stringResource(
+                    R.string.usage_forecast_full,
+                    PaiTime.inSentence(context, allowance.fullAt!!, now),
+                )
             forecast == null -> null
             forecast <= FULL -> stringResource(R.string.usage_forecast_lasts)
             else -> stringResource(R.string.usage_forecast_over)
@@ -345,18 +340,14 @@ private fun Summary(
             ) {
                 PaiIcon(icon, null, tint = hue.text, size = 56.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(sentence, style = PaiType.title, color = colors.on)
+                    Text(usageSentence(context, allowance, now), style = PaiType.title, color = colors.on)
                     heading?.let { Text(it, style = PaiType.body2, color = colors.on2) }
                 }
             }
-            val percent = share?.percent ?: row?.percent
-            if (percent != null) {
-                val pace = if (percent >= FULL) UsagePaceLevel.Over else share?.level ?: row?.level
-                Bar(percent, null, PaiColors.roles.paceFill(pace), null)
-                Ends(
-                    stringResource(R.string.usage_used, percent.roundToInt()),
-                    resetsAt?.takeIf { level != UsageLevel.UsedUp }?.let { resets(it, now) },
-                )
+            val pace = if (allowance.isUsedUp) UsagePaceLevel.Over else allowance.level
+            Bar(allowance.percentLeft.toDouble(), null, PaiColors.roles.paceFill(pace), null)
+            allowance.resetsAt?.takeIf { !allowance.isUsedUp }?.let {
+                Text(resets(it, now), style = PaiType.body2, color = colors.on2)
             }
         }
     }
@@ -373,15 +364,19 @@ private fun Limit(
     modifier: Modifier = Modifier,
 ) {
     val colors = PaiColors.current
-    val steady = tick?.let { stringResource(R.string.usage_bar_on_pace, it.roundToInt()) }
+    val left = percentLeftOf(percent)
+    // The steady-pace line, mirrored like the bar: what would be left at that pace.
+    val steadyLeft = tick?.let { FULL - it }
+    val steady = steadyLeft?.let { stringResource(R.string.usage_bar_on_pace, it.roundToInt()) }
     PaiCard(modifier.semantics(mergeDescendants = true) {}) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column {
                 Text(name, style = PaiType.row, color = colors.on)
                 model?.let { Text(it, style = PaiType.meta, color = colors.on3) }
             }
-            Bar(percent, tick, PaiColors.roles.paceFill(if (percent >= FULL) UsagePaceLevel.Over else level), steady)
-            Ends(stringResource(R.string.usage_used, percent.roundToInt()), right)
+            val fill = PaiColors.roles.paceFill(if (percent >= FULL) UsagePaceLevel.Over else level)
+            Bar(left.toDouble(), steadyLeft, fill, steady)
+            Ends(stringResource(R.string.usage_left, left), right)
         }
     }
 }
@@ -405,7 +400,7 @@ private fun GuestMistralShare(
             Text(stringResource(R.string.usage_guest_mistral_title), style = PaiType.row, color = colors.on)
             share?.let {
                 Bar(
-                    it.percent,
+                    percentLeftOf(it.percent).toDouble(),
                     null,
                     PaiColors.roles.paceFill(
                         if (it.percent >=
@@ -419,7 +414,7 @@ private fun GuestMistralShare(
                     null,
                 )
                 Ends(
-                    stringResource(R.string.usage_used, it.percent.roundToInt()),
+                    stringResource(R.string.usage_left, percentLeftOf(it.percent)),
                     parseIsoInstant(it.resetsAt)?.let { at -> resets(at, now) },
                 )
             }
@@ -454,7 +449,7 @@ private fun Ends(
     }
 }
 
-/** How much of a guest's month of ultra-fast is used, like the limits above it; never an amount of money. */
+/** How much of a guest's month of ultra-fast is left, like the limits above it; never an amount of money. */
 @Composable
 private fun Credit(credit: GuestCredit) {
     val share = credit.share?.takeIf { credit.enabled } ?: return
@@ -472,9 +467,9 @@ private fun Credit(credit: GuestCredit) {
     PaiCard(Modifier.testTag(UsageTags.CREDIT).semantics(mergeDescendants = true) {}) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.usage_credit_title), style = PaiType.row, color = colors.on)
-            Bar(share.percent, null, fill, null)
+            Bar(share.percentLeft.toDouble(), null, fill, null)
             Ends(
-                stringResource(R.string.usage_used, 100 - share.percentLeft),
+                stringResource(R.string.usage_left, share.percentLeft),
                 refills?.let { stringResource(R.string.usage_credit_refills, it) },
             )
             note?.let { Text(it, style = PaiType.body2, color = colors.on2) }
@@ -482,7 +477,7 @@ private fun Credit(credit: GuestCredit) {
     }
 }
 
-/** The fill is the share, the tick the steady-pace line. */
+/** The fill is what is left, the tick what a steady pace would have left. */
 @Composable
 private fun Bar(
     percent: Double,
@@ -545,7 +540,3 @@ internal fun HowUsageWorks(onBack: () -> Unit) {
 }
 
 private const val FULL = 100.0
-
-/** The paces from calm to worst; one the app does not know stands before them all. */
-private val PACES =
-    listOf(UsagePaceLevel.OnPace, UsagePaceLevel.SlightlyOver, UsagePaceLevel.Over, UsagePaceLevel.FarOver)

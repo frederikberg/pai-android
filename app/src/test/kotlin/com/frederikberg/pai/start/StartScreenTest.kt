@@ -15,8 +15,9 @@ import com.frederikberg.pai.kit.live.Reachability
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.nav.StatusLine
 import com.frederikberg.pai.kit.nav.StatusPart
-import com.frederikberg.pai.kit.nav.UsageLevel
 import com.frederikberg.pai.kit.nav.WaitingThing
+import com.frederikberg.pai.kit.usage.Allowance
+import com.frederikberg.pai.kit.usage.Budget
 import com.frederikberg.pai.nav.LocalNavigationPlaces
 import com.frederikberg.pai.nav.NavigationPlaces
 import com.frederikberg.pai.nav.WithNavigationBar
@@ -54,7 +55,7 @@ class StartScreenTest {
             AppRegistry.NOTIFICATIONS to StatusLine(StatusPart.New(2)),
             AppRegistry.ALARM to StatusLine(StatusPart.Words("Tomorrow 07:00")),
             AppRegistry.WEATHER to StatusLine(StatusPart.Degrees(4), StatusPart.Words("light rain")),
-            AppRegistry.USAGE to StatusLine(StatusPart.Usage(UsageLevel.Plenty)),
+            AppRegistry.USAGE to StatusLine(StatusPart.Usage(Allowance(Budget.Claude, 62))),
             AppRegistry.REPORTS to StatusLine(StatusPart.Unread(1)),
         )
 

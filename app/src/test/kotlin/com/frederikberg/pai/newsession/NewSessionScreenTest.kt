@@ -163,7 +163,7 @@ class NewSessionScreenTest {
             ),
         )
 
-        compose.onNodeWithText("Ultra-fast is paused until", substring = true).assertExists()
+        compose.onNodeWithText("Ultra-fast: paused until", substring = true).assertExists()
     }
 
     @Test
