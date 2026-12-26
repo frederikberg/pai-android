@@ -84,6 +84,16 @@ internal class BarCollapse(
         source: NestedScrollSource,
     ): Offset = if (available.y > 0) move(available.y) else Offset.Zero
 
+    /** The title's share of a scroll towards the top alone, for a place nearer to the list than the whole screen. */
+    val expandingOnly =
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset = this@BarCollapse.onPostScroll(consumed, available, source)
+        }
+
     private fun move(by: Float): Offset {
         val before = offset
         offset = (offset + by).coerceIn(-height, 0f)
@@ -109,8 +119,8 @@ private val barInsets
 
 /**
  * The bar of a first screen: a row of [actions], and under it the [title] in the display style, which scrolls away
- * into the bar with the list. [onTitle] makes the title open something and draws the arrow that says so; [count] stands
- * at the title's right end.
+ * into the bar with the list. [onTitle] makes the title, large or small, open something and draws the arrow that says
+ * so; [count] stands at the large title's right end.
  *
  * [onBack] is drawn only where the navigation bar is not: an app shown in it is a place, not a page one leaves.
  */
@@ -136,19 +146,33 @@ fun FirstScreenBar(
         ) {
             val back = onBack?.takeIf { header?.navigationBar != true }
             if (back != null) BackButton(back)
-            Text(
-                title,
-                style = PaiType.title,
-                color = colors.on,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier =
                     Modifier
                         .weight(1f)
-                        .padding(start = if (back != null) 4.dp else 12.dp)
                         .graphicsLayer { alpha = small }
-                        .clearAndSetSemantics { },
-            )
+                        .then(
+                            // The large title is the one that counts until this one stands in for it.
+                            if (onTitle != null && collapse?.isCollapsed == true) {
+                                Modifier.clickable(role = Role.Button, onClick = onTitle)
+                            } else {
+                                Modifier.clearAndSetSemantics { }
+                            },
+                        ).heightIn(min = 48.dp)
+                        .padding(start = if (back != null) 4.dp else 12.dp),
+            ) {
+                Text(
+                    title,
+                    style = PaiType.title,
+                    color = colors.on,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (onTitle != null) PaiIcon(PaiIcons.arrowDropDown, null, tint = colors.on2)
+            }
             actions()
         }
         Row(
