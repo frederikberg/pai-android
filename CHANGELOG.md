@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Usage says one thing everywhere, always what is left: Home, the Usage page, a new session, the bar of an
+  ultra-fast chat and the mark beside the model name the budget and its share in the same sentence.
+- Help and "Report a problem" stand above the settings pages.
+- On the phone's own surfaces the Quick Settings tiles say "PAI" under their name, a long press on the icon tells the
+  alarm and ultra-fast apart, a pinned camera, alarm or weather shortcut is called "PAI camera" and so on, and Quick
+  Actions says "Added" once the tiles are there.
+
 ### Fixed
 
 - A problem report sent from a conversation's menu leads back to the conversation, keeps its words until the page has
@@ -18,6 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The strip of a ringing alarm has Snooze beside Stop and stands apart from what is under it.
 - A search marks the words it found in the sessions' names; "Yours" and "Scheduled" carry a check while they are on.
 - The app's own words break at English syllables; what somebody wrote still breaks at German ones.
+- A reminder's chip says when it rings, the reminder sheet starts at the todo's own time, and opening the time row
+  of "When" sets no time by itself.
+- On Home a third large tile takes the whole row, and what the card at the bottom cuts off fades out.
+- A tag's "Quiet" switch has a glyph of its own.
+- Large text: a row's marks no longer run into its value.
 
 ## [0.9.0] - 2026-12-26
 
