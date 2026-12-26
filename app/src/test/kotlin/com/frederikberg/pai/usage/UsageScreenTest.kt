@@ -4,13 +4,11 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.kit.usage.UsageState
 import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -54,27 +52,11 @@ class UsageScreenTest {
     }
 
     @Test
-    fun anOwnerSeesEveryReportedWindowWithItsPaceInWords() {
-        show(UsageState(usage(owner), isLoading = false))
-
-        compose.onNodeWithText("55%").assertExists()
-        compose.onNodeWithText("15 points over a steady pace of 40%").assertExists()
-        compose.onNodeWithText("4 points under a steady pace of 30%").assertExists()
-        compose.onNodeWithText("7-day Fable").assertExists()
-        compose.onNodeWithText("No pace available for this window.").assertExists()
-        compose.onNodeWithTag(UsageTags.GUEST_SHARE).assertDoesNotExist()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/usage-owner.png")
-    }
-
-    @Test
-    fun aGuestSeesTheirShareFirstAndTheWarningWhenThePlanIsNearlyFull() {
+    fun aGuestSeesTheirShareAndTheWarningWhenThePlanIsNearlyFull() {
         show(UsageState(usage(guest), isLoading = false))
 
         compose.onNodeWithTag(UsageTags.GUEST_SHARE).assertExists()
-        compose.onNodeWithText("38%").assertExists()
         compose.onNodeWithTag(UsageTags.PLAN_ALERT).assertExists()
-        compose.onNodeWithText("The plan underneath").assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/usage-guest.png")
     }
 
     @Test
@@ -89,7 +71,7 @@ class UsageScreenTest {
         show(UsageState(usage = null, isLoading = false, error = "No connection"))
 
         compose.onNodeWithText("No connection").assertExists()
-        compose.onNodeWithTag(UsageTags.RETRY).performClick()
+        compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
     }
 

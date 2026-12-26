@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
 - Open items is reached from the menu of Reports.
 - The session list says what each session is doing in words. Swipe right pins, swipe left closes, both with Undo.
+- Weather is redrawn: the next hours side by side, the days with a bar of their temperatures, the radar picture full screen on a tap.
+- Usage says first in one sentence how much is left, then a card for each limit and for a guest's month of ultra-fast; the explanations are on a page of their own.
 - Alarm is redrawn: a card for each alarm with how long until it rings, a sheet for a new one (at a time of a day, or in a while), and swiping a card away deletes it.
 - A new message at the bottom of the screen takes the place of the one before it, so Undo belongs to what was done last.
 - The model pickers decide from each entry's own capability fields what it may do: the session types it runs in and whether a no-memory session may use it. A route of an engine the app does not know is handled the same way, and thinking level "off" has a name.

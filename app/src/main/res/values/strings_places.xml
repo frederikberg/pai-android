@@ -44,19 +44,23 @@
     <string name="places_ring_note">Applies from the next alarm that rings. It rings on every phone you are signed in on until you stop it.</string>
     <string name="places_ring_seconds">%1$d s</string>
     <string name="places_ring_minutes">%1$d min</string>
-    <string name="places_loading">Loading…</string>
 
     <string name="places_weather_now">Now</string>
     <string name="places_weather_later">Later</string>
-    <string name="places_weather_temperature">Temperature</string>
+    <string name="places_weather_rain">Rain</string>
+    <string name="places_weather_hours">Next hours</string>
     <string name="places_weather_uv">UV index</string>
     <string name="places_weather_days">Next days</string>
     <string name="places_weather_radar">Radar in about 30 minutes</string>
+    <string name="places_weather_radar_close">Close the radar picture</string>
+    <string name="places_weather_day">%1$s, %2$s, %3$s to %4$s</string>
+    <string name="places_weather_day_rain">%1$s, %2$s rain</string>
+    <string name="places_weather_failed_title">No weather</string>
     <string name="places_weather_failed">The weather could not be loaded.</string>
     <string name="places_weather_retry">Try again</string>
-    <string name="places_weather_position_title">Weather for where you are</string>
-    <string name="places_weather_position_text">The weather is read for the latest position this phone shared. Only a rough position is sent, and only the latest one is kept.</string>
-    <string name="places_weather_position_share">Share my position</string>
+    <string name="places_weather_no_place">No place yet</string>
+    <string name="places_weather_position_text">Allow location so PAI knows where you are. Only a rough position is sent, and only the latest one is kept.</string>
+    <string name="places_weather_position_share">Allow location</string>
     <string name="places_weather_position_denied">Without access to your approximate location the weather cannot be shown for where you are.</string>
 
     <string name="places_location_title">Location</string>
