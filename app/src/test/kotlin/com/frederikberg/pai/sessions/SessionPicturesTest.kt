@@ -10,6 +10,7 @@ import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.GuestCreditShare
 import com.frederikberg.pai.contract.GuestCreditState
 import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.SessionState
 import com.frederikberg.pai.contract.SessionStatus
 import com.frederikberg.pai.contract.SessionType
@@ -54,7 +55,9 @@ class SessionPicturesTest {
         at: String,
         first: String? = null,
         pinned: Boolean = false,
+        kind: SessionKind? = null,
     ) = Session(
+        kind = kind,
         id = id,
         sessionType = "ns-waltraud",
         status = SessionStatus.Active,
@@ -85,6 +88,14 @@ class SessionPicturesTest {
                 "2026-11-20T17:00:00+00:00",
                 "Welche Gewürze passen zu einem veganen Braten?",
                 pinned = true,
+            ),
+            session(
+                "u",
+                "Öffnungszeiten vom Schwimmbad",
+                DisplayState.Done,
+                "2026-11-20T17:08:00+00:00",
+                "Wann macht das Schwimmbad morgen auf?",
+                kind = SessionKind.Ultrafast,
             ),
             session("b", "Zugverbindung nach Hamburg vergleichen", DisplayState.Working, "2026-11-20T17:05:00+00:00"),
             session(

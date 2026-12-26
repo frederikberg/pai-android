@@ -26,6 +26,7 @@ import com.frederikberg.pai.composer.newSessionStore
 import com.frederikberg.pai.composer.takeOffWithUndo
 import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.UserRole
+import com.frederikberg.pai.dictation.dictation
 import com.frederikberg.pai.kit.composer.CatalogState
 import com.frederikberg.pai.kit.composer.GoingAlong
 import com.frederikberg.pai.kit.composer.GuestSpaces
@@ -56,6 +57,14 @@ fun NewSessionRoute(
     val items = remember(connection) { graph.openItems(connection) }
     val scope = rememberCoroutineScope()
 
+    val alongStore = remember(connection) { graph.goesAlong(connection) }
+    val dictation = remember(connection) { graph.dictation(connection) }
+    // Once per opening and before the first frame reads the draft, so nothing of an earlier visit shows.
+    rememberSaveable {
+        hub.openNewSession(store, dictation.state.value.isTaking(NEW_DRAFT_KEY), alongStore.holdsChoices)
+        true
+    }
+
     val me by connection.me.me.collectAsState()
     val guest = me?.role == UserRole.Guest
     val catalog by store.state.collectAsState()
@@ -73,17 +82,18 @@ fun NewSessionRoute(
 
     // A link or a quick action names the kind, once, and only one the server offers.
     var askedType by rememberSaveable { mutableStateOf(asked.type) }
-    // What is shown is what is sent: a type the screen preselects is written into the draft.
+    // What is shown is what is sent: a type the screen preselects stands in the draft.
     LaunchedEffect(loaded, draft.sessionType, draft.workingDir) {
         if (loaded == null) return@LaunchedEffect
         val offered = NewSessionRules.offeredTypes(loaded.types)
         val wanted = askedType?.takeIf { id -> offered.any { it.id == id } }
         askedType = null
+        val now = hub.drafts.get(NEW_DRAFT_KEY)
         if (wanted != null) {
-            hub.drafts.selectSessionType(wanted)
-        } else if (draft.workingDir == null) {
-            val type = NewSessionRules.typeToSelect(offered, draft.sessionType)
-            if (type != draft.sessionType) hub.drafts.selectSessionType(type)
+            hub.drafts.askSessionType(wanted)
+        } else if (now.workingDir == null) {
+            val type = NewSessionRules.typeToSelect(offered, now.sessionType)
+            if (type != now.sessionType) hub.drafts.applyDefault { it.copy(sessionType = type) }
         }
     }
 
@@ -91,11 +101,11 @@ fun NewSessionRoute(
     // where the server says it cannot start now.
     var startApplied by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(loaded, draft.sessionType) {
-        if (startApplied || loaded == null || draft.sessionType == null) return@LaunchedEffect
+        val now = hub.drafts.get(NEW_DRAFT_KEY)
+        if (startApplied || loaded == null || now.sessionType == null) return@LaunchedEffect
         startApplied = true
-        NewSessionRules.startChoice(loaded.models, draft)?.let {
-            hub.drafts.selectModel(it.model)
-            it.thinking?.let(hub.drafts::selectThinking)
+        NewSessionRules.startChoice(loaded.models, now)?.let { choice ->
+            hub.drafts.applyDefault { it.copy(model = choice.model, thinking = choice.thinking) }
         }
     }
 
@@ -127,7 +137,6 @@ fun NewSessionRoute(
     }
 
     // What the first message would take with it: what the person put there.
-    val alongStore = remember(connection) { graph.goesAlong(connection) }
     val alongState by alongStore.state.collectAsState()
     val itemState by items.state.collectAsState()
     LaunchedEffect(alongStore) { alongStore.refresh() }
@@ -204,6 +213,9 @@ fun NewSessionRoute(
                     session = null,
                     sessionType = draft.sessionType,
                     dictate = asked.dictate,
+                    placeholder =
+                        stringResource(R.string.sessions_new_ask_quick)
+                            .takeIf { ultrafast && draft.workingDir == null },
                     attachUris = remember(asked) { asked.attachUris.map(Uri::parse) },
                     // What the pickers show is what is sent: a model the screen no longer offers goes as Default.
                     newSessionTarget = {

@@ -125,6 +125,9 @@
     <string name="sessions_new_title">New session</string>
     <string name="sessions_new_invitation">What can PAI do for you?</string>
     <string name="sessions_new_ultrafast_explained">Quick answers, with web search.</string>
+    <string name="sessions_kind_ultrafast_chat">Ultra-fast chat</string>
+    <string name="sessions_kind_ultrafast_about">Quick answers with web search. No files, no tools.</string>
+    <string name="sessions_new_ask_quick">Ask a quick question</string>
     <string name="sessions_new_readers">Everyone in %1$s can read this chat</string>
     <string name="sessions_new_readers_only_you">Only you can read this chat</string>
     <string name="sessions_new_readers_folder">This chat starts in a folder you chose</string>

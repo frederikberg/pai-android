@@ -263,14 +263,33 @@ class ComposerHub(
      */
     fun followInto(sessionId: String) {
         val typed = drafts.get(NEW_DRAFT_KEY).text
-        val hasFiles =
-            attachments.state.value
-                .chips(NEW_DRAFT_KEY)
-                .isNotEmpty()
-        if (typed.isBlank() || hasFiles) return
-        drafts.prependText(sessionId, typed)
-        drafts.replaceText(NEW_DRAFT_KEY, "")
+        if (hasNewSessionFiles()) return
+        if (typed.isNotBlank()) {
+            drafts.prependText(sessionId, typed)
+            drafts.replaceText(NEW_DRAFT_KEY, "")
+        }
+        // The session these choices were for has begun.
+        drafts.resetChoices()
     }
+
+    /**
+     * The new-session screen or box is opened. Unless a session is being started there already (text, a file, a
+     * recording running into it, or something that goes along with its first message), it starts from the defaults.
+     */
+    fun openNewSession(
+        store: NewSessionStore,
+        recording: Boolean,
+        goesAlong: Boolean,
+    ) {
+        if (recording || goesAlong || drafts.get(NEW_DRAFT_KEY).text.isNotBlank() || hasNewSessionFiles()) return
+        drafts.resetChoices()
+        store.setNoMemory(false)
+    }
+
+    private fun hasNewSessionFiles() =
+        attachments.state.value
+            .chips(NEW_DRAFT_KEY)
+            .isNotEmpty()
 
     /**
      * Takes a first message that waits for a connection back into the message box. There is no session yet the server

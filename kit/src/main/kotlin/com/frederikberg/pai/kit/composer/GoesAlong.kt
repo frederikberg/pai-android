@@ -182,6 +182,16 @@ class GoesAlongStore(
         return change
     }
 
+    /**
+     * Whether something that goes along chose the new session's kind or folder. An ultra-fast chat is never
+     * chosen by it.
+     */
+    val holdsChoices: Boolean get() {
+        val draft = drafts.get(NEW_DRAFT_KEY)
+        if (draft.sessionType == GuestSpaces.ULTRAFAST_TYPE) return false
+        return busy || state.value.reports.isNotEmpty() || (carried != null && draft.workingDir == carried)
+    }
+
     /** Whether something is on its way to the server that a first message could overtake. */
     val busy: Boolean get() = synchronized(changes) { changes.isNotEmpty() }
 

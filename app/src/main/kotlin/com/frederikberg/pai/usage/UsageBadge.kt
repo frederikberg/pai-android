@@ -130,13 +130,13 @@ fun UsageBadgeContent(
     val week = allowance(Budget.Week)
     if (five == null && week == null) return
     val reset = five?.resetsAt?.let { PaiTime.clock(context, it) }
-    val left = { it: Allowance? -> it?.let { a -> "${a.percentLeft}%" } ?: "–" }
-    val leftWords = resources.getString(R.string.usage_badge_left)
+    val used = { it: Allowance? -> it?.let { a -> "${a.percentUsed}%" } ?: "–" }
+    val usedWord = resources.getString(R.string.usage_badge_used)
     val text =
         buildAnnotatedString {
-            withStyle(SpanStyle(color = roles.paceText(five?.level))) { append(left(five)) }
-            withStyle(SpanStyle(color = roles.paceText(week?.level))) { append("/" + left(week)) }
-            withStyle(SpanStyle(color = dim)) { append(" $leftWords" + reset?.let { " · $it" }.orEmpty()) }
+            withStyle(SpanStyle(color = roles.paceText(five?.level))) { append(used(five)) }
+            withStyle(SpanStyle(color = roles.paceText(week?.level))) { append("/" + used(week)) }
+            withStyle(SpanStyle(color = dim)) { append(" $usedWord" + reset?.let { " · $it" }.orEmpty()) }
         }
     val description = spoken(listOfNotNull(five, week), false)
     Row(

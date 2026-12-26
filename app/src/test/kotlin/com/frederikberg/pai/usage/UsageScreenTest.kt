@@ -114,7 +114,7 @@ class UsageScreenTest {
 
         compose
             .onNodeWithTag(UsageBadgeTags.BADGE)
-            .assertContentDescriptionEquals("45% left in these 5 hours. 74% left this week")
+            .assertContentDescriptionEquals("55% used in these 5 hours. 26% used this week")
     }
 
     @Test
@@ -124,7 +124,7 @@ class UsageScreenTest {
         compose
             .onNodeWithTag(UsageBadgeTags.BADGE)
             .assertContentDescriptionEquals(
-                "Claude: 62% left this week. The plan itself is nearly full",
+                "Claude: 38% used this week. The plan itself is nearly full",
             )
     }
 

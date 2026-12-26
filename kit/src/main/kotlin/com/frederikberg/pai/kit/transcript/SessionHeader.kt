@@ -29,6 +29,8 @@ data class SessionHeader(
     val heldAtServer: Int = 0,
     /** The session is out of the list; its header says so and offers to put it back. */
     val hidden: Boolean = false,
+    /** An ultra-fast chat, which its header says. */
+    val ultrafast: Boolean = false,
 ) {
     companion object {
         fun of(
@@ -54,6 +56,7 @@ data class SessionHeader(
                 lastError = status?.lastError?.takeIf { it.isNotBlank() },
                 heldAtServer = status?.queuedTexts?.size ?: 0,
                 hidden = session?.hiddenAt != null,
+                ultrafast = session?.kind == SessionKind.Ultrafast,
             )
     }
 }
