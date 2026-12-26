@@ -46,6 +46,7 @@ import com.frederikberg.pai.ui.kit.PaiCircleButton
 import com.frederikberg.pai.ui.kit.PaiIconButton
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PressMenu
+import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -85,8 +86,6 @@ data class ComposerView(
     val refusal: String? = null,
     /** Another device's text replaced one that is still there to bring back. */
     val earlierDraft: Boolean = false,
-    /** A message has just been sent and can still be taken back. */
-    val justSent: Boolean = false,
     /** The words of the next take come after it, so the microphone's menu offers the other way. */
     val transcribesLater: Boolean = false,
     /** Null while another field records: there is one microphone. */
@@ -108,7 +107,6 @@ class ComposerActions(
     val onComplete: (String) -> Unit = {},
     val onPasteImages: (List<Uri>) -> Unit = {},
     val onRestoreDraft: () -> Unit = {},
-    val onUndoSend: () -> Unit = {},
     val onDismissRefusal: () -> Unit = {},
 )
 
@@ -125,6 +123,8 @@ fun ComposerBar(
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.compose_placeholder),
     recording: (@Composable () -> Unit)? = null,
+    /** The box is what its screen is for: it opens with the cursor in it and the keyboard up. */
+    focused: Boolean = false,
 ) {
     Column(
         modifier.fillMaxWidth().background(PaiColors.current.bg).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -137,13 +137,6 @@ fun ComposerBar(
                 actions.onDismissRefusal,
                 Modifier.testTag(ComposerTags.REFUSAL),
                 refusal = true,
-            )
-        }
-        if (view.justSent) {
-            Strip(
-                stringResource(R.string.compose_just_sent),
-                stringResource(R.string.compose_undo),
-                actions.onUndoSend,
             )
         }
         if (view.earlierDraft) {
@@ -161,7 +154,7 @@ fun ComposerBar(
             recording()
         } else {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(field, view, actions, placeholder, Modifier.weight(1f))
+                Pill(field, view, actions, placeholder, focused, Modifier.weight(1f))
                 SendOrStop(view, actions)
             }
         }
@@ -175,6 +168,7 @@ private fun Pill(
     view: ComposerView,
     actions: ComposerActions,
     placeholder: String,
+    focused: Boolean,
     modifier: Modifier,
 ) {
     val colors = PaiColors.current
@@ -212,6 +206,7 @@ private fun Pill(
                 Modifier
                     .weight(1f)
                     .contentReceiver(receiver)
+                    .then(if (focused) Modifier.focusWhenShown() else Modifier)
                     .semantics { contentDescription = placeholder }
                     .testTag(ComposerTags.FIELD),
             decorator = { inner ->

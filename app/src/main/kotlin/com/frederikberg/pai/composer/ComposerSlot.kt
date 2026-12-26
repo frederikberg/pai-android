@@ -57,7 +57,6 @@ import com.frederikberg.pai.playback.playback
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.sessions.sessionList
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -225,22 +224,12 @@ internal fun ComposerPanel(
     val waiting =
         sessionId != null &&
             (Outbox.entriesFor(outboxEntries, sessionId).isNotEmpty() || deliveries[sessionId]?.hasQueued == true)
-    var sentAt by remember(key) { mutableStateOf(0L) }
-    LaunchedEffect(sentAt) {
-        if (sentAt != 0L) {
-            delay(UNDO_SEND_MS)
-            sentAt = 0L
-        }
-    }
     val runs = session?.displayState == DisplayState.Working
     val usualMode = graph.takeMode(connection)
 
     fun send() {
         val outbox = if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
-        hub.send(outbox)?.let {
-            sentAt = it.createdAtMs
-            onQueued(it)
-        }
+        hub.send(outbox)?.let(onQueued)
     }
 
     fun attachPasted(uris: List<Uri>) {
@@ -276,7 +265,6 @@ internal fun ComposerPanel(
                 turnRuns = runs,
                 refusal = refusals[key],
                 earlierDraft = draft?.overtaken != null,
-                justSent = sentAt != 0L && waiting && text.isBlank(),
                 transcribesLater = usualMode == TakeMode.Batch,
                 canDictate = !taking.isActive,
             ),
@@ -317,13 +305,10 @@ internal fun ComposerPanel(
                 },
                 onPasteImages = ::attachPasted,
                 onRestoreDraft = { hub.drafts.restoreOvertaken(key) },
-                onUndoSend = {
-                    sentAt = 0L
-                    sessionId?.let(hub::undoSend)
-                },
                 onDismissRefusal = { hub.dismissRefusal(key) },
             ),
         modifier = modifier,
+        focused = target is ComposerTarget.NewSession,
         recording =
             if (takes) {
                 {
@@ -402,9 +387,6 @@ internal fun ComposerPanel(
         )
     }
 }
-
-/** How long the line with Undo stands after a send. */
-private const val UNDO_SEND_MS = 8_000L
 
 private fun other(mode: TakeMode) = if (mode == TakeMode.Live) TakeMode.Batch else TakeMode.Live
 

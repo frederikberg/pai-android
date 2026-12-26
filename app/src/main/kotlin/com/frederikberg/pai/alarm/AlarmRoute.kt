@@ -79,7 +79,7 @@ fun AlarmRoute(
         val text =
             resources.getString(
                 R.string.places_alarm_set,
-                PaiTime.dayAndClock(context, AlarmTime.parse(alarm.fireAt)),
+                PaiTime.inSentence(context, AlarmTime.parse(alarm.fireAt)),
             )
         graph.notices.show(text, undo) { graph.appScope.launch { store.delete(alarm) } }
     }

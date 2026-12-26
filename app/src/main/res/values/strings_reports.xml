@@ -10,7 +10,7 @@
     <string name="reports_filters_active">Filter, on</string>
     <string name="reports_view_open_items">Open items</string>
     <string name="reports_filter_title">Show only</string>
-    <string name="reports_retry">Retry</string>
+    <string name="reports_retry">Try again</string>
     <string name="reports_empty_filtered">No report matches</string>
     <string name="reports_empty_inbox">No reports yet</string>
     <string name="reports_empty_inbox_text">When PAI writes you a longer answer, it arrives here.</string>

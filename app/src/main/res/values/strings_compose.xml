@@ -101,7 +101,6 @@
     <string name="compose_plus_send_waiting">Send the waiting message now</string>
     <string name="compose_plus_background">Keep working in the background</string>
     <string name="compose_refusal_ok">OK</string>
-    <string name="compose_just_sent">Message sent</string>
     <string name="compose_undo">Undo</string>
     <string name="compose_earlier_draft">An earlier draft is kept</string>
     <string name="compose_earlier_draft_restore">Restore</string>

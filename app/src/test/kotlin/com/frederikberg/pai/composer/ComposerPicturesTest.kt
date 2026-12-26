@@ -86,7 +86,7 @@ class ComposerPicturesTest {
     @Test
     fun theBox() {
         box("composer-empty", "", ComposerView())
-        box("composer-stop", "", ComposerView(turnRuns = true, justSent = true))
+        box("composer-stop", "", ComposerView(turnRuns = true))
         box(
             "composer-full",
             "Und wie lange muss der Braten in den Ofen?",

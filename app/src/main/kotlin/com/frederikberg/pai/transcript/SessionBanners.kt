@@ -63,6 +63,8 @@ private class Banner(
     val text: String,
     val title: String? = null,
     val tag: String = SessionBannerTags.CARD,
+    /** The text is the question itself, not a remark about the session. */
+    val asks: Boolean = false,
     val controls: (@Composable () -> Unit)? = null,
 )
 
@@ -100,7 +102,7 @@ fun SessionBanners(
             moved?.let {
                 val text =
                     it.at?.let { at ->
-                        stringResource(R.string.transcript_moved_at, PaiTime.dayAndClock(LocalContext.current, at))
+                        stringResource(R.string.transcript_moved_at, PaiTime.inSentence(LocalContext.current, at))
                     } ?: stringResource(R.string.transcript_moved)
                 Banner(PaiHue.Amber, text, tag = SessionBannerTags.MOVED) {
                     PaiButton(
@@ -143,7 +145,11 @@ private fun BannerView(banner: Banner) {
     Column(Modifier.fillMaxWidth().testTag(banner.tag), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column {
             banner.title?.let { Text(it, style = PaiType.label, color = colors.text) }
-            Text(banner.text, style = PaiType.body2, color = colors.text)
+            Text(
+                banner.text,
+                style = if (banner.asks) PaiType.row else PaiType.body2,
+                color = if (banner.asks) PaiColors.current.on else colors.text,
+            )
         }
         banner.controls?.invoke()
     }
@@ -198,7 +204,7 @@ private fun blockerBanner(
                 }
             }
         is BlockerBanner.Question ->
-            Banner(if (banner.error) PaiHue.Red else PaiHue.Amber, banner.text) {
+            Banner(if (banner.error) PaiHue.Red else PaiHue.Amber, banner.text, asks = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (banner.options.isEmpty()) {
                         Text(

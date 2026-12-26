@@ -54,6 +54,7 @@ import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.kit.EmptyState
 import com.frederikberg.pai.ui.kit.FirstScreenBar
 import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.MoreButton
 import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiCard
@@ -146,7 +147,11 @@ fun UsageScreen(
     now: Instant = Instant.now(),
 ) {
     PaiScaffold(
-        topBar = { FirstScreenBar(stringResource(R.string.app_usage), onBack = onBack) { AppHeaderActions() } },
+        topBar = {
+            FirstScreenBar(stringResource(R.string.app_usage), onBack = onBack) {
+                AppHeaderActions(after = { MoreButton { ReportProblem() } })
+            }
+        },
     ) { padding ->
         PaiRefresh(refreshing, onRefresh) {
             Column(
@@ -239,7 +244,7 @@ fun UsageScreen(
 private fun resets(
     at: Instant,
     now: Instant,
-): String = stringResource(R.string.usage_resets, PaiTime.dayAndClock(LocalContext.current, at, now))
+): String = stringResource(R.string.usage_resets, PaiTime.inSentence(LocalContext.current, at, now))
 
 /** The one sentence of the page: what the fullest limit means, and where it is heading. */
 @Composable
@@ -264,7 +269,7 @@ private fun Summary(
     val sentence =
         when {
             level == UsageLevel.UsedUp && resetsAt != null ->
-                stringResource(R.string.usage_level_used_up_until, PaiTime.dayAndClock(context, resetsAt, now))
+                stringResource(R.string.usage_level_used_up_until, PaiTime.inSentence(context, resetsAt, now))
             level == UsageLevel.UsedUp -> stringResource(R.string.usage_level_used_up)
             level == UsageLevel.Low -> stringResource(R.string.usage_level_low)
             level == UsageLevel.OnTrack -> stringResource(R.string.usage_level_on_track)
@@ -275,7 +280,7 @@ private fun Summary(
         when {
             level == UsageLevel.UsedUp -> null
             row?.fullAt != null ->
-                stringResource(R.string.usage_forecast_full, PaiTime.dayAndClock(context, row.fullAt!!, now))
+                stringResource(R.string.usage_forecast_full, PaiTime.inSentence(context, row.fullAt!!, now))
             forecast == null -> null
             forecast <= FULL -> stringResource(R.string.usage_forecast_lasts)
             else -> stringResource(R.string.usage_forecast_over)
@@ -313,7 +318,7 @@ private fun Limit(
                 Text(name, style = PaiType.row, color = colors.on)
                 model?.let { Text(it, style = PaiType.meta, color = colors.on3) }
             }
-            Bar(percent, tick, PaiColors.roles.paceFill(level), steady)
+            Bar(percent, tick, PaiColors.roles.paceFill(if (percent >= FULL) UsagePaceLevel.Over else level), steady)
             Ends(stringResource(R.string.usage_used, percent.roundToInt()), right)
         }
     }
@@ -331,7 +336,7 @@ private fun Ends(
     }
 }
 
-/** What is left of a guest's month of ultra-fast; never an amount of money. */
+/** How much of a guest's month of ultra-fast is used, like the limits above it; never an amount of money. */
 @Composable
 private fun Credit(credit: GuestCredit) {
     val share = credit.share?.takeIf { credit.enabled } ?: return
@@ -352,10 +357,9 @@ private fun Credit(credit: GuestCredit) {
     PaiCard(Modifier.testTag(UsageTags.CREDIT).semantics(mergeDescendants = true) {}) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.usage_credit_title), style = PaiType.row, color = colors.on)
-            // The bar is what is left, so it runs out as the month is used.
-            Bar(share.percentLeft.toDouble(), null, fill, null)
+            Bar(share.percent, null, fill, null)
             Ends(
-                stringResource(R.string.usage_credit_left, share.percentLeft),
+                stringResource(R.string.usage_used, 100 - share.percentLeft),
                 refills?.let { stringResource(R.string.usage_credit_refills, it) },
             )
             note?.let { Text(it, style = PaiType.body2, color = colors.on2) }

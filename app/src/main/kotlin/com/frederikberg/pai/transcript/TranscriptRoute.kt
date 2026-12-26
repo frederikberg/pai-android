@@ -53,6 +53,7 @@ import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
 import com.frederikberg.pai.ui.markdown.LocalSearchWords
 import com.frederikberg.pai.ui.markdown.rememberCopy
+import com.frederikberg.pai.usage.ultrafastMonth
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -105,6 +106,13 @@ fun TranscriptRoute(
         }
     }
 
+    // The live stream says what became of an answer, but may lag: the session is read again as soon as one was taken.
+    var answering by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(state.answeringKey) {
+        if (answering && state.answeringKey == null) runCatching { directory.refresh(id) }
+        answering = state.answeringKey != null
+    }
+
     var listState by remember(id) { mutableStateOf<LazyListState?>(null) }
     val landing = state.landing
     if (listState == null && landing != null) listState = LazyListState(initialIndex(state, landing))
@@ -151,6 +159,7 @@ fun TranscriptRoute(
                     )
                 },
             turnBegan = turnBegan,
+            month = session?.let { ultrafastMonth(graph, connection, it, running) },
             listState = listState,
             list =
                 ListCallbacks(
@@ -194,6 +203,7 @@ fun TranscriptRoute(
                         if (reply != null) playback.playReply(id, reply)
                     },
                     onPullBack = pending::pullBack,
+                    onRetry = pending::retry,
                     item = {
                         marker,
                         messageId,

@@ -92,8 +92,7 @@ fun QuickActionsScreen(
                     Modifier.testTag(QuickActionsTags.EDIT),
                     PaiButtonStyle.Text,
                 )
-                MoreButton { ReportProblem() }
-                AppHeaderActions()
+                AppHeaderActions(after = { MoreButton { ReportProblem() } })
             }
         },
     ) { padding ->
