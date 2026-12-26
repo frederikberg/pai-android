@@ -162,9 +162,9 @@ class WeatherPresenter(
         val peakAt = uv.peakAt?.let(::instant)
         val caption =
             if (peakAt != null && whole(uv.peak) > 0) {
-                "Peak ${whole(uv.peak)} (${bandWord(uvBand(uv.peak))}) at ${dayClock(peakAt)}"
+                "highest ${whole(uv.peak)} (${bandWord(uvBand(uv.peak))}) around ${dayClock(peakAt)}"
             } else {
-                "No UV in the next 12 hours"
+                "none in the next 12 hours"
             }
         val bars =
             conditions.hours.mapIndexed { index, hour ->
