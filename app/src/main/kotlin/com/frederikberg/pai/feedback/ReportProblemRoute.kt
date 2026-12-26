@@ -22,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -114,6 +115,7 @@ fun ReportProblemRoute(
         rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Report.MOST_FILES)) {
             add(it)
         }
+    val noCamera = stringResource(R.string.feedback_no_camera)
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     val camera =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
@@ -173,7 +175,7 @@ fun ReportProblemRoute(
                 val uri = PickedFiles.cameraTarget(context)
                 target = uri.toString()
                 runCatching { camera.launch(uri) }
-                    .onFailure { graph.notices.show(context.getString(R.string.feedback_no_camera)) }
+                    .onFailure { graph.notices.show(noCamera) }
             },
             onRemove = { graph.appScope.launch { store.removeFile(it) } },
             onInclude = store::setIncludeSession,
