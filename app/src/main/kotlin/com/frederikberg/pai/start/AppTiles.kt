@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -123,7 +122,7 @@ private fun Modifier.tile(
         .clickable(role = Role.Button) { onOpen(app.tile) }
         .testTag(StartTags.tile(app.tile.id))
 
-/** Two tiles to a row, both as high as the higher one. */
+/** Two tiles to a row, both as high as the higher one; one left over takes the row. */
 @Composable
 private fun TileGrid(
     apps: List<AppOnHome>,
@@ -136,7 +135,6 @@ private fun TileGrid(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
