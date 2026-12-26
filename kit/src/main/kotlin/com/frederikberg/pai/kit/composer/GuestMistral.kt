@@ -5,12 +5,12 @@ import com.frederikberg.pai.contract.MistralOfferReason
 import com.frederikberg.pai.contract.SessionBilling
 import com.frederikberg.pai.contract.SessionModelsResponse
 
-/** What a guest's Mistral chats do once the guests' share of the Mistral week is used up. */
+/** What a guest's Mistral chats do once the guests' share of the Mistral week, or the plan's own week, is used up. */
 object GuestMistral {
-    /** The guests' share is what keeps Mistral from being offered. */
+    /** A week's allowance, the guests' share or the plan's whole, is what keeps Mistral from being offered. */
     fun isUsedUp(offer: MistralOffer?): Boolean {
         val unavailable = offer?.available == false
-        return unavailable && offer.reason == MistralOfferReason.GuestShareUsedUp
+        return unavailable && offer.reason in setOf(MistralOfferReason.GuestShareUsedUp, MistralOfferReason.PlanUsedUp)
     }
 
     /** Whether a chat on [model] says it is stopped: it is on the Mistral plan, and the share is used up. */

@@ -5,6 +5,8 @@
     <string name="mistral_about_with_note">%1$s. %2$s</string>
     <string name="mistral_offer_used_up">The guests’ Mistral share is used up</string>
     <string name="mistral_offer_used_up_until">The guests’ Mistral share is used up until %1$s</string>
+    <string name="mistral_offer_plan_used_up">The Mistral plan’s week is used up</string>
+    <string name="mistral_offer_plan_used_up_until">The Mistral plan’s week is used up until %1$s</string>
     <string name="mistral_offer_signed_out">Mistral is signed out right now</string>
     <string name="mistral_offer_not_installed">Mistral is not set up here</string>
     <string name="mistral_offer_unavailable">Mistral is not available right now</string>
