@@ -5,6 +5,8 @@
     <string name="places_alarm_empty">Set one here or ask PAI: \'Weck mich um 7\'.</string>
     <string name="places_alarm_ringing">Ringing</string>
     <string name="places_alarm_stop">Stop</string>
+    <string name="places_alarm_stopping">Stopping…</string>
+    <string name="places_alarm_snoozing">Snoozing…</string>
     <string name="places_alarm_snooze">Snooze %1$d\u00a0min</string>
     <string name="places_alarm_default_name">Alarm</string>
     <string name="places_alarm_channel">Alarms</string>
@@ -40,8 +42,10 @@
     <string name="places_alarm_set">Alarm set for %1$s</string>
     <string name="places_alarm_ring_settings">Ring settings</string>
     <string name="places_ring_for">Ring for</string>
-    <string name="places_ring_every">Remind again every</string>
-    <string name="places_ring_note">Applies from the next alarm that rings. It rings on every phone you are signed in on until you stop it.</string>
+    <string name="places_ring_for_help">After this long the alarm stops by itself.</string>
+    <string name="places_ring_every">Sound again every</string>
+    <string name="places_ring_every_help">While it rings, your phone plays the alarm again this often.</string>
+    <string name="places_ring_note">Applies from the next alarm that rings. It rings on every phone you are signed in on.</string>
     <string name="places_ring_seconds">%1$d\u00a0s</string>
     <string name="places_ring_minutes">%1$d\u00a0min</string>
 
@@ -50,6 +54,7 @@
     <string name="places_weather_rain">Rain</string>
     <string name="places_weather_hours">Next hours</string>
     <string name="places_weather_uv">UV index</string>
+    <string name="places_weather_uv_now">UV %1$s now · %2$s</string>
     <string name="places_weather_days">Next days</string>
     <string name="places_weather_radar">Radar in about 30 minutes</string>
     <string name="places_weather_radar_close">Close the radar picture</string>

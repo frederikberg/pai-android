@@ -358,7 +358,11 @@ private fun Uv(panel: WeatherUvPanel) {
     SectionLabel(stringResource(R.string.places_weather_uv), inset = 4.dp)
     PaiCard(Modifier.testTag(WeatherTags.UV)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${panel.value} · ${panel.caption}", style = PaiType.body, color = PaiColors.current.on)
+            Text(
+                stringResource(R.string.places_weather_uv_now, panel.value, panel.caption),
+                style = PaiType.body,
+                color = PaiColors.current.on,
+            )
             Row(
                 Modifier.fillMaxWidth().height(32.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
