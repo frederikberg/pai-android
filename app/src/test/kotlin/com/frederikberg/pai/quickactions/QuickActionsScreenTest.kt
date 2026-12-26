@@ -1,6 +1,9 @@
 package com.frederikberg.pai.quickactions
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.kit.nav.StatusLine
+import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.quickactions.LinkTile
 import com.frederikberg.pai.kit.quickactions.Placement
 import com.frederikberg.pai.kit.quickactions.QuickActionArrangement
@@ -33,6 +36,12 @@ class QuickActionsScreenTest {
                 more = arrangement.items(Placement.More),
                 tileNames = "Ultra-fast, New todo, Alarm",
                 callbacks = callbacks,
+                lines =
+                    mapOf(
+                        AppRegistry.TODOS to StatusLine(StatusPart.TodosToday(5), StatusPart.TodosLate(1)),
+                        AppRegistry.ALARM to StatusLine(StatusPart.Words("Tomorrow 07:00")),
+                        AppRegistry.WEATHER to StatusLine(StatusPart.Degrees(4), StatusPart.Words("light rain")),
+                    ),
             )
         }
     }

@@ -28,7 +28,14 @@
     <string name="transcript_blocker_sending">Sending…</string>
     <string name="transcript_blocker_restart">Restart session</string>
     <string name="transcript_blocker_restarting">Restarting…</string>
-    <string name="transcript_not_delivered">Message not delivered</string>
+    <string name="transcript_not_delivered">Your message did not get through</string>
+    <string name="transcript_not_delivered_retries">PAI tries again by itself. You do not have to send it twice.</string>
+    <string name="transcript_not_delivered_back">Put it back in the message box and send it again.</string>
+    <string name="transcript_not_delivered_elsewhere">Please send it once more.</string>
+    <string name="transcript_put_back">Put it back</string>
+    <string name="transcript_why">Why?</string>
+    <string name="transcript_blocker_stuck">PAI is stuck on something it cannot ask you here. Report it, and somebody will look at it.</string>
+    <string name="transcript_blocker_report">Report a problem</string>
     <string name="transcript_moved_open">Open there</string>
     <string name="transcript_pending_sending">Sending…</string>
     <string name="transcript_pending_queued">Waits for PAI</string>
@@ -68,11 +75,6 @@
     <string name="transcript_failed_title">This session could not be loaded</string>
     <string name="transcript_gone_title">Not here any more</string>
     <string name="transcript_to_end_new">To the latest message, %d new</string>
-    <string name="transcript_status_starting">Starting…</string>
-    <string name="transcript_status_done">Done</string>
-    <string name="transcript_status_waiting">Waiting for your answer</string>
-    <string name="transcript_status_error">Stopped with a problem</string>
-    <string name="transcript_status_closed">Closed</string>
     <string name="transcript_activity_working">Working</string>
     <string name="transcript_activity_thought">Thought</string>
     <string name="transcript_activity_looked_up">Looked things up</string>
@@ -80,7 +82,6 @@
     <string name="transcript_activity_worked">Worked on it</string>
     <string name="transcript_activity_helper">Asked a helper</string>
     <string name="transcript_activity_checked">Ran checks</string>
-    <string name="transcript_activity_problem">Something in it did not work</string>
     <string name="transcript_activity_title">What PAI did</string>
     <string name="transcript_seconds_short">%d\u00a0s</string>
     <string name="transcript_minutes_seconds">%1$d\u00a0min %2$d\u00a0s</string>
@@ -145,6 +146,10 @@
     <string name="transcript_file_elsewhere">This kind of file opens in another app.</string>
     <string name="transcript_pdf_failed">This PDF could not be shown here. Another app may open it.</string>
     <string name="transcript_pdf_page">Page %1$d of %2$d</string>
+    <plurals name="transcript_steps_failed">
+        <item quantity="one">%d did not work</item>
+        <item quantity="other">%d did not work</item>
+    </plurals>
     <plurals name="transcript_steps">
         <item quantity="one">%d step</item>
         <item quantity="other">%d steps</item>

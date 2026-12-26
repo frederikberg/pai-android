@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.DisplayState
+import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.SessionHeader
 import com.frederikberg.pai.kit.transcript.TranscriptPhase
 import com.frederikberg.pai.kit.transcript.TranscriptRow
@@ -114,6 +115,8 @@ fun TranscriptScreen(
     state: TranscriptState,
     header: SessionHeader,
     moved: Moved?,
+    /** A message of the person the session did not take. */
+    delivery: DeliveryProblem? = null,
     listState: LazyListState?,
     list: ListCallbacks,
     rows: RowContext,
@@ -121,7 +124,7 @@ fun TranscriptScreen(
     slots: TranscriptSlots,
     /** When the turn now being answered began; the bar counts from it. */
     turnBegan: Instant? = null,
-    /** What is left of a guest's month in an ultra-fast session, beside the state. */
+    /** What a guest should know of their month in an ultra-fast session, beside the state. */
     month: String? = null,
 ) {
     BackHandler(enabled = state.search.open, onBack = actions.onCloseSearch)
@@ -149,7 +152,7 @@ fun TranscriptScreen(
         bottomBar = if (state.search.open) null else ({ slots.composer(Modifier.fillMaxWidth()) }),
     ) { padding ->
         Column(Modifier.fillMaxSize()) {
-            SessionBanners(header, moved, state.answeringKey, state.restarting, actions.banners)
+            SessionBanners(header, delivery, moved, state.answeringKey, state.restarting, actions.banners)
             slots.itemsPin()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 // What the person sent stays in sight while the conversation itself cannot be read.
@@ -238,7 +241,7 @@ private fun Status(
     val look =
         when (header.displayState) {
             DisplayState.Starting ->
-                StatusLook(colors.accent, stringResource(R.string.transcript_status_starting), colors.on2)
+                StatusLook(colors.accent, stringResource(R.string.sessions_state_starting), colors.on2)
             DisplayState.Working -> {
                 val word = stringResource(R.string.transcript_activity_working)
                 val time = turnBegan?.let { runningFor(it) }
@@ -249,29 +252,29 @@ private fun Status(
                 )
             }
             DisplayState.Done -> {
-                val word = stringResource(R.string.transcript_status_done)
+                val word = stringResource(R.string.sessions_state_done)
                 StatusLook(
                     colors.green.solid,
-                    (month ?: header.modelLabel)?.let { stringResource(R.string.transcript_joined, word, it) } ?: word,
+                    month?.let { stringResource(R.string.transcript_joined, word, it) } ?: word,
                     colors.on2,
                 )
             }
             DisplayState.Blocked ->
                 StatusLook(
                     colors.amber.solid,
-                    stringResource(R.string.transcript_status_waiting),
+                    stringResource(R.string.sessions_state_blocked),
                     colors.amber.text,
                     strong = true,
                 )
             DisplayState.Error ->
                 StatusLook(
                     colors.red.solid,
-                    stringResource(R.string.transcript_status_error),
+                    stringResource(R.string.sessions_state_error),
                     colors.red.text,
                     strong = true,
                 )
             DisplayState.Closed ->
-                StatusLook(colors.outline, stringResource(R.string.transcript_status_closed), colors.on2)
+                StatusLook(colors.outline, stringResource(R.string.sessions_state_closed), colors.on2)
             else -> return
         }
     Row(

@@ -13,6 +13,7 @@ import com.frederikberg.pai.kit.sessions.SessionListContents
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import java.time.Instant
+import java.time.LocalDate
 
 /** The session list wired to the connection's stores. */
 @Composable
@@ -25,7 +26,8 @@ fun SessionsRoute(
     val search = remember(connection) { graph.sessionSearch(connection) }
     val list by store.state.collectAsState()
     val searchState by search.state.collectAsState()
-    val content = remember(list, searchState) { SessionListContents.of(list, searchState) }
+    // The day is part of what is read: at midnight "Today" becomes "Earlier".
+    val content = remember(list, searchState, LocalDate.now()) { SessionListContents.of(list, searchState) }
     val now = remember(content) { Instant.now() }
     var sheetFor by rememberSaveable { mutableStateOf<String?>(null) }
     val actions = remember(connection) { SessionActions(graph, connection) }

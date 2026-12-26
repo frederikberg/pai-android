@@ -217,12 +217,7 @@ fun QuestionCard(
     }
     AskCard(modifier.testTag(OpenItemTags.card(item))) {
         Head(item, showId)
-        Text(
-            item.title,
-            style = PaiType.title.copy(fontSize = 19.sp),
-            color = PaiColors.current.on,
-            modifier = Modifier.semantics { heading() },
-        )
+        AskTitle(item.title)
         if (item.context.isNotBlank()) {
             CompositionLocalProvider(LocalContentColor provides PaiColors.current.on2) { MarkdownText(item.context) }
         }
@@ -255,26 +250,47 @@ fun QuestionCard(
 private fun Head(
     item: OpenItem,
     showId: Boolean,
+) = AskHead(
+    stringResource(if (item.kind == OpenItemKind.Act) R.string.openitems_suggestion else R.string.openitems_question),
+    waits = item.blocks,
+    id = item.label.takeIf { showId },
+)
+
+/** The first line of a card that asks: what it is, and that PAI cannot go on without an answer. */
+@Composable
+internal fun AskHead(
+    kind: String,
+    waits: Boolean,
+    id: String? = null,
 ) {
     val colors = PaiColors.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(
-                if (item.kind == OpenItemKind.Act) R.string.openitems_suggestion else R.string.openitems_question,
-            ).uppercase(),
+            kind.uppercase(),
             style = PaiType.over,
             color = colors.on2,
         )
-        if (showId) item.label?.let { Text(it, style = PaiType.meta, color = colors.on3) }
+        id?.let { Text(it, style = PaiType.meta, color = colors.on3) }
         Box(Modifier.weight(1f))
-        if (item.blocks) {
-            PaiChip(stringResource(R.string.openitems_waits), icon = PaiIcons.hourglassTop, hue = PaiHue.Amber)
+        if (waits) {
+            PaiChip(stringResource(R.string.sessions_state_blocked), icon = PaiIcons.hourglassTop, hue = PaiHue.Amber)
         }
     }
 }
 
+/** The question itself. */
 @Composable
-private fun Answer(
+internal fun AskTitle(text: String) =
+    Text(
+        text,
+        style = PaiType.title.copy(fontSize = 19.sp),
+        color = PaiColors.current.on,
+        modifier = Modifier.semantics { heading() },
+    )
+
+/** One answer of a card that asks: a tap marks it, nothing is sent yet. */
+@Composable
+internal fun Answer(
     text: String,
     selected: Boolean,
     recommended: Boolean,

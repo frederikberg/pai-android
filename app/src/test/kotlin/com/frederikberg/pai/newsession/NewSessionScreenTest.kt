@@ -35,7 +35,12 @@ class NewSessionScreenTest {
     private val types = listOf(SessionType("ns-anja", "Anja", "home"), SessionType("ultrafast", "Ultra-fast", "bolt"))
     private val spaces = listOf(GuestSpace("anja", "Anja", shared = false), GuestSpace("familie", "Familie", true))
 
-    private fun pickers(type: String) = NewSessionRules.pickers(DraftEntry(sessionType = type), types, null, false)
+    private val guestTypes = types + SessionType("ns-familie", "Familie", "home", shared = true)
+
+    private fun pickers(
+        type: String,
+        of: List<SessionType> = types,
+    ) = NewSessionRules.pickers(DraftEntry(sessionType = type), of, null, false)
 
     private fun show(state: NewSessionState) =
         compose.setContent {
@@ -61,6 +66,8 @@ class NewSessionScreenTest {
         show(NewSessionState(pickers = pickers("ns-anja"), claudeSignedOut = true))
 
         compose.onNodeWithTag(NewSessionTags.CLAUDE_BANNER).assertExists()
+        compose.onNodeWithTag(NewSessionTags.MODEL).assertDoesNotExist()
+        compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
         compose.onNodeWithTag(NewSessionTags.FOLDER).performScrollTo().performClick()
         compose.onNodeWithTag(NewSessionTags.NO_MEMORY).performScrollTo().performClick()
         compose.onNodeWithTag(NewSessionTags.KIND).performScrollTo().performClick()
@@ -81,10 +88,35 @@ class NewSessionScreenTest {
             ),
         )
 
-        compose.onNodeWithTag(NewSessionTags.FOLDER).assertExists()
-        compose.onNodeWithText("Everyone in Familie can read this chat.").assertIsDisplayed()
+        compose.onNodeWithText("Everyone in Familie can read this chat").assertIsDisplayed()
         compose.onNodeWithTag(NewSessionTags.space("anja")).performClick()
         assertEquals(listOf("space:anja"), calls)
+        compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
+        compose.onNodeWithTag(NewSessionTags.FOLDER).assertExists()
+    }
+
+    @Test
+    fun switchingTheSpeedLeavesTheChatWithTheSamePeople() {
+        show(
+            NewSessionState(
+                pickers = pickers("ns-familie", guestTypes),
+                guest = true,
+                spaces = spaces,
+                space = spaces[0],
+            ),
+        )
+        compose.onNodeWithText("Everyone in Familie can read this chat").assertIsDisplayed()
+        compose.onNodeWithTag(NewSessionTags.space("anja")).performClick()
+        compose.onNodeWithTag(NewSessionTags.OPTIONS).performScrollTo().performClick()
+        compose.onNodeWithTag(NewSessionTags.ULTRAFAST).performScrollTo().performClick()
+
+        assertEquals(listOf("type:ns-anja", "space:familie", "type:ultrafast"), calls)
+    }
+
+    @Test
+    fun aGuestWithOnePrivatePlaceIsAskedNothingAboutReaders() {
+        show(NewSessionState(pickers = pickers("ns-anja"), guest = true, spaces = spaces.take(1), space = spaces[0]))
+        compose.onNodeWithTag(NewSessionTags.READERS).assertDoesNotExist()
     }
 
     @Test
@@ -115,8 +147,8 @@ class NewSessionScreenTest {
             ),
         )
 
-        compose.onNodeWithText("Takes over 1 report").assertIsDisplayed()
-        compose.onNodeWithText("Leave").performClick()
+        compose.onNodeWithText("Trip plan").assertIsDisplayed()
+        compose.onNodeWithText("Leave out").performClick()
         assertEquals(listOf("leave:r1"), calls)
     }
 }

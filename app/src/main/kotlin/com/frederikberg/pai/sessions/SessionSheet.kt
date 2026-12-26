@@ -102,14 +102,13 @@ fun idleLabel(minutes: Int): String =
         else -> stringResource(R.string.sessions_idle_minutes, minutes)
     }
 
-/** The session's state, its model and when it began: the line under its name. */
+/** The session's state and when it began: the line under its name. */
 @Composable
 private fun headLine(state: SessionSheetState): String {
     val context = LocalContext.current
     val doing = dotLabel(SessionRows.dot(state.session))
     val started = momentOf(state.session.createdAt)?.let { PaiTime.inSentence(context, it, state.now) } ?: return doing
-    return state.model?.let { stringResource(R.string.sessions_sheet_line, doing, it, started) }
-        ?: stringResource(R.string.sessions_sheet_line_short, doing, started)
+    return stringResource(R.string.sessions_sheet_line_short, doing, started)
 }
 
 /** Everything that can be done with one session, the same from the list and from inside the conversation. */
@@ -164,13 +163,43 @@ fun SessionActionsSheet(
 
 private fun tag(value: String) = Modifier.testTag(value)
 
+/**
+ * What belongs to the conversation. The choices about how it runs (its model, when it closes, what was used) unfold
+ * under More: they are rarely wanted, and never needed to talk.
+ */
 @Composable
 private fun Settings(
     state: SessionSheetState,
     callbacks: SessionSheetCallbacks,
 ) {
-    val session = state.session
+    var more by rememberSaveable { mutableStateOf(false) }
     PaiGroup(Modifier.padding(horizontal = 16.dp)) {
+        PaiSwitchRow(
+            stringResource(R.string.sessions_read_aloud),
+            state.readAloud,
+            callbacks.onReadAloud,
+            tag(SessionsTags.ACTION_READ_ALOUD),
+            leading = { PaiIcon(PaiIcons.volumeUp, null) },
+        )
+        Entry(R.string.sessions_copy_link, PaiIcons.link, SessionsTags.ACTION_LINK, onClick = callbacks.onCopyLink)
+        PaiRow(
+            title = stringResource(R.string.sessions_more),
+            leading = { PaiIcon(PaiIcons.moreHoriz, null) },
+            opens = RowOpens.Here(more),
+            modifier = tag(SessionsTags.ACTION_MORE),
+            onClick = { more = !more },
+        )
+        if (more) MoreSettings(state, callbacks)
+    }
+}
+
+@Composable
+private fun MoreSettings(
+    state: SessionSheetState,
+    callbacks: SessionSheetCallbacks,
+) {
+    val session = state.session
+    Column {
         Entry(
             R.string.sessions_model,
             R.drawable.ic_neurology,
@@ -178,13 +207,6 @@ private fun Settings(
             value = state.model,
             place = true,
             onClick = callbacks.onModel,
-        )
-        PaiSwitchRow(
-            stringResource(R.string.sessions_read_aloud),
-            state.readAloud,
-            callbacks.onReadAloud,
-            tag(SessionsTags.ACTION_READ_ALOUD),
-            leading = { PaiIcon(PaiIcons.volumeUp, null) },
         )
         PaiSwitchRow(
             stringResource(R.string.sessions_pictures_as_text),
@@ -202,7 +224,6 @@ private fun Settings(
             place = true,
             onClick = callbacks.onIdle,
         )
-        Entry(R.string.sessions_copy_link, PaiIcons.link, SessionsTags.ACTION_LINK, onClick = callbacks.onCopyLink)
         Entry(
             R.string.sessions_details,
             PaiIcons.info,
@@ -226,6 +247,14 @@ private fun Settings(
                 SessionsTags.ACTION_TERMINAL,
                 place = true,
                 onClick = callbacks.onTerminal,
+            )
+        }
+        if (SessionActionRules.canCompactAndClose(session)) {
+            Entry(
+                R.string.sessions_summarise_close,
+                R.drawable.ic_call_merge,
+                SessionsTags.ACTION_COMPACT,
+                onClick = callbacks.onCompact,
             )
         }
     }
@@ -254,14 +283,6 @@ private fun Ends(
                 PaiIcons.doNotDisturbOn,
                 SessionsTags.ACTION_CLOSE,
                 onClick = callbacks.onClose,
-            )
-        }
-        if (SessionActionRules.canCompactAndClose(session)) {
-            Entry(
-                R.string.sessions_summarise_close,
-                R.drawable.ic_call_merge,
-                SessionsTags.ACTION_COMPACT,
-                onClick = callbacks.onCompact,
             )
         }
         if (SessionActionRules.canDelete(session)) {

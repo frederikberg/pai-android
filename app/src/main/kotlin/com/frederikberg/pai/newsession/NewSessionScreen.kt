@@ -15,10 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.GuestCreditShare
@@ -63,6 +64,8 @@ object NewSessionTags {
     const val STARTING = "new-session-starting"
     const val READERS = "new-session-readers"
     const val CREDIT = "new-session-credit"
+    const val OPTIONS = "new-session-options"
+    const val ULTRAFAST = "new-session-ultrafast"
 
     fun space(slug: String) = "new-session-space-$slug"
 
@@ -89,19 +92,29 @@ data class NewSessionState(
     /** An ultra-fast chat of a guest is kept in one of their namespaces. */
     val guest: Boolean = false,
     val spaces: List<GuestSpace> = emptyList(),
-    /** The namespace the chat would be kept in, null where the person has to say. */
+    /** The namespace an ultra-fast chat would be kept in, null where the person has to say. */
     val space: GuestSpace? = null,
     /** A guest's month of ultra-fast, while it applies to what is chosen. */
     val credit: GuestCreditShare? = null,
     val takeOver: List<TakeOverRow> = emptyList(),
-)
+) {
+    val isUltrafast: Boolean get() = workingDir == null && pickers?.selectedType == GuestSpaces.ULTRAFAST_TYPE
+
+    /** A guest is asked who can read the chat and how fast it answers; everybody else picks among kinds of session. */
+    val simple: Boolean get() = guest && spaces.isNotEmpty() && GuestSpaces.areAll(pickers?.types.orEmpty())
+
+    /** The namespace the chat would be kept in, whichever way it is started. */
+    val keptIn: GuestSpace?
+        get() = if (isUltrafast) space else spaces.firstOrNull { GuestSpaces.typeOf(it.slug) == pickers?.selectedType }
+}
 
 private enum class Choosing { Kind, Model }
 
 /**
- * Starting a session: the first message at the bottom with the keyboard up, and above it what kind of session, which
- * model, which folder, with or without memory. Every choice is kept in the new-session draft, so another device opening
- * the same screen shows them too; the no-memory switch alone stays here.
+ * Starting a session is writing the first message. Above the message box stands only what has to be known before it is
+ * sent: who can read the chat, what comes along, and in a line what differs from the usual. The choices behind that line
+ * (how fast, which model, which folder, with or without memory) unfold under it. They are kept in the new-session draft,
+ * so another device opening the same screen shows them too; the no-memory switch alone stays here.
  */
 @Composable
 fun NewSessionScreen(
@@ -118,6 +131,7 @@ fun NewSessionScreen(
     onLeaveOut: (TakeOverRow) -> Unit = {},
 ) {
     var choosing by rememberSaveable { mutableStateOf<Choosing?>(null) }
+    var options by rememberSaveable { mutableStateOf(false) }
     PaiScaffold(
         topBar = { PushedBar(stringResource(R.string.sessions_new_title), onBack) },
         bottomBar = { composer(Modifier) },
@@ -125,37 +139,62 @@ fun NewSessionScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Column(
                 Modifier
-                    .verticalScroll(rememberScrollState())
+                    // From its end: what stands right above the message box is seen first where not all of it fits.
+                    .verticalScroll(rememberScrollState(Int.MAX_VALUE))
                     .fillMaxWidth()
                     .heightIn(min = maxHeight)
                     .padding(padding)
                     .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.Bottom),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                if (state.claudeSignedOut) {
-                    NoticeCard(
-                        stringResource(R.string.compose_claude_signed_out),
-                        Modifier.testTag(NewSessionTags.CLAUDE_BANNER),
-                        hue = PaiHue.Red,
-                        icon = PaiIcons.warning,
-                    )
-                }
-                state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = PaiIcons.warning) }
-                if (state.takeOver.isNotEmpty()) TakeOver(state.takeOver, onLeaveOut)
-                val pickers = state.pickers
-                if (pickers == null) {
-                    if (state.loadError == null) LoadingText()
-                } else {
-                    Choices(state, pickers, usageBadge, onSpace, onNoMemory, onPickFolder) { choosing = it }
-                }
-                state.credit?.let { Credit(it) }
-                if (state.starting) {
-                    Text(
-                        stringResource(R.string.sessions_new_starting),
-                        style = PaiType.body2,
-                        color = PaiColors.current.accentText,
-                        modifier = Modifier.testTag(NewSessionTags.STARTING),
-                    )
+                Invitation(state.isUltrafast)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (state.claudeSignedOut) {
+                        NoticeCard(
+                            stringResource(R.string.compose_claude_signed_out),
+                            Modifier.testTag(NewSessionTags.CLAUDE_BANNER),
+                            hue = PaiHue.Red,
+                            icon = PaiIcons.warning,
+                        )
+                    }
+                    state.loadError?.let { NoticeCard(it, hue = PaiHue.Red, icon = PaiIcons.warning) }
+                    state.credit?.takeIf { it.state != GuestCreditState.Ok }?.let {
+                        NoticeCard(
+                            creditSentence(it),
+                            Modifier.testTag(NewSessionTags.CREDIT),
+                            icon = PaiIcons.hourglassTop,
+                        )
+                    }
+                    if (state.takeOver.isNotEmpty()) TakeOver(state.takeOver, onLeaveOut)
+                    val pickers = state.pickers
+                    if (pickers == null) {
+                        if (state.loadError == null) LoadingText()
+                    } else {
+                        PaiGroup {
+                            Readers(state, onSpace, onType)
+                            PaiRow(
+                                title = stringResource(R.string.sessions_new_options),
+                                second = differences(state, pickers),
+                                leading = { PaiIcon(PaiIcons.tune, null) },
+                                opens = RowOpens.Here(options),
+                                modifier = Modifier.testTag(NewSessionTags.OPTIONS),
+                                onClick = { options = !options },
+                            )
+                            if (options) {
+                                Choices(state, pickers, usageBadge, onSpace, onType, onNoMemory, onPickFolder) {
+                                    choosing = it
+                                }
+                            }
+                        }
+                    }
+                    if (state.starting) {
+                        Text(
+                            stringResource(R.string.sessions_new_starting),
+                            style = PaiType.body2,
+                            color = PaiColors.current.accentText,
+                            modifier = Modifier.testTag(NewSessionTags.STARTING),
+                        )
+                    }
                 }
             }
         }
@@ -168,19 +207,86 @@ fun NewSessionScreen(
     }
 }
 
+/** What the empty screen says: that anything can be asked, and what an ultra-fast chat is good for. */
+@Composable
+private fun Invitation(ultrafast: Boolean) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PaiIcon(PaiIcons.autoAwesome, null, tint = PaiColors.current.assistant, size = 32.dp)
+        Text(
+            stringResource(R.string.sessions_new_invitation),
+            style = PaiType.title,
+            color = PaiColors.current.on,
+            textAlign = TextAlign.Center,
+        )
+        if (ultrafast) {
+            Text(
+                stringResource(R.string.sessions_new_ultrafast_explained),
+                style = PaiType.body2,
+                color = PaiColors.current.on2,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** What is chosen beside the usual, so that nothing about the next chat is a surprise; else what the choices are about. */
+@Composable
+private fun differences(
+    state: NewSessionState,
+    pickers: NewSessionPickers,
+): String {
+    val kind = pickers.types.firstOrNull { it.id == pickers.selectedType }?.name
+    val words =
+        listOfNotNull(
+            state.workingDir?.let(::folderName),
+            kind?.takeIf { state.workingDir == null && pickers.types.size > 1 && (state.isUltrafast || !state.simple) },
+            state.credit
+                ?.takeIf { it.state == GuestCreditState.Ok }
+                ?.let { stringResource(R.string.usage_credit_short, it.percentLeft) },
+            pickers.models.firstOrNull { it.id != null && it.id == pickers.selectedModel }?.label,
+            stringResource(R.string.compose_no_memory).takeIf { pickers.noMemory },
+        )
+    return if (words.isEmpty()) stringResource(R.string.sessions_new_options_about) else words.joinToString(" · ")
+}
+
 @Composable
 private fun Choices(
     state: NewSessionState,
     pickers: NewSessionPickers,
     usageBadge: @Composable () -> Unit,
     onSpace: (String) -> Unit,
+    onType: (String) -> Unit,
     onNoMemory: (Boolean) -> Unit,
     onPickFolder: () -> Unit,
     onChoose: (Choosing) -> Unit,
 ) {
-    val ultrafast = state.workingDir == null && pickers.selectedType == GuestSpaces.ULTRAFAST_TYPE
-    PaiGroup {
-        if (pickers.types.size > 1) {
+    Column {
+        val ultrafast = pickers.types.firstOrNull { it.id == GuestSpaces.ULTRAFAST_TYPE }
+        if (state.simple && ultrafast != null) {
+            val left = state.credit?.takeIf { it.state == GuestCreditState.Ok }?.let { creditSentence(it) }
+            val explained = stringResource(R.string.sessions_new_ultrafast_explained)
+            PaiSwitchRow(
+                ultrafast.name,
+                state.isUltrafast,
+                { on ->
+                    // The chat stays with the people it was for: only how fast it answers changes.
+                    val slug = (state.keptIn ?: state.spaces.first()).slug
+                    if (on) {
+                        state.keptIn?.let { onSpace(it.slug) }
+                        onType(ultrafast.id)
+                    } else {
+                        onType(GuestSpaces.typeOf(slug))
+                    }
+                },
+                Modifier.testTag(NewSessionTags.ULTRAFAST),
+                second = listOfNotNull(explained, left).joinToString(" "),
+                leading = { PaiIcon(PaiIcons.bolt, null) },
+            )
+        } else if (pickers.types.size > 1) {
             PaiRow(
                 title = stringResource(R.string.sessions_new_kind),
                 value =
@@ -195,7 +301,6 @@ private fun Choices(
                 onClick = { onChoose(Choosing.Kind) },
             )
         }
-        if (state.guest && ultrafast && state.spaces.size > 1) SavedIn(state, onSpace)
         PaiRow(
             title = stringResource(R.string.sessions_new_model),
             value = modelValue(pickers),
@@ -224,38 +329,48 @@ private fun Choices(
     }
 }
 
-/** Which of a guest's namespaces keeps the chat, and who can read it there. */
+/**
+ * Who can read the chat, wherever that is a question: a choice among a guest's namespaces, or a word that their only one
+ * is shared. A guest whose chats nobody else reads sees nothing of it.
+ */
 @Composable
-private fun SavedIn(
+private fun Readers(
     state: NewSessionState,
     onSpace: (String) -> Unit,
+    onType: (String) -> Unit,
 ) {
+    val kept = state.keptIn
+    if (!state.simple || (state.spaces.size < 2 && kept?.shared != true && state.workingDir == null)) return
     Column(Modifier.padding(vertical = 10.dp)) {
         Text(
-            stringResource(R.string.sessions_new_saved_in),
+            when {
+                state.workingDir != null -> stringResource(R.string.sessions_new_readers_folder)
+                kept == null -> stringResource(R.string.sessions_new_choose_space)
+                kept.shared -> stringResource(R.string.sessions_new_readers, kept.name)
+                else -> stringResource(R.string.sessions_new_readers_only_you)
+            },
             style = PaiType.row,
             color = PaiColors.current.on,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp).testTag(NewSessionTags.READERS),
         )
         ChipRow {
             state.spaces.forEach { space ->
                 PaiChip(
                     space.name,
                     Modifier.testTag(NewSessionTags.space(space.slug)),
-                    selected = state.space?.slug == space.slug,
-                    onClick = { onSpace(space.slug) },
+                    icon = if (space.shared) PaiIcons.group else PaiIcons.lock,
+                    selected = state.workingDir == null && kept?.slug == space.slug,
+                    onClick = {
+                        if (state.isUltrafast) {
+                            onSpace(
+                                space.slug,
+                            )
+                        } else {
+                            onType(GuestSpaces.typeOf(space.slug))
+                        }
+                    },
                 )
             }
-        }
-        val chosen = state.space
-        if (chosen == null || chosen.shared) {
-            Text(
-                chosen?.let { stringResource(R.string.sessions_new_readers, it.name) }
-                    ?: stringResource(R.string.sessions_new_choose_space),
-                style = PaiType.body2,
-                color = PaiColors.current.on2,
-                modifier = Modifier.padding(horizontal = 16.dp).testTag(NewSessionTags.READERS),
-            )
         }
     }
 }
@@ -265,21 +380,10 @@ private fun TakeOver(
     rows: List<TakeOverRow>,
     onLeaveOut: (TakeOverRow) -> Unit,
 ) {
-    val reports = rows.count { it.isReport }
-    val questions = rows.size - reports
-    val reportWords = pluralStringResource(R.plurals.sessions_new_reports, reports, reports)
-    val questionWords = pluralStringResource(R.plurals.sessions_new_questions, questions, questions)
-    val head =
-        when {
-            reports > 0 && questions > 0 ->
-                stringResource(R.string.sessions_new_takes_over_both, reportWords, questionWords)
-            reports > 0 -> stringResource(R.string.sessions_new_takes_over_one, reportWords)
-            else -> stringResource(R.string.sessions_new_takes_over_one, questionWords)
-        }
     PaiCard {
         Column {
             Text(
-                head,
+                stringResource(R.string.sessions_new_takes_over),
                 style = PaiType.label,
                 color = PaiColors.current.on2,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
@@ -378,18 +482,6 @@ private fun NewModelSheet(
         title = stringResource(R.string.sessions_new_model),
         footer = null,
     )
-}
-
-/** The month's ultra-fast: a quiet line while there is plenty, a card once something is different. */
-@Composable
-private fun Credit(share: GuestCreditShare) {
-    val words = creditSentence(share)
-    val tag = Modifier.testTag(NewSessionTags.CREDIT)
-    if (share.state == GuestCreditState.Ok) {
-        Text(words, tag.padding(horizontal = 4.dp), style = PaiType.body2, color = PaiColors.current.on2)
-    } else {
-        NoticeCard(words, tag, icon = PaiIcons.hourglassTop)
-    }
 }
 
 /** What is left of the month, in words and with the day it refills; never an amount of money. */

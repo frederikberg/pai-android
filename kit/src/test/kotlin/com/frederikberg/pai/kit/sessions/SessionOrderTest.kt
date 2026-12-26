@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.sessions
 
+import com.frederikberg.pai.contract.DisplayState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +23,19 @@ class SessionOrderTest {
         order.placeFresh(rows)
 
         assertEquals(listOf("pin-early", "pin-late", "new", "old"), ids(rows))
+    }
+
+    @Test
+    fun whatWaitsForThePersonGoesToTheTopOnlyWithTheNextPlacement() {
+        val pinned = session("pin", pinnedAt = "2026-11-10T00:00:00+00:00")
+        val old = session("old", activity = "2026-11-01T00:00:00+00:00")
+        order.placeFresh(listOf(pinned, old))
+        val asks = old.copy(displayState = DisplayState.Blocked)
+
+        assertEquals("held where it is", listOf("pin", "old"), ids(listOf(pinned, asks)))
+        assertTrue(order.isMisplaced(asks))
+        order.place(listOf(pinned, asks))
+        assertEquals(listOf("old", "pin"), ids(listOf(pinned, asks)))
     }
 
     @Test

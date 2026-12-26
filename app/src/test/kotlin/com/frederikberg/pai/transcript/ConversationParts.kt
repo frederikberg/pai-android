@@ -69,7 +69,10 @@ object ConversationParts {
         listen = {},
     )
 
-    fun actions(log: (String) -> Unit = {}) =
+    fun actions(
+        terminal: Boolean = true,
+        log: (String) -> Unit = {},
+    ) =
         TranscriptActions(
             onBack = {},
             onRetry = {},
@@ -85,7 +88,9 @@ object ConversationParts {
                     onAnswer = { log("answer:$it") },
                     onRestart = {},
                     onOpenMoved = { log("moved") },
-                    onOpenTerminal = { log("terminal") },
+                    onOpenTerminal = if (terminal) ({ log("terminal") }) else null,
+                    onPutBack = { log("put-back:$it") },
+                    onReport = { log("report") },
                 ),
         )
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.kit.usage.UsageState
@@ -55,6 +56,8 @@ class UsageScreenTest {
     fun aGuestSeesTheirShareAndTheWarningWhenThePlanIsNearlyFull() {
         show(UsageState(usage(guest), isLoading = false))
 
+        compose.onNodeWithTag(UsageTags.GUEST_SHARE).assertDoesNotExist()
+        compose.onNodeWithTag(UsageTags.DETAILS).performScrollTo().performClick()
         compose.onNodeWithTag(UsageTags.GUEST_SHARE).assertExists()
         compose.onNodeWithTag(UsageTags.PLAN_ALERT).assertExists()
     }

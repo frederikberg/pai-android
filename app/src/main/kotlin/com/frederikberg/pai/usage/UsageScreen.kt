@@ -82,6 +82,7 @@ object UsageTags {
     const val GUEST_SHARE = "usage-guest-share"
     const val PLAN_ALERT = "usage-plan-alert"
     const val CREDIT = "usage-credit"
+    const val DETAILS = "usage-details"
     const val HOW = "usage-how"
 
     fun row(row: UsageRow) = "usage-row-${row.window.name}-${row.model.orEmpty()}"
@@ -131,8 +132,8 @@ fun UsageRoute(
 }
 
 /**
- * How much is left: one sentence first, then a card for each limit, a guest's month of ultra-fast, and a page that
- * explains them.
+ * How much is left: one sentence with the bar it speaks of, and a guest's own month of ultra-fast. Every limit by itself
+ * unfolds under Details, beside the page that explains them.
  */
 @Composable
 fun UsageScreen(
@@ -174,6 +175,14 @@ fun UsageScreen(
                         )
                     else -> {
                         Summary(state, now)
+                        if (state.rows.isEmpty()) {
+                            Text(
+                                stringResource(R.string.usage_unknown),
+                                style = PaiType.body2,
+                                color = PaiColors.current.on2,
+                                modifier = Modifier.padding(horizontal = 4.dp).testTag(UsageTags.UNKNOWN),
+                            )
+                        }
                         if (guest?.showsPlanAlert == true) {
                             val resources = LocalContext.current.resources
                             NoticeCard(
@@ -183,46 +192,17 @@ fun UsageScreen(
                                 icon = PaiIcons.warning,
                             )
                         }
-                        guest?.share?.let { share ->
-                            Limit(
-                                name = stringResource(R.string.usage_guest_title),
-                                model = null,
-                                percent = share.percent,
-                                tick = null,
-                                level = share.level,
-                                right = parseIsoInstant(share.resetsAt)?.let { resets(it, now) },
-                                modifier = Modifier.testTag(UsageTags.GUEST_SHARE),
-                            )
-                        }
-                        state.rows.forEach { row ->
-                            Limit(
-                                name =
-                                    stringResource(
-                                        when (row.window) {
-                                            UsageRow.Window.FiveHour -> R.string.usage_five_hour
-                                            UsageRow.Window.SevenDay -> R.string.usage_seven_day
-                                            UsageRow.Window.SevenDayModel -> R.string.usage_seven_day_model
-                                        },
-                                    ),
-                                model = row.model,
-                                percent = row.percent,
-                                tick = row.linePercent,
-                                level = row.level,
-                                right =
-                                    row.resetsAt?.let { resets(it, now) }
-                                        ?: stringResource(R.string.usage_not_started),
-                                modifier = Modifier.testTag(UsageTags.row(row)),
-                            )
-                        }
-                        if (state.rows.isEmpty()) {
-                            Text(
-                                stringResource(R.string.usage_unknown),
-                                style = PaiType.body2,
-                                color = PaiColors.current.on2,
-                                modifier = Modifier.padding(horizontal = 4.dp).testTag(UsageTags.UNKNOWN),
-                            )
-                        }
                         state.credit?.let { Credit(it) }
+                        var details by rememberSaveable { mutableStateOf(false) }
+                        PaiGroup {
+                            PaiRow(
+                                title = stringResource(R.string.usage_details),
+                                opens = RowOpens.Here(details),
+                                modifier = Modifier.testTag(UsageTags.DETAILS),
+                                onClick = { details = !details },
+                            )
+                        }
+                        if (details) Limits(state, now)
                         PaiGroup {
                             PaiRow(
                                 title = stringResource(R.string.usage_how),
@@ -235,6 +215,45 @@ fun UsageScreen(
                 }
             }
         }
+    }
+}
+
+/** Each limit by itself, the guests' share first. */
+@Composable
+private fun Limits(
+    state: UsageState,
+    now: Instant,
+) {
+    state.guest?.share?.let { share ->
+        Limit(
+            name = stringResource(R.string.usage_guest_title),
+            model = null,
+            percent = share.percent,
+            tick = null,
+            level = share.level,
+            right = parseIsoInstant(share.resetsAt)?.let { resets(it, now) },
+            modifier = Modifier.testTag(UsageTags.GUEST_SHARE),
+        )
+    }
+    state.rows.forEach { row ->
+        Limit(
+            name =
+                stringResource(
+                    when (row.window) {
+                        UsageRow.Window.FiveHour -> R.string.usage_five_hour
+                        UsageRow.Window.SevenDay -> R.string.usage_seven_day
+                        UsageRow.Window.SevenDayModel -> R.string.usage_seven_day_model
+                    },
+                ),
+            model = row.model,
+            percent = row.percent,
+            tick = row.linePercent,
+            level = row.level,
+            right =
+                row.resetsAt?.let { resets(it, now) }
+                    ?: stringResource(R.string.usage_not_started),
+            modifier = Modifier.testTag(UsageTags.row(row)),
+        )
     }
 }
 
@@ -253,8 +272,13 @@ private fun Summary(
     val level = usageLevel(state) ?: return
     val context = LocalContext.current
     val share = state.guest?.share
-    // The limit the sentence is about: a guest's own share, else the fullest window.
-    val row = if (share == null) state.rows.maxByOrNull { it.percent } else null
+    // The limit the sentence is about: a guest's own share, else the window that is worst off.
+    val row =
+        if (share == null) {
+            state.rows.maxWithOrNull(compareBy({ it.percent >= FULL }, { PACES.indexOf(it.level) }, { it.percent }))
+        } else {
+            null
+        }
     val resetsAt = share?.resetsAt?.let(::parseIsoInstant) ?: row?.resetsAt
     val colors = PaiColors.current
     val (hue, icon) =
@@ -284,15 +308,29 @@ private fun Summary(
             else -> stringResource(R.string.usage_forecast_over)
         }
     PaiCard(Modifier.testTag(UsageTags.SUMMARY)) {
-        Row(
+        Column(
             Modifier.padding(20.dp).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PaiIcon(icon, null, tint = hue.text, size = 56.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(sentence, style = PaiType.title, color = colors.on)
-                heading?.let { Text(it, style = PaiType.body2, color = colors.on2) }
+            Row(
+                Modifier.padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                PaiIcon(icon, null, tint = hue.text, size = 56.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(sentence, style = PaiType.title, color = colors.on)
+                    heading?.let { Text(it, style = PaiType.body2, color = colors.on2) }
+                }
+            }
+            val percent = share?.percent ?: row?.percent
+            if (percent != null) {
+                val pace = if (percent >= FULL) UsagePaceLevel.Over else share?.level ?: row?.level
+                Bar(percent, null, PaiColors.roles.paceFill(pace), null)
+                Ends(
+                    stringResource(R.string.usage_used, percent.roundToInt()),
+                    resetsAt?.takeIf { level != UsageLevel.UsedUp }?.let { resets(it, now) },
+                )
             }
         }
     }
@@ -424,3 +462,7 @@ internal fun HowUsageWorks(onBack: () -> Unit) {
 }
 
 private const val FULL = 100.0
+
+/** The paces from calm to worst; one the app does not know stands before them all. */
+private val PACES =
+    listOf(UsagePaceLevel.OnPace, UsagePaceLevel.SlightlyOver, UsagePaceLevel.Over, UsagePaceLevel.FarOver)

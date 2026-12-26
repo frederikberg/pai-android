@@ -97,7 +97,6 @@
     <string name="compose_plus_bring_back">Bring back</string>
     <string name="compose_plus_session">This session</string>
     <string name="compose_plus_read_aloud">Read replies aloud</string>
-    <string name="compose_plus_pictures_as_text">Send pictures as text</string>
     <string name="compose_plus_send_waiting">Send the waiting message now</string>
     <string name="compose_plus_background">Keep working in the background</string>
     <string name="compose_refusal_ok">OK</string>

@@ -29,8 +29,8 @@
 
     <!-- What an app says under its name on Home. -->
     <plurals name="start_waiting">
-        <item quantity="one">%1$d waits for your answer</item>
-        <item quantity="other">%1$d wait for your answer</item>
+        <item quantity="one">%1$d waiting for you</item>
+        <item quantity="other">%1$d waiting for you</item>
     </plurals>
     <plurals name="start_today">
         <item quantity="one">%1$d for today</item>
@@ -38,6 +38,10 @@
     </plurals>
     <string name="start_nothing_today">Nothing for today</string>
     <string name="start_late">%1$d late</string>
+    <string name="start_rings_in">Rings in %1$d min · %2$s</string>
+    <string name="start_late_since">Late · %1$s</string>
+    <string name="start_late_since_more">Late · %1$s, and %2$d more</string>
+    <string name="start_open_conversation">Open the conversation</string>
     <string name="start_new">%1$d new</string>
     <string name="start_unread">%1$d unread</string>
     <string name="start_degrees">%1$d°</string>

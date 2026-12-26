@@ -225,7 +225,7 @@ class ComposerHub(
         drafts.replaceText(key, "")
         drafts.forgetOvertaken(key)
         dismissRefusal(key)
-        sentMessages.add(text, clock())
+        sentMessages.add(text, clock(), sessionId)
         sessionId?.let(directory::noteOwnSend)
         return entry
     }

@@ -23,14 +23,13 @@ data class PlusView(
     val clipboardHasPicture: Boolean = false,
     val recordings: Int = 0,
     val readAloud: Boolean? = null,
-    val picturesAsText: Boolean? = null,
     /** A message waits for the running turn to end. */
     val canSendNow: Boolean = false,
     val canUndoSend: Boolean = false,
     val canMoveToBackground: Boolean = false,
 ) {
     val hasSession get() =
-        readAloud != null || picturesAsText != null || canSendNow || canUndoSend || canMoveToBackground
+        readAloud != null || canSendNow || canUndoSend || canMoveToBackground
 }
 
 /** What a row of the plus sheet does once the sheet is gone. */
@@ -52,7 +51,6 @@ fun PlusSheet(
     view: PlusView,
     onAction: (PlusAction) -> Unit,
     onReadAloud: (Boolean) -> Unit,
-    onPicturesAsText: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) = PaiSheet(onDismiss) { sheet ->
     val pick = { action: PlusAction -> sheet.close { onAction(action) } }
@@ -89,14 +87,6 @@ fun PlusSheet(
                         onReadAloud,
                         Modifier.testTag(ComposerTags.PLAYBACK),
                         leading = { Leading(PaiIcons.volumeUp) },
-                    )
-                }
-                view.picturesAsText?.let {
-                    PaiSwitchRow(
-                        stringResource(R.string.compose_plus_pictures_as_text),
-                        it,
-                        onPicturesAsText,
-                        leading = { Leading(PaiIcons.image) },
                     )
                 }
                 if (view.canSendNow) {

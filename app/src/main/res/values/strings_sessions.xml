@@ -41,16 +41,18 @@
     <string name="sessions_state_starting">Starting…</string>
     <string name="sessions_state_working">Working</string>
     <string name="sessions_state_done">Done</string>
-    <string name="sessions_state_blocked">Waiting for your answer</string>
-    <string name="sessions_state_error">Stopped with a problem</string>
+    <string name="sessions_state_blocked">Waiting for you</string>
+    <string name="sessions_state_error">Needs attention</string>
     <string name="sessions_state_closed">Closed</string>
-    <string name="sessions_closed_line">Closed · %1$s</string>
+    <string name="sessions_group_pinned">Pinned</string>
+    <string name="sessions_group_today">Today</string>
+    <string name="sessions_group_earlier">Earlier</string>
+    <string name="sessions_line">%1$s · %2$s</string>
 
     <string name="sessions_swipe_pin">Pin</string>
     <string name="sessions_swipe_unpin">Unpin</string>
     <string name="sessions_swipe_close">Close</string>
 
-    <string name="sessions_sheet_line">%1$s · %2$s · started %3$s</string>
     <string name="sessions_sheet_line_short">%1$s · started %2$s</string>
     <string name="sessions_find">Find</string>
     <string name="sessions_pin">Pin</string>
@@ -70,7 +72,7 @@
     <string name="sessions_copy_link">Copy link</string>
     <string name="sessions_link_copied">Link copied</string>
     <string name="sessions_details">Details</string>
-    <string name="sessions_tokens">%1$s tokens</string>
+    <string name="sessions_more">More</string>
     <string name="sessions_helpers">Helpers (%1$d)</string>
     <string name="sessions_terminal">Terminal</string>
     <string name="sessions_close">Close session</string>
@@ -123,25 +125,20 @@
     <string name="sessions_details_none">Not available yet</string>
 
     <string name="sessions_new_title">New session</string>
+    <string name="sessions_new_invitation">What can PAI do for you?</string>
+    <string name="sessions_new_ultrafast_explained">Quick answers, with web search.</string>
+    <string name="sessions_new_readers">Everyone in %1$s can read this chat</string>
+    <string name="sessions_new_readers_only_you">Only you can read this chat</string>
+    <string name="sessions_new_readers_folder">This chat starts in a folder you chose</string>
+    <string name="sessions_new_choose_space">Choose who can read this chat</string>
+    <string name="sessions_new_options">Options</string>
+    <string name="sessions_new_options_about">How PAI answers and what it remembers</string>
+    <string name="sessions_new_takes_over">Goes along with your message</string>
+    <string name="sessions_new_leave">Leave out</string>
     <string name="sessions_new_kind">Kind</string>
     <string name="sessions_new_model">Model</string>
     <string name="sessions_new_folder">Folder</string>
     <string name="sessions_new_folder_default">Default</string>
-    <string name="sessions_new_saved_in">Saved in</string>
-    <string name="sessions_new_readers">Everyone in %1$s can read this chat.</string>
-    <string name="sessions_new_choose_space">Choose where this chat is kept. Others in that space can read it.</string>
-    <string name="sessions_new_takes_over">Takes over</string>
-    <string name="sessions_new_takes_over_both">Takes over %1$s and %2$s</string>
-    <string name="sessions_new_takes_over_one">Takes over %1$s</string>
-    <plurals name="sessions_new_reports">
-        <item quantity="one">%d report</item>
-        <item quantity="other">%d reports</item>
-    </plurals>
-    <plurals name="sessions_new_questions">
-        <item quantity="one">%d question</item>
-        <item quantity="other">%d questions</item>
-    </plurals>
-    <string name="sessions_new_leave">Leave</string>
     <string name="sessions_new_leave_failed">Could not leave it out: %1$s</string>
     <string name="sessions_new_credit_left">%1$d %% of this month\'s Ultra-fast is left. It refills on %2$s.</string>
     <string name="sessions_new_credit_economy">This month\'s Ultra-fast is used up. A simpler model answers until %1$s.</string>

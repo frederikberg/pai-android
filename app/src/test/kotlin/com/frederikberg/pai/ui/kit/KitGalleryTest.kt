@@ -80,7 +80,7 @@ class KitGalleryTest {
             PaiRow(
                 "Einkaufsliste für Sonntag",
                 leading = { StateDot(colors.amber.solid) },
-                second = "Waiting for your answer",
+                second = "Waiting for you",
                 secondStyle = strong.copy(color = colors.amber.text),
                 value = "17:12",
                 atFirstLine = true,
@@ -192,7 +192,7 @@ class KitGalleryTest {
                             PaiChip("Unread", count = 3, onClick = {})
                             PaiChip("Last 7 days", onRemove = {})
                             PaiChip("Personal", icon = PaiIcons.person, dropdown = true, onClick = {})
-                            PaiChip("Waits for you", hue = PaiHue.Amber)
+                            PaiChip("Waiting for you", hue = PaiHue.Amber)
                         }
                         Column(
                             Modifier.padding(horizontal = 16.dp),

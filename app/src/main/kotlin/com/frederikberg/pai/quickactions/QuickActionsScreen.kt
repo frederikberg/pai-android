@@ -26,12 +26,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.nav.StatusLine
 import com.frederikberg.pai.kit.quickactions.Placement
 import com.frederikberg.pai.kit.quickactions.QuickItem
+import com.frederikberg.pai.start.text
 import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.kit.FirstScreenBar
 import com.frederikberg.pai.ui.kit.IconSquare
@@ -81,6 +84,8 @@ fun QuickActionsScreen(
     more: List<QuickItem>,
     tileNames: String,
     callbacks: QuickActionsCallbacks,
+    /** What the app behind a tile has to say right now, by the app's id. */
+    lines: Map<String, StatusLine> = emptyMap(),
 ) {
     var showingMore by rememberSaveable { mutableStateOf(false) }
     PaiScaffold(
@@ -103,7 +108,7 @@ fun QuickActionsScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            TileGrid(grid, more.isNotEmpty(), callbacks) { showingMore = true }
+            TileGrid(grid, more.isNotEmpty(), callbacks, lines) { showingMore = true }
             if (grid.isEmpty() && more.isEmpty()) {
                 Text(
                     stringResource(R.string.quickactions_nothing),
@@ -123,8 +128,8 @@ fun QuickActionsScreen(
                     val look = item.look()
                     PressMenu({ TileMenu(item, look, Placement.More, callbacks) }) { open ->
                         PaiRow(
-                            title = look.title,
-                            second = look.does,
+                            title = AnnotatedString(look.title),
+                            second = lines[item.appWithLine]?.text() ?: look.does?.let(::AnnotatedString),
                             leading = { IconSquare(look.icon, look.hue, size = 32.dp) },
                             modifier = Modifier.testTag(QuickActionsTags.tile(item.key)),
                             onLongClick = open,
@@ -143,6 +148,7 @@ private fun TileGrid(
     items: List<QuickItem>,
     hasMore: Boolean,
     callbacks: QuickActionsCallbacks,
+    lines: Map<String, StatusLine>,
     onMore: () -> Unit,
 ) {
     val columns = if (isLargeText()) 2 else 3
@@ -160,6 +166,7 @@ private fun TileGrid(
                         PressMenu({ TileMenu(item, look, Placement.Grid, callbacks) }, cell) { open ->
                             Tile(
                                 look,
+                                lines[item.appWithLine]?.text() ?: look.does?.let(::AnnotatedString),
                                 Modifier.fillMaxSize().testTag(QuickActionsTags.tile(item.key)),
                                 onLongClick = open,
                                 onClick = { callbacks.onTap(item) },
@@ -203,6 +210,7 @@ private fun PaiMenuScope.TileMenu(
 @Composable
 private fun Tile(
     look: TileLook,
+    line: AnnotatedString?,
     modifier: Modifier,
     onLongClick: (() -> Unit)?,
     onClick: () -> Unit,
@@ -212,14 +220,14 @@ private fun Tile(
             .clip(PaiShapes.tile)
             .background(PaiColors.current.card)
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick)
-            .heightIn(min = 104.dp)
+            .heightIn(min = 112.dp)
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         PaiIcon(look.icon, null, tint = look.tint(), size = 28.dp)
         Column(Modifier.padding(top = 12.dp)) {
             Text(look.title, style = PaiType.row.copy(fontWeight = FontWeight.SemiBold), color = PaiColors.current.on)
-            Text(look.does, style = PaiType.meta, color = PaiColors.current.on2)
+            line?.let { Text(it, style = PaiType.meta, color = PaiColors.current.on2) }
         }
     }
 }
@@ -232,12 +240,13 @@ private fun MoreTile(
     Tile(
         TileLook(
             stringResource(R.string.quickactions_more),
-            stringResource(R.string.quickactions_more_does),
+            does = null,
             R.drawable.ic_more_horiz,
             PaiHue.Grey,
             solid = false,
         ),
-        modifier.testTag(QuickActionsTags.MORE),
+        line = null,
+        modifier = modifier.testTag(QuickActionsTags.MORE),
         onLongClick = null,
         onClick = onClick,
     )
