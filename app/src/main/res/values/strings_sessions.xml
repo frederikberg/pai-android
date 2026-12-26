@@ -140,7 +140,7 @@
     <string name="sessions_new_folder">Folder</string>
     <string name="sessions_new_folder_default">Default</string>
     <string name="sessions_new_leave_failed">Could not leave it out: %1$s</string>
-    <string name="sessions_new_credit_left">%1$d %% of this month\'s Ultra-fast is left. It refills on %2$s.</string>
+    <string name="sessions_new_credit_left">%1$d%% of this month is left, and it refills on %2$s.</string>
     <string name="sessions_new_credit_economy">This month\'s Ultra-fast is used up. A simpler model answers until %1$s.</string>
     <string name="sessions_new_credit_paused">Ultra-fast is paused until %1$s. Your other chats work as usual.</string>
     <string name="sessions_new_no_memory_explained">Uses and keeps no memory. Deleted when it closes.</string>

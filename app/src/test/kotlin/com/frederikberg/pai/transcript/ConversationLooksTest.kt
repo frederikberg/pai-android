@@ -201,6 +201,16 @@ class ConversationLooksTest {
     }
 
     @Test
+    fun whatPaiIsDoingWhileItDoesIt() {
+        listOf("thinking" to 0, "searching" to 2, "reading" to 4).forEach { (name, messages) ->
+            val said = if (messages == 0) listOf(recipe[0], recipe[1].copy(toolCalls = null)) else recipe.take(messages)
+            compose.recordScreen("conversation_$name") {
+                Conversation(ConversationParts.rows(said), display = DisplayState.Working)
+            }
+        }
+    }
+
+    @Test
     fun aQuestionByItself() =
         compose.recordScreen("conversation_asks") {
             Conversation(ConversationParts.rows(recipe), display = DisplayState.Blocked, blocked = true, failed = false)

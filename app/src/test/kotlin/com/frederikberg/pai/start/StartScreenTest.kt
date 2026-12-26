@@ -155,6 +155,9 @@ class StartScreenTest {
                 val after = onNodeWithTag(StartTags.tile(AppRegistry.TODOS)).fetchSemanticsNode().positionInRoot
                 assertEquals("the tiles stay where they are", before, after)
                 onNodeWithTag(StartTags.WAITING).performClick()
+                // A card that has only just come up takes no tap meant for something else.
+                mainClock.advanceTimeBy(1_000)
+                onNodeWithTag(StartTags.WAITING).performClick()
             },
         ) { Home(state) { waiting += it } }
         assertEquals(List(Look.entries.size) { question }, waiting)

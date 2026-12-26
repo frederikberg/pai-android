@@ -82,10 +82,9 @@ class MarkdownParserTest {
     }
 
     @Test
-    fun aFormulaKeepsItsSignsAndAPriceIsNoFormula() {
+    fun aFormulaReadsAsTextAndAPriceIsNoFormula() {
         val spans = InlineParser.parse("${'$'}a_1 = b_1${'$'} costs ${'$'}5 or ${'$'}10")
-        assertEquals("${'$'}a_1 = b_1${'$'}", spans.first().text)
-        assertTrue(spans.first().code)
-        assertEquals(" costs ${'$'}5 or ${'$'}10", spans.last().text)
+        assertEquals("a₁ = b₁ costs ${'$'}5 or ${'$'}10", spans.joinToString("") { it.text })
+        assertTrue(spans.none { it.code })
     }
 }
