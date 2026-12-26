@@ -17,7 +17,6 @@ import com.frederikberg.pai.kit.api.getNotification
 import com.frederikberg.pai.kit.api.getSessionAttachment
 import com.frederikberg.pai.kit.api.getSessionAttachmentText
 import com.frederikberg.pai.kit.api.listMessages
-import com.frederikberg.pai.kit.api.postFeedback
 import com.frederikberg.pai.kit.api.putReadPosition
 import com.frederikberg.pai.kit.api.resumeSession
 import com.frederikberg.pai.kit.live.ConnectionState
@@ -108,12 +107,6 @@ interface TranscriptRemote {
         action: ForkAction,
     ): ForkResponse
 
-    suspend fun feedback(
-        sessionId: String,
-        text: String,
-        clientMessageId: String,
-    ): Boolean
-
     suspend fun export(sessionId: String): RawBody
 }
 
@@ -193,12 +186,6 @@ class ApiTranscriptRemote(
         messageId: Long,
         action: ForkAction,
     ) = api.forkSession(sessionId, messageId, action)
-
-    override suspend fun feedback(
-        sessionId: String,
-        text: String,
-        clientMessageId: String,
-    ) = api.postFeedback(sessionId, text, clientMessageId)
 
     override suspend fun export(sessionId: String) = api.exportSession(sessionId)
 }
