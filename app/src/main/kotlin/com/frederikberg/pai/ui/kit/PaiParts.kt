@@ -3,6 +3,7 @@ package com.frederikberg.pai.ui.kit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -165,7 +167,10 @@ fun LoadingText(modifier: Modifier = Modifier) {
     )
 }
 
-/** Pulling [content] down asks for it again; the indicator moves only while [refreshing]. */
+/**
+ * Pulling [content] down asks for it again; the indicator moves only while [refreshing]. A large title above it that was
+ * scrolled away comes back first: the pull takes whatever a list at its top leaves over, so the title is served inside it.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PaiRefresh(
@@ -175,6 +180,7 @@ fun PaiRefresh(
     content: @Composable () -> Unit,
 ) {
     val state = rememberPullToRefreshState()
+    val title = LocalBarCollapse.current
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = onRefresh,
@@ -189,7 +195,9 @@ fun PaiRefresh(
                 color = PaiColors.current.onAccentContainer,
             )
         },
-    ) { content() }
+    ) {
+        Box(if (title != null) Modifier.nestedScroll(title.expandingOnly) else Modifier) { content() }
+    }
 }
 
 /** Home's way into a new conversation: a tap types, the microphone speaks. */

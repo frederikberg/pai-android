@@ -102,6 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The large title of an app comes back when its list is scrolled to the top again, and in Todos the small title opens the
+  same menu of views, lists and tags.
 - An alarm wakes the phone and opens its screen also while other notifications of the app are showing.
 - A reminder proposes a moment that is still ahead, on the day of the todo, and one that has passed cannot be chosen.
 - "New list" in Go to opens the page for its name; a new tag that was typed is kept by Done.
