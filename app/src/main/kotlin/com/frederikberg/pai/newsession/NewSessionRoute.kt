@@ -1,5 +1,6 @@
 package com.frederikberg.pai.newsession
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +100,7 @@ fun NewSessionRoute(
         nav.back()
         nav.openSession(created)
     }
+    // The message box says why; what is offered may have changed with it.
     val refused by hub.outbox.refusedNewSession.collectAsState()
     val refusal = refused.takeIf { sentHere }
     LaunchedEffect(refusal) {
@@ -145,7 +147,6 @@ fun NewSessionRoute(
                 space = space,
                 credit = credit?.takeIf { guest && ultrafast && it.enabled }?.share,
                 takeOver = parked + free,
-                refusal = refusal,
             ),
         onBack = nav::back,
         onType = hub.drafts::selectSessionType,
@@ -166,6 +167,8 @@ fun NewSessionRoute(
                     ComposerTarget.NewSession,
                     session = null,
                     sessionType = draft.sessionType,
+                    dictate = asked.dictate,
+                    attachUris = remember(asked) { asked.attachUris.map(Uri::parse) },
                     newSessionTarget = { it.newSessionTarget(noMemory, namespace) },
                     onQueued = {
                         waitingFor = it.id
