@@ -46,7 +46,12 @@ class SessionActions(
                 words.getString(R.string.sessions_notice_undo),
             ) {
                 graph.appScope.launch {
-                    if (store.setHidden(session.id, !hiding).await() && hiding && wasPinned) store.togglePinned(session.id)
+                    if (store.setHidden(session.id, !hiding).await() &&
+                        hiding &&
+                        wasPinned
+                    ) {
+                        store.togglePinned(session.id)
+                    }
                 }
             }
         }

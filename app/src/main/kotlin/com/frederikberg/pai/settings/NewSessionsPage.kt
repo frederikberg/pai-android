@@ -26,7 +26,6 @@ import com.frederikberg.pai.sessions.modelSections
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -93,7 +92,8 @@ fun NewSessionsPage(
         val levels = chosen?.effortLevels.orEmpty()
         ModelChoices(
             sections =
-                listOf(ChoiceSection(listOf(default))) + modelSections(catalog.models, catalog.groups, catalog.mistralOffer),
+                listOf(ChoiceSection(listOf(default))) +
+                    modelSections(catalog.models, catalog.groups, catalog.mistralOffer),
             selectedModel = state.startModel ?: NO_CHOICE,
             thinkingLevels =
                 if (levels.isEmpty()) {

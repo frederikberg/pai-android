@@ -120,7 +120,11 @@ fun SessionRow(
         modifier =
             modifier.semantics {
                 stateDescription =
-                    listOfNotNull(state, pinnedWords.takeIf { pinned }, hiddenWords.takeIf { hidden }).joinToString(", ")
+                    listOfNotNull(
+                        state,
+                        pinnedWords.takeIf { pinned },
+                        hiddenWords.takeIf { hidden },
+                    ).joinToString(", ")
             },
         leading = { SessionDot(session.displayState) },
         trailing =
