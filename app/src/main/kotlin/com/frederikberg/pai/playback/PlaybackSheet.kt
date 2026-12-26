@@ -1,33 +1,13 @@
 package com.frederikberg.pai.playback
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +25,23 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.playback.PlaybackCurrent
 import com.frederikberg.pai.kit.playback.PlaybackModel
 import com.frederikberg.pai.kit.playback.Reply
+import com.frederikberg.pai.ui.kit.ChipRow
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiCircleButton
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiMenu
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.PaiSwitchRow
+import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 
 /** What the full player shows. */
 data class PlaybackSheetState(
@@ -61,23 +57,17 @@ data class PlaybackSheetState(
 
 private const val MAX_LISTED = 30
 
-/**
- * The full player over the transcript: scrubber, reply-to-reply buttons, autoplay, speed and the
- * session's replies with the ones already heard ticked.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The player over the conversation: the reply being read, where in it, how fast, and the replies to pick from. */
 @Composable
 fun PlaybackSheet(
     state: PlaybackSheetState,
     actions: PlaybackActions,
+) = PaiSheet(
+    actions.onCloseSheet,
+    Modifier.testTag(PlaybackTags.SHEET),
+    title = state.sessionTitle ?: stringResource(R.string.sessiontools_playback_title),
 ) {
-    ModalBottomSheet(
-        onDismissRequest = actions.onCloseSheet,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = Modifier.testTag(PlaybackTags.SHEET),
-    ) {
-        PlaybackSheetContent(state, actions)
-    }
+    PlaybackSheetContent(state, actions)
 }
 
 @Composable
@@ -86,68 +76,59 @@ fun PlaybackSheetContent(
     actions: PlaybackActions,
 ) {
     val current = state.current
+    val colors = PaiColors.current
     val listed = state.replies.takeLast(MAX_LISTED).reversed()
     val at = listed.indexOfFirst { it.messageId == current?.messageId }
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.sessiontools_playback_title) + (state.sessionTitle?.let { " · $it" } ?: ""),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+        Text(
+            current?.title ?: stringResource(
+                if (state.modeOn) R.string.sessiontools_playback_nothing else R.string.sessiontools_playback_off,
+            ),
+            style = PaiType.body,
+            color = if (current != null) colors.on else colors.on2,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        current?.notice?.let {
+            Text(it, style = PaiType.body2, color = colors.amber.text, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+        Scrubber(current, actions.onSeek)
+        Transport(current, at, listed.size, actions)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            SpeedChip(state.speed, actions.onSpeed)
             if (state.modeOn) {
-                OutlinedButton(
-                    onClick = {
+                PaiButton(
+                    stringResource(R.string.sessiontools_playback_stop_reading),
+                    {
                         actions.onTurnOff()
                         actions.onCloseSheet()
                     },
-                    modifier = Modifier.testTag(PlaybackTags.SHEET_TURN_OFF),
-                ) { Text(stringResource(R.string.sessiontools_playback_turn_off_long)) }
+                    Modifier.testTag(PlaybackTags.SHEET_TURN_OFF),
+                    style = PaiButtonStyle.Soft,
+                )
             }
         }
-        Header(state, current)
-        Scrubber(current, actions.onSeek)
-        Transport(state, current, at, listed.size, actions)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (state.modeOn) AutoplaySwitch(state.autoplay, actions.onAutoplay)
-        }
-        Speeds(state.speed, actions.onSpeed, PlaybackTags.SHEET_SPEED)
-        TextButton(onClick = actions.onOpenVoices, modifier = Modifier.testTag(PlaybackTags.SHEET_VOICES)) {
-            Text(stringResource(R.string.sessiontools_playback_voices))
+        PaiGroup {
+            if (state.modeOn) {
+                PaiSwitchRow(
+                    stringResource(R.string.sessiontools_playback_autoplay),
+                    state.autoplay,
+                    actions.onAutoplay,
+                    Modifier.testTag(PlaybackTags.AUTOPLAY),
+                )
+            }
+            PaiRow(
+                stringResource(R.string.sessiontools_playback_voices),
+                Modifier.testTag(PlaybackTags.SHEET_VOICES),
+                opens = RowOpens.Place,
+                onClick = actions.onOpenVoices,
+            )
         }
         if (listed.isNotEmpty()) Replies(listed, current, state.heard, actions.onPlayReply)
-    }
-}
-
-@Composable
-private fun Header(
-    state: PlaybackSheetState,
-    current: PlaybackCurrent?,
-) {
-    Column(Modifier.defaultMinSize(minHeight = 56.dp)) {
-        if (current != null) {
-            Text(
-                current.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            current.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = PaiColors.roles.warn) }
-        } else {
-            Text(
-                stringResource(
-                    if (state.modeOn) R.string.sessiontools_playback_nothing else R.string.sessiontools_playback_off,
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -174,15 +155,18 @@ private fun Scrubber(
             modifier = Modifier.semantics { contentDescription = label }.testTag(PlaybackTags.SHEET_SCRUBBER),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(PlaybackModel.formatClock(position.toInt()), style = MaterialTheme.typography.labelSmall)
-            Text(PlaybackModel.formatClock(current?.durationMs ?: 0), style = MaterialTheme.typography.labelSmall)
+            Text(PlaybackModel.formatClock(position.toInt()), style = PaiType.meta, color = PaiColors.current.on3)
+            Text(
+                PlaybackModel.formatClock(current?.durationMs ?: 0),
+                style = PaiType.meta,
+                color = PaiColors.current.on3,
+            )
         }
     }
 }
 
 @Composable
 private fun Transport(
-    state: PlaybackSheetState,
     current: PlaybackCurrent?,
     at: Int,
     listedCount: Int,
@@ -191,57 +175,72 @@ private fun Transport(
     // The list runs newest first, so the earlier reply is further down it.
     val hasEarlier = at >= 0 && at < listedCount - 1
     val hasLater = at > 0
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = {
-            actions.onStep(-1)
-        }, enabled = hasEarlier, modifier = Modifier.testTag(PlaybackTags.SHEET_PREVIOUS)) {
-            Icon(
-                PlaybackIcons.SkipPrevious,
-                contentDescription = stringResource(R.string.sessiontools_playback_previous),
-            )
-        }
-        SkipButton(PlaybackIcons.Replay, R.string.sessiontools_playback_back_10, -PlaybackModel.SKIP_MS, actions.onSkip)
-        FilledIconButton(
-            onClick = actions.onToggle,
-            enabled = current != null,
-            modifier = Modifier.size(64.dp).testTag(PlaybackTags.SHEET_TOGGLE),
-        ) {
-            Icon(
-                if (current?.isPlayingOrStarting == true) PlaybackIcons.Pause else Icons.Filled.PlayArrow,
-                contentDescription =
-                    stringResource(
-                        if (current?.isPlayingOrStarting ==
-                            true
-                        ) {
-                            R.string.sessiontools_playback_pause
-                        } else {
-                            R.string.sessiontools_playback_play
-                        },
-                    ),
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        SkipButton(
-            PlaybackIcons.Forward,
-            R.string.sessiontools_playback_forward_10,
-            PlaybackModel.SKIP_MS,
-            actions.onSkip,
+    val playing = current?.isPlayingOrStarting == true
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        PaiIconButton(
+            PaiIcons.skipPrevious,
+            stringResource(R.string.sessiontools_playback_previous),
+            { actions.onStep(-1) },
+            Modifier.testTag(PlaybackTags.SHEET_PREVIOUS),
+            enabled = hasEarlier,
         )
-        IconButton(
-            onClick = { actions.onStep(1) },
+        PaiIconButton(
+            PaiIcons.replay10,
+            stringResource(R.string.sessiontools_playback_back_10),
+            { actions.onSkip(-PlaybackModel.SKIP_MS) },
+            enabled = current != null,
+        )
+        PaiCircleButton(
+            if (playing) PaiIcons.pauseFill else PaiIcons.playArrowFill,
+            stringResource(if (playing) R.string.sessiontools_playback_pause else R.string.sessiontools_playback_play),
+            actions.onToggle,
+            Modifier.testTag(PlaybackTags.SHEET_TOGGLE),
+            size = 64.dp,
+            enabled = current != null,
+        )
+        PaiIconButton(
+            PaiIcons.forward10,
+            stringResource(R.string.sessiontools_playback_forward_10),
+            { actions.onSkip(PlaybackModel.SKIP_MS) },
+            enabled = current != null,
+        )
+        PaiIconButton(
+            PaiIcons.skipNext,
+            stringResource(R.string.sessiontools_playback_next),
+            { actions.onStep(1) },
+            Modifier.testTag(PlaybackTags.SHEET_NEXT),
             enabled = hasLater,
-            modifier = Modifier.testTag(PlaybackTags.SHEET_NEXT),
-        ) {
-            Icon(PlaybackIcons.SkipNext, contentDescription = stringResource(R.string.sessiontools_playback_next))
+        )
+    }
+}
+
+/** The speed in use; a tap offers the others. */
+@Composable
+private fun SpeedChip(
+    speed: Double,
+    onSpeed: (Double) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.sessiontools_playback_speed_cd)
+    Box {
+        PaiChip(
+            PlaybackModel.speedLabel(speed),
+            Modifier.semantics { contentDescription = label }.testTag(PlaybackTags.SHEET_SPEED),
+            icon = PaiIcons.speed,
+            dropdown = true,
+            onClick = { open = true },
+        )
+        PaiMenu(open, { open = false }) {
+            PlaybackModel.speeds.forEach { value ->
+                Item(PlaybackModel.speedLabel(value), if (value == speed) PaiIcons.check else PaiIcons.speed) {
+                    onSpeed(value)
+                }
+            }
         }
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Every speed as a chip, for the page where it is set for good. */
 @Composable
 internal fun Speeds(
     speed: Double,
@@ -250,16 +249,9 @@ internal fun Speeds(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(R.string.sessiontools_playback_speed_cd)
-    FlowRow(
-        modifier.semantics { contentDescription = label }.testTag(tag),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ChipRow(modifier.semantics { contentDescription = label }.testTag(tag)) {
         PlaybackModel.speeds.forEach { value ->
-            FilterChip(
-                selected = speed == value,
-                onClick = { onSpeed(value) },
-                label = { Text(PlaybackModel.speedLabel(value)) },
-            )
+            PaiChip(PlaybackModel.speedLabel(value), selected = speed == value, onClick = { onSpeed(value) })
         }
     }
 }
@@ -271,46 +263,34 @@ private fun Replies(
     heard: Set<Long>,
     onPlay: (Reply) -> Unit,
 ) {
-    Column {
-        Text(
-            stringResource(R.string.sessiontools_playback_replies),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val colors = PaiColors.current
+    SectionLabel(stringResource(R.string.sessiontools_playback_replies), inset = 4.dp)
+    PaiGroup {
         replies.forEach { reply ->
             val isCurrent = reply.messageId == current?.messageId
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable { onPlay(reply) }
-                    .testTag(PlaybackTags.SHEET_REPLY),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(28.dp)) {
+            PaiRow(
+                title = reply.snippet(REPLY_SNIPPET),
+                modifier = Modifier.testTag(PlaybackTags.SHEET_REPLY),
+                titleStyle = PaiType.body2.copy(color = if (isCurrent) colors.accentText else colors.on),
+                leading = {
                     when {
                         isCurrent ->
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(R.string.sessiontools_playback_playing_cd),
-                                tint = MaterialTheme.colorScheme.primary,
+                            PaiIcon(
+                                PaiIcons.volumeUp,
+                                stringResource(R.string.sessiontools_playback_playing_cd),
+                                tint = colors.accentText,
                             )
                         reply.messageId in heard ->
-                            Icon(
-                                Icons.Filled.Check,
-                                contentDescription = stringResource(R.string.sessiontools_playback_heard_cd),
-                                tint = MaterialTheme.colorScheme.tertiary,
+                            PaiIcon(
+                                PaiIcons.check,
+                                stringResource(R.string.sessiontools_playback_heard_cd),
+                                tint = colors.green.text,
                             )
+                        else -> PaiIcon(PaiIcons.playArrow, null, tint = colors.on2)
                     }
-                }
-                Text(
-                    reply.snippet(REPLY_SNIPPET),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                },
+                onClick = { onPlay(reply) },
+            )
         }
     }
 }

@@ -216,19 +216,16 @@ class OutboxTest {
         }
 
     @Test
-    fun aRefusalStopsTheMessageAndSaysSoOnce() =
+    fun aRefusalPutsTheMessageBackInItsComposerAndSaysSoOnce() =
         runTest {
             val failed = mutableListOf<OutboxEntry>()
+            val drafts = DraftStore(backgroundScope, NoDrafts, "phone")
             val gateway = FakeMessages().apply { failWith = ApiError.Detail("Message too long", 413) }
-            val outbox = outbox(gateway, InMemoryOutboxStorage(), onFailed = { failed += it })
+            val outbox = outbox(gateway, InMemoryOutboxStorage(), onFailed = { failed += it }, drafts = drafts)
             outbox.send("x".repeat(10))
             settle()
-            assertEquals(
-                OutboxState.Failed,
-                outbox.entries.value
-                    .single()
-                    .state,
-            )
+            assertTrue(outbox.entries.value.isEmpty())
+            assertEquals("x".repeat(10), drafts.get(failed.single().draftKey).text)
             assertEquals(1, gateway.posted.size)
             assertEquals(1, failed.size)
         }

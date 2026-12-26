@@ -55,19 +55,9 @@ class PictureTextScreensTest {
         compose.setContent {
             PaiTheme {
                 ComposerBar(
-                    field = TextFieldState(""),
-                    chips = chips,
-                    marks = PromptMarksView(),
-                    actions = emptyList(),
-                    canSend = true,
-                    onSend = {},
-                    onAction = {},
-                    onRemoveChip = {},
-                    onRetryChip = {},
-                    onFixMention = {},
-                    onComplete = {},
-                    onPasteImages = {},
-                    onOpenChip = { calls += "open:$it" },
+                    TextFieldState(""),
+                    ComposerView(chips = chips, canSend = true),
+                    ComposerActions(onOpenChip = { calls += "open:$it" }),
                 )
             }
         }
@@ -77,14 +67,14 @@ class PictureTextScreensTest {
     fun aPictureChipSaysHowItGoesAndOpensItsSwitchOnATap() {
         composer(
             listOf(
-                AttachmentChip("a1", "quiz.png", ChipState.Ready, ReadingMark.Text, canSwitch = true),
-                AttachmentChip("a2", "board.jpg", ChipState.Ready, ReadingMark.NotRead, canSwitch = true),
+                AttachmentChip("a1", "quiz.png", ChipState.Ready, ReadingMark.Text, isPicture = true),
+                AttachmentChip("a2", "board.jpg", ChipState.Ready, ReadingMark.NotRead, isPicture = true),
                 AttachmentChip("a3", "plan.pdf", ChipState.Ready),
             ),
         )
 
-        compose.onNodeWithText("quiz.png · Text").performClick()
-        compose.onNodeWithText("board.jpg · Not read").assertIsDisplayed()
+        compose.onNodeWithText("quiz.png · As text").performClick()
+        compose.onNodeWithText("board.jpg").assertIsDisplayed()
         compose.onNodeWithText("Could not be read as text — it goes as a picture").assertIsDisplayed()
         compose.onNodeWithText("plan.pdf").performClick()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/composer_picture_text_chips.png")
@@ -98,6 +88,7 @@ class PictureTextScreensTest {
             PaiTheme {
                 PictureTextSheet(
                     name = row.filename,
+                    picture = null,
                     row = row,
                     textOf = { DraftAttachmentText(TextState.Ready, "Which flag sets the source port?") },
                     onSwitch = { calls += "switch:$it" },

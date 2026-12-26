@@ -1,2 +1,0 @@
-composer/ComposerBar.kt
-composer/ResumeBar.kt

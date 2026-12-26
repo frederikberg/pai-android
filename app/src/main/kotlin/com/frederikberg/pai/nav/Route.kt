@@ -82,9 +82,11 @@ sealed interface Route {
         val sessionId: String? = null,
     ) : Route
 
-    /** A note that is not sent, kept until it is emptied. */
+    /** A note that is not sent by itself, kept until it is emptied; it can go onto the message in [sessionId] (null: a new one) as a file. */
     @Serializable
-    data object TemporaryNote : OnePage
+    data class TemporaryNote(
+        val sessionId: String? = null,
+    ) : Route
 
     /** The subagents a session started. */
     @Serializable

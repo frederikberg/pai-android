@@ -30,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.UUID
 
 /**
  * Keeps a take recording with the screen off or the app in the background: a foreground service of the
@@ -125,20 +126,27 @@ class DictationService : Service() {
         titleOf: (String) -> String?,
     ): Notification {
         val key = state.draftKey ?: NEW_DRAFT_KEY
+        // A take for a field that is no session's (a report, a todo) has no place to name: the tap brings the app back.
+        val session = runCatching { UUID.fromString(key) }.isSuccess
         val place =
-            if (key == NEW_DRAFT_KEY) {
-                getString(R.string.sessiontools_dictation_into_new)
-            } else {
-                titleOf(key)?.let { getString(R.string.sessiontools_dictation_into, it) }
-                    ?: getString(R.string.sessiontools_dictation_into_session)
+            when {
+                key == NEW_DRAFT_KEY -> getString(R.string.sessiontools_dictation_into_new)
+                session ->
+                    titleOf(key)?.let { getString(R.string.sessiontools_dictation_into, it) }
+                        ?: getString(R.string.sessiontools_dictation_into_session)
+                else -> null
             }
-        val link = if (key == NEW_DRAFT_KEY) "pai://createsession" else "pai://session/$key"
+        val intent =
+            when {
+                key == NEW_DRAFT_KEY -> Intent(Intent.ACTION_VIEW, "pai://createsession".toUri())
+                session -> Intent(Intent.ACTION_VIEW, "pai://session/$key".toUri())
+                else -> Intent(Intent.ACTION_MAIN)
+            }.setClass(this, MainActivity::class.java)
         val open =
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(Intent.ACTION_VIEW, link.toUri(), this, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val stop =

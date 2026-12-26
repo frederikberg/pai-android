@@ -96,6 +96,7 @@ fun AppNavigation(
     NoticesOn(board, graph.notices)
     CompositionLocalProvider(
         LocalAppHeader provides header,
+        LocalAppNavigator provides nav,
         LocalNavigationPlaces provides places,
         LocalNoticeBoard provides board,
     ) {

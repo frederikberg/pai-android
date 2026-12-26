@@ -3,17 +3,12 @@
     <string name="compose_new_session_title">New session</string>
 
     <string name="compose_placeholder">Message</string>
-    <string name="compose_more">Attach or act on the session</string>
+    <string name="compose_more">Add or bring back</string>
     <string name="compose_send">Send</string>
-    <string name="compose_retry">Retry</string>
     <string name="compose_cancel">Cancel</string>
     <string name="compose_remove_attachment">Remove %1$s</string>
     <string name="compose_chip_uploading">%1$s, uploading</string>
     <string name="compose_chip_failed">%1$s, not uploaded: goes with the message</string>
-    <string name="compose_chip_reading">%1$s · Reading…</string>
-    <string name="compose_chip_text">%1$s · Text</string>
-    <string name="compose_chip_no_text">%1$s · No text</string>
-    <string name="compose_chip_not_read">%1$s · Not read</string>
     <string name="compose_chip_no_text_problem">No text found — it goes as a picture</string>
     <string name="compose_chip_not_read_problem">Could not be read as text — it goes as a picture</string>
     <string name="compose_as_text_switch">Send as text only</string>
@@ -23,26 +18,26 @@
 
     <string name="compose_action_photo">Photo or video</string>
     <string name="compose_action_file">File</string>
-    <string name="compose_action_camera">Take a photo</string>
+    <string name="compose_action_camera">Camera</string>
     <string name="compose_action_stop">Stop</string>
     <string name="compose_action_undo_send">Undo send</string>
     <string name="compose_action_send_now">Send now</string>
     <string name="compose_action_background">Move to background</string>
 
     <string name="compose_mark_runs">Runs when the message is sent</string>
-    <string name="compose_mark_mention">Skill Claude Code may use</string>
+    <string name="compose_mark_mention">A skill PAI may use</string>
     <string name="compose_mark_did_you_mean">did you mean /%1$s?</string>
     <string name="compose_mark_fix">Replace %1$s with %2$s</string>
-    <string name="compose_mark_keyword">Keyword Claude Code acts on in this prompt</string>
+    <string name="compose_mark_keyword">A word PAI acts on in this message</string>
 
     <string name="compose_stopped">Stopped</string>
     <string name="compose_sent_now">Sent now</string>
     <string name="compose_moved_to_background">Moved to background</string>
     <string name="compose_resumed">Resumed here</string>
     <string name="compose_action_nothing">Nothing to do: nothing is queued or running</string>
-    <string name="compose_action_refused">Claude would not do it right now</string>
+    <string name="compose_action_refused">PAI would not do it right now</string>
     <string name="compose_action_unavailable">Not available for this session</string>
-    <string name="compose_refused_blocked">Claude is waiting on a dialog: answer it first</string>
+    <string name="compose_refused_blocked">PAI is waiting for an answer from you first</string>
     <string name="compose_refused_prompt_has_draft">Finish or clear the text in the terminal first</string>
     <string name="compose_refused_not_running">The session is not running</string>
     <string name="compose_refused_pane_unreadable">Could not read the terminal: try again</string>
@@ -51,12 +46,12 @@
         <item quantity="one">The message is back in the composer</item>
         <item quantity="other">%1$d messages are back in the composer</item>
     </plurals>
-    <string name="compose_pull_back_partly">%1$d back in the composer, %2$d already with Claude</string>
-    <string name="compose_pull_back_too_late">Claude already has it</string>
+    <string name="compose_pull_back_partly">%1$d back in the composer, %2$d already with PAI</string>
+    <string name="compose_pull_back_too_late">PAI already has it</string>
     <string name="compose_pull_back_unreachable">Could not reach the server: nothing was pulled back</string>
     <string name="compose_send_failed">A message was not sent</string>
     <string name="compose_send_failed_reason">Not sent: %1$s</string>
-    <string name="compose_send_failed_edit">Edit</string>
+    <string name="compose_send_failed_edit">Open</string>
 
     <string name="compose_not_driven">This session is not running right now.</string>
     <string name="compose_closed_at">Closed · %1$s</string>
@@ -93,14 +88,51 @@
     <string name="compose_no_memory_explained">Reads no memory and belongs to no project. Nothing in it is summarised, and the whole conversation is deleted once it closes.</string>
     <string name="compose_starting">Starting the session…</string>
 
-    <string name="compose_share_title">Share to PAI</string>
-    <string name="compose_share_filter">Find a session</string>
     <string name="compose_share_signed_out">Sign in to PAI first, then share again.</string>
-    <string name="compose_share_nothing">Nothing to share</string>
-    <plurals name="compose_share_files">
-        <item quantity="one">%1$d file</item>
-        <item quantity="other">%1$d files</item>
-    </plurals>
     <string name="compose_past_messages_title">Past messages</string>
     <string name="compose_note_title">Temporary note</string>
+    <string name="compose_action_queue">Queue for after</string>
+    <string name="compose_action_paste">Paste picture</string>
+    <string name="compose_plus_add">Add</string>
+    <string name="compose_plus_bring_back">Bring back</string>
+    <string name="compose_plus_session">This session</string>
+    <string name="compose_plus_read_aloud">Read replies aloud</string>
+    <string name="compose_plus_pictures_as_text">Send pictures as text</string>
+    <string name="compose_plus_send_waiting">Send the waiting message now</string>
+    <string name="compose_plus_background">Keep working in the background</string>
+    <string name="compose_refusal_ok">OK</string>
+    <string name="compose_just_sent">Message sent</string>
+    <string name="compose_undo">Undo</string>
+    <string name="compose_earlier_draft">An earlier draft is kept</string>
+    <string name="compose_earlier_draft_restore">Restore</string>
+    <string name="compose_mic_later">Transcribe after recording</string>
+    <string name="compose_mic_live">Transcribe while I speak</string>
+    <string name="compose_chips_failed">Not uploaded yet: it goes with the message</string>
+    <string name="compose_chip_on_its_way">Uploading</string>
+    <string name="compose_chip_as_text">As text</string>
+    <string name="compose_chip_being_read">Reading…</string>
+    <string name="compose_send_now_waiting">No connection yet: the message goes out as soon as there is one</string>
+    <string name="compose_past_messages_empty_title">Nothing sent yet</string>
+    <string name="compose_past_messages_empty_text">What you send from this phone is listed here, to use again.</string>
+    <string name="compose_put_into_new">Put into your new message</string>
+    <string name="compose_open">Open</string>
+    <string name="compose_note_placeholder">Write or paste anything</string>
+    <string name="compose_note_kept">Kept on this phone until you empty it. Attach puts it on your message as a file.</string>
+    <string name="compose_note_attach">Attach</string>
+    <string name="compose_note_clear">Empty the note</string>
+    <string name="compose_note_cleared">Note emptied</string>
+    <string name="compose_note_attached">The note is on your message</string>
+    <string name="compose_note_file">note.txt</string>
+    <string name="compose_share_sheet">Put this into PAI</string>
+    <string name="compose_share_new_todo">New todo</string>
+    <string name="compose_share_a_session">A session…</string>
+    <string name="compose_share_open_session">Open in a new session</string>
+    <string name="compose_share_into_session">Put into this session</string>
+    <string name="compose_share_create_todo">Create todo</string>
+    <string name="compose_share_todo_title">What is to be done?</string>
+    <string name="compose_share_no_sessions">No sessions to put it into yet</string>
+    <string name="compose_share_todo_done">Todo created: %1$s</string>
+    <string name="compose_share_unreadable">What was shared could not be read.</string>
+    <string name="compose_share_working">One moment…</string>
+    <string name="compose_chip_named">%1$s · %2$s</string>
 </resources>

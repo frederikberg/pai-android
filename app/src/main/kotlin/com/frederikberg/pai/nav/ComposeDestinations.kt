@@ -1,17 +1,16 @@
 package com.frederikberg.pai.nav
 
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.frederikberg.pai.AppGraph
-import com.frederikberg.pai.R
+import com.frederikberg.pai.composer.NoteRoute
+import com.frederikberg.pai.composer.PastMessagesRoute
 import com.frederikberg.pai.composer.composerHub
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.newsession.NewSessionRoute
-import com.frederikberg.pai.ui.PlaceholderScreen
 
-/** Starting a new session. */
+/** Starting a new session, and what the message box brings back. */
 fun NavGraphBuilder.composeDestinations(
     graph: AppGraph,
     connection: Connection,
@@ -21,11 +20,10 @@ fun NavGraphBuilder.composeDestinations(
     // left queued goes out at once, not only once a composer is opened.
     graph.composerHub(connection)
     composable<Route.NewSession> { entry -> NewSessionRoute(graph, connection, nav, entry.toRoute<Route.NewSession>()) }
-    composable<Route.PastMessages> {
-        PlaceholderScreen(
-            stringResource(R.string.compose_past_messages_title),
-            nav::back,
-        )
+    composable<Route.PastMessages> { entry ->
+        PastMessagesRoute(graph, connection, nav, entry.toRoute<Route.PastMessages>().sessionId)
     }
-    composable<Route.TemporaryNote> { PlaceholderScreen(stringResource(R.string.compose_note_title), nav::back) }
+    composable<Route.TemporaryNote> { entry ->
+        NoteRoute(graph, connection, nav, entry.toRoute<Route.TemporaryNote>().sessionId)
+    }
 }

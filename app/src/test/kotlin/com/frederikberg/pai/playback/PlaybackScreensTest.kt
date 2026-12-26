@@ -101,11 +101,11 @@ class PlaybackScreensTest {
     }
 
     @Test
-    fun theIdleBarOffersAutoplayAndTurningPlaybackOff() {
+    fun theIdleLineOpensThePlayerAndStopsReading() {
         compose.setContent {
             PaiTheme { PlaybackBarContent(PlaybackBarState(on = true), actions()) }
         }
-        compose.onNodeWithText("Playback is on").assertIsDisplayed()
+        compose.onNodeWithText("Reading replies aloud").assertIsDisplayed()
         compose.onNodeWithTag(PlaybackTags.BAR_TURN_OFF).performClick()
         compose.onNodeWithTag(PlaybackTags.BAR_OPEN).performClick()
         assertEquals(listOf("off", "open"), calls)
@@ -113,16 +113,13 @@ class PlaybackScreensTest {
     }
 
     @Test
-    fun thePlayingBarNamesTheReplyAndSkipsTenSeconds() {
+    fun thePlayingLineSaysWhereItIsAndPauses() {
         compose.setContent {
             PaiTheme { PlaybackBarContent(PlaybackBarState(on = true, current = playing), actions()) }
         }
-        compose.onNodeWithText("Both halves are done.").assertIsDisplayed()
-        compose.onNodeWithText("1:05 / 2:30").assertIsDisplayed()
+        compose.onNodeWithText("1:05 of 2:30", substring = true).assertIsDisplayed()
         compose.onNodeWithTag(PlaybackTags.BAR_TOGGLE).performClick()
-        compose.onNodeWithContentDescription("Forward 10 seconds").performClick()
-        compose.onNodeWithContentDescription("Back 10 seconds").performClick()
-        assertEquals(listOf("toggle", "skip 10000", "skip -10000"), calls)
+        assertEquals(listOf("toggle"), calls)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/playback-bar-playing.png")
     }
 
@@ -150,14 +147,13 @@ class PlaybackScreensTest {
     @Test
     fun theSheetListsTheRepliesNewestFirstAndStepsBetweenThem() {
         compose.setContent { PaiTheme { PlaybackSheetContent(sheet(), actions()) } }
-        compose.onNodeWithText("Playback · Backups").assertIsDisplayed()
         compose.onAllNodesWithTag(PlaybackTags.SHEET_REPLY)[0].assertIsDisplayed()
         // The reply in hand is the newest: there is no later one to step to, and an earlier one to go back to.
         compose.onNodeWithTag(PlaybackTags.SHEET_NEXT).assertIsNotEnabled()
         compose.onNodeWithTag(PlaybackTags.SHEET_PREVIOUS).performClick()
-        compose.onAllNodesWithTag(PlaybackTags.SHEET_REPLY)[1].performScrollTo().performClick()
-        compose.onNodeWithText("1.25×").performScrollTo().performClick()
-        assertEquals(listOf("step -1", "play 9030", "speed 1.25"), calls)
+        compose.onAllNodesWithTag(PlaybackTags.SHEET_REPLY)[1].performClick()
+        compose.onNodeWithContentDescription("Back 10 seconds").performClick()
+        assertEquals(listOf("step -1", "play 9030", "skip -10000"), calls)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/playback-sheet.png")
     }
 
