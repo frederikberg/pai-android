@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Mistral models for guests: the model choices sit in groups with who pays, a preview model says what Mistral may do
+  with a message, and a model that cannot be had right now stays in its group with the reason. Usage shows the guests'
+  Mistral share, and a Mistral chat whose share is used up says when it refills and offers Switch to Claude.
+- Sessions can be hidden from the list and shown again with Show hidden in the filters; a hidden session carries a mark.
+- Settings has New sessions, where the model and thinking a new session starts with are chosen.
+- Recording a message into a session shows a strip on the other screens that takes you back to it.
 - A message that did not get through offers Try again and stays in sight even when its conversation cannot be loaded.
 - An ultra-fast chat tells a guest in its bar when little of the month is left; New session and Usage always say how much.
 - While PAI works, the conversation's folded line names what it is doing right now ("Searching the web · 2 steps") and
