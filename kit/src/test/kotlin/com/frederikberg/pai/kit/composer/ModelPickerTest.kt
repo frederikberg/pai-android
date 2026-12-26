@@ -42,7 +42,10 @@ class ModelPickerTest {
         assertEquals(listOf("Claude", "Mistral"), result.map { it.group?.label })
         assertEquals(closed, result.last().offerNote)
         assertTrue(result.last().items.isEmpty())
-        assertEquals(listOf("Claude"), sections(listOf(SessionEngine.Claude), MistralOffer(true)).map { it.group?.label })
+        assertEquals(
+            listOf("Claude"),
+            sections(listOf(SessionEngine.Claude), MistralOffer(true)).map { it.group?.label },
+        )
     }
 
     @Test
@@ -57,7 +60,8 @@ class ModelPickerTest {
 
     @Test
     fun ultraFastModelsAreGroupedByPayerInTheServersOrderAndAnUnnamedPayerStillShows() {
-        val payers = listOf(ApiSessionGroup("anthropic_api", "Anthropic API"), ApiSessionGroup("infomaniak", "Infomaniak"))
+        val payers =
+            listOf(ApiSessionGroup("anthropic_api", "Anthropic API"), ApiSessionGroup("infomaniak", "Infomaniak"))
 
         val result = ModelPicker.byPayer(listOf("infomaniak", "anthropic_api", "mistral_api"), { it }, payers)
 
@@ -84,6 +88,9 @@ class ModelPickerTest {
         assertEquals("Mistral", mistral?.groupLabel)
         assertEquals("Mistral plan", mistral?.payerLabel)
 
-        assertEquals("Be careful", ModelPicker.about(info(SessionEngine.Claude, "Claude plan", true, "Be careful"), groups)?.previewNote)
+        assertEquals(
+            "Be careful",
+            ModelPicker.about(info(SessionEngine.Claude, "Claude plan", true, "Be careful"), groups)?.previewNote,
+        )
     }
 }
