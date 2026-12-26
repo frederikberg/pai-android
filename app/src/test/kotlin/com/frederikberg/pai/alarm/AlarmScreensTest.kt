@@ -1,6 +1,7 @@
 package com.frederikberg.pai.alarm
 
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import com.frederikberg.pai.contract.AlarmState
@@ -62,7 +63,7 @@ class AlarmScreensTest {
                 "Kuchen aus dem Ofen holen",
                 "2026-11-20T09:30:00+00:00",
                 ZoneOffset.UTC,
-                stopping = false,
+                acting = null,
                 onStop = {},
                 onSnooze = {},
             )
@@ -75,8 +76,9 @@ class AlarmScreensTest {
             onNodeWithTag(RingingTags.STOP).assertIsNotEnabled()
             onNodeWithTag(RingingTags.SNOOZE).assertIsNotEnabled()
             onNodeWithTag(RingingTags.TIME).assertDoesNotExist()
+            onNodeWithTag(RingingTags.ACTING).assertTextEquals("Stopping…")
         }) {
-            RingingScreen(null, null, ZoneOffset.UTC, stopping = true, onStop = {}, onSnooze = {})
+            RingingScreen(null, null, ZoneOffset.UTC, acting = RingAct.Stop, onStop = {}, onSnooze = {})
         }
     }
 

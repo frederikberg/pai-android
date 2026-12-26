@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -47,19 +48,28 @@ class RingingActivity : ComponentActivity() {
         setContent {
             val sessionState by graph.session.state.collectAsState()
             val connection = (sessionState as? SessionState.SignedIn)?.connection
+            // Stop pressed before the app has its sign-in: it is done as soon as there is one.
+            var stopAsked by rememberSaveable { mutableStateOf(false) }
             if (connection == null) {
+                if (stopAsked) {
+                    LaunchedEffect(Unit) {
+                        delay(SIGN_IN_WAIT_MS)
+                        AlarmRinging.cancel(this@RingingActivity)
+                        finish()
+                    }
+                }
                 RingingScreen(
                     name = startName,
                     fireAt = null,
                     zone = ZoneId.systemDefault(),
-                    stopping = false,
-                    onStop = {},
+                    acting = RingAct.Stop.takeIf { stopAsked },
+                    onStop = { stopAsked = true },
                 )
             } else {
                 val store: AlarmStore = remember(connection) { graph.alarmStore(connection) }
                 val state by store.state.collectAsState()
                 val scope = rememberCoroutineScope()
-                var stopping by remember { mutableStateOf(false) }
+                var acting by remember { mutableStateOf<RingAct?>(null) }
                 val lifecycle = LocalLifecycleOwner.current.lifecycle
                 LaunchedEffect(store) {
                     lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -87,11 +97,20 @@ class RingingActivity : ComponentActivity() {
                     }
                 }
 
-                fun act(call: suspend () -> Unit) {
-                    stopping = true
+                fun act(
+                    what: RingAct,
+                    call: suspend () -> Unit,
+                ) {
+                    acting = what
                     scope.launch {
                         call()
-                        stopping = false
+                        acting = null
+                    }
+                }
+                LaunchedEffect(store) {
+                    if (stopAsked) {
+                        stopAsked = false
+                        act(RingAct.Stop) { store.dismissRinging() }
                     }
                 }
                 val name = ring?.name ?: startName
@@ -99,9 +118,9 @@ class RingingActivity : ComponentActivity() {
                     name = name,
                     fireAt = ring?.fireAt,
                     zone = ZoneId.systemDefault(),
-                    stopping = stopping,
-                    onStop = { act { store.dismissRinging() } },
-                    onSnooze = ring?.let { { act { store.snooze(it.name) } } },
+                    acting = acting,
+                    onStop = { act(RingAct.Stop) { store.dismissRinging() } },
+                    onSnooze = ring?.let { { act(RingAct.Snooze) { store.snooze(it.name) } } },
                 )
             }
         }
@@ -122,5 +141,8 @@ class RingingActivity : ComponentActivity() {
     companion object {
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_ALARM_NAME = "alarm_name"
+
+        /** How long a Stop waits for the sign-in before the screen gives up; a ring that goes on posts it again. */
+        private const val SIGN_IN_WAIT_MS = 8_000L
     }
 }

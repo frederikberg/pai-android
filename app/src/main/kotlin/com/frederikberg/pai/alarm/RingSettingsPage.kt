@@ -34,9 +34,9 @@ import kotlinx.serialization.json.intOrNull
 private const val DURATION = "alarm_ring_duration_s"
 private const val INTERVAL = "alarm_ring_interval_s"
 
-/** The choices the web app offers; a value set elsewhere joins them. */
-private val DURATIONS = listOf(10, 20, 30, 60, 120, 180, 300, 600)
-private val INTERVALS = listOf(2, 3, 5, 10, 15, 20, 30, 60)
+/** A few of the choices the web app offers; a value set elsewhere joins them. */
+private val DURATIONS = listOf(30, 60, 180, 600)
+private val INTERVALS = listOf(3, 5, 10, 30)
 
 /** How long the person's alarms ring and how often they come back, kept on their account. */
 @Composable
@@ -80,8 +80,8 @@ fun RingSettingsPage(
             if (duration == null || interval == null) {
                 LoadingText()
             } else {
-                Choices(R.string.places_ring_for, DURATIONS, duration, onDuration)
-                Choices(R.string.places_ring_every, INTERVALS, interval, onInterval)
+                Choices(R.string.places_ring_for, R.string.places_ring_for_help, DURATIONS, duration, onDuration)
+                Choices(R.string.places_ring_every, R.string.places_ring_every_help, INTERVALS, interval, onInterval)
                 Text(
                     stringResource(R.string.places_ring_note),
                     style = PaiType.body2,
@@ -96,11 +96,18 @@ fun RingSettingsPage(
 @Composable
 private fun Choices(
     title: Int,
+    help: Int,
     offered: List<Int>,
     current: Int,
     onPick: (Int) -> Unit,
 ) {
     SectionLabel(stringResource(title))
+    Text(
+        stringResource(help),
+        style = PaiType.body2,
+        color = PaiColors.current.on2,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+    )
     ChipRow {
         (offered + current).distinct().sorted().forEach { seconds ->
             PaiChip(
