@@ -135,7 +135,7 @@
     <string name="todos_length_other">Other</string>
     <string name="todos_length_none">No length</string>
     <string name="todos_length_hint">Minutes</string>
-    <string name="todos_hours_minutes">%1$d h %2$d min</string>
+    <string name="todos_hours_minutes">%1$d\u00a0h %2$d\u00a0min</string>
     <string name="todos_no_deadline">No deadline</string>
     <string name="todos_lead">Shows in Today</string>
     <string name="todos_lead_usual">As usual</string>

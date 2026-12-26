@@ -92,7 +92,7 @@ data class ReportRow(
                         ?.lineSequence()
                         ?.firstOrNull { it.isNotBlank() }
                         ?.trim(),
-                facts = (listOf("${report.readMinutes} min") + waiting).joinToString(" · "),
+                facts = (listOf("${report.readMinutes}\u00A0min") + waiting).joinToString(" · "),
                 unread = report.unread,
                 archived = report.archived,
                 createdAt = report.createdAt,
