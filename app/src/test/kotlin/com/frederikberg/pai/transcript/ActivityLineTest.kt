@@ -63,7 +63,7 @@ class ActivityLineTest {
 
         next(run(StepKind.WebSearch, StepKind.WebPage, StepKind.Change, trailing = false))
         compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithText("Looked things up · 3 steps · 19 s").assertExists()
+        compose.onNodeWithText("Looked things up · 3 steps · 19\u00A0s").assertExists()
         compose.onNodeWithTag(ActivityTags.LINE).assertHeightIsEqualTo(height)
     }
 }
