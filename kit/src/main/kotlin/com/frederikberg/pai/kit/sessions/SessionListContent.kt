@@ -2,6 +2,7 @@ package com.frederikberg.pai.kit.sessions
 
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.cache.DiskStore
+import com.frederikberg.pai.kit.settings.parseIsoInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -122,7 +123,7 @@ object SessionListContents {
     private fun isSince(
         session: Session,
         start: Instant,
-    ): Boolean = SessionTime.instantOf(SessionRows.activityAt(session))?.let { it >= start } == true
+    ): Boolean = parseIsoInstant(SessionRows.activityAt(session))?.let { it >= start } == true
 
     private fun emptyOf(
         items: List<SessionListItem>,
