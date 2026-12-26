@@ -216,6 +216,36 @@ class OutboxTest {
         }
 
     @Test
+    fun tryingAgainGoesOutAtOnceWithWhatWaitsInFrontAndUnderTheSameIds() =
+        runTest {
+            val gateway = FakeMessages().apply { failWith = ApiError.Transport("away") }
+            val outbox = outbox(gateway, InMemoryOutboxStorage())
+            outbox.send("first")
+            outbox.send("second")
+            advanceTimeBy(20_000)
+            val sessionId =
+                (
+                    outbox.entries.value
+                        .first()
+                        .target as OutboxTarget.Session
+                ).sessionId
+
+            fun states() =
+                ComposerHub.pendingBubbles(sessionId, outbox.entries.value, SessionDelivery()).map { it.state }
+            assertEquals(PendingState.Failed, states().first())
+            val ids = outbox.entries.value.map { it.id }
+
+            gateway.failWith = null
+            gateway.posted.clear()
+            outbox.retry(ids.last())
+            runCurrent()
+
+            assertEquals(ids, gateway.posted.map { it.id })
+            assertTrue("an attempt may have arrived", gateway.posted.first().mayHaveLeft)
+            assertEquals(listOf(PendingState.Queued, PendingState.Queued), states())
+        }
+
+    @Test
     fun aRefusalPutsTheMessageBackInItsComposerAndSaysSoOnce() =
         runTest {
             val failed = mutableListOf<OutboxEntry>()
