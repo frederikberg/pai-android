@@ -54,6 +54,7 @@ import com.frederikberg.pai.kit.todos.find
 import com.frederikberg.pai.kit.todos.keepMyBody
 import com.frederikberg.pai.kit.todos.linkSession
 import com.frederikberg.pai.kit.todos.linksOf
+import com.frederikberg.pai.kit.todos.mine
 import com.frederikberg.pai.kit.todos.moveToList
 import com.frederikberg.pai.kit.todos.moveUnder
 import com.frederikberg.pai.kit.todos.removeFile
@@ -73,6 +74,7 @@ import com.frederikberg.pai.kit.todos.skip
 import com.frederikberg.pai.kit.todos.snoozeReminder
 import com.frederikberg.pai.kit.todos.takeTheirBody
 import com.frederikberg.pai.kit.todos.unsavedBodyOf
+import com.frederikberg.pai.kit.todos.useDefaultReminders
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.todos.add.ENCRYPT_NEW
@@ -510,7 +512,9 @@ private fun Choices(
             RemindersSheet(
                 ui,
                 state.me?.nudgeDevices,
+                TodoReminders.usual(todo, state.mine?.prefs?.defaultNudges),
                 onAdd = { say(store.addReminder(todo, it), R.string.todos_said_reminder) },
+                onUsual = { say(store.useDefaultReminders(todo), R.string.todos_said_reminder) },
                 onOther = { onChoose(Choice.Reminder) },
                 onRemove = { say(store.removeReminder(it), R.string.todos_said_no_reminder) },
                 onAgain = { say(store.snoozeReminder(it, AGAIN_MINUTES), R.string.todos_said_snoozed) },

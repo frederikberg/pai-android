@@ -1,6 +1,8 @@
 package com.frederikberg.pai.kit.todos
 
 import com.frederikberg.pai.contract.Todo
+import com.frederikberg.pai.contract.TodoDefaultNudge
+import com.frederikberg.pai.contract.TodoDefaultNudges
 import com.frederikberg.pai.contract.TodoNudge
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -125,6 +127,35 @@ object TodoReminders {
         return (byTime + byDay).filter { moment(it, todo)?.isAfter(now) == true }
     }
 
+    /** The reminders the person's settings ([defaults]) give [todo] for the day, the time and the deadline it has. */
+    fun usual(
+        todo: Todo,
+        defaults: TodoDefaultNudges?,
+    ): List<Reminder> {
+        if (defaults == null) return emptyList()
+
+        fun read(
+            entry: TodoDefaultNudge,
+            owed: Boolean,
+        ): Reminder {
+            val minutes = entry.minutes
+            return if (minutes != null) {
+                Reminder.Before(minutes)
+            } else {
+                Reminder.DaysBefore(entry.days ?: 0, entry.time?.take(CLOCK_CHARS) ?: MORNING.toString(), owed)
+            }
+        }
+        val day = todo.whenDay
+        val planned =
+            when {
+                day == null -> emptyList()
+                day.time != null -> defaults.timed
+                else -> defaults.day
+            }
+        return planned.map { read(it, owed = false) } +
+            if (todo.deadline == null) emptyList() else defaults.deadline.map { read(it, owed = true) }
+    }
+
     internal fun fields(reminder: Reminder): Pair<String, JsonElement> =
         when (reminder) {
             is Reminder.At ->
@@ -159,6 +190,10 @@ fun TodosStore.addReminder(
         listOf(TodoOps.on("nudge.set", todo.id, "id" to JsonPrimitive(newId()), TodoReminders.fields(reminder))),
         "Reminder added",
     )
+
+/** Gives [todo] the reminders of the person's settings in place of those it has from there. */
+fun TodosStore.useDefaultReminders(todo: Todo): String =
+    submit(listOf(TodoOps.on("nudge.defaults", todo.id)), "Default reminders")
 
 fun TodosStore.removeReminder(nudge: TodoNudge): String =
     submit(listOf(part("nudge.remove", nudge.id)), "Reminder removed")

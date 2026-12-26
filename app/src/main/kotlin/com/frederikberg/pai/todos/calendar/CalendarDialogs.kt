@@ -28,6 +28,7 @@ import com.frederikberg.pai.kit.todos.CalendarDialog
 import com.frederikberg.pai.kit.todos.CalendarFailure
 import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiDialog
 import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiSheet
@@ -51,7 +52,9 @@ fun DisconnectDialog(
         footer = {
             PaiButton(
                 stringResource(R.string.todos_cal_disconnect),
-                { onConfirm(remove) },
+                style = PaiButtonStyle.Danger,
+                onClick =
+                    { onConfirm(remove) },
                 enabled = events != null && !dialog.busy,
                 modifier = Modifier.fillMaxWidth(),
             )

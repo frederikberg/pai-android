@@ -232,6 +232,27 @@ class TodosFindTest {
         }
 
     @Test
+    fun `a todo takes the reminders of the settings for the time and the deadline it has`() =
+        runBlocking {
+            store.loadMe()
+            // A day without a time and a deadline: nothing is set for the first, one reminder for the second.
+            val ref = "24"
+            store.loadDetail(ref)
+            val todo =
+                store.state.value.details
+                    .getValue(ref)
+                    .todo
+            val usual = TodoReminders.usual(todo, me.prefs!!.defaultNudges)
+            assertEquals(listOf<Reminder>(Reminder.DaysBefore(2, "17:00", owed = true)), usual)
+            taken(store.useDefaultReminders(todo))
+            store.loadDetail(ref)
+            val read =
+                store.state.value.details
+                    .getValue(ref)
+            assertEquals(usual, read.nudges.filter { it.origin == "default" }.map(TodoReminders::meaning))
+        }
+
+    @Test
     fun `a search is kept as the server read it, never one for an earlier text or a bare number`() {
         val words = TodoSearchAnswer(TodoSearchQuery("rezept ", "rezept"))
         assertEquals(KeptSearch("rezept", "rezept"), TodoSearching.keep(words, "rezept "))

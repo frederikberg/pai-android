@@ -103,6 +103,7 @@
     <string name="todos_reminders_none">Nothing reminds you of this yet.</string>
     <string name="todos_reminders_nowhere">No phone or browser takes your reminders right now. Allow notifications for this app in the phone\'s settings.</string>
     <string name="todos_reminders_from_settings">From your settings</string>
+    <string name="todos_reminders_defaults">Use my default reminders</string>
     <string name="todos_reminders_remove">Remove the reminder %1$s</string>
     <string name="todos_reminders_again">Again in 1 hour</string>
     <string name="todos_reminder_own">At a moment of its own</string>

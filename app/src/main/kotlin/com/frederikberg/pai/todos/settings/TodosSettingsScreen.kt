@@ -195,7 +195,7 @@ internal fun GeneralPage(
             row(R.string.todos_time_zone, prefs.timezone.replace('_', ' '), Asking.Zone)
         }
         Explained(stringResource(R.string.todos_day_starts_text))
-        PaiGroup { row(R.string.todos_lead, leadWords(prefs.deadlineLeadDays), Asking.Lead) }
+        PaiGroup { row(R.string.todos_deadlines_show, leadWords(prefs.deadlineLeadDays), Asking.Lead) }
         Explained(stringResource(R.string.todos_lead_text))
     }
     val close = { asking = null }
@@ -228,7 +228,7 @@ internal fun GeneralPage(
         Asking.Lead -> {
             val now = prefs?.deadlineLeadDays ?: 0
             ChoiceSheet(
-                stringResource(R.string.todos_lead),
+                stringResource(R.string.todos_deadlines_show),
                 (LEADS + now).distinct().sorted().map { it to leadWords(it) },
                 now,
                 { at.store.setPrefs("deadline_lead_days" to JsonPrimitive(it)) },

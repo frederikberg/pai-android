@@ -54,6 +54,7 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.hairlineAbove
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
@@ -326,6 +327,9 @@ private fun LogRow(
                 it,
             )
         }
+    val time = at?.let { PaiTime.clock(LocalContext.current, it, zone) }
+    // Beside a title in large text the time would leave it too little room.
+    val below = isLargeText()
     PaiRow(
         row.row.title,
         modifier.testTag(TodosTags.row(entry.completionId)),
@@ -334,8 +338,8 @@ private fun LogRow(
             val open = todo.status.isOpen
             Tick(row.row.copy(done = !open || todo.repeat != null), enabled = canChange && !open, onReopen)
         },
-        second = listOfNotNull(how, who).joinToString(" · ").ifEmpty { null },
-        value = at?.let { PaiTime.clock(LocalContext.current, it, zone) },
+        second = listOfNotNull(time.takeIf { below }, how, who).joinToString(" · ").ifEmpty { null },
+        value = time.takeUnless { below },
         titleIcon = if (row.row.encrypted) PaiIcons.lock else null,
         titleLines = 3,
         atFirstLine = true,
