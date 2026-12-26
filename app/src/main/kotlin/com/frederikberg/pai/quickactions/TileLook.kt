@@ -87,7 +87,7 @@ private fun QuickAction.look(): ActionLook =
         QuickAction.Camera ->
             ActionLook(
                 R.string.quickactions_camera,
-                null,
+                R.string.quickactions_does_camera,
                 R.drawable.ic_photo_camera_fill,
                 PaiHue.Green,
             )
