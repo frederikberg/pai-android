@@ -49,10 +49,11 @@ fun PaiTimeInput(
     }
     TimeInput(
         state,
-        modifier = Modifier.bringIntoViewRequester(requester).onFocusChanged {
-            focused = it.hasFocus
-            if (it.hasFocus) onTouch()
-        },
+        modifier =
+            Modifier.bringIntoViewRequester(requester).onFocusChanged {
+                focused = it.hasFocus
+                if (it.hasFocus) onTouch()
+            },
         colors =
             TimeInputDefaults.colors(
                 timeTextFieldColors =

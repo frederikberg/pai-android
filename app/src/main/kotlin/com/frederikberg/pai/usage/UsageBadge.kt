@@ -80,9 +80,12 @@ fun UsageBadgeContent(
     fun spoken(
         budgets: List<Allowance>,
         alert: Boolean,
-    ) = (budgets.map { usageSentence(context, it) } + listOfNotNull(
-        if (alert) resources.getString(R.string.usage_badge_plan_alert) else null,
-    )).joinToString(". ")
+    ) = (
+        budgets.map { usageSentence(context, it) } +
+            listOfNotNull(
+                if (alert) resources.getString(R.string.usage_badge_plan_alert) else null,
+            )
+    ).joinToString(". ")
 
     if (billing == SessionBilling.MistralPlan) {
         val mistral = usage.guestMistral ?: return
