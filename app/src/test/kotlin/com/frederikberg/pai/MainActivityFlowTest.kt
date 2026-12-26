@@ -97,7 +97,7 @@ class MainActivityFlowTest {
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
             waitForText("Connection")
 
-            compose.onNodeWithTag(SettingsTags.SIGN_OUT).performClick()
+            compose.onNodeWithTag(SettingsTags.SIGN_OUT).performScrollTo().performClick()
             compose.onNodeWithTag(SettingsTags.CONFIRM_SIGN_OUT).performClick()
 
             compose.waitUntil(timeoutMillis = 10_000) {
