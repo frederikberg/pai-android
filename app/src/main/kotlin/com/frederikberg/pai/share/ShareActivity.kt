@@ -36,6 +36,7 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.session.SessionState
 import com.frederikberg.pai.kit.todos.createShared
 import com.frederikberg.pai.kit.todos.sharedTodoTitle
+import com.frederikberg.pai.settings.sleepStore
 import com.frederikberg.pai.todos.todosStore
 import com.frederikberg.pai.ui.theme.PaiTheme
 import kotlinx.coroutines.launch
@@ -143,12 +144,12 @@ class ShareActivity : ComponentActivity() {
                         when (way) {
                             ShareWay.NewSession -> {
                                 intoSession(signedIn, NEW_DRAFT_KEY)
-                                open("pai://createsession")
+                                openOrKeep(graph, signedIn, "pai://createsession")
                             }
                             ShareWay.Session ->
                                 session?.let {
                                     intoSession(signedIn, it)
-                                    open("pai://session/$it")
+                                    openOrKeep(graph, signedIn, "pai://session/$it")
                                 }
                             ShareWay.Todo -> {
                                 val words = title.text.toString()
@@ -172,6 +173,23 @@ class ShareActivity : ComponentActivity() {
 
     /** Over the other app, where none of this app's own messages can be drawn. */
     private fun toast(words: String) = Toast.makeText(applicationContext, words, Toast.LENGTH_LONG).show()
+
+    /** While sleep mode puts sessions away, what was shared waits in the message box and the person is told so. */
+    private fun openOrKeep(
+        graph: AppGraph,
+        connection: Connection,
+        link: String,
+    ) {
+        if (graph
+                .sleepStore(connection)
+                .state.value.asleep
+        ) {
+            toast(getString(R.string.compose_share_asleep))
+            finish()
+        } else {
+            open(link)
+        }
+    }
 
     private fun open(link: String) {
         startActivity(

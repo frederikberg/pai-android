@@ -1,6 +1,5 @@
 package com.frederikberg.pai.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,7 +14,6 @@ import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.RowOpens
-import com.frederikberg.pai.ui.kit.SectionLabel
 import java.time.Instant
 
 object NotificationTags {
@@ -50,10 +48,7 @@ fun NotificationsPage(
     pauseAndSleep: @Composable () -> Unit = {},
 ) {
     PageIntro(stringResource(R.string.settings_notifications_intro))
-    Column {
-        SectionLabel(stringResource(R.string.settings_this_phone), inset = 4.dp)
-        thisPhone()
-    }
+    thisPhone()
     pauseAndSleep()
     if (rows.isNotEmpty()) {
         PageSection(

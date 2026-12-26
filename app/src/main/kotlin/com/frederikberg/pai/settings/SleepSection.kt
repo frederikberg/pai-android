@@ -35,6 +35,7 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiHue
 import java.time.LocalDate
 import java.time.ZoneId
@@ -223,7 +224,7 @@ fun PinSheet(
             PaiField(
                 state = pin,
                 placeholder = stringResource(R.string.settings_sleep_pin),
-                modifier = Modifier.testTag(SleepTags.PIN),
+                modifier = Modifier.focusWhenShown().testTag(SleepTags.PIN),
                 error = if (wrong) stringResource(R.string.settings_sleep_wrong_pin) else null,
                 secure = true,
                 keyboardOptions = PIN_KEYS,
@@ -260,7 +261,7 @@ private fun NewPinSheet(
             PaiField(
                 state = first,
                 placeholder = stringResource(R.string.settings_sleep_pin),
-                modifier = Modifier.testTag(SleepTags.PIN),
+                modifier = Modifier.focusWhenShown().testTag(SleepTags.PIN),
                 secure = true,
                 keyboardOptions = PIN_KEYS,
             )
