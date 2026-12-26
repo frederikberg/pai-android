@@ -53,6 +53,7 @@ import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
 import com.frederikberg.pai.playback.PlaybackBar
 import com.frederikberg.pai.sessions.SessionDot
+import com.frederikberg.pai.sessions.SessionModelPicker
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
 import com.frederikberg.pai.usage.UsageBadge

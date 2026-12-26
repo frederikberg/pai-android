@@ -12,10 +12,12 @@ import com.frederikberg.pai.contract.SessionSearchRanking
 import com.frederikberg.pai.contract.WithdrawPendingResponse
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
+import com.frederikberg.pai.kit.net.RawBody
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -152,6 +154,19 @@ suspend fun ApiClient.setSessionImagesAsText(
     sessionId: String,
     on: Boolean,
 ): Session = patchSession(sessionId, buildJsonObject { put("images_as_text", on) })
+
+/** How long the session may sit idle before it is closed: minutes, 0 to keep it open, null for the server's default. */
+suspend fun ApiClient.setSessionIdleTimeout(
+    sessionId: String,
+    minutes: Int?,
+): Session =
+    patchSession(sessionId, buildJsonObject { put("idle_timeout_minutes", minutes?.let(::JsonPrimitive) ?: JsonNull) })
+
+/** The transcript as a file, only what was said from [since] on (ISO 8601) where one is named. */
+suspend fun ApiClient.exportSessionSince(
+    sessionId: String,
+    since: String? = null,
+): RawBody = sendRaw("/session/$sessionId/export", query = query("since" to since))
 
 /** The answer to [compactAndCloseSession] when a run for the session is already in flight. */
 const val COMPACT_ALREADY_RUNNING = "already_running"

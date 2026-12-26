@@ -16,6 +16,7 @@ import com.frederikberg.pai.kit.api.renameSession
 import com.frederikberg.pai.kit.api.resumeSession
 import com.frederikberg.pai.kit.api.searchSessions
 import com.frederikberg.pai.kit.api.sessionsChangedSince
+import com.frederikberg.pai.kit.api.setSessionIdleTimeout
 import com.frederikberg.pai.kit.api.setSessionImagesAsText
 import com.frederikberg.pai.kit.api.setSessionPinned
 import com.frederikberg.pai.kit.api.setSessionTitleLocked
@@ -81,6 +82,11 @@ interface SessionsRemote {
     suspend fun setImagesAsText(
         id: String,
         on: Boolean,
+    ): Session
+
+    suspend fun setIdleTimeout(
+        id: String,
+        minutes: Int?,
     ): Session
 
     suspend fun close(id: String): CloseResponse
@@ -155,6 +161,11 @@ class ApiSessionsRemote(
         id: String,
         on: Boolean,
     ) = api.setSessionImagesAsText(id, on)
+
+    override suspend fun setIdleTimeout(
+        id: String,
+        minutes: Int?,
+    ) = api.setSessionIdleTimeout(id, minutes)
 
     override suspend fun close(id: String) = api.closeSession(id)
 

@@ -1,36 +1,32 @@
 package com.frederikberg.pai.sessions
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.sessions.Dot
 import com.frederikberg.pai.kit.sessions.SessionRows
-import com.frederikberg.pai.kit.sessions.SessionTime
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.StateDot
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.Instant
-import java.time.ZoneId
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 
-/** The words for a session's dot; the same text the screen reader says. */
+/** The words for what a session is doing. */
 @Composable
 fun dotLabel(dot: Dot): String =
     stringResource(
@@ -44,12 +40,18 @@ fun dotLabel(dot: Dot): String =
         },
     )
 
+/** A wire timestamp as a moment, null where it is absent or unreadable. */
+fun momentOf(iso: String?): Instant? =
+    try {
+        iso?.let { OffsetDateTime.parse(it).toInstant() }
+    } catch (_: DateTimeParseException) {
+        null
+    }
+
 /**
- * One session: its dot, its name (behind its project), a pin when pinned, when it last did anything,
- * and what it has running. A session that waits on the person, or needs attention, says so in words
- * beside its colour, since those are the two the person must act on.
+ * One session: its dot, its name (a pin after it when pinned), when it last did anything, and under the name what it
+ * is doing: waiting for the person, working or stopped say so in words, otherwise the line is how it began.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SessionRow(
     session: Session,
@@ -58,65 +60,47 @@ fun SessionRow(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = PaiColors.current
+    val context = LocalContext.current
     val dot = SessionRows.dot(session)
     val state = dotLabel(dot)
-    val locale = LocalConfiguration.current.locales[0]
     val time =
-        remember(session.lastActivityAt, session.createdAt, now, locale) {
-            SessionTime.label(SessionRows.activityAt(session), now, ZoneId.systemDefault(), locale)
+        remember(session.lastActivityAt, session.createdAt, now, context) {
+            momentOf(SessionRows.activityAt(session))?.let { PaiTime.moment(context, it, now) }
         }
-    val agents = session.activityCounts?.agents ?: 0
-    val tasks = session.activityCounts?.tasks ?: 0
-    val tokens = SessionRows.tokens(session.sessionTokens)
+    val preview = SessionRows.preview(session)
+    val closed = dot == Dot.Closed
+    val closedLine = preview?.let { stringResource(R.string.sessions_closed_line, it) } ?: state
     val pinned = session.pinnedAt != null
-    Row(
-        modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .semantics(mergeDescendants = true) { stateDescription = state }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SessionDot(session.displayState)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    SessionRows.title(session) ?: stringResource(R.string.sessions_untitled),
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (pinned) {
-                    PinIcon(
-                        stringResource(R.string.sessions_pinned),
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                        Modifier.size(14.dp),
-                    )
-                }
-            }
-            val details =
-                listOfNotNull(
-                    time,
-                    if (agents > 0) pluralStringResource(R.plurals.sessions_agents, agents, agents) else null,
-                    if (tasks > 0) pluralStringResource(R.plurals.sessions_tasks, tasks, tasks) else null,
-                    tokens?.let { stringResource(R.string.sessions_tokens, it) },
-                )
-            if (details.isNotEmpty()) {
-                Text(
-                    details.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+    val pinnedWords = stringResource(R.string.sessions_pinned)
+    val second: AnnotatedString? =
         when (dot) {
-            Dot.Blocked -> Text(state, style = MaterialTheme.typography.labelMedium, color = PaiColors.roles.warn)
-            Dot.Error -> Text(state, style = MaterialTheme.typography.labelMedium, color = PaiColors.roles.error)
-            else -> Unit
+            Dot.Blocked -> said(state, SpanStyle(color = colors.amber.text, fontWeight = FontWeight.SemiBold))
+            Dot.Working, Dot.Starting ->
+                said(state, SpanStyle(color = colors.accentText, fontWeight = FontWeight.SemiBold))
+            Dot.Error -> said(state, SpanStyle(color = colors.red.text, fontWeight = FontWeight.SemiBold))
+            Dot.Closed -> said(closedLine, SpanStyle(color = colors.on3))
+            Dot.Done -> preview?.let(::AnnotatedString)
         }
-    }
+    PaiRow(
+        title = AnnotatedString(sessionName(session)),
+        modifier =
+            modifier.semantics {
+                stateDescription = if (pinned) "$state, $pinnedWords" else state
+            },
+        leading = { StateDot(PaiColors.roles.dot(session.displayState)) },
+        second = second,
+        secondLines = 1,
+        value = time,
+        atFirstLine = true,
+        titleIcon = PaiIcons.keepFill.takeIf { pinned },
+        titleStyle = if (closed) PaiType.row.copy(color = colors.on2) else PaiType.row,
+        onLongClick = onLongClick,
+        onClick = onClick,
+    )
 }
+
+private fun said(
+    text: String,
+    style: SpanStyle,
+) = buildAnnotatedString { withStyle(style) { append(text) } }

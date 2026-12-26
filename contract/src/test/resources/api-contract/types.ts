@@ -180,6 +180,7 @@ export interface SessionType {
   name: string;
   icon: string;
   working_dir?: string;
+  shared?: boolean;
 }
 
 export interface SkillEntry {
@@ -294,6 +295,18 @@ export interface Usage {
   guest?: GuestUsage;
 }
 
+export interface GuestCreditShare {
+  state: 'ok' | 'warning' | 'economy' | 'paused';
+  percent: number;
+  level: UsagePaceLevel;
+  resets_at: string;
+}
+
+export interface GuestCredit {
+  enabled: boolean;
+  share: GuestCreditShare | null;
+}
+
 export interface BrowseResult {
   path: string;
   directories: string[];
@@ -306,6 +319,13 @@ export type SessionBilling = 'claude_plan' | 'mistral_plan' | 'api';
 
 export interface VibeAccount {
   signed_in: boolean;
+  health?: CredentialHealth | null;
+  login?: VibeLogin | null;
+  last_error?: string | null;
+  checked_at?: string | null;
+  signed_in_once?: boolean;
+  sign_in_lost?: boolean;
+  plan_models?: string[];
   plan: string | null;
   month_pct: number | null;
   month_resets_at: string | null;
@@ -342,6 +362,8 @@ export interface SessionModelsResponse {
 export interface ApiSessionModelInfo {
   id: string;
   provider: string;
+  label: string;
+  hint: string | null;
   effort_levels: string[];
 }
 

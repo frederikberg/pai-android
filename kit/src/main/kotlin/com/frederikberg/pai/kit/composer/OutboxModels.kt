@@ -27,6 +27,8 @@ sealed interface OutboxTarget {
         val model: String?,
         val thinking: String?,
         val noMemory: Boolean,
+        /** The namespace a guest's ultra-fast chat is filed in; null where the server decides. */
+        val namespace: String? = null,
     ) : OutboxTarget {
         override val key get() = "new"
         override val draftKey get() = NEW_DRAFT_KEY

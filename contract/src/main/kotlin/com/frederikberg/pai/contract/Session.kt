@@ -2,6 +2,7 @@ package com.frederikberg.pai.contract
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** One answer option of a [Blocker]; [key] is what answering sends back. */
 @Serializable
@@ -119,6 +120,8 @@ data class SessionType(
     val name: String,
     val icon: String,
     @SerialName("working_dir") val workingDir: String? = null,
+    /** On a guest's namespace type: others read that namespace's sessions too. */
+    val shared: Boolean = false,
 )
 
 /**
@@ -150,6 +153,13 @@ data class SessionModelInfo(
 @Serializable
 data class VibeAccount(
     @SerialName("signed_in") val signedIn: Boolean,
+    val health: CredentialHealth? = null,
+    val login: JsonElement? = null,
+    @SerialName("last_error") val lastError: String? = null,
+    @SerialName("checked_at") val checkedAt: String? = null,
+    @SerialName("signed_in_once") val signedInOnce: Boolean = false,
+    @SerialName("sign_in_lost") val signInLost: Boolean = false,
+    @SerialName("plan_models") val planModels: List<String> = emptyList(),
     val plan: String? = null,
     @SerialName("month_pct") val monthPct: Double? = null,
     @SerialName("month_resets_at") val monthResetsAt: String? = null,
@@ -164,6 +174,10 @@ data class VibeAccount(
 data class ApiSessionModelInfo(
     val id: String,
     val provider: String,
+    /** The model's plain name ("Haiku 5.5"), empty from a server that sends none. */
+    val label: String = "",
+    /** One word on how it compares with the others, where there is one. */
+    val hint: String? = null,
     @SerialName("effort_levels") val effortLevels: List<String> = emptyList(),
 )
 

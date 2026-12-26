@@ -1,20 +1,8 @@
-package com.frederikberg.pai.transcript
+package com.frederikberg.pai.sessions
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,6 +27,15 @@ import com.frederikberg.pai.kit.transcript.ModelSwitchOutcome
 import com.frederikberg.pai.kit.transcript.SessionModelRemote
 import com.frederikberg.pai.kit.transcript.SessionModelSwitch
 import com.frederikberg.pai.kit.transcript.SessionModelSwitchStore
+import com.frederikberg.pai.ui.kit.ChipRow
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiRadio
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
 
 object ModelSheetTags {
@@ -51,18 +48,17 @@ object ModelSheetTags {
     fun thinking(level: String) = "session-model-thinking-$level"
 }
 
-/** One choice of the picker: its name and whether it is what the session runs on. */
+/** One choice of the picker: its name, and one word on how it compares where the server has one. */
 data class ModelChoice(
     val id: String,
     val label: String,
+    val hint: String? = null,
 )
 
 /**
- * The picker the header's model chip opens: one tap on a model switches this session to it. An API
- * session also lists the thinking levels of its model, and stays open after a pick because the levels
- * depend on the model just chosen. [busy] holds every row while a switch is on its way.
+ * The model picker: one tap on a model takes it. Where the chosen model can think more or less, its levels stand as
+ * chips under it. [busy] holds every row while a switch is on its way.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionModelSheet(
     models: List<ModelChoice>,
@@ -76,81 +72,60 @@ fun SessionModelSheet(
     onThinking: (String) -> Unit,
     onDismiss: () -> Unit,
     staleNote: String? = null,
+    title: String = stringResource(R.string.transcript_model_title),
+    footer: String? = stringResource(R.string.transcript_model_footer),
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ModelSheetTags.SHEET)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            Text(
-                stringResource(R.string.transcript_model_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            if (!loaded && models.isEmpty()) {
-                Text(
-                    stringResource(R.string.transcript_model_loading),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-            models.forEach { Choice(it, it.id == selectedModel, !busy, ModelSheetTags.model(it.id)) { onModel(it.id) } }
-            if (thinkingLevels.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Text(
-                    stringResource(R.string.transcript_model_thinking),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-                thinkingLevels.forEach {
-                    Choice(it, it.id == selectedThinking, !busy, ModelSheetTags.thinking(it.id)) { onThinking(it.id) }
+    PaiSheet(onDismiss, Modifier.testTag(ModelSheetTags.SHEET), title = title) {
+        if (!loaded && models.isEmpty()) LoadingText(Modifier.padding(horizontal = 4.dp))
+        if (models.isNotEmpty()) {
+            PaiGroup(Modifier.padding(horizontal = 16.dp)) {
+                models.forEach { choice ->
+                    val chosen = choice.id == selectedModel
+                    Column {
+                        PaiRow(
+                            title = choice.label,
+                            second = choice.hint,
+                            trailing = { PaiRadio(chosen) },
+                            modifier =
+                                Modifier
+                                    .selectable(chosen, enabled = !busy, role = Role.RadioButton) {
+                                        onModel(choice.id)
+                                    }.testTag(ModelSheetTags.model(choice.id)),
+                        )
+                        if (chosen && thinkingLevels.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.transcript_model_thinking),
+                                style = PaiType.label,
+                                color = PaiColors.current.on2,
+                                modifier = Modifier.padding(start = 16.dp, bottom = 4.dp),
+                            )
+                            ChipRow(Modifier.padding(bottom = 8.dp)) {
+                                thinkingLevels.forEach { level ->
+                                    PaiChip(
+                                        level.label,
+                                        Modifier.testTag(ModelSheetTags.thinking(level.id)),
+                                        selected = level.id == selectedThinking,
+                                        onClick = if (busy) null else ({ onThinking(level.id) }),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            error?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(ModelSheetTags.ERROR),
-                )
-            }
-            staleNote?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(ModelSheetTags.STALE_NOTE),
-                )
-            }
-            Text(
-                stringResource(R.string.transcript_model_footer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp),
-            ) { Text(stringResource(R.string.transcript_model_done)) }
         }
+        error?.let { Note(it, PaiColors.current.red.text, Modifier.testTag(ModelSheetTags.ERROR)) }
+        staleNote?.let { Note(it, PaiColors.current.on2, Modifier.testTag(ModelSheetTags.STALE_NOTE)) }
+        footer?.let { Note(it, PaiColors.current.on2) }
     }
 }
 
 @Composable
-private fun Choice(
-    choice: ModelChoice,
-    selected: Boolean,
-    enabled: Boolean,
-    tag: String,
-    onClick: () -> Unit,
-) {
-    ListItem(
-        headlineContent = { Text(choice.label) },
-        trailingContent = if (selected) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
-        modifier =
-            Modifier
-                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-                .testTag(tag),
-    )
-}
+private fun Note(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) = Text(text, style = PaiType.body2, color = color, modifier = modifier.padding(horizontal = 20.dp, vertical = 8.dp))
 
 /**
  * The picker for one open session, wired to the server: reads the catalogue when it opens, switches
@@ -189,7 +164,10 @@ fun SessionModelPicker(
                 ?.effortLevels
                 .orEmpty()
         SessionModelSheet(
-            models = catalog?.models.orEmpty().map { ModelChoice(it.id, NewSessionRules.apiModelLabel(it.id)) },
+            models =
+                catalog?.models.orEmpty().map {
+                    ModelChoice(it.id, it.label.ifEmpty { NewSessionRules.apiModelLabel(it.id) }, it.hint)
+                },
             selectedModel = model,
             thinkingLevels = levels.map { ModelChoice(it, NewSessionRules.effortLabel(it)) },
             selectedThinking = thinking,

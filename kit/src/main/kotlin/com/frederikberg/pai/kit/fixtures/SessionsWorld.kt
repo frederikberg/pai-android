@@ -238,6 +238,7 @@ internal class SessionsWorld(
             return answer(
                 listOf(
                     obj("id" to "ns-$NAMESPACE", "name" to "Waltraud", "icon" to "🏠"),
+                    obj("id" to "ns-familie", "name" to "Familie", "icon" to "👪", "shared" to true),
                     obj("id" to "ultrafast", "name" to "Ultra-fast", "icon" to "🚀"),
                 ),
             )

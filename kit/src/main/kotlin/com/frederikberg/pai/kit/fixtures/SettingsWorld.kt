@@ -157,19 +157,16 @@ internal class SettingsWorld(
     private fun credit() =
         obj(
             "enabled" to true,
-            "namespaces" to
-                listOf(
-                    obj(
-                        "namespace" to "waltraud",
-                        "state" to if (over) "paused" else "warning",
-                        "percent" to if (over) 312.0 else 84.0,
-                        "level" to if (over) "far_over" else "slightly_over",
-                        "resets_at" to
-                            time.today
-                                .plusMonths(1)
-                                .withDayOfMonth(1)
-                                .toString() + "T00:00:00+00:00",
-                    ),
+            "share" to
+                obj(
+                    "state" to if (over) "paused" else "warning",
+                    "percent" to if (over) 312.0 else 84.0,
+                    "level" to if (over) "far_over" else "slightly_over",
+                    "resets_at" to
+                        time.today
+                            .plusMonths(1)
+                            .withDayOfMonth(1)
+                            .toString() + "T00:00:00+00:00",
                 ),
         )
 

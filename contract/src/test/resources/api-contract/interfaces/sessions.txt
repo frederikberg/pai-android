@@ -20,3 +20,5 @@ TurnState
 WithdrawPendingResponse
 WithdrawnSend
 SetSessionModelResponse
+GuestCredit
+GuestCreditShare

@@ -16,6 +16,8 @@ sealed interface TransferTarget {
 
     data object NewSession : TransferTarget
 
+    data object Nobody : TransferTarget
+
     companion object {
         /** The target that puts an item back with [owner], for an Undo. Null when no move can reach [owner]. */
         fun returningTo(owner: OpenItemOwner): TransferTarget? =

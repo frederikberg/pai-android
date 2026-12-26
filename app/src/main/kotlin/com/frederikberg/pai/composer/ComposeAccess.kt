@@ -10,6 +10,7 @@ import com.frederikberg.pai.kit.composer.PendingSends
 import com.frederikberg.pai.kit.drafts.DraftLines
 import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.newsession.PreferenceSpaceMemory
 import com.frederikberg.pai.playback.playbackIsOn
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.transcript.transcriptFacts
@@ -48,7 +49,9 @@ fun AppGraph.composerHub(connection: Connection): ComposerHub =
 
 /** The session types, models, folders and Claude sign-in the new-session screen offers. */
 fun AppGraph.newSessionStore(connection: Connection): NewSessionStore =
-    connectionStores.get(connection, NewSessionStore::class) { NewSessionStore(connection.api) }
+    connectionStores.get(connection, NewSessionStore::class) {
+        NewSessionStore(connection.api, PreferenceSpaceMemory(prefs("compose")))
+    }
 
 private fun AppGraph.tell(
     connection: Connection,

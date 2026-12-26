@@ -1,14 +1,12 @@
 package com.frederikberg.pai.sessions
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,38 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -57,18 +29,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
@@ -86,18 +59,40 @@ import com.frederikberg.pai.kit.sessions.SessionViewport
 import com.frederikberg.pai.kit.sessions.TimeWindow
 import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.SlideBackAfterSwipe
-import com.frederikberg.pai.ui.paddingAboveKeyboard
+import com.frederikberg.pai.ui.kit.ChipRow
+import com.frederikberg.pai.ui.kit.EmptyState
+import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiFab
+import com.frederikberg.pai.ui.kit.PaiField
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRefresh
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.focusWhenShown
+import com.frederikberg.pai.ui.kit.hairlineAbove
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.time.Instant
 
 /** What the session list screen asks of the rest of the app. */
 class SessionsCallbacks(
-    val actions: SessionActionCallbacks = SessionActionCallbacks(),
     val onBack: () -> Unit = {},
     val onOpenSession: (String) -> Unit = {},
+    /** A long press: the sheet with everything that can be done with the session. */
+    val onActions: (String) -> Unit = {},
     val onNewSession: () -> Unit = {},
-    val onSettings: () -> Unit = {},
+    val onTogglePin: (Session) -> Unit = {},
+    val onClose: (Session) -> Unit = {},
+    /** True when a close of this session cannot be taken back and so asks first. */
+    val closeNeedsYes: (Session) -> Boolean = { false },
     val onRefresh: suspend () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onScope: (SessionListScope) -> Unit = {},
@@ -122,19 +117,18 @@ class SessionsCallbacks(
 private sealed interface Entry {
     val key: String
 
-    data class Banner(
+    data object Chips : Entry {
+        override val key = "~chips"
+    }
+
+    data class Note(
         override val key: String,
-        val text: Int,
+        val text: String,
         val error: Boolean = false,
     ) : Entry
 
-    data class Problem(
-        override val key: String,
-        val text: String,
-    ) : Entry
-
     data class Empty(
-        val text: Int,
+        val why: ListEmpty,
     ) : Entry {
         override val key = "~empty"
     }
@@ -145,7 +139,7 @@ private sealed interface Entry {
         override val key = "~failed"
     }
 
-    data class Progress(
+    data class Loading(
         override val key: String,
     ) : Entry
 
@@ -162,39 +156,46 @@ private sealed interface Entry {
     }
 }
 
+@Composable
 private fun entriesOf(
     list: SessionListState,
     content: SessionListContent,
     search: SessionSearchState,
-): List<Entry> =
-    buildList {
-        content.error?.let { add(Entry.Problem("~error", it)) }
+): List<Entry> {
+    val refreshFailed = content.error?.let { stringResource(R.string.sessions_refresh_failed, it) }
+    val searching = stringResource(R.string.sessions_searching_meaning)
+    val unavailable = stringResource(R.string.sessions_semantic_unavailable)
+    val truncated = stringResource(R.string.sessions_truncated)
+    return buildList {
+        add(Entry.Chips)
+        refreshFailed?.let { add(Entry.Note("~error", it, error = true)) }
         when (content.semanticStatus) {
-            SemanticPhase.Searching -> add(Entry.Banner("~semantic", R.string.sessions_searching_meaning))
-            SemanticPhase.Unavailable -> add(Entry.Banner("~semantic", R.string.sessions_semantic_unavailable))
+            SemanticPhase.Searching -> add(Entry.Note("~semantic", searching))
+            SemanticPhase.Unavailable -> add(Entry.Note("~semantic", unavailable))
             else -> Unit
         }
-        if (content.truncated) add(Entry.Banner("~truncated", R.string.sessions_truncated))
+        if (content.truncated) add(Entry.Note("~truncated", truncated))
         val failed = list.phase as? SessionListPhase.Failed
         when {
-            content.empty == ListEmpty.Loading -> add(Entry.Progress("~progress-first"))
+            content.empty == ListEmpty.Loading -> add(Entry.Loading("~loading-first"))
             failed != null && !search.isServerFiltered && content.items.isEmpty() -> add(Entry.Failed(failed.message))
-            content.empty == ListEmpty.NoSessionsYet -> add(Entry.Empty(R.string.sessions_empty_none))
-            content.empty == ListEmpty.NoMatchingSessions -> add(Entry.Empty(R.string.sessions_empty_no_match))
+            content.empty == ListEmpty.NoSessionsYet -> add(Entry.Empty(content.empty))
+            content.empty == ListEmpty.NoMatchingSessions -> add(Entry.Empty(content.empty))
             else -> Unit
         }
         content.items.forEach { item ->
             if (item.startsLessLikely) add(Entry.Divider(item.id))
             add(Entry.Row(item))
         }
-        if (content.loadingMore) add(Entry.Progress("~progress-more"))
+        if (content.loadingMore) add(Entry.Loading("~loading-more"))
     }
+}
 
 /**
- * The session list: scope and filters above, the live rows below. Row content follows the server at
- * once while row positions are held while the list is touched, scrolling, or scrolled away from its top.
+ * The session list: the live rows, their filters as chips under the title, search in place of the title. Row content
+ * follows the server at once while row positions are held while the list is touched, scrolling, or scrolled away from
+ * its top.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(
     list: SessionListState,
@@ -204,219 +205,175 @@ fun SessionsScreen(
     viewport: SessionViewport?,
     callbacks: SessionsCallbacks,
 ) {
-    var actionsFor by remember { mutableStateOf<Session?>(null) }
-    var renameFor by remember { mutableStateOf<Session?>(null) }
+    var filtering by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<SessionConfirmation?>(null) }
+    val filtered = list.hideClosed || search.window != null
     BackHandler(enabled = search.open) { callbacks.onSearchOpen(false) }
-    Scaffold(
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (search.open) SearchField(search, callbacks) else Text(stringResource(R.string.app_sessions))
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (search.open) callbacks.onSearchOpen(false) else callbacks.onBack() }) {
-                        if (search.open) {
-                            Icon(Icons.Filled.Close, stringResource(R.string.sessions_search_close))
-                        } else {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                        }
-                    }
-                },
-                actions = {
-                    if (!search.open) {
-                        AppHeaderActions(
-                            before = {
-                                IconButton(
-                                    onClick = callbacks.onNewSession,
-                                    modifier = Modifier.testTag(SessionsTags.NEW),
-                                ) {
-                                    Icon(Icons.Filled.Add, stringResource(R.string.sessions_new))
-                                }
-                            },
-                            after = {
-                                IconButton(
-                                    onClick = callbacks.onSettings,
-                                    modifier = Modifier.testTag(SessionsTags.SETTINGS),
-                                ) {
-                                    Icon(Icons.Filled.Settings, stringResource(R.string.start_settings))
-                                }
-                            },
-                        )
-                    }
-                },
-            )
+            if (search.open) {
+                SearchBar(search, callbacks)
+            } else {
+                FirstScreenBar(stringResource(R.string.app_sessions), onBack = callbacks.onBack) {
+                    AppHeaderActions(
+                        before = {
+                            PaiIconButton(
+                                PaiIcons.search,
+                                stringResource(R.string.sessions_search),
+                                { callbacks.onSearchOpen(true) },
+                                Modifier.testTag(SessionsTags.SEARCH),
+                            )
+                            PaiIconButton(
+                                PaiIcons.tune,
+                                stringResource(
+                                    if (filtered) R.string.sessions_filters_active else R.string.sessions_filters,
+                                ),
+                                { filtering = true },
+                                Modifier.testTag(SessionsTags.FILTERS),
+                                tint = if (filtered) PaiColors.current.accentText else PaiColors.current.on,
+                            )
+                        },
+                    )
+                }
+            }
         },
+        fab =
+            if (search.open) {
+                null
+            } else {
+                {
+                    PaiFab(
+                        PaiIcons.editSquare,
+                        stringResource(R.string.sessions_new),
+                        callbacks.onNewSession,
+                        Modifier.testTag(SessionsTags.NEW),
+                        text = stringResource(R.string.sessions_new),
+                    )
+                }
+            },
     ) { padding ->
-        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
-            ScopeRow(list.scope, callbacks.onScope)
-            if (search.open) ModeRow(search, callbacks)
-            FilterRow(list, search, callbacks)
-            SessionRowList(list, search, content, now, viewport, callbacks, onActions = {
-                actionsFor = it
-            }, onConfirm = {
-                confirm =
-                    it
-            })
-        }
+        SessionRowList(list, search, content, now, viewport, padding, callbacks) { confirm = it }
     }
-    actionsFor?.let { session ->
-        SessionActionsSheet(
-            session = session,
-            callbacks = callbacks.actions,
-            onRename = { renameFor = session },
-            onConfirm = { confirm = it },
-            onDismiss = { actionsFor = null },
+    if (filtering) {
+        SessionFiltersSheet(
+            hideClosed = list.hideClosed,
+            window = search.window,
+            onHideClosed = callbacks.onHideClosed,
+            onWindow = callbacks.onWindow,
+            onDismiss = { filtering = false },
         )
     }
-    renameFor?.let { SessionRenameDialog(it, callbacks.actions) { renameFor = null } }
-    confirm?.let { SessionConfirmDialog(it, callbacks.actions) { confirm = null } }
+    confirm?.let { asked ->
+        SessionConfirmDialog(asked, onYes = { callbacks.onClose(asked.session) }, onDismiss = { confirm = null })
+    }
 }
 
 @Composable
-private fun SearchField(
+private fun SearchBar(
     search: SessionSearchState,
     callbacks: SessionsCallbacks,
 ) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     // The field owns its text while it is typed into: a value read back through the store's flow lags the keys.
-    var text by remember { mutableStateOf(search.text) }
-    TextField(
-        value = text,
-        onValueChange = {
-            text = it
-            callbacks.onSearchText(it)
-        },
-        placeholder = {
-            Text(stringResource(if (search.semantic) R.string.sessions_hint_meaning else R.string.sessions_hint_text))
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { callbacks.onSearchCommit() }),
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-            ),
-        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag(SessionsTags.SEARCH_FIELD),
-    )
-}
-
-@Composable
-private fun ScopeRow(
-    scope: SessionListScope,
-    onScope: (SessionListScope) -> Unit,
-) {
-    val labels =
-        listOf(
-            SessionListScope.Manual to R.string.sessions_scope_manual,
-            SessionListScope.Scheduled to R.string.sessions_scope_scheduled,
-            SessionListScope.Both to R.string.sessions_scope_both,
+    val state = rememberTextFieldState(search.text)
+    val report by rememberUpdatedState(callbacks.onSearchText)
+    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.drop(1).collect { report(it) } }
+    PushedBar(onBack = { callbacks.onSearchOpen(false) }) {
+        PaiField(
+            state = state,
+            placeholder =
+                stringResource(
+                    if (search.semantic) R.string.sessions_hint_meaning else R.string.sessions_hint_text,
+                ),
+            modifier =
+                Modifier
+                    .padding(
+                        end = 12.dp,
+                        top = 6.dp,
+                        bottom = 6.dp,
+                    ).focusWhenShown()
+                    .testTag(SessionsTags.SEARCH_FIELD),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { callbacks.onSearchCommit() },
         )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        labels.forEachIndexed { index, (choice, label) ->
-            SegmentedButton(
-                selected = scope == choice,
-                onClick = { onScope(choice) },
-                shape = SegmentedButtonDefaults.itemShape(index, labels.size),
-                modifier = Modifier.testTag(SessionsTags.scope(choice.wire)),
-            ) { Text(stringResource(label)) }
-        }
     }
 }
 
+/** What is on screen in the chips: which sessions, what is filtered out, and while searching how. */
 @Composable
-private fun ModeRow(
-    search: SessionSearchState,
-    callbacks: SessionsCallbacks,
-) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        SegmentedButton(
-            selected = !search.semantic,
-            onClick = { callbacks.onSemantic(false) },
-            shape = SegmentedButtonDefaults.itemShape(0, 2),
-            modifier = Modifier.testTag(SessionsTags.MODE_TEXT),
-        ) { Text(stringResource(R.string.sessions_mode_text)) }
-        SegmentedButton(
-            selected = search.semantic,
-            onClick = { callbacks.onSemantic(true) },
-            shape = SegmentedButtonDefaults.itemShape(1, 2),
-            modifier = Modifier.testTag(SessionsTags.MODE_MEANING),
-        ) { Text(stringResource(R.string.sessions_mode_meaning)) }
-    }
-}
-
-/** What is set, each clearable with a tap, and the two menus: time window and "hide closed". */
-@Composable
-private fun FilterRow(
+private fun Chips(
     list: SessionListState,
     search: SessionSearchState,
     callbacks: SessionsCallbacks,
 ) {
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (list.hideClosed) {
-                AssistChip(
-                    onClick = { callbacks.onHideClosed(false) },
-                    label = { Text(stringResource(R.string.sessions_closed_hidden)) },
-                    trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.sessions_clear_closed_hidden)) },
-                    modifier = Modifier.testTag(SessionsTags.HIDE_CLOSED_CHIP),
-                )
-            }
-            search.window?.let { window ->
-                val label = windowLabel(window)
-                AssistChip(
-                    onClick = { callbacks.onWindow(null) },
-                    label = { Text(label) },
-                    trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.sessions_window_clear, label)) },
-                    modifier = Modifier.testTag(SessionsTags.WINDOW_CHIP),
-                )
-            }
+    ChipRow {
+        if (search.open) {
+            PaiChip(
+                stringResource(R.string.sessions_mode_text),
+                Modifier.testTag(SessionsTags.MODE_TEXT),
+                selected = !search.semantic,
+                onClick = { callbacks.onSemantic(false) },
+            )
+            PaiChip(
+                stringResource(R.string.sessions_mode_meaning),
+                Modifier.testTag(SessionsTags.MODE_MEANING),
+                selected = search.semantic,
+                onClick = { callbacks.onSemantic(true) },
+            )
+        } else if (list.scope != SessionListScope.Manual || list.rows.any(SessionListScope.Scheduled::includes)) {
+            ScopeChips(list.scope, callbacks.onScope)
         }
-        if (!search.open) {
-            IconButton(onClick = { callbacks.onSearchOpen(true) }, modifier = Modifier.testTag(SessionsTags.SEARCH)) {
-                Icon(Icons.Filled.Search, stringResource(R.string.sessions_search))
-            }
+        if (list.hideClosed) {
+            val words = stringResource(R.string.sessions_closed_hidden)
+            PaiChip(
+                words,
+                Modifier.testTag(SessionsTags.HIDE_CLOSED_CHIP),
+                onRemove = { callbacks.onHideClosed(false) },
+            )
         }
-        WindowMenu(search.window, callbacks.onWindow)
-        FiltersMenu(list.hideClosed, callbacks.onHideClosed)
+        search.window?.let { window ->
+            PaiChip(
+                windowLabel(window),
+                Modifier.testTag(SessionsTags.WINDOW_CHIP),
+                onRemove = { callbacks.onWindow(null) },
+            )
+        }
     }
 }
 
+/** "Yours" and "Scheduled", each on or off; one of them always is. */
 @Composable
-private fun FiltersMenu(
-    hideClosed: Boolean,
-    onHideClosed: (Boolean) -> Unit,
+private fun ScopeChips(
+    scope: SessionListScope,
+    onScope: (SessionListScope) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag(SessionsTags.FILTERS)) {
-            Icon(
-                Icons.Filled.MoreVert,
-                stringResource(if (hideClosed) R.string.sessions_filters_active else R.string.sessions_filters),
-                tint =
-                    if (hideClosed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.sessions_hide_closed)) },
-                leadingIcon = { Checkbox(checked = hideClosed, onCheckedChange = null) },
-                onClick = {
-                    open = false
-                    onHideClosed(!hideClosed)
-                },
-                modifier = Modifier.testTag(SessionsTags.HIDE_CLOSED),
-            )
+    val yours = scope != SessionListScope.Scheduled
+    val scheduled = scope != SessionListScope.Manual
+
+    fun choose(
+        own: Boolean,
+        tasks: Boolean,
+    ) {
+        when {
+            own && tasks -> onScope(SessionListScope.Both)
+            own -> onScope(SessionListScope.Manual)
+            tasks -> onScope(SessionListScope.Scheduled)
         }
     }
+    PaiChip(
+        stringResource(R.string.sessions_yours),
+        Modifier.testTag(SessionsTags.scope("manual")),
+        selected = yours,
+        onClick = { choose(!yours, scheduled) },
+    )
+    PaiChip(
+        stringResource(R.string.sessions_scheduled),
+        Modifier.testTag(SessionsTags.scope("scheduled")),
+        selected = scheduled,
+        onClick = { choose(yours, !scheduled) },
+    )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SessionRowList(
     list: SessionListState,
@@ -424,8 +381,8 @@ private fun SessionRowList(
     content: SessionListContent,
     now: Instant,
     viewport: SessionViewport?,
+    padding: PaddingValues,
     callbacks: SessionsCallbacks,
-    onActions: (Session) -> Unit,
     onConfirm: (SessionConfirmation) -> Unit,
 ) {
     val entries = entriesOf(list, content, search)
@@ -451,18 +408,16 @@ private fun SessionRowList(
             .collect(callbacks.onAwayFromTop)
     }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull() }.collect { first ->
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.firstOrNull {
+                (it.key as? String)?.startsWith(
+                    "~",
+                ) == false
+            }
+        }.collect { first ->
             val key = first?.key as? String
-            callbacks.onViewport(
-                if (key == null ||
-                    key.startsWith("~") ||
-                    (first.index == 0 && first.offset == 0)
-                ) {
-                    null
-                } else {
-                    SessionViewport(key, -first.offset)
-                },
-            )
+            val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            callbacks.onViewport(if (key == null || atTop) null else SessionViewport(key, -first.offset))
         }
     }
     val hasMore = content.hasMore
@@ -473,19 +428,13 @@ private fun SessionRowList(
                 .lastOrNull()
                 ?.index to listState.layoutInfo.totalItemsCount
         }.collect { (last, total) ->
-            if (hasMore &&
-                !loadingMore &&
-                last != null &&
-                last >= total - LOAD_MORE_LEAD
-            ) {
-                callbacks.onLoadMore()
-            }
+            if (hasMore && !loadingMore && last != null && last >= total - LOAD_MORE_LEAD) callbacks.onLoadMore()
         }
     }
     DisposableEffect(Unit) { onDispose(callbacks.onLeave) }
 
-    PullToRefreshBox(
-        isRefreshing = refreshing,
+    PaiRefresh(
+        refreshing = refreshing,
         onRefresh = {
             scope.launch {
                 refreshing = true
@@ -496,10 +445,10 @@ private fun SessionRowList(
                 }
             }
         },
-        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             state = listState,
+            contentPadding = padding,
             modifier =
                 Modifier
                     .fillMaxSize()
@@ -518,72 +467,51 @@ private fun SessionRowList(
         ) {
             items(entries, key = { it.key }) { entry ->
                 when (entry) {
+                    Entry.Chips -> Chips(list, search, callbacks)
                     is Entry.Row ->
                         SwipeableRow(
                             session = entry.item.session,
                             now = now,
+                            first = entry.item.id == content.items.firstOrNull()?.id,
                             callbacks = callbacks,
-                            onActions = onActions,
                             onConfirm = onConfirm,
                             modifier = Modifier.animateItem(),
                         )
-                    is Entry.Banner ->
-                        StatusLine(
-                            stringResource(entry.text),
-                            entry.error,
-                            Modifier.testTag(SessionsTags.STATUS),
+                    is Entry.Note ->
+                        Text(
+                            entry.text,
+                            style = PaiType.body2,
+                            color = if (entry.error) PaiColors.current.red.text else PaiColors.current.on2,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
+                                    .testTag(SessionsTags.STATUS),
                         )
-                    is Entry.Problem ->
-                        StatusLine(
-                            stringResource(R.string.sessions_refresh_failed, entry.text),
-                            true,
-                            Modifier.testTag(SessionsTags.STATUS),
-                        )
-                    is Entry.Empty ->
-                        Box(Modifier.fillMaxWidth().padding(32.dp).testTag(SessionsTags.EMPTY), Alignment.Center) {
-                            Text(stringResource(entry.text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    is Entry.Empty -> EmptyList(entry.why, callbacks)
                     is Entry.Failed ->
-                        Column(
-                            Modifier.fillMaxWidth().padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                stringResource(R.string.sessions_load_failed),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Text(
-                                entry.message,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            TextButton(
-                                onClick = { scope.launch { callbacks.onRefresh() } },
-                                modifier = Modifier.testTag(SessionsTags.RETRY),
-                            ) {
-                                Text(stringResource(R.string.sessions_retry))
-                            }
-                        }
-                    is Entry.Progress ->
-                        Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
+                        EmptyState(
+                            PaiIcons.warning,
+                            stringResource(R.string.sessions_load_failed),
+                            entry.message,
+                            action =
+                                NoticeAction(stringResource(R.string.sessions_retry)) {
+                                    scope.launch { callbacks.onRefresh() }
+                                },
+                        )
+                    is Entry.Loading -> LoadingText()
                     is Entry.Divider ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = 16.dp,
-                                    vertical = 8.dp,
-                                ).testTag(SessionsTags.LESS_LIKELY),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                stringResource(R.string.sessions_less_likely),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            HorizontalDivider(Modifier.weight(1f))
-                        }
+                        Text(
+                            stringResource(R.string.sessions_less_likely),
+                            style = PaiType.label,
+                            color = PaiColors.current.on2,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+                                    .testTag(SessionsTags.LESS_LIKELY),
+                        )
                 }
             }
         }
@@ -591,74 +519,92 @@ private fun SessionRowList(
 }
 
 @Composable
-private fun StatusLine(
-    text: String,
-    error: Boolean,
-    modifier: Modifier = Modifier,
+private fun EmptyList(
+    why: ListEmpty,
+    callbacks: SessionsCallbacks,
 ) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    val none = why == ListEmpty.NoSessionsYet
+    EmptyState(
+        if (none) PaiIcons.forum else PaiIcons.search,
+        stringResource(if (none) R.string.sessions_empty_none else R.string.sessions_empty_no_match),
+        stringResource(if (none) R.string.sessions_empty_none_text else R.string.sessions_empty_no_match_text),
+        Modifier.testTag(SessionsTags.EMPTY),
+        action = if (none) NoticeAction(stringResource(R.string.sessions_new), callbacks.onNewSession) else null,
     )
 }
 
 /**
- * A row with its two swipes. Pinning acts at once (it is undone with the notice's Undo); closing never fires from
- * a swipe, because a swipe made while scrolling must not stop a session's process, so it asks first.
+ * A row with its two swipes: right pins, left closes. Both act at once and are undone from the message, except a close
+ * that cannot be taken back, which asks first.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeableRow(
     session: Session,
     now: Instant,
+    first: Boolean,
     callbacks: SessionsCallbacks,
-    onActions: (Session) -> Unit,
     onConfirm: (SessionConfirmation) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val current by rememberUpdatedState(session)
-    val canClose = SessionActionRules.canClose(session)
     val state = rememberSwipeToDismissBoxState()
     state.SlideBackAfterSwipe { direction ->
         when (direction) {
-            SwipeToDismissBoxValue.EndToStart -> callbacks.actions.onTogglePin(current)
-            SwipeToDismissBoxValue.StartToEnd -> onConfirm(SessionConfirmation.Close(current))
+            SwipeToDismissBoxValue.StartToEnd -> callbacks.onTogglePin(current)
+            SwipeToDismissBoxValue.EndToStart ->
+                if (callbacks.closeNeedsYes(current)) {
+                    onConfirm(SessionConfirmation.Close(current))
+                } else {
+                    callbacks.onClose(current)
+                }
             SwipeToDismissBoxValue.Settled -> Unit
         }
     }
     SwipeToDismissBox(
         state = state,
-        enableDismissFromStartToEnd = canClose,
-        modifier = modifier,
-        backgroundContent = {
-            val closing = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
-            val label =
-                when {
-                    closing -> R.string.sessions_swipe_close
-                    session.pinnedAt == null -> R.string.sessions_swipe_pin
-                    else -> R.string.sessions_swipe_unpin
-                }
-            val color =
-                if (closing) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
-            Box(
-                Modifier.fillMaxSize().background(color).padding(horizontal = 20.dp),
-                contentAlignment = if (closing) Alignment.CenterStart else Alignment.CenterEnd,
-            ) {
-                if (state.dismissDirection != SwipeToDismissBoxValue.Settled) {
-                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        },
+        enableDismissFromEndToStart = SessionActionRules.canClose(session),
+        modifier = modifier.hairlineAbove(!first),
+        backgroundContent = { SwipeBackground(state.dismissDirection, session.pinnedAt != null) },
     ) {
         SessionRow(
             session = session,
             now = now,
             onClick = { callbacks.onOpenSession(session.id) },
-            onLongClick = { onActions(session) },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surface).testTag(SessionsTags.row(session.id)),
+            onLongClick = { callbacks.onActions(session.id) },
+            modifier = Modifier.background(PaiColors.current.bg).testTag(SessionsTags.row(session.id)),
         )
+    }
+}
+
+@Composable
+private fun SwipeBackground(
+    direction: SwipeToDismissBoxValue,
+    pinned: Boolean,
+) {
+    if (direction == SwipeToDismissBoxValue.Settled) return
+    val colors = PaiColors.current
+    val closing = direction == SwipeToDismissBoxValue.EndToStart
+    val (fill, ink) =
+        if (closing) colors.red.container to colors.red.text else colors.accentContainer to colors.onAccentContainer
+    Box(
+        Modifier.fillMaxSize().background(fill).padding(horizontal = 20.dp),
+        contentAlignment = if (closing) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaiIcon(if (closing) PaiIcons.doNotDisturbOn else PaiIcons.keep, null, tint = ink)
+            Text(
+                stringResource(
+                    when {
+                        closing -> R.string.sessions_swipe_close
+                        pinned -> R.string.sessions_swipe_unpin
+                        else -> R.string.sessions_swipe_pin
+                    },
+                ),
+                style = PaiType.label,
+                color = ink,
+            )
+        }
     }
 }
 

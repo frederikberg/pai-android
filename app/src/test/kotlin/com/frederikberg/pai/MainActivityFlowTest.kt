@@ -210,7 +210,7 @@ class MainActivityFlowTest {
     fun everyAppsFirstScreenWearsTheSharedHeaderInOneOrder() {
         val own =
             mapOf(
-                AppRegistry.SESSIONS to listOf(SessionsTags.NEW, SessionsTags.SETTINGS),
+                AppRegistry.SESSIONS to listOf(SessionsTags.SEARCH, SessionsTags.FILTERS),
                 AppRegistry.ALARM to listOf(AlarmTags.ADD),
                 AppRegistry.REPORTS to listOf(ReportsTags.LIST_MENU),
             )
@@ -220,7 +220,7 @@ class MainActivityFlowTest {
             listOf(
                 // In the navigation bar, where the other apps are a tap away already.
                 AppRegistry.SESSIONS to
-                    listOf(SessionsTags.NEW, NotificationsTags.BELL, SessionsTags.SETTINGS),
+                    listOf(SessionsTags.SEARCH, SessionsTags.FILTERS, NotificationsTags.BELL),
                 AppRegistry.ALARM to listOf(AlarmTags.ADD) + shared,
                 AppRegistry.WEATHER to shared,
                 AppRegistry.USAGE to shared,

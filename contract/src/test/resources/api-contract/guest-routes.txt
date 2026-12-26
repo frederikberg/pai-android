@@ -12,6 +12,7 @@ GET /api/drafts/{key}/attachments/{attachment_id}
 GET /api/drafts/{key}/attachments/{attachment_id}/text
 GET /api/e2e/key
 GET /api/favorites
+GET /api/feedback/{feedback_id}/attachment
 GET /api/help
 GET /api/me
 GET /api/notifications
@@ -45,6 +46,7 @@ GET /api/settings/shortcuts
 GET /api/sign-ins
 GET /api/skills
 GET /api/usage
+GET /api/usage/credit
 GET /api/voice/auth-token
 GET /api/voice/takes/{take_id}
 PATCH /api/drafts/{key}/attachments/{attachment_id}
