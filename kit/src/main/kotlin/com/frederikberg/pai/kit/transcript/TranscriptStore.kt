@@ -17,6 +17,7 @@ import com.frederikberg.pai.kit.live.SessionEventBus
 import com.frederikberg.pai.kit.markdown.MarkdownBlock
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.net.RawBody
+import com.frederikberg.pai.kit.openitems.AnswerLines
 import com.frederikberg.pai.kit.openitems.ItemMarker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -889,7 +890,7 @@ class TranscriptStore(
             shown.map {
                 TranscriptRow.Pending(
                     "o${it.id}",
-                    Bounded.of(it.text, RowBounds.USER_LINES),
+                    Bounded.of(AnswerLines.withoutLabels(it.text), RowBounds.USER_LINES),
                     held = false,
                     ownId = it.id,
                     state = it.state,
@@ -908,7 +909,11 @@ class TranscriptStore(
     }
 
     private fun serverPending(send: PendingSend): TranscriptRow =
-        TranscriptRow.Pending("p${send.id}", Bounded.of(send.text, RowBounds.USER_LINES), send.held)
+        TranscriptRow.Pending(
+            "p${send.id}",
+            Bounded.of(AnswerLines.withoutLabels(send.text), RowBounds.USER_LINES),
+            send.held,
+        )
 
     companion object {
         const val PAGE_SIZE = 100

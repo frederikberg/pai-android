@@ -301,22 +301,25 @@ private fun Status(
     }
 }
 
-/** "0:12", "1:05:09": the time since [since], counted as text once a second. */
+/**
+ * "0:12", "59:09": the time since [since], counted as text once a second; null from an hour on. Work that long went on
+ * by itself since, and a clock of hours says nothing of what is being done now.
+ */
 @Composable
-private fun runningFor(since: Instant): String {
+private fun runningFor(since: Instant): String? {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(since) {
-        while (true) {
+    val seconds = Duration.between(since, Instant.ofEpochMilli(now)).seconds.coerceAtLeast(0)
+    val counts = seconds < HOUR_S
+    LaunchedEffect(since, counts) {
+        while (counts) {
             delay(1_000)
             now = System.currentTimeMillis()
         }
     }
-    val seconds = Duration.between(since, Instant.ofEpochMilli(now)).seconds.coerceAtLeast(0)
-    val hours = seconds / 3600
-    val minutes = seconds / 60 % 60
-    val rest = (seconds % 60).toString().padStart(2, '0')
-    return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$rest" else "$minutes:$rest"
+    return if (counts) "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}" else null
 }
+
+private const val HOUR_S = 3_600L
 
 /** Away from the end, the way back to it, with how much was said meanwhile. */
 @Composable
