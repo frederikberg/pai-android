@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.composer.PickedFiles
@@ -131,6 +132,11 @@ fun QuickActionsRoute(
         val noShortcuts = stringResource(R.string.quickactions_no_shortcuts)
         val tiles = QuickSettingsTile.offered(QuickAction.UltraFast.isAvailable(capabilities, offered))
         val tileNames = tiles.map { stringResource(it.label) }.joinToString()
+        var tilesAdded by remember(tiles) { mutableStateOf(AddedTiles.all(context, tiles)) }
+        LifecycleResumeEffect(tiles) {
+            tilesAdded = AddedTiles.all(context, tiles)
+            onPauseOrDispose {}
+        }
         val allThere = stringResource(R.string.quickactions_qs_all_there)
         val tileFailed = stringResource(R.string.quickactions_qs_failed)
         val grid = arrangement.items(Placement.Grid).filter(usable)
@@ -149,6 +155,7 @@ fun QuickActionsRoute(
                             ?.let { app to it }
                     }.toMap(),
             tileNames = tileNames,
+            tilesAdded = tilesAdded,
             callbacks =
                 QuickActionsCallbacks(
                     onTap = ::tap,
@@ -162,7 +169,10 @@ fun QuickActionsRoute(
                             {
                                 addTiles(context, tiles) { result ->
                                     when (result) {
-                                        TileAddResult.AllThere -> graph.notices.show(allThere)
+                                        TileAddResult.AllThere -> {
+                                            tilesAdded = true
+                                            graph.notices.show(allThere)
+                                        }
                                         TileAddResult.Failed -> graph.notices.show(tileFailed)
                                         TileAddResult.Declined -> Unit
                                     }
