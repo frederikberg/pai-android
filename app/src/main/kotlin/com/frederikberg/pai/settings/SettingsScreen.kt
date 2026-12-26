@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.MeResponse
 import com.frederikberg.pai.kit.settings.SettingsPage
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.ReportProblemEntry
 
 object SettingsTags {
     fun page(page: SettingsPage) = "settings-page-${page.id}"
@@ -94,6 +96,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            PaiGroup { ReportProblemEntry(squareIcon = true) }
             Section(R.string.settings_connection) {
                 Line(R.string.settings_server, serverUrl)
                 me?.let {
