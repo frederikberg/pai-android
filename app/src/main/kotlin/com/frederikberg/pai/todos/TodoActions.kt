@@ -19,7 +19,7 @@ class TodoActions internal constructor(
     private val graph: AppGraph,
     private val store: TodosStore,
     private val haptics: HapticFeedback,
-    private val done: String,
+    private val done: (title: String) -> String,
     private val undo: String,
 ) {
     /** A press on a todo's ring, wherever the ring is. */
@@ -27,7 +27,7 @@ class TodoActions internal constructor(
         val press = store.pressTick(todo)
         if (press is TickPress.Done) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            said(done, press.changeId)
+            said(done(todo.title), press.changeId)
         }
         return press
     }
@@ -55,7 +55,7 @@ fun rememberTodoActions(
             graph,
             graph.todosStore(connection),
             haptics,
-            resources.getString(R.string.todos_done),
+            { resources.getString(R.string.todos_done_named, it) },
             resources.getString(R.string.todos_undo),
         )
     }

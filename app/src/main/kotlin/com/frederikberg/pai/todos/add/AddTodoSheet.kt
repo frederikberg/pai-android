@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +33,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -534,6 +543,9 @@ private fun tokenColors(
         else -> tokens.violet
     }
 
+/** How many lines of the text show before it scrolls. */
+private const val SHOWN_LINES = 5
+
 /** The line itself, on the sheet without a box: the words that became fields are lit in the colour of their meaning. */
 @Composable
 private fun AddLine(
@@ -553,7 +565,6 @@ private fun AddLine(
         onValue,
         textStyle = style,
         cursorBrush = SolidColor(colors.accentText),
-        maxLines = 5,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { onSend() }),
         visualTransformation = Lit(lit.map { (token, hue) -> token to hue.text }),
@@ -561,8 +572,16 @@ private fun AddLine(
         modifier =
             Modifier
                 .fillMaxWidth()
+                // The field scrolls as a whole, so the light stays under its words.
+                .heightIn(max = with(LocalDensity.current) { (style.lineHeight * SHOWN_LINES).toDp() } + 20.dp)
+                .verticalScroll(rememberScrollState())
                 .padding(vertical = 10.dp)
-                .focusWhenShown()
+                // A real keyboard's Return adds as the one on the screen does.
+                .onPreviewKeyEvent {
+                    val sends = it.key == Key.Enter && !it.isShiftPressed
+                    if (sends && it.type == KeyEventType.KeyDown) onSend()
+                    sends
+                }.focusWhenShown()
                 .testTag(TodosTags.ADD_FIELD)
                 .semantics { contentDescription = hint },
         decorationBox = { inner ->
