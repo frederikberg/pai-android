@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.ContractJson
 import com.frederikberg.pai.contract.PlaybackVoices
 import com.frederikberg.pai.kit.api.PlaybackPreferences

@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Home greets by name, says in a line what goes on in each app, and has one place to ask something, by typing or by voice.
 - A navigation bar with Home and up to three of your first apps, one tap from each other; each keeps its place. Inside any other page the Apps button opens a sheet with every app, and Back returns to the page.
 - "Alarm", "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
+- While you dictate, a bar shows the time and how loud you are, with Cancel (and Undo) and Done; hold the microphone to have the words written down after you stop.
+- The plus button brings back what you sent before, your last ten recordings and a temporary note. A recording made without a connection is kept and can be written down later.
+- Share from another app straight into a new todo, with its files.
+- Pictures on a message show as thumbnails and open large.
 - Home says when PAI cannot answer because its account is signed out.
 - One sheet for everything that can be done with a session: find, pin, rename, export (whole or from a time), model, read aloud, pictures as text, when to close it for sitting idle, a link to it, details, close, resume and delete.
 - Guests can start an ultra-fast chat, choose which of their spaces keeps it, and see how much of the month's allowance is left.
@@ -28,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A conversation shows answers as plain text. Everything done on the way to one is a single line, "Thought and looked things up · 4 steps · 19 s", that always opens to the steps. Only what ends in an arrow or is a button opens.
 - Tables are drawn as tables, changed files line by line in colour, and formulas are kept as they are written.
 - What was scattered over a conversation's title bar is one line of words for its state, and one menu.
+- The message box is one pill with plus, text and microphone; an empty box stops a running reply, and holding Send chooses between now and after it.
+- A message the server refuses comes back into its box with the reason above it.
+- Sharing opens a small sheet over the other app instead of a page of its own.
 - The app has its own look: the web app's blue and slate in light and dark, its own typeface and icons, filled fields and buttons. The wallpaper's colours are not used.
 - The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
 - Open items is reached from the menu of Reports.

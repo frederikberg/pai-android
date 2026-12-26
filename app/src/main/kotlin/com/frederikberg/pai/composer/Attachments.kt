@@ -174,7 +174,7 @@ private fun Thumbnail(
             ChipState.Failed -> stringResource(R.string.compose_chip_failed, chip.name)
             ChipState.Ready -> chip.name
         }
-    Column(Modifier.widthIn(max = 84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.widthIn(max = 128.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // The X sits on the corner with a full touch target of its own, so the picture is drawn in from the edge.
         Box(Modifier.size(80.dp, 76.dp)) {
             Box(
