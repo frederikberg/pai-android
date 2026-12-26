@@ -6,25 +6,33 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.Alarm
+import com.frederikberg.pai.kit.alarm.AlarmTime
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.ui.kit.PaiTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** The Alarm screen wired to the connection's store; being on it stops a ring. */
+/** The Alarm screen wired to the connection's store; being on it stops a ring. [create] opens a new alarm. */
 @Composable
 fun AlarmRoute(
     graph: AppGraph,
     connection: Connection,
+    create: Boolean,
+    onRingSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     val store = remember(graph, connection) { graph.alarmStore(connection) }
@@ -50,12 +58,28 @@ fun AlarmRoute(
     LaunchedEffect(state.loaded, state.ringing.isEmpty()) {
         if (state.loaded && state.ringing.isEmpty()) AlarmRinging.cancel(context)
     }
+    // The minutes until an alarm count down as text.
+    val now by produceState(Instant.now()) {
+        while (true) {
+            delay(TICK_MS)
+            value = Instant.now()
+        }
+    }
+    var refreshing by remember { mutableStateOf(false) }
+    // Only the link's first arrival opens the sheet, not a return to this entry.
+    var created by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val deleted = stringResource(R.string.places_alarm_deleted)
     val undo = stringResource(R.string.places_alarm_undo)
+
+    fun said(alarm: Alarm) {
+        val at = AlarmTime.parse(alarm.fireAt)
+        val text = context.getString(R.string.places_alarm_set, PaiTime.dayAndClock(context, at))
+        graph.notices.show(text, undo) { graph.appScope.launch { store.delete(alarm) } }
+    }
     AlarmScreen(
         state = state,
-        now = Instant.now(),
+        now = now,
         zone = ZoneId.systemDefault(),
         initialTime =
             LocalTime
@@ -63,18 +87,45 @@ fun AlarmRoute(
                 .plusHours(1)
                 .withSecond(0)
                 .withNano(0),
-        onSaveAt = store::addAt,
-        onSaveIn = store::addIn,
-        onDelete = { alarm ->
-            // The notice outlives this screen, so its Undo runs on the app's scope; a refused delete says so instead.
-            graph.appScope.launch {
-                if (!store.delete(alarm)) return@launch
-                graph.notices.show(deleted, undo) { graph.appScope.launch { store.restore(alarm) } }
-            }
-        },
-        onStop = { scope.launch { store.dismissRinging() } },
-        onBack = onBack,
+        actions =
+            AlarmActions(
+                onSaveAt = { day, hour, minute, name ->
+                    val armed =
+                        if (day == null) {
+                            store.addAt(hour, minute, name)
+                        } else {
+                            store.add(day.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant(), name)
+                        }
+                    armed?.also(::said) != null
+                },
+                onSaveIn = { minutes, name ->
+                    store.addIn(minutes / 60, minutes % 60, 0, name)?.also(::said) != null
+                },
+                onDelete = { alarm ->
+                    store.delete(alarm).also { done ->
+                        // The notice outlives this screen, so its Undo runs on the app's scope.
+                        if (done) {
+                            graph.notices.show(deleted, undo) { graph.appScope.launch { store.restore(alarm) } }
+                        }
+                    }
+                },
+                onStop = { scope.launch { store.dismissRinging() } },
+                onRefresh = {
+                    scope.launch {
+                        refreshing = true
+                        store.refresh()
+                        refreshing = false
+                    }
+                },
+                onRingSettings = onRingSettings,
+                onAllowFullScreen = { AlarmRinging.fullScreenSettingsIntent(context)?.let(context::startActivity) },
+                onBack = onBack,
+            ),
+        refreshing = refreshing,
+        startAdding = create && !created,
         fullScreenAllowed = fullScreenAllowed,
-        onAllowFullScreen = { AlarmRinging.fullScreenSettingsIntent(context)?.let(context::startActivity) },
     )
+    LaunchedEffect(Unit) { created = true }
 }
+
+private const val TICK_MS = 10_000L

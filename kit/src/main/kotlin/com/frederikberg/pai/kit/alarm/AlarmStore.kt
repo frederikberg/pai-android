@@ -40,7 +40,7 @@ interface AlarmRemote {
     suspend fun create(
         fireAt: Instant,
         name: String?,
-    )
+    ): Alarm
 
     suspend fun delete(id: String)
 
@@ -55,9 +55,7 @@ class ApiAlarmRemote(
     override suspend fun create(
         fireAt: Instant,
         name: String?,
-    ) {
-        api.createAlarm(AlarmTime.wireString(fireAt), name)
-    }
+    ) = api.createAlarm(AlarmTime.wireString(fireAt), name)
 
     override suspend fun delete(id: String) = api.deleteAlarm(id)
 
@@ -142,12 +140,12 @@ class AlarmStore(
         }
     }
 
-    /** Arms an alarm for the next [hour]:[minute]. */
+    /** Arms an alarm for the next [hour]:[minute]; the alarm as the server took it, null when it did not. */
     suspend fun addAt(
         hour: Int,
         minute: Int,
         name: String,
-    ): Boolean = create(AlarmTime.nextOccurrence(hour, minute, now(), zone()), name)
+    ): Alarm? = add(AlarmTime.nextOccurrence(hour, minute, now(), zone()), name)
 
     /** Arms an alarm for a duration from now. */
     suspend fun addIn(
@@ -155,23 +153,37 @@ class AlarmStore(
         minutes: Int,
         seconds: Int,
         name: String,
-    ): Boolean {
-        val at = AlarmTime.relativeFireDate(hours, minutes, seconds, now()) ?: return false
-        return create(at, name)
+    ): Alarm? {
+        val at = AlarmTime.relativeFireDate(hours, minutes, seconds, now()) ?: return null
+        return add(at, name)
+    }
+
+    /** Arms an alarm for [at]. */
+    suspend fun add(
+        at: Instant,
+        name: String,
+    ): Alarm? {
+        var armed: Alarm? = null
+        act { armed = remote.create(at, name.trim().ifEmpty { null }) }
+        return armed
     }
 
     suspend fun delete(alarm: Alarm) = act { remote.delete(alarm.id) }
 
     /** Arms a deleted alarm again for its own time; refused by the server once that time has passed. */
-    suspend fun restore(alarm: Alarm): Boolean = create(AlarmTime.parse(alarm.fireAt), alarm.name)
+    suspend fun restore(alarm: Alarm): Boolean = add(AlarmTime.parse(alarm.fireAt), alarm.name) != null
 
-    /** Stops what rings, for the Stop button of a ring the screen could not stop by itself. */
+    /** Stops what rings, for the Stop button. */
     suspend fun dismissRinging() = act { remote.dismissRinging() }
 
-    private suspend fun create(
-        at: Instant,
-        name: String,
-    ): Boolean = act { remote.create(at, name.trim().ifEmpty { null }) }
+    /**
+     * Arms the ringing alarm [name] again in [SNOOZE_MINUTES] and only then stops what rings: when the server does
+     * not take the new one, the ring goes on.
+     */
+    suspend fun snooze(name: String): Boolean {
+        if (add(now().plusSeconds(SNOOZE_MINUTES * 60L), name) == null) return false
+        return dismissRinging()
+    }
 
     private suspend fun act(call: suspend () -> Unit): Boolean {
         val done =
@@ -190,5 +202,6 @@ class AlarmStore(
 
     companion object {
         const val POLL_MS = 3_000L
+        const val SNOOZE_MINUTES = 5
     }
 }

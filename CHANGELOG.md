@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - In a conversation, a long press on a message, an answer or a link copies it, selects in it, or shares the link. A long text and a wide table open on a page of their own, and a PDF is shown inside the app.
 - Searching a conversation marks the words it found.
 - Quick Actions: tiles that do one thing with one tap, arranged by dragging, with your own links and Todos views as tiles. A tile can be put on the home screen, and the app asks Android to add its Quick Settings tiles. Ultra-fast and Camera are there only while the server offers you ultra-fast chats.
+- A ringing alarm can be snoozed for five minutes, and Alarm has a page for how long it rings and how often it reminds again.
 
 ### Changed
 
@@ -43,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
 - Open items is reached from the menu of Reports.
 - The session list says what each session is doing in words. Swipe right pins, swipe left closes, both with Undo.
+- Alarm is redrawn: a card for each alarm with how long until it rings, a sheet for a new one (at a time of a day, or in a while), and swiping a card away deletes it.
 - A new message at the bottom of the screen takes the place of the one before it, so Undo belongs to what was done last.
 - The model pickers decide from each entry's own capability fields what it may do: the session types it runs in and whether a no-memory session may use it. A route of an engine the app does not know is handled the same way, and thinking level "off" has a name.
 
