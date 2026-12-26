@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.LocalAppHeader
@@ -80,6 +81,7 @@ fun PaiMenu(
     DropdownMenu(
         expanded = open,
         onDismissRequest = onClose,
+        offset = DpOffset(4.dp, 0.dp),
         shape = PaiShapes.card,
         containerColor = PaiColors.current.card,
         tonalElevation = 0.dp,

@@ -15,6 +15,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,30 +97,42 @@ internal fun Modifier.keepsNoticesAbove(): Modifier {
     }
 }
 
-/**
- * Draws the message of [board] at the bottom of the window, or of [sheet] when one is given, above the keyboard and
- * the bars.
- */
+/** Draws the message of [board] at the bottom of the window, above the keyboard and the bars, while no sheet is open. */
 @Composable
 fun PaiSnackbarHost(
     board: NoticeBoard,
     modifier: Modifier = Modifier,
-    sheet: Any? = null,
 ) {
-    if (!board.isInFront(sheet)) return
+    if (!board.isInFront(null)) return
     val safe = WindowInsets.safeDrawing
-    DisposableEffect(board) { onDispose { board.messageHeight = 0 } }
     SnackbarHost(
         board.host,
         modifier
             .layout { measurable, constraints ->
-                val clearance = if (sheet == null) board.clearance else 0
-                val bottom = max(safe.getBottom(this), clearance)
+                val bottom = max(safe.getBottom(this), board.clearance)
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height + bottom) { placeable.place(0, 0) }
             },
     ) { data -> PaiSnackbar(data, Modifier.onSizeChanged { board.messageHeight = it.height }) }
-    if (board.host.currentSnackbarData == null && board.messageHeight != 0) board.messageHeight = 0
+    ForgetHeightAfter(board)
+}
+
+@Composable
+private fun ForgetHeightAfter(board: NoticeBoard) {
+    val shown = board.host.currentSnackbarData != null
+    LaunchedEffect(shown) { if (!shown) board.messageHeight = 0 }
+    DisposableEffect(board) { onDispose { board.messageHeight = 0 } }
+}
+
+/** The same message as a part of [sheet], the front one, between its content and what stands at its bottom. */
+@Composable
+internal fun SheetNotice(
+    board: NoticeBoard,
+    sheet: Any,
+) {
+    if (!board.isInFront(sheet)) return
+    SnackbarHost(board.host) { data -> PaiSnackbar(data, Modifier.onSizeChanged { board.messageHeight = it.height }) }
+    ForgetHeightAfter(board)
 }
 
 @Composable

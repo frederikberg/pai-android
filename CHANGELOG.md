@@ -7,12 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Home greets by name, says in a line what goes on in each app, and has one place to ask something, by typing or by voice.
+- A navigation bar with Home and up to three of your first apps, one tap from each other; each keeps its place. Inside any other page the Apps button opens a sheet with every app, and Back returns to the page.
+- "Alarm", "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
+- Home says when PAI cannot answer because its account is signed out.
+
 ### Changed
 
+- The app has its own look: the web app's blue and slate in light and dark, its own typeface and icons, filled fields and buttons. The wallpaper's colours are not used.
+- The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
+- Open items is reached from the menu of Reports.
+- A new message at the bottom of the screen takes the place of the one before it, so Undo belongs to what was done last.
 - The model pickers decide from each entry's own capability fields what it may do: the session types it runs in and whether a no-memory session may use it. A route of an engine the app does not know is handled the same way, and thinking level "off" has a name.
 
 ### Fixed
 
+- A start in dark mode no longer flashes white.
 - With the keyboard open, the message box sits directly on it and the top bar stays in place, instead of the box floating high up over an empty gap. The same goes for every other screen with a text field.
 - Adding a subtask, or searching for the session to move a question to, no longer puts the field behind the keyboard.
 
