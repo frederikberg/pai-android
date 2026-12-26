@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -72,7 +73,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
 
 object UsageTags {
@@ -336,9 +336,10 @@ private fun Ends(
 private fun Credit(credit: GuestCredit) {
     val share = credit.share?.takeIf { credit.enabled } ?: return
     val colors = PaiColors.current
+    val locale = LocalConfiguration.current.locales[0]
     val refills =
         parseIsoInstant(share.resetsAt)?.let {
-            DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()).withZone(ZoneId.systemDefault()).format(it)
+            DateTimeFormatter.ofPattern("d MMMM", locale).withZone(ZoneId.systemDefault()).format(it)
         }
     val note =
         when (share.state) {
