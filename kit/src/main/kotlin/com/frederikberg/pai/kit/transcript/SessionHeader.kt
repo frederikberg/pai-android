@@ -5,9 +5,7 @@ import com.frederikberg.pai.contract.BlockerKind
 import com.frederikberg.pai.contract.BlockerOption
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.Session
-import com.frederikberg.pai.contract.SessionEngine
 import com.frederikberg.pai.contract.SessionKind
-import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionState
 import com.frederikberg.pai.contract.SseStatusEvent
 import java.util.Locale
@@ -37,7 +35,6 @@ data class SessionHeader(
             session: Session?,
             status: SseStatusEvent?,
             streamTokens: Long?,
-            catalog: SessionModelsResponse? = null,
         ): SessionHeader =
             SessionHeader(
                 displayState = status?.displayState ?: session?.displayState,
@@ -48,7 +45,6 @@ data class SessionHeader(
                         status?.pendingModel ?: session?.pendingModel,
                         status?.liveModel ?: session?.liveModel,
                         status?.model ?: session?.model,
-                        catalog,
                     ),
                 noMemory = status?.noMemory ?: session?.noMemory ?: false,
                 tokens = streamTokens ?: session?.sessionTokens ?: 0,
@@ -66,21 +62,14 @@ data class SessionHeader(
 object ModelLabels {
     private val ENGINE_PREFIXES = mapOf("hermes:" to "Hermes", "vibe:" to "Vibe")
 
-    /**
-     * A switch on its way wins, then the model the process reports, then the alias it was started with. A model of
-     * another engine reads as the server's own badge for it ("Mistral Large 4", "Kimi K2.6 · INF") where the
-     * catalogue has it, else as its id made readable.
-     */
+    /** A switch on its way wins, then the model the process reports, then the alias it was started with. */
     fun badge(
         pending: String?,
         live: String?,
         alias: String?,
-        catalog: SessionModelsResponse? = null,
     ): String? {
-        fun named(id: String) =
-            catalog?.models?.firstOrNull { it.id == id && it.engine != SessionEngine.Claude }?.badgeLabel ?: label(id)
-        pending?.takeIf { it.isNotEmpty() }?.let { return named(it) }
-        alias?.takeIf(::isOtherEngine)?.let { return named(it) }
+        pending?.takeIf { it.isNotEmpty() }?.let { return label(it) }
+        alias?.takeIf(::isOtherEngine)?.let { return label(it) }
         live?.takeIf { it.isNotEmpty() }?.let { return label(it) }
         return alias?.takeIf { it.isNotEmpty() }?.let(::label)
     }
