@@ -183,8 +183,9 @@ value class MistralOfferReason(
     companion object {
         val SignedOut = MistralOfferReason("signed_out")
         val NotInstalled = MistralOfferReason("not_installed")
+        val PlanUsedUp = MistralOfferReason("plan_used_up")
         val GuestShareUsedUp = MistralOfferReason("guest_share_used_up")
-        val known: Set<String> = setOf(SignedOut, NotInstalled, GuestShareUsedUp).map { it.raw }.toSet()
+        val known: Set<String> = setOf(SignedOut, NotInstalled, PlanUsedUp, GuestShareUsedUp).map { it.raw }.toSet()
     }
 }
 

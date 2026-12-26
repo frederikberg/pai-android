@@ -320,7 +320,11 @@ export interface GuestMistralUsage {
   until: string | null;
 }
 
-export type MistralOfferReason = 'signed_out' | 'not_installed' | 'guest_share_used_up';
+export type MistralOfferReason =
+  | 'signed_out'
+  | 'not_installed'
+  | 'plan_used_up'
+  | 'guest_share_used_up';
 
 export interface MistralOffer {
   available: boolean;
@@ -406,6 +410,7 @@ export interface SessionModelsResponse {
   models: SessionModelInfo[];
   groups?: SessionModelGroup[];
   mistral_offer?: MistralOffer;
+  start?: SessionStartChoice;
   default_model?: string | null;
   fast_default_model: string;
   fast_default_thinking: string;

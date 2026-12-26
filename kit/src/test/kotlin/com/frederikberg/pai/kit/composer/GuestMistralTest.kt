@@ -131,6 +131,21 @@ class GuestMistralTest {
     }
 
     @Test
+    fun thePlansOwnWeekBeingUsedUpStopsAMistralChatLikeTheShare() {
+        val planUsedUp =
+            catalog.copy(
+                mistralOffer =
+                    ContractJson.decodeFromString(
+                        MistralOffer.serializer(),
+                        """{"available":false,"reason":"plan_used_up","until":null}""",
+                    ),
+            )
+
+        assertTrue(GuestMistral.bannerShows(planUsedUp, "vibe:large"))
+        assertFalse(GuestMistral.bannerShows(planUsedUp, "opus"))
+    }
+
+    @Test
     fun switchingToClaudeTakesTheStartModelThenTheDefaultAndNeverAMistralOne() {
         val start =
             ContractJson.decodeFromString(

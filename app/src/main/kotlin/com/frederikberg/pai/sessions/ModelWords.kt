@@ -46,6 +46,12 @@ fun offerWords(
             } else {
                 context.getString(R.string.mistral_offer_used_up_until, PaiTime.inSentence(context, until))
             }
+        MistralOfferReason.PlanUsedUp ->
+            if (until == null) {
+                context.getString(R.string.mistral_offer_plan_used_up)
+            } else {
+                context.getString(R.string.mistral_offer_plan_used_up_until, PaiTime.inSentence(context, until))
+            }
         MistralOfferReason.SignedOut -> context.getString(R.string.mistral_offer_signed_out)
         MistralOfferReason.NotInstalled -> context.getString(R.string.mistral_offer_not_installed)
         else -> context.getString(R.string.mistral_offer_unavailable)

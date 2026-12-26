@@ -44,7 +44,4 @@ object ComposeContract : ContractArea {
             "MistralOfferReason" to MistralOfferReason.known,
             "SessionBilling" to SessionBilling.known,
         )
-
-    // `start` is what the server judges of the person's start model; its declaration is not in the vendored copy yet.
-    override val undeclared: Map<String, Set<String>> = mapOf("SessionModelsResponse" to setOf("start"))
 }
