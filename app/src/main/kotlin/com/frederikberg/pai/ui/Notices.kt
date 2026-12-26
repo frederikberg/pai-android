@@ -19,6 +19,8 @@ data class Notice(
     val text: String,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
+    /** Stays as long as one with an action: the only trace of something that took the person a while. */
+    val lasting: Boolean = false,
 )
 
 /**
@@ -35,8 +37,10 @@ class Notices {
         text: String,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null,
-    ) {
-        queue.trySend(Notice(text, actionLabel, onAction))
+    ) = show(Notice(text, actionLabel, onAction))
+
+    fun show(notice: Notice) {
+        queue.trySend(notice)
     }
 }
 
@@ -64,7 +68,8 @@ private suspend fun NoticeBoard.show(notice: Notice) {
         host.showSnackbar(
             message = notice.text,
             actionLabel = notice.actionLabel,
-            duration = if (notice.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            duration =
+                if (notice.actionLabel != null || notice.lasting) SnackbarDuration.Long else SnackbarDuration.Short,
         )
     if (result == SnackbarResult.ActionPerformed) notice.onAction?.invoke()
 }

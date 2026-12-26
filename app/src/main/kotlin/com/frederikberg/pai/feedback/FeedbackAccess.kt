@@ -14,6 +14,7 @@ import com.frederikberg.pai.kit.feedback.SendOutcome
 import com.frederikberg.pai.kit.live.healSignals
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.Route
+import com.frederikberg.pai.ui.Notice
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -71,8 +72,11 @@ internal fun AppGraph.announce(
         }
     val action = open?.takeIf { outcome == SendOutcome.NeedsPerson }
     notices.show(
-        context.getString(words),
-        action?.let { context.getString(R.string.feedback_open) },
-        action?.let { { it(Route.ReportProblem()) } },
+        Notice(
+            context.getString(words),
+            action?.let { context.getString(R.string.feedback_open) },
+            action?.let { { it(Route.ReportProblem()) } },
+            lasting = true,
+        ),
     )
 }

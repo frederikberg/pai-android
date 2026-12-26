@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +60,9 @@ class PaiSheetControl internal constructor(
     /** Slides the sheet away, then tells the screen it is gone, then runs [then] (go to a place, open the next sheet). */
     fun close(then: () -> Unit = {}) = slideAway(then)
 }
+
+/** The sheet around what is drawn, for a part that leaves for another place wherever it stands; null outside one. */
+internal val LocalPaiSheet = staticCompositionLocalOf<PaiSheetControl?> { null }
 
 /**
  * A sheet from the bottom, always opened in full: up to most of the screen, its content scrolling, everything above
@@ -115,7 +119,7 @@ fun PaiSheet(
         dragHandle = { Handle() },
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        CompositionLocalProvider(LocalPaiTone provides PaiTone.Field) {
+        CompositionLocalProvider(LocalPaiTone provides PaiTone.Field, LocalPaiSheet provides control) {
             Box(modifier) {
                 Column(
                     Modifier
