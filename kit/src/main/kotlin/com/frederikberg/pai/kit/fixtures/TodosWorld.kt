@@ -3,6 +3,7 @@ package com.frederikberg.pai.kit.fixtures
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -528,9 +529,9 @@ internal class TodosWorld(
             "inherited_tags" to (parent?.tags.orEmpty()),
             "body" to if (body) todo.body else null,
             "body_preview" to preview,
-            "body_hash" to "h${todo.body.hashCode().toUInt().toString(16)}",
+            "body_hash" to bodyHash(todo),
             "sealed_title" to todo.sealedTitle,
-            "sealed_body" to todo.sealedBody,
+            "sealed_body" to todo.sealedBody.takeIf { body },
             "children_open" to children.count { it.status == "open" },
             "children_total" to children.size,
             "checklist" to null,
@@ -540,7 +541,7 @@ internal class TodosWorld(
             "repeat" to todo.repeat,
             "has_nudge" to todo.nudges.isNotEmpty(),
             "attachments" to todo.attachments,
-            "links" to emptyList<Any>(),
+            "links" to todo.links,
             "created" to
                 obj(
                     "at" to todo.createdAt,
@@ -555,6 +556,12 @@ internal class TodosWorld(
             "version" to todo.version,
         )
     }
+
+    private fun bodyHash(todo: SampleTodo): String =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest((todo.sealedBody ?: todo.body).toByteArray())
+            .joinToString("") { "%02x".format(it) }
 
     private fun attachmentBytes(id: String): FixtureAnswer {
         val found = todos.values.flatMap { it.attachments }.firstOrNull { it.str("id") == id }
@@ -621,6 +628,12 @@ internal class TodosWorld(
             ops
                 .mapNotNull { op -> op.str("id")?.takeIf { op.str("op") == "todo.create" } ?: target(op)?.id }
                 .distinct()
+        val stale =
+            ops.firstOrNull { op ->
+                val base = op.str("if_body_hash")
+                base != null && target(op)?.let(::bodyHash) != base
+            }
+        if (stale != null) return todosRefusal(409, "conflict", "The description changed since you read it.")
         val opResults = ArrayList<JsonObject>()
         var applied = 0
         change(changeId, touched) {
@@ -648,7 +661,8 @@ internal class TodosWorld(
                 "of" to ops.size,
                 "replayed" to false,
                 "results" to opResults,
-                "todos" to touched.mapNotNull { todos[it] }.map { out(it, body = true) },
+                // Without descriptions, as the server answers a change.
+                "todos" to touched.mapNotNull { todos[it] }.map { out(it, body = false) },
                 "events" to events.filter { it.str("change_id") == changeId },
                 "change" to null,
             )
@@ -676,7 +690,7 @@ internal class TodosWorld(
         val restored =
             done.before.keys
                 .mapNotNull { todos[it] }
-                .map { out(it, body = true) }
+                .map { out(it, body = false) }
         return answer(
             obj(
                 "applied" to 1,
@@ -690,7 +704,12 @@ internal class TodosWorld(
         )
     }
 
-    private fun target(op: JsonObject): SampleTodo? = op.str("todo")?.let(::find)
+    /** The todo an op is about; one that names only a file, a link or a reminder is about the todo that has it. */
+    private fun target(op: JsonObject): SampleTodo? =
+        op.str("todo")?.let(::find)
+            ?: op.str("id")?.let { id ->
+                todos.values.firstOrNull { t -> (t.nudges + t.attachments + t.links).any { it.str("id") == id } }
+            }
 
     private fun put(todo: SampleTodo) {
         todos = todos + (todo.id to todo)
@@ -701,7 +720,8 @@ internal class TodosWorld(
         val kind = op.str("op").orEmpty()
         if (kind == "todo.create") return create(op)
         if (kind.startsWith("desk.")) return deskOp(kind, op)
-        if (kind == "attachment.remove" || kind == "nudge.remove") return removePart(op.str("id").orEmpty())
+        if (kind in PART_REMOVALS) return removePart(op.str("id").orEmpty())
+        if (kind == "nudge.snooze") return snooze(op.str("id").orEmpty(), op.int("minutes") ?: 60)
         val todo = target(op) ?: return null
         when (kind) {
             "todo.complete" -> complete(todo, op.str("as") ?: "done")
@@ -755,8 +775,40 @@ internal class TodosWorld(
                 val added = TodosSample.attachment(op.str("id").orEmpty(), op.str("name").orEmpty(), type, size)
                 put(todo.copy(attachments = todo.attachments + added))
             }
+            "link.add" ->
+                put(
+                    todo.copy(
+                        links =
+                            todo.links +
+                                obj(
+                                    "id" to op.str("id"),
+                                    "kind" to op.str("kind"),
+                                    "target" to op.str("target"),
+                                    "label" to op.str("label"),
+                                    "url" to "/session/${op.str("target")}",
+                                ),
+                    ),
+                )
             else -> return null
         }
+        return todo.id
+    }
+
+    private fun snooze(
+        id: String,
+        minutes: Int,
+    ): String? {
+        val todo = todos.values.firstOrNull { t -> t.nudges.any { it.str("id") == id } } ?: return null
+        val at = LocalDateTime.now().plusMinutes(minutes.toLong())
+        val moved =
+            nudge(
+                obj(
+                    "id" to id,
+                    "at" to obj("date" to "${at.toLocalDate()}", "time" to "%02d:%02d".format(at.hour, at.minute)),
+                ),
+                todo,
+            )
+        put(todo.copy(nudges = todo.nudges.map { if (it.str("id") == id) moved else it }))
         return todo.id
     }
 
@@ -795,7 +847,7 @@ internal class TodosWorld(
         todo: SampleTodo,
         set: JsonObject,
     ): SampleTodo {
-        var next = todo
+        var next = if ("when" in set) todo.copy(someday = false) else todo
         set.str("title")?.let { next = next.copy(title = it) }
         set.str("sealed_title")?.let { next = next.copy(sealedTitle = it) }
         set.str("horizon")?.let { next = next.copy(horizon = it) }
@@ -809,7 +861,17 @@ internal class TodosWorld(
             next = next.copy(deadline = value?.str("date"), leadDays = value?.int("lead_days"))
         }
         if ("repeat" in set) next = next.copy(repeat = set.objectAt("repeat"))
-        return next
+        if (next.someday) next = next.copy(date = null, time = null, minutes = null)
+        if ("when" in set && next.date != null) next = next.copy(someday = false)
+        // What hangs on a day or a deadline goes with it.
+        return next.copy(
+            repeat = next.repeat.takeIf { next.date != null },
+            nudges =
+                next.nudges.filter {
+                    it.str("kind") == "at" ||
+                        if (it.str("basis") == "deadline") next.deadline != null else next.date != null
+                },
+        )
     }
 
     private fun complete(
@@ -874,11 +936,13 @@ internal class TodosWorld(
 
     private fun removePart(id: String): String? {
         val todo =
-            todos.values.firstOrNull { t -> (t.nudges + t.attachments).any { it.str("id") == id } } ?: return null
+            todos.values.firstOrNull { t -> (t.nudges + t.attachments + t.links).any { it.str("id") == id } }
+                ?: return null
         put(
             todo.copy(
                 nudges = todo.nudges.filterNot { it.str("id") == id },
                 attachments = todo.attachments.filterNot { it.str("id") == id },
+                links = todo.links.filterNot { it.str("id") == id },
             ),
         )
         return todo.id
@@ -1106,6 +1170,7 @@ internal class TodosWorld(
     ) = answer(obj("error" to error, "message" to message), code)
 
     private companion object {
+        val PART_REMOVALS = setOf("attachment.remove", "nudge.remove", "link.remove")
         val HORIZONS = listOf("now" to "Next", "week" to "This week", "soon" to "Soon", "whenever" to "Whenever")
         val DAY_WORDS =
             listOf("heute" to 0L, "morgen" to 1L, "übermorgen" to 2L, "today" to 0L, "tomorrow" to 1L)

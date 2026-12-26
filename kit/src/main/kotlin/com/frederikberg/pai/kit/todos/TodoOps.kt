@@ -194,6 +194,12 @@ internal fun Todo.with(op: JsonObject): Todo {
                 sealedBody = null,
             )
         "nudge.set" -> copy(hasNudge = true)
+        "todo.body" ->
+            copy(
+                body = op.text("set").orEmpty(),
+                bodyPreview = preview(op.text("set")),
+                sealedBody = op.text("sealed"),
+            )
         "desk.add" -> copy(onDesk = true)
         else -> this
     }

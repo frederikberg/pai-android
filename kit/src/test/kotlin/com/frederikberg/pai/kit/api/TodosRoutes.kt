@@ -32,6 +32,7 @@ object TodosRoutes : RouteArea {
             "getTodosToday" to { getTodosToday() },
             "composeTodos" to { composeTodos(TodoComposeRequest("buy milk and call Sam")) },
             "putTodoBlob" to { putTodoBlob(byteArrayOf(1), "image/png") },
+            "getTodoAttachment" to { getTodoAttachment("a1") },
             "parseTodo" to { parseTodo(TodoParseRequest("buy milk")) },
             "getTodoEvents" to { getTodoEvents(0, 0) },
             // The Calendar section: accounts, calendars, links and everything a link does.

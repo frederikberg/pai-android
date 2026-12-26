@@ -23,6 +23,7 @@ internal data class SampleTodo(
     val repeat: JsonObject? = null,
     val nudges: List<JsonObject> = emptyList(),
     val attachments: List<JsonObject> = emptyList(),
+    val links: List<JsonObject> = emptyList(),
     val completedAt: String? = null,
     val completedCount: Int = 0,
     val createdAt: String = "",
