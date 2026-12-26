@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="todos_views">Views</string>
     <string name="todos_lists">Lists</string>
-    <plurals name="todos_open_count">
-        <item quantity="one">%1$d open</item>
-        <item quantity="other">%1$d open</item>
-    </plurals>
-    <string name="todos_empty">Nothing open here.</string>
-    <string name="todos_no_lists">No lists yet.</string>
+    <string name="todos_empty">Nothing open here</string>
     <string name="todos_load_failed">Todos could not be loaded.</string>
     <string name="todos_retry">Try again</string>
     <string name="todos_add_hint">Add a todo</string>
@@ -15,7 +9,6 @@
     <string name="todos_add">Add</string>
     <string name="todos_mark_done">Mark done: %1$s</string>
     <string name="todos_mark_open">Mark not done: %1$s</string>
-    <string name="todos_marked_done">Marked done</string>
     <string name="todos_undo">Undo</string>
     <string name="todos_sending">Not sent yet</string>
     <plurals name="todos_waiting">
@@ -23,7 +16,6 @@
         <item quantity="other">%1$d changes are waiting to be sent.</item>
     </plurals>
     <string name="todos_read_only">You can only read this list.</string>
-    <string name="todos_more">Showing %1$d of %2$d.</string>
     <string name="todos_edit_title">Edit the title</string>
     <string name="todos_save">Save</string>
     <string name="todos_subtasks">Subtasks</string>
@@ -32,7 +24,6 @@
     <string name="todos_sheet_failed">This todo could not be opened. It may have been deleted.</string>
     <string name="todos_close">Close</string>
     <string name="todos_page_missing">This view or list is not available.</string>
-    <string name="todos_settings">Settings</string>
     <string name="todos_cal_title">Calendar</string>
     <string name="todos_cal_entry_hint">Show your dated todos as events in a calendar</string>
     <string name="todos_cal_entry_attention">Needs your attention</string>
@@ -405,5 +396,151 @@
     <plurals name="todos_cal_pv_imports">
         <item quantity="one">%1$d todo will be made from an event already in the calendar.</item>
         <item quantity="other">%1$d todos will be made from events already in the calendar.</item>
+    </plurals>
+    <string name="todos_empty_text">What you add to this page shows here.</string>
+    <string name="todos_empty_today">Nothing for today</string>
+    <string name="todos_empty_today_text">Add something or look at Upcoming.</string>
+    <string name="todos_load_failed_text">What you change now is kept and sent later.</string>
+    <string name="todos_done">Done</string>
+    <string name="todos_next">next: %1$s</string>
+    <string name="todos_done_of">%1$d of %2$d</string>
+    <string name="todos_deadline_on">Due %1$s</string>
+    <string name="todos_has_reminder">Has a reminder</string>
+    <string name="todos_has_files">Has files</string>
+    <string name="todos_rest">Others</string>
+    <string name="todos_horizon_next">Next</string>
+    <string name="todos_horizon_week">This week</string>
+    <string name="todos_horizon_soon">Soon</string>
+    <string name="todos_horizon_whenever">Whenever</string>
+    <string name="todos_every_on">%1$s on %2$s</string>
+    <string name="todos_desk">Desk</string>
+    <string name="todos_arrange">Arrange</string>
+    <string name="todos_arrange_done">Done</string>
+    <string name="todos_clear_done">Clear done</string>
+    <string name="todos_desk_fold">Fold</string>
+    <string name="todos_add_here">Add here</string>
+    <string name="todos_new_section">New section</string>
+    <string name="todos_section_hint">Name of the section</string>
+    <string name="todos_section_add">Add section</string>
+    <string name="todos_section_remove">Remove the section %1$s</string>
+    <string name="todos_section_removed">Section removed, its todos stay</string>
+    <string name="todos_add_to_section">Add to %1$s</string>
+    <string name="todos_desk_cleared">Cleared what is done</string>
+    <string name="todos_desk_nothing_done">Nothing on the desk is done</string>
+    <string name="todos_select">Select</string>
+    <string name="todos_select_all">All</string>
+    <string name="todos_select_end">End the selection</string>
+    <string name="todos_order">Sort and group</string>
+    <string name="todos_edit_view">Edit view</string>
+    <string name="todos_help">Help</string>
+    <string name="todos_group_by">Group by</string>
+    <string name="todos_sort_by">Sort by</string>
+    <string name="todos_group_none">Nothing</string>
+    <string name="todos_group_horizon">Horizon</string>
+    <string name="todos_group_tag">Tag</string>
+    <string name="todos_sort_hand">By hand</string>
+    <string name="todos_sort_newest">Newest first</string>
+    <string name="todos_bulk_done">Done</string>
+    <string name="todos_bulk_move">Move</string>
+    <string name="todos_bulk_delete">Delete</string>
+    <string name="todos_move_to">Move to</string>
+    <string name="todos_when">When</string>
+    <string name="todos_day">Day</string>
+    <string name="todos_time">Time</string>
+    <string name="todos_none">None</string>
+    <string name="todos_list">List</string>
+    <string name="todos_tags">Tags</string>
+    <string name="todos_reminder">Reminder</string>
+    <string name="todos_file">Add a file</string>
+    <string name="todos_this_weekend">This weekend</string>
+    <string name="todos_next_week">Next week</string>
+    <string name="todos_someday">Someday</string>
+    <string name="todos_no_date">No date</string>
+    <string name="todos_no_time">No time</string>
+    <string name="todos_time_type">Type the time</string>
+    <string name="todos_time_face">Clock</string>
+    <string name="todos_minutes">%1$d min</string>
+    <string name="todos_hours">%1$d h</string>
+    <string name="todos_pick_done">Done</string>
+    <string name="todos_tag_hint">Find or create a tag</string>
+    <string name="todos_tag_create">Create “%1$s”</string>
+    <string name="todos_tag_on_some">On some of them</string>
+    <string name="todos_chosen">Chosen</string>
+    <string name="todos_reminder_at_time">At the time it is due</string>
+    <string name="todos_add_line">What needs doing?</string>
+    <string name="todos_added">Added “%1$s”</string>
+    <string name="todos_added_many">Added %1$d todos</string>
+    <string name="todos_description_hint">Description</string>
+    <string name="todos_title_long">The end of this moves into the description.</string>
+    <string name="todos_file_failed">A file could not be added. Try again with a connection.</string>
+    <string name="todos_describe_it">Describe it</string>
+    <string name="todos_describe">PAI makes todos of this</string>
+    <string name="todos_describe_working">Reading what you said…</string>
+    <string name="todos_describe_failed">PAI could not read this. Send it again to add it as it is.</string>
+    <string name="todos_add_full">More fields</string>
+    <string name="todos_add_less">Fewer fields</string>
+    <plurals name="todos_subtasks_done">
+        <item quantity="one">%1$d of %2$d subtask done</item>
+        <item quantity="other">%1$d of %2$d subtasks done</item>
+    </plurals>
+    <plurals name="todos_every_day">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="todos_every_week">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="todos_every_month">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="todos_every_year">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <plurals name="todos_more_on_desk">
+        <item quantity="one">%1$d more is on the desk above.</item>
+        <item quantity="other">%1$d more are on the desk above.</item>
+    </plurals>
+    <plurals name="todos_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="todos_left_out">
+        <item quantity="one">%1$d is in a list you may not change.</item>
+        <item quantity="other">%1$d are in a list you may not change.</item>
+    </plurals>
+    <plurals name="todos_done_many">
+        <item quantity="one">%1$d done.</item>
+        <item quantity="other">%1$d done.</item>
+    </plurals>
+    <plurals name="todos_reopened_many">
+        <item quantity="one">%1$d open again.</item>
+        <item quantity="other">%1$d open again.</item>
+    </plurals>
+    <plurals name="todos_desk_many">
+        <item quantity="one">%1$d on the desk.</item>
+        <item quantity="other">%1$d on the desk.</item>
+    </plurals>
+    <plurals name="todos_off_desk_many">
+        <item quantity="one">%1$d off the desk.</item>
+        <item quantity="other">%1$d off the desk.</item>
+    </plurals>
+    <plurals name="todos_deleted_many">
+        <item quantity="one">%1$d deleted.</item>
+        <item quantity="other">%1$d deleted.</item>
+    </plurals>
+    <plurals name="todos_planned_many">
+        <item quantity="one">%1$d planned.</item>
+        <item quantity="other">%1$d planned.</item>
+    </plurals>
+    <plurals name="todos_moved_many">
+        <item quantity="one">%1$d moved.</item>
+        <item quantity="other">%1$d moved.</item>
+    </plurals>
+    <plurals name="todos_tagged_many">
+        <item quantity="one">Tags of %1$d changed.</item>
+        <item quantity="other">Tags of %1$d changed.</item>
     </plurals>
 </resources>
