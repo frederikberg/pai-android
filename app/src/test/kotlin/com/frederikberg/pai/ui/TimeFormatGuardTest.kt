@@ -8,7 +8,8 @@ import java.io.File
 /**
  * A time or a date a person reads is written by `ui/kit/PaiTime.kt` and nowhere else, so that every screen says it the
  * same way and follows the phone's 12 or 24 hour setting. Code without a `Context` is handed the words
- * (`kit/time/ClockWords`). The wire's own timestamps (`yyyy-MM-dd'T'…`) are not for people.
+ * (`kit/time/ClockWords`). The wire's own timestamps (`yyyy-MM-dd'T'…`) and the names of
+ * files (`yyyy-MM-dd-HH-mm…`) are not for people.
  */
 class TimeFormatGuardTest {
     private val roots = listOf(File("src/main/kotlin"), File("../kit/src/main/kotlin"))
@@ -36,7 +37,8 @@ class TimeFormatGuardTest {
     private companion object {
         val FORMATTERS =
             Regex(
-                """ofPattern\((?!\s*"yyyy-MM-dd(?:'T'|-HH-mm))|\bofLocalized\w+|\bSimpleDateFormat\b|\bDateUtils\b""" +
+                """ofPattern\((?!\s*"yyyy-MM-dd(?:'T'|-HH-mm))|\bofLocalized\w+""" +
+                    """|\bSimpleDateFormat\b|\bDateUtils\b""" +
                     """|getBestDateTimePattern|\bDateFormat\.get\w+|getDisplayName\(\s*(java\.time\.format\.)?TextStyle""",
             )
     }
