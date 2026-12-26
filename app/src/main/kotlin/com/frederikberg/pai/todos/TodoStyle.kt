@@ -183,7 +183,7 @@ object TodoWords {
         fun clock(at: LocalTime) =
             PaiTime.clock(
                 context,
-                LocalDate.EPOCH.atTime(at).toInstant(ZoneOffset.UTC),
+                LocalDate.ofEpochDay(0).atTime(at).toInstant(ZoneOffset.UTC),
                 ZoneOffset.UTC,
             )
         val end = minutes?.takeIf { it > 0 }?.let { "\u2013" + clock(start.plusMinutes(it.toLong())) }.orEmpty()
