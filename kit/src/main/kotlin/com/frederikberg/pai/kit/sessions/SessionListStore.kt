@@ -77,7 +77,7 @@ data class SessionViewport(
     val offsetPx: Int,
 )
 
-enum class SessionAction { Pin, ImagesAsText, Close, CompactAndClose, Delete, Resume }
+enum class SessionAction { Pin, ImagesAsText, IdleTimeout, Close, CompactAndClose, Delete, Resume }
 
 /** What an action says back that the person must hear; a success needs no word beyond the row changing. */
 sealed interface SessionListEvent {
@@ -440,6 +440,22 @@ class SessionListStore(
         }
     }
 
+    /** How long the session may sit idle before the server closes it; the row takes the server's answer. */
+    fun setIdleTimeout(
+        id: String,
+        minutes: Int?,
+    ) {
+        scope.launch {
+            try {
+                adopt(remote.setIdleTimeout(id, minutes))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                _events.tryEmit(SessionListEvent.Failed(SessionAction.IdleTimeout, id, e.userMessage))
+            }
+        }
+    }
+
     /**
      * Names the session by hand, or hands the name back to the server. [followPhase] unlocks the title and takes the
      * phase's current name at once; otherwise the title is saved (which locks it on the server) and stays locked.
@@ -473,23 +489,29 @@ class SessionListStore(
     /**
      * Stops the session's process. The answer takes seconds (the agent kills the process), so nothing waits on it;
      * the row reads closed only once the server confirms, and a failure is an event, never a closed-looking row.
+     * The answer says whether it closed, for a caller that offers to open it again.
      */
-    fun close(id: String) {
-        scope.launch {
+    fun close(id: String): Deferred<Boolean> =
+        scope.async {
             try {
                 val result = remote.close(id)
                 when (result.status) {
-                    CloseStatus.Closed, CloseStatus.AlreadyClosed -> find(id)?.let { replace(SessionRows.closed(it)) }
-                    else ->
+                    CloseStatus.Closed, CloseStatus.AlreadyClosed -> {
+                        find(id)?.let { replace(SessionRows.closed(it)) }
+                        true
+                    }
+                    else -> {
                         _events.tryEmit(SessionListEvent.Failed(SessionAction.Close, id, result.detail ?: CLOSE_FAILED))
+                        false
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
                 _events.tryEmit(SessionListEvent.Failed(SessionAction.Close, id, e.userMessage))
+                false
             }
         }
-    }
 
     /** Asks the server to compact the conversation and then close it; the row reads closed when the status stream says so. */
     fun compactAndClose(id: String) {

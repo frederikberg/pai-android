@@ -5,13 +5,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import com.frederikberg.pai.contract.ActivityCounts
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionState
@@ -24,7 +22,6 @@ import com.frederikberg.pai.kit.sessions.SessionListScope
 import com.frederikberg.pai.kit.sessions.SessionListState
 import com.frederikberg.pai.kit.sessions.SessionSearchState
 import com.frederikberg.pai.ui.theme.PaiTheme
-import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -62,12 +59,7 @@ class SessionsScreenTest {
         sessionTokens = 18_400,
     )
 
-    private val garden =
-        session(
-            "garden",
-            "Plan the garden",
-            DisplayState.Working,
-        ).copy(activityCounts = ActivityCounts(agents = 2, tasks = 1))
+    private val garden = session("garden", "Plan the garden", DisplayState.Working)
     private val venue = session("venue", "Book the venue", DisplayState.Blocked, pinnedAt = "2026-11-10T08:00:00+00:00")
     private val old = session("old", "Old notes", DisplayState.Closed, SessionState.Closed)
 
@@ -87,13 +79,10 @@ class SessionsScreenTest {
                     viewport = null,
                     callbacks =
                         SessionsCallbacks(
-                            actions =
-                                SessionActionCallbacks(
-                                    onTogglePin = { calls += "pin:${it.id}" },
-                                    onClose = { calls += "close:${it.id}" },
-                                    onDelete = { calls += "delete:${it.id}" },
-                                    onImagesAsText = { session, on -> calls += "pictures:${session.id}:$on" },
-                                ),
+                            onTogglePin = { calls += "pin:${it.id}" },
+                            onClose = { calls += "close:${it.id}" },
+                            closeNeedsYes = { it.noMemory },
+                            onActions = { calls += "actions:$it" },
                             onOpenSession = { calls += "open:$it" },
                             onScope = { calls += "scope:${it.wire}" },
                             onSearchText = { calls += "text:$it" },
@@ -106,35 +95,26 @@ class SessionsScreenTest {
     }
 
     @Test
-    fun everyRowSaysWhatItNeedsAndTappingOneOpensIt() {
+    fun everyRowSaysWhatItIsDoingAndTappingOneOpensIt() {
         show()
 
         compose.onNodeWithText("Plan the garden").assertIsDisplayed()
-        compose.onNodeWithText("2 subagents", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Waiting on you").assertIsDisplayed()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/sessions.png")
+        compose.onNodeWithText("Working").assertIsDisplayed()
+        compose.onNodeWithText("Waiting for your answer").assertIsDisplayed()
+        // No counts and no tokens in the list.
+        compose.onNodeWithText("18k", substring = true).assertDoesNotExist()
 
         compose.onNodeWithTag(SessionsTags.row("venue")).performClick()
-        assertEquals(listOf("open:venue"), calls)
+        compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { longClick() }
+        assertEquals(listOf("open:venue", "actions:old"), calls)
     }
 
     @Test
-    fun theMenuSaysWhetherPicturesGoAsTextAndSwitchesIt() {
-        show(rows = listOf(garden.copy(imagesAsText = true), venue))
-
-        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { longClick() }
-        compose.onNodeWithText("Send pictures as text: on").assertIsDisplayed()
-        compose.onNodeWithTag(SessionsTags.ACTION_PICTURES_AS_TEXT).performClick()
-
-        assertEquals(listOf("pictures:garden:false"), calls)
-    }
-
-    @Test
-    fun swipingLeftPinsAtOnce() {
+    fun swipingRightPinsAtOnce() {
         show()
         val before = compose.onNodeWithTag(SessionsTags.row("garden")).fetchSemanticsNode().boundsInRoot
 
-        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { swipeLeft() }
+        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { swipeRight() }
         compose.waitForIdle()
 
         assertEquals(listOf("pin:garden"), calls)
@@ -145,48 +125,50 @@ class SessionsScreenTest {
     }
 
     @Test
-    fun swipingRightToCloseOnlyAsksFirst() {
+    fun swipingLeftClosesAtOnceWhereItCanBeUndone() {
         show()
 
-        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { swipeRight() }
+        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { swipeLeft() }
         compose.waitForIdle()
 
-        assertTrue("a swipe never stops a session", calls.isEmpty())
-        compose.onNodeWithText("Close this session?").assertIsDisplayed()
+        assertEquals(listOf("close:garden"), calls)
+    }
+
+    @Test
+    fun aCloseThatCannotBeTakenBackAsksFirst() {
+        show(rows = listOf(garden.copy(noMemory = true)))
+
+        compose.onNodeWithTag(SessionsTags.row("garden")).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+
+        assertTrue("nothing closed before the yes", calls.isEmpty())
+        compose.onNodeWithText("Close and delete?").assertIsDisplayed()
         compose.onNodeWithTag(SessionsTags.CONFIRM).performClick()
         assertEquals(listOf("close:garden"), calls)
     }
 
     @Test
-    fun aClosedRowOffersNoCloseSwipe() {
+    fun aClosedRowHasNoCloseSwipe() {
         show()
 
-        compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { swipeRight() }
+        compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { swipeLeft() }
 
-        compose.onNodeWithText("Close this session?").assertDoesNotExist()
         assertTrue(calls.isEmpty())
     }
 
     @Test
-    fun aLongPressOpensTheActionsOfThatSessionAndDeleteAsksBeforeItActs() {
+    fun yoursAndScheduledAreOfferedOnlyOnceATaskHasStartedSomething() {
         show()
-
-        compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { longClick() }
-        compose.onNodeWithTag(SessionsTags.ACTION_RESUME).assertIsDisplayed()
-        compose.onNodeWithTag(SessionsTags.ACTION_CLOSE).assertDoesNotExist()
-        compose.onNodeWithTag(SessionsTags.ACTION_DELETE).performClick()
-
-        assertTrue("nothing deleted before the yes", calls.isEmpty())
-        compose.onNodeWithText("Delete session?").assertIsDisplayed()
-        compose.onNodeWithTag(SessionsTags.CONFIRM).performClick()
-        assertEquals(listOf("delete:old"), calls)
+        compose.onNodeWithTag(SessionsTags.scope("scheduled")).assertDoesNotExist()
     }
 
     @Test
-    fun scopeAndSearchTextReachTheStores() {
-        show()
+    fun theScheduledChipJoinsTheTasksSessionsToHerOwn() {
+        show(rows = listOf(garden, old.copy(id = "task", taskId = "morning")))
+
         compose.onNodeWithTag(SessionsTags.scope("scheduled")).performClick()
-        assertEquals(listOf("scope:scheduled"), calls)
+
+        assertEquals(listOf("scope:both"), calls)
     }
 
     @Test
@@ -202,6 +184,7 @@ class SessionsScreenTest {
         show(search = search)
 
         compose.onNodeWithTag(SessionsTags.SEARCH_FIELD).performTextReplacement("garden plan")
+        compose.waitForIdle()
         assertEquals(listOf("text:garden plan"), calls)
         compose.onNodeWithText("Searching by meaning…").assertIsDisplayed()
         compose.onNodeWithTag(SessionsTags.MODE_MEANING).assertIsDisplayed()
@@ -240,7 +223,7 @@ class SessionsScreenTest {
         )
 
         compose.onNodeWithText("Server unreachable").assertIsDisplayed()
-        compose.onNodeWithTag(SessionsTags.RETRY).assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
     }
 
     @Test

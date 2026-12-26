@@ -82,6 +82,8 @@ class NewSessionChoices(
     val model: String? = null,
     val thinking: String? = null,
     val noMemory: Boolean = false,
+    /** The namespace a guest files an ultra-fast chat in; a guest with several must name one. */
+    val namespace: String? = null,
 )
 
 /**
@@ -125,6 +127,7 @@ suspend fun ApiClient.postMessage(
                 newSession.agent?.let { field("agent", it) }
                 newSession.model?.let { field("model", it) }
                 newSession.thinking?.let { field("thinking", it) }
+                newSession.namespace?.let { field("namespace", it) }
                 if (newSession.noMemory) field("no_memory", "true")
             }.build()
     return send(
@@ -149,6 +152,7 @@ suspend fun ApiClient.startSession(
             choices.agent?.let { put("agent", it) }
             choices.model?.let { put("model", it) }
             choices.thinking?.let { put("thinking", it) }
+            choices.namespace?.let { put("namespace", it) }
             if (choices.noMemory) put("no_memory", true)
         }
     val answer =

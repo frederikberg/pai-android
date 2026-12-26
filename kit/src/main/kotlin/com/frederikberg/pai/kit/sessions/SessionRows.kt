@@ -67,6 +67,21 @@ object SessionRows {
         }
     }
 
+    /**
+     * What a row says about the session beside its name: how it began, where the name does not say so already. A list
+     * row carries nothing of the replies.
+     */
+    fun preview(session: Session): String? {
+        val words =
+            session.initialMessage
+                ?.lineSequence()
+                ?.map { it.trim() }
+                ?.firstOrNull { it.isNotEmpty() }
+                ?: return null
+        val name = ownTitle(session).orEmpty().removeSuffix("...")
+        return words.takeUnless { it.startsWith(name, ignoreCase = true) && name.isNotEmpty() }
+    }
+
     fun basename(path: String): String = path.trimEnd('/').substringAfterLast('/')
 
     private fun truncate(

@@ -62,6 +62,7 @@ class FakeSessionsRemote : SessionsRemote {
     var renamed: suspend (String, String) -> Session = { id, title -> session(id, title = title) }
     var onLock: suspend (String, Boolean) -> Session = { id, _ -> session(id) }
     var onImagesAsText: suspend (String, Boolean) -> Session = { id, on -> session(id, imagesAsText = on) }
+    var onIdle: suspend (String, Int?) -> Session = { id, _ -> session(id) }
     var closed: suspend (String) -> CloseResponse = { CloseResponse(CloseStatus.Closed) }
     var compacted: suspend (String) -> String = { "started" }
     var resumed: suspend (String) -> ResumeResponse = { ResumeResponse(ResumeStatus.Resumed) }
@@ -119,6 +120,11 @@ class FakeSessionsRemote : SessionsRemote {
         id: String,
         on: Boolean,
     ) = onImagesAsText(id, on).also { calls += "imagesAsText:$id:$on" }
+
+    override suspend fun setIdleTimeout(
+        id: String,
+        minutes: Int?,
+    ) = onIdle(id, minutes).also { calls += "idle:$id:$minutes" }
 
     override suspend fun close(id: String) = closed(id).also { calls += "close:$id" }
 

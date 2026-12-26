@@ -10,19 +10,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.R
 import com.frederikberg.pai.composer.ComposerPanel
 import com.frederikberg.pai.composer.ComposerTarget
 import com.frederikberg.pai.composer.composerHub
 import com.frederikberg.pai.composer.newSessionStore
+import com.frederikberg.pai.contract.OpenItemOwnerKind
+import com.frederikberg.pai.contract.UserRole
+import com.frederikberg.pai.kit.api.ReportTransferTarget
+import com.frederikberg.pai.kit.api.listReports
+import com.frederikberg.pai.kit.api.transferReport
 import com.frederikberg.pai.kit.composer.CatalogState
+import com.frederikberg.pai.kit.composer.GuestSpaces
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
+import com.frederikberg.pai.kit.net.ApiError
+import com.frederikberg.pai.kit.openitems.TransferTarget
+import com.frederikberg.pai.kit.openitems.isOpen
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.openitems.SlotItemsPin
+import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.usage.UsageBadge
 import kotlinx.coroutines.launch
 
@@ -32,29 +44,53 @@ fun NewSessionRoute(
     graph: AppGraph,
     connection: Connection,
     nav: AppNavigator,
-    @Suppress("UNUSED_PARAMETER") asked: Route.NewSession = Route.NewSession(),
+    asked: Route.NewSession = Route.NewSession(),
 ) {
     val hub = graph.composerHub(connection)
     val store = graph.newSessionStore(connection)
+    val items = remember(connection) { graph.openItems(connection) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(store) { store.load() }
+    val resources = LocalResources.current
 
+    val me by connection.me.me.collectAsState()
+    val guest = me?.role == UserRole.Guest
     val catalog by store.state.collectAsState()
     val noMemory by store.noMemory.collectAsState()
     val claude by store.claude.collectAsState()
+    val chosenSpace by store.space.collectAsState()
+    val credit by store.credit.collectAsState()
     val drafts by hub.drafts.drafts.collectAsState()
     val draft = drafts[NEW_DRAFT_KEY] ?: hub.drafts.get(NEW_DRAFT_KEY)
     val loaded = catalog as? CatalogState.Loaded
 
+    // What a guest is offered and what is left of their month are read on every visit: an admin may have changed both.
+    LaunchedEffect(store) { store.load() }
+    LaunchedEffect(store, guest) { if (guest) store.loadCredit() }
+
+    // A link or a quick action names the kind, once, and only one the server offers.
+    var askedType by rememberSaveable { mutableStateOf(asked.type) }
     // What is shown is what is sent: a type the screen preselects is written into the draft.
     LaunchedEffect(loaded, draft.sessionType, draft.workingDir) {
-        if (loaded == null || draft.workingDir != null) return@LaunchedEffect
-        val wanted = NewSessionRules.typeToSelect(NewSessionRules.offeredTypes(loaded.types), draft.sessionType)
-        if (wanted != draft.sessionType) hub.drafts.selectSessionType(wanted)
+        if (loaded == null) return@LaunchedEffect
+        val offered = NewSessionRules.offeredTypes(loaded.types)
+        val wanted = askedType?.takeIf { id -> offered.any { it.id == id } }
+        askedType = null
+        if (wanted != null) {
+            hub.drafts.selectSessionType(wanted)
+        } else if (draft.workingDir == null) {
+            val type = NewSessionRules.typeToSelect(offered, draft.sessionType)
+            if (type != draft.sessionType) hub.drafts.selectSessionType(type)
+        }
     }
+
+    val spaces = remember(loaded) { loaded?.let { GuestSpaces.of(it.types) }.orEmpty() }
+    val ultrafast = draft.sessionType == GuestSpaces.ULTRAFAST_TYPE
+    val space = GuestSpaces.resolve(chosenSpace, spaces)
+    val namespace = space?.slug?.takeIf { guest && ultrafast }
 
     // The entry whose answer names the session to open.
     var waitingFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var sentHere by rememberSaveable { mutableStateOf(false) }
     val entries by hub.outbox.entries.collectAsState()
     val waiting = entries.firstOrNull { it.id == waitingFor }
     LaunchedEffect(waiting?.result) {
@@ -63,8 +99,37 @@ fun NewSessionRoute(
         nav.back()
         nav.openSession(created)
     }
+    val refused by hub.outbox.refusedNewSession.collectAsState()
+    val refusal = refused.takeIf { sentHere }
+    LaunchedEffect(refusal) {
+        if (refusal != null) {
+            store.load()
+            if (guest) store.loadCredit()
+        }
+    }
 
-    var picking by remember { mutableStateOf(false) }
+    // What the first message would take with it: reports waiting for a new session, and questions of no report.
+    val itemState by items.state.collectAsState()
+    var parked by remember { mutableStateOf(emptyList<TakeOverRow>()) }
+    var moved by remember { mutableStateOf(0) }
+    LaunchedEffect(connection, moved) {
+        items.refresh()
+        parked =
+            try {
+                connection.api
+                    .listReports(view = "inbox", owner = "new")
+                    .reports
+                    .map { TakeOverRow(it.id, it.title, isReport = true) }
+            } catch (_: ApiError) {
+                parked
+            }
+    }
+    val free =
+        itemState.items
+            .filter { it.owner.kind == OpenItemOwnerKind.New && it.isOpen && it.report == null }
+            .map { TakeOverRow(it.id, it.title, isReport = false) }
+
+    var picking by rememberSaveable { mutableStateOf(false) }
     val folders by store.folders.collectAsState()
 
     NewSessionScreen(
@@ -73,8 +138,14 @@ fun NewSessionRoute(
                 pickers = loaded?.let { NewSessionRules.pickers(draft, it.types, it.models, noMemory) },
                 loadError = (catalog as? CatalogState.Failed)?.message,
                 workingDir = draft.workingDir,
-                claudeSignedOut = NewSessionStore.claudeUnavailable(claude),
+                claudeSignedOut = !ultrafast && NewSessionStore.claudeUnavailable(claude),
                 starting = waiting != null,
+                guest = guest,
+                spaces = spaces,
+                space = space,
+                credit = credit?.takeIf { guest && ultrafast && it.enabled }?.share,
+                takeOver = parked + free,
+                refusal = refusal,
             ),
         onBack = nav::back,
         onType = hub.drafts::selectSessionType,
@@ -85,7 +156,7 @@ fun NewSessionRoute(
             picking = true
             scope.launch { store.browse(draft.workingDir.orEmpty()) }
         },
-        usageBadge = { UsageBadge(graph, connection) },
+        usageBadge = { if (!(guest && ultrafast)) UsageBadge(graph, connection) },
         composer = { modifier ->
             Column(modifier) {
                 SlotItemsPin(graph, connection)
@@ -95,9 +166,29 @@ fun NewSessionRoute(
                     ComposerTarget.NewSession,
                     session = null,
                     sessionType = draft.sessionType,
-                    newSessionTarget = { it.newSessionTarget(noMemory) },
-                    onQueued = { waitingFor = it.id },
+                    newSessionTarget = { it.newSessionTarget(noMemory, namespace) },
+                    onQueued = {
+                        waitingFor = it.id
+                        sentHere = true
+                    },
                 )
+            }
+        },
+        onSpace = store::chooseSpace,
+        onLeaveOut = { row ->
+            scope.launch {
+                try {
+                    if (row.isReport) {
+                        connection.api.transferReport(row.id, ReportTransferTarget.Nobody)
+                    } else {
+                        itemState.items.firstOrNull { it.id == row.id }?.let {
+                            items.transfer(it, TransferTarget.Nobody)
+                        }
+                    }
+                    moved++
+                } catch (e: ApiError) {
+                    graph.notices.show(resources.getString(R.string.sessions_new_leave_failed, e.userMessage))
+                }
             }
         },
     )

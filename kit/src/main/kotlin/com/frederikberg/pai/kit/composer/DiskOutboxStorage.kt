@@ -59,6 +59,7 @@ class DiskOutboxStorage(
         val model: String? = null,
         val thinking: String? = null,
         val noMemory: Boolean = false,
+        val namespace: String? = null,
         val text: String,
         val draftAttachmentIds: List<String> = emptyList(),
         val inline: List<StoredFile> = emptyList(),
@@ -81,7 +82,7 @@ class DiskOutboxStorage(
                 if (sessionId != null) {
                     OutboxTarget.Session(sessionId)
                 } else {
-                    OutboxTarget.NewSession(sessionType, workingDir, model, thinking, noMemory)
+                    OutboxTarget.NewSession(sessionType, workingDir, model, thinking, noMemory, namespace)
                 }
             return OutboxEntry(
                 id = id,
@@ -120,6 +121,7 @@ class DiskOutboxStorage(
                     model = created?.model,
                     thinking = created?.thinking,
                     noMemory = created?.noMemory ?: false,
+                    namespace = created?.namespace,
                     text = entry.text,
                     draftAttachmentIds = entry.draftAttachmentIds,
                     inline =

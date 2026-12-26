@@ -2,6 +2,7 @@ package com.frederikberg.pai.sessions
 
 import android.content.SharedPreferences
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.kit.nav.AppStatus
 import com.frederikberg.pai.kit.nav.DerivedStatus
@@ -10,12 +11,15 @@ import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.sessions.ApiSessionsRemote
 import com.frederikberg.pai.kit.sessions.DiskSessionListCache
+import com.frederikberg.pai.kit.sessions.SessionAction
 import com.frederikberg.pai.kit.sessions.SessionDirectory
+import com.frederikberg.pai.kit.sessions.SessionListEvent
 import com.frederikberg.pai.kit.sessions.SessionListScope
 import com.frederikberg.pai.kit.sessions.SessionListSettings
 import com.frederikberg.pai.kit.sessions.SessionListStore
 import com.frederikberg.pai.kit.sessions.SessionSearchStore
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** The session list of [connection], read once and kept for as long as the sign-in lasts; its first page is cached across launches. */
 fun AppGraph.sessionList(connection: Connection): SessionListStore =
@@ -25,8 +29,51 @@ fun AppGraph.sessionList(connection: Connection): SessionListStore =
             scope = scope,
             settings = PreferencesSessionListSettings(prefs(SESSIONS_AREA)),
             cache = DiskSessionListCache(cacheStore(connection, SESSIONS_AREA)),
-        ).also { it.start() }
+        ).also { store ->
+            store.start()
+            // One listener for the whole sign-in: a failure is told wherever the person acted from.
+            scope.launch { store.events.collect { say(store, it) } }
+        }
     }
+
+private fun AppGraph.say(
+    store: SessionListStore,
+    event: SessionListEvent,
+) {
+    val context = appContext
+    when (event) {
+        is SessionListEvent.Failed ->
+            notices.show(event.message, context.getString(R.string.sessions_notice_retry)) { retry(store, event) }
+        is SessionListEvent.CompactStarted ->
+            notices.show(
+                context.getString(
+                    if (event.alreadyRunning) {
+                        R.string.sessions_notice_compacting_already
+                    } else {
+                        R.string.sessions_notice_compacting
+                    },
+                ),
+            )
+    }
+}
+
+/** Does again what failed. A change that failed was put back, so asking for it again repeats it. */
+private fun retry(
+    store: SessionListStore,
+    event: SessionListEvent.Failed,
+) {
+    val row = store.session(event.sessionId).value
+    when (event.action) {
+        SessionAction.Pin -> store.togglePinned(event.sessionId)
+        SessionAction.ImagesAsText -> row?.let { store.setImagesAsText(it.id, !it.imagesAsText) }
+        // The value asked for is gone with the refused request; the sheet is where it is chosen again.
+        SessionAction.IdleTimeout -> Unit
+        SessionAction.Close -> store.close(event.sessionId)
+        SessionAction.CompactAndClose -> store.compactAndClose(event.sessionId)
+        SessionAction.Delete -> store.delete(event.sessionId)
+        SessionAction.Resume -> store.resume(event.sessionId)
+    }
+}
 
 /** The session search of [connection]; its results feed the list's directory so an opened hit finds its row. */
 fun AppGraph.sessionSearch(connection: Connection): SessionSearchStore =

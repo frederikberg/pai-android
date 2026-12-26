@@ -3,6 +3,7 @@ package com.frederikberg.pai.kit.composer
 import com.frederikberg.pai.contract.BrowseResult
 import com.frederikberg.pai.contract.ClaudeAuth
 import com.frederikberg.pai.contract.CredentialHealth
+import com.frederikberg.pai.contract.GuestCredit
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
 import com.frederikberg.pai.kit.api.addFavoriteFolder
@@ -56,6 +57,7 @@ data class FolderBrowser(
  */
 class NewSessionStore(
     private val api: ApiClient,
+    private val spaces: SpaceMemory = InMemorySpaceMemory(),
 ) {
     private val _state = MutableStateFlow<CatalogState>(CatalogState.Loading)
     val state: StateFlow<CatalogState> = _state.asStateFlow()
@@ -68,6 +70,25 @@ class NewSessionStore(
 
     /** The machine's Claude sign-in, null until read or when it could not be. */
     val claude: StateFlow<ClaudeAuth?> = _claude.asStateFlow()
+
+    private val _credit = MutableStateFlow<GuestCredit?>(null)
+
+    /** A guest's month of ultra-fast, null until read; a failed read keeps the last answer. */
+    val credit: StateFlow<GuestCredit?> = _credit.asStateFlow()
+
+    private val _space = MutableStateFlow(spaces.slug)
+
+    /** The namespace picked for a guest's ultra-fast chat, null where none was. */
+    val space: StateFlow<String?> = _space.asStateFlow()
+
+    fun chooseSpace(slug: String) {
+        spaces.slug = slug
+        _space.value = slug
+    }
+
+    suspend fun loadCredit() {
+        attempt { api.getGuestCredit() }?.let { _credit.value = it }
+    }
 
     private val _folders = MutableStateFlow(FolderBrowser())
     val folders: StateFlow<FolderBrowser> = _folders.asStateFlow()

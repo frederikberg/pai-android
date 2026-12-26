@@ -15,6 +15,8 @@ object SessionsContract : ContractArea {
             "CancelResponse" to CancelResponse.serializer(),
             "CloseResponse" to CloseResponse.serializer(),
             "DeleteResponse" to DeleteResponse.serializer(),
+            "GuestCredit" to GuestCredit.serializer(),
+            "GuestCreditShare" to GuestCreditShare.serializer(),
             "MoveToBackgroundResponse" to MoveToBackgroundResponse.serializer(),
             "ResumeResponse" to ResumeResponse.serializer(),
             "SetSessionModelResponse" to SetSessionModelResponse.serializer(),
@@ -28,6 +30,7 @@ object SessionsContract : ContractArea {
     override val enums: Map<String, Set<String>> =
         mapOf(
             "SessionStatus" to SessionStatus.known,
+            "GuestCreditShare.state" to GuestCreditState.known,
             "SessionState" to SessionState.known,
             "TurnState" to TurnState.known,
             "DisplayState" to DisplayState.known,

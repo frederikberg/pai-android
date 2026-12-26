@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.composer
 
+import com.frederikberg.pai.contract.ApiSessionCatalog
 import com.frederikberg.pai.contract.SessionModelInfo
 import com.frederikberg.pai.contract.SessionModelsResponse
 import com.frederikberg.pai.contract.SessionType
@@ -12,6 +13,8 @@ data class ModelOption(
     val effortLevels: List<String> = emptyList(),
     /** Offered but not selectable, as a model that keeps its own history is for a no-memory session. */
     val disabled: Boolean = false,
+    /** One word on how an API session's model compares with the others, as the server says it. */
+    val hint: String? = null,
 )
 
 /** The pickers of the new-session screen, computed once from the server's catalogues and the draft's choices. */
@@ -92,7 +95,9 @@ object NewSessionRules {
             }
         val options: List<ModelOption> =
             if (apiCatalog != null) {
-                apiCatalog.models.map { ModelOption(it.id, apiModelLabel(it.id), it.effortLevels) }
+                apiCatalog.models.map {
+                    ModelOption(it.id, it.label.ifEmpty { apiModelLabel(it.id) }, it.effortLevels, hint = it.hint)
+                }
             } else {
                 models
                     ?.models
@@ -156,6 +161,20 @@ object NewSessionRules {
             disabled = noMemory && !ModelCapabilities.allowsNoMemory(this),
         )
 
-    /** An API session's model as a person reads it: the id without its vendor prefix. */
+    /** An API session's model as a person reads it where the server names none: the id without its vendor prefix. */
     fun apiModelLabel(id: String): String = id.substringAfterLast('/')
+
+    /**
+     * The catalogue's name of the model an API session says it runs on. The session holds the id without its vendor,
+     * cut to the column's length, so it is matched against the catalogue rather than read.
+     */
+    fun apiModelName(
+        catalog: ApiSessionCatalog?,
+        model: String,
+    ): String {
+        val wanted = apiModelLabel(model)
+        val found =
+            catalog?.models?.firstOrNull { it.id == model || apiModelLabel(it.id).take(wanted.length) == wanted }
+        return found?.label?.ifEmpty { null } ?: wanted
+    }
 }

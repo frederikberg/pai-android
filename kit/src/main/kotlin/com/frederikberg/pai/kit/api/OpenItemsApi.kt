@@ -54,6 +54,7 @@ suspend fun ApiClient.transferOpenItem(
         when (to) {
             is TransferTarget.ToSession -> JsonObject(mapOf("session_id" to JsonPrimitive(to.sessionId)))
             TransferTarget.NewSession -> JsonObject(mapOf("new" to JsonPrimitive(true)))
+            TransferTarget.Nobody -> JsonObject(mapOf("none" to JsonPrimitive(true)))
         }
     return send(
         OpenItemResponse.serializer(),

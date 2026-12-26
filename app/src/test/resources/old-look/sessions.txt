@@ -1,3 +1,0 @@
-sessions/SessionActions.kt
-sessions/SessionWindow.kt
-sessions/SessionsScreen.kt

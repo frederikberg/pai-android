@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.api
 
+import com.frederikberg.pai.kit.composer.getGuestCredit
 import com.frederikberg.pai.kit.net.ApiClient
 
 /** The session list and the actions on a session. */
@@ -12,6 +13,9 @@ object SessionsRoutes : RouteArea {
             "renameSession" to { renameSession(SAMPLE_SESSION_ID, "x") },
             "setSessionPinned" to { setSessionPinned(SAMPLE_SESSION_ID, true) },
             "setSessionTitleLocked" to { setSessionTitleLocked(SAMPLE_SESSION_ID, true) },
+            "setSessionIdleTimeout" to { setSessionIdleTimeout(SAMPLE_SESSION_ID, 60) },
+            "exportSessionSince" to { exportSessionSince(SAMPLE_SESSION_ID, "2026-11-20T00:00:00+00:00") },
+            "getGuestCredit" to { getGuestCredit() },
             "compactAndCloseSession" to { compactAndCloseSession(SAMPLE_SESSION_ID) },
             "cancelSession" to { cancelSession(SAMPLE_SESSION_ID) },
             "withdrawPending" to { withdrawPending(SAMPLE_SESSION_ID, listOf("c1")) },

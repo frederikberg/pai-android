@@ -1,7 +1,6 @@
 package com.frederikberg.pai.composer
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,13 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.frederikberg.pai.contract.SessionType
-import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.composer.SkillMentions
-import com.frederikberg.pai.kit.drafts.DraftEntry
-import com.frederikberg.pai.newsession.NewSessionScreen
-import com.frederikberg.pai.newsession.NewSessionState
-import com.frederikberg.pai.newsession.NewSessionTags
 import com.frederikberg.pai.share.ShareScreen
 import com.frederikberg.pai.share.ShareState
 import com.frederikberg.pai.share.ShareTags
@@ -151,38 +144,6 @@ class ComposeScreensTest {
         compose.onNodeWithText("Closed after sitting idle", substring = true).assertExists()
         shown = closed
         compose.onNodeWithText("This session is not running right now.").assertExists()
-    }
-
-    @Test
-    fun theNewSessionScreenShowsTheChoicesAndWarnsWhenClaudeCannotStart() {
-        val pickers =
-            NewSessionRules.pickers(
-                DraftEntry(sessionType = "home"),
-                listOf(SessionType("home", "Home", "home"), SessionType("fast", "Fast", "bolt")),
-                null,
-                noMemory = false,
-            )
-        compose.setContent {
-            PaiTheme {
-                NewSessionScreen(
-                    state = NewSessionState(pickers = pickers, claudeSignedOut = true),
-                    onBack = {},
-                    onType = { calls += "type:$it" },
-                    onModel = {},
-                    onThinking = {},
-                    onNoMemory = { calls += "no-memory:$it" },
-                    onPickFolder = { calls += "folder" },
-                    usageBadge = {},
-                    composer = { Text("composer") },
-                )
-            }
-        }
-        compose.onNodeWithTag(NewSessionTags.CLAUDE_BANNER).assertExists()
-        compose.onNodeWithText("Fast").performClick()
-        compose.onNodeWithTag(NewSessionTags.FOLDER).performClick()
-        compose.onNodeWithTag(NewSessionTags.NO_MEMORY).performClick()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/new_session.png")
-        assertEquals(listOf("type:fast", "folder", "no-memory:true"), calls)
     }
 
     @Test

@@ -13,12 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A navigation bar with Home and up to three of your first apps, one tap from each other; each keeps its place. Inside any other page the Apps button opens a sheet with every app, and Back returns to the page.
 - "Alarm", "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
 - Home says when PAI cannot answer because its account is signed out.
+- One sheet for everything that can be done with a session: find, pin, rename, export (whole or from a time), model, read aloud, pictures as text, when to close it for sitting idle, a link to it, details, close, resume and delete.
+- Guests can start an ultra-fast chat, choose which of their spaces keeps it, and see how much of the month's allowance is left.
+- A new session says which reports and questions move into it, and each can be left out.
 
 ### Changed
 
 - The app has its own look: the web app's blue and slate in light and dark, its own typeface and icons, filled fields and buttons. The wallpaper's colours are not used.
 - The sign-in screen and the welcome guide are redrawn, the guide on whole pages.
 - Open items is reached from the menu of Reports.
+- The session list says what each session is doing in words. Swipe right pins, swipe left closes, both with Undo.
 - A new message at the bottom of the screen takes the place of the one before it, so Undo belongs to what was done last.
 - The model pickers decide from each entry's own capability fields what it may do: the session types it runs in and whether a no-memory session may use it. A route of an engine the app does not know is handled the same way, and thinking level "off" has a name.
 

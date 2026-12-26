@@ -54,6 +54,7 @@ class ApiMessageGateway(
                     model = created?.model,
                     thinking = created?.thinking,
                     noMemory = created?.noMemory ?: false,
+                    namespace = created?.namespace,
                 ),
             draftVersion = entry.draftVersion,
             seenMessageId = entry.seenMessageId,
@@ -116,6 +117,11 @@ class Outbox(
     private val _entries = MutableStateFlow<List<OutboxEntry>>(emptyList())
     val entries: StateFlow<List<OutboxEntry>> = _entries.asStateFlow()
 
+    private val _refusedNewSession = MutableStateFlow<String?>(null)
+
+    /** Why the server refused the last first message, for the screen that sent it; null once another is sent. */
+    val refusedNewSession: StateFlow<String?> = _refusedNewSession.asStateFlow()
+
     /** Target keys with a send loop running, so two never run for one target. */
     private val running = HashSet<String>()
 
@@ -151,6 +157,7 @@ class Outbox(
         landsAtUserCount: Int = 0,
         clientMode: String? = null,
     ): OutboxEntry {
+        if (target is OutboxTarget.NewSession) _refusedNewSession.value = null
         val entry =
             OutboxEntry(
                 id = newId(),
@@ -444,7 +451,10 @@ class Outbox(
             if (!isRetryable(e)) {
                 patch(entry.id) { it.copy(state = OutboxState.Failed, lastError = e.userMessage) }
                 find(entry.id)?.let { failed ->
-                    if (failed.returnsToComposerWhenRefused) putBackInComposer(failed.id)
+                    if (failed.returnsToComposerWhenRefused) {
+                        _refusedNewSession.value = e.userMessage
+                        putBackInComposer(failed.id)
+                    }
                     onFailed(failed)
                 }
                 return

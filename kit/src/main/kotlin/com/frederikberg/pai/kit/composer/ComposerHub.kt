@@ -209,9 +209,19 @@ class ComposerHub(
     }
 
     /** The target the new-session screen sends to, from the choices its draft holds. */
-    fun newSessionTarget(noMemory: Boolean): OutboxTarget.NewSession {
+    fun newSessionTarget(
+        noMemory: Boolean,
+        namespace: String? = null,
+    ): OutboxTarget.NewSession {
         val draft = drafts.get(NEW_DRAFT_KEY)
-        return OutboxTarget.NewSession(draft.sessionType, draft.workingDir, draft.model, draft.thinking, noMemory)
+        return OutboxTarget.NewSession(
+            draft.sessionType,
+            draft.workingDir,
+            draft.model,
+            draft.thinking,
+            noMemory,
+            namespace,
+        )
     }
 
     override fun pending(sessionId: String): Flow<List<PendingBubble>> =

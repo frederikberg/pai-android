@@ -23,7 +23,8 @@ object ComposeFixtures {
                 """"model_id":"claude-sonnet-5-6","version_label":"Sonnet 5.6"}],""" +
                 """"default_model":"opus","fast_default_model":"sonnet","fast_default_thinking":"low",""" +
                 """"ultrafast":{"default_model":"google/gemini-3.5-flash-lite","default_thinking":"low",""" +
-                """"models":[{"id":"google/gemini-3.5-flash-lite","provider":"google","effort_levels":["low","high"]}]}}""",
+                """"models":[{"id":"google/gemini-3.5-flash-lite","provider":"google",""" +
+                """"label":"Gemini Flash Lite","hint":"fast","effort_levels":["low","high"]}]}}""",
             "GET /api/auth/claude" to """{"known":true,"logged_in":true,"health":"ok"}""",
             "GET /api/browse" to
                 """{"path":"/home/guest","directories":["Behörden","Rezepte","Reisen"],"roots":["/home/guest"]}""",
