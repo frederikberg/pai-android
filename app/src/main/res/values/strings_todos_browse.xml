@@ -51,6 +51,7 @@
     <string name="todos_saved_here">Saved on this phone. It is sent once there is a connection.</string>
     <string name="todos_name">Name</string>
     <string name="todos_cancel">Cancel</string>
+    <string name="todos_save">Save</string>
     <string name="todos_colour">Colour</string>
     <string name="todos_colour_auto">From its name</string>
     <string name="todos_colour_auto_tag">From its name, or its parent\'s</string>
@@ -70,7 +71,6 @@
 
     <string name="todos_general">General</string>
     <string name="todos_general_hint">Where Todos opens, when the day starts</string>
-    <string name="todos_reminders">Reminders</string>
     <string name="todos_reminders_hint">The ones a todo gets by itself</string>
     <string name="todos_lists_hint">Where todos live, and who shares them</string>
     <string name="todos_tags_hint">Names, colours, merging and deleting</string>
@@ -86,7 +86,7 @@
     <string name="todos_day_starts_text">What you finish before that hour still counts for the day before. The first day of the week follows your phone.</string>
     <string name="todos_time_zone">Time zone</string>
     <string name="todos_time_zone_hint">City or region</string>
-    <string name="todos_lead">Deadlines show in Today</string>
+    <string name="todos_deadlines_show">Deadlines show in Today</string>
     <string name="todos_lead_none">On the day</string>
     <string name="todos_lead_text">So you see what is due in time to do it. A todo can have its own number of days.</string>
     <plurals name="todos_lead_days">

@@ -36,7 +36,10 @@ fun RemindersSheet(
     ui: TodoSheetUi,
     /** How many devices a reminder reaches; null when the server does not say. */
     devices: Int?,
+    /** What the person's settings give this todo. */
+    usual: List<Reminder>,
     onAdd: (Reminder) -> Unit,
+    onUsual: () -> Unit,
     onOther: () -> Unit,
     onRemove: (TodoNudge) -> Unit,
     onAgain: (TodoNudge) -> Unit,
@@ -98,6 +101,16 @@ fun RemindersSheet(
         SectionLabel(stringResource(R.string.todos_reminders_add))
         PaiGroup(Modifier.padding(horizontal = 16.dp)) {
             val set = ui.nudges.map(TodoReminders::meaning)
+            if (usual.any { it !in set }) {
+                PaiRow(
+                    stringResource(R.string.todos_reminders_defaults),
+                    Modifier.testTag(TodosTags.field("reminder-defaults")),
+                    leading = { PaiIcon(PaiIcons.settings, null, tint = PaiColors.current.accentText) },
+                    second = usual.joinToString(" · ") { TodoWords.reminder(context, it) },
+                    secondLines = 3,
+                    onClick = onUsual,
+                )
+            }
             TodoReminders.offered(todo, ui.look.today.atTime(ui.look.clock)).filter { it !in set }.forEach { offer ->
                 val at = TodoReminders.moment(offer, todo)
                 PaiRow(

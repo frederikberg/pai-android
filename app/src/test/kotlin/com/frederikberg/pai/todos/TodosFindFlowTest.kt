@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
@@ -214,10 +215,19 @@ class TodosFindFlowTest : TodosWalk() {
             reach(CalendarTags.disconnect(TodosFixtures.LINK))
             waitForText("Leave the events")
             shot("disconnect")
+            compose.onNodeWithText("Leave the events in the calendar").performClick()
+            androidx.test.espresso.Espresso
+                .pressBack()
+            compose.waitForIdle()
             compose
-                .onNode(
-                    androidx.compose.ui.test
-                        .hasContentDescription("Back"),
-                ).assertExists()
+                .onNodeWithTag(CalendarTags.SCREEN)
+                .performScrollToNode(hasTestTag(CalendarTags.CONNECT))
+            compose.onNodeWithTag(CalendarTags.CONNECT).performClick()
+            waitForText("An account you already connected")
+            shot("connect")
+            // An unfinished connection waits for the person, also in the next look.
+            androidx.test.espresso.Espresso
+                .pressBack()
+            waitForText("Syncing")
         }
 }

@@ -785,6 +785,7 @@ internal class TodosWorld(
                         sealedBody = null,
                     ),
                 )
+            "nudge.defaults" -> put(withDefaultNudges(todo))
             "nudge.set" -> put(todo.copy(nudges = todo.nudges + nudge(op, todo)))
             "attachment.add" -> {
                 val (type, size) = blobs[op.str("blob")] ?: ("image/png" to 2048)
@@ -931,6 +932,31 @@ internal class TodosWorld(
         at.str("after")?.let { return (find(it)?.rank ?: current) + "5" }
         at.str("before")?.let { return (find(it)?.rank ?: current).dropLast(1) + " " }
         return current
+    }
+
+    /** [todo] with the reminders of the settings in place of those it had from there. */
+    private fun withDefaultNudges(todo: SampleTodo): SampleTodo {
+        val defaults = prefs().objectAt("default_nudges") ?: JsonObject(emptyMap())
+        val day =
+            if (todo.date == null) {
+                null
+            } else if (todo.time != null) {
+                "timed"
+            } else {
+                "day"
+            }
+
+        fun of(
+            kind: String,
+            basis: String,
+        ) = defaults.listAt(kind).filterIsInstance<JsonObject>().map { entry ->
+            val id = uuid(0xfa, ++nextNumber)
+            nudge(obj("id" to id, "before" to entry.with("basis" to basis)), todo).with("origin" to "default")
+        }
+        val given =
+            day?.let { of(it, "when") }.orEmpty() +
+                if (todo.deadline == null) emptyList() else of("deadline", "deadline")
+        return todo.copy(nudges = todo.nudges.filterNot { it.str("origin") == "default" } + given)
     }
 
     private fun nudge(

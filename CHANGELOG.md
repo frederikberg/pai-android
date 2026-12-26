@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A todo's description is written on a page of its own, by hand or by dictation, and saves itself. If it was changed
   elsewhere meanwhile, you choose which one stays.
 - A deadline and a repeat can be chosen while adding a todo.
+- Todos: go to any view, list or tag from the title, search with the matching words marked, see the days ahead and what
+  is late, and look back in the logbook.
+- Todos settings: lists and the people on them, tags (merging included), views, reminders every todo gets by itself,
+  where Todos opens and when the day starts, and a help page.
 - Todos opens on the page you were on last, with a row for each todo that shows its day, tags, subtasks, reminder and
   repeat, and the desk above it. Adding stays open for the next todo and shows what will be saved; several todos can be
   chosen and ticked, planned, moved, tagged or deleted at once, with one Undo. Home says how many are for today.

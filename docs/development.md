@@ -238,6 +238,17 @@ rejected credential).
 - **The page** (`todos/page/`) is stateless and drawn from `TodosPageUi`; `TodosRoute` fills it and hosts what opens over
   it. `TodoRowItem` is the one row, `TodoStyle.kt` the colours, symbols and words of days, `TodoActions` ticking and the
   message with Undo, `todos/pick/` the sheets that choose a day, a reminder, tags or a list.
+- **Finding** is `TodoBrowseStore`: the days ahead, the logbook, search, the counts of the views and the people a list
+  can be shared with. It writes nothing but what was opened from search. Its answers are laid out with the person's
+  changes by `TodoDays` (late first, near days alone, then weeks and months) and read again when `TodosMe.seq` moves;
+  until then `TodosState.newer` holds the server's copy of every todo changed lately, so no row steps back. Late todos
+  are a query of their own, because `/todos/upcoming` answers them only day by day.
+- **Arranging** (`TodoArrange.kt`, `todos/settings/`) changes lists, their people, tags, views and settings with the same
+  `submit`. `TodosState.mine` is `/me` with those changes in it, and what every settings page and Go to draw. A form that
+  shows its own refusal waits with `settle(changeId)`. A view is put together from a list, tags and days (`ViewFilter`)
+  as long as its query says nothing else, and written in the query language otherwise.
+- **The server's limits on lists:** only an owner changes a list or its people, so nobody but an owner can leave one, and
+  only while another owner stays; an archived list comes back only through Undo.
 - **The feed** (`GET /todos/events?wait=25`) runs while a Todos screen is in front and reads the open page, the desk and
   the open todo again when something was written, whoever wrote it.
 - A todo is opened by `Route.Todos(todo = <number>)` or `Route.TodosPage(key, todo)`; its sheet shows over the page.
