@@ -32,6 +32,7 @@ import com.frederikberg.pai.ui.theme.PaiHue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 object GuestMistralBannerTags {
     const val BANNER = "guest-mistral-banner"
@@ -68,26 +69,11 @@ fun GuestMistralBanner(
     val scope = rememberCoroutineScope()
     val directory = remember(connection) { graph.sessionDirectory(connection) }
     val target = GuestMistral.claudeToSwitchTo(catalog)
-    val until = momentOf(catalog?.mistralOffer?.until)
-    NoticeCard(
-        text =
-            if (until == null) {
-                stringResource(R.string.mistral_banner_used_up)
-            } else {
-                stringResource(R.string.mistral_banner_used_up_until, PaiTime.inSentence(context, until))
-            },
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 6.dp,
-                ).testTag(GuestMistralBannerTags.BANNER),
-        hue = PaiHue.Amber,
-        icon = PaiIcons.hourglassTop,
-        action =
+    UsedUpBanner(
+        until = momentOf(catalog?.mistralOffer?.until),
+        onSwitch =
             target?.let { claude ->
-                NoticeAction(stringResource(R.string.mistral_switch_to_claude)) {
+                {
                     scope.launch {
                         try {
                             connection.api.setSessionModel(session.id, claude)
@@ -101,6 +87,33 @@ fun GuestMistralBanner(
                     }
                 }
             },
+        modifier = modifier,
+    )
+}
+
+/** The notice itself: when the share refills, and the way over to Claude where there is one. */
+@Composable
+fun UsedUpBanner(
+    until: Instant?,
+    onSwitch: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    NoticeCard(
+        text =
+            if (until == null) {
+                stringResource(R.string.mistral_banner_used_up)
+            } else {
+                stringResource(R.string.mistral_banner_used_up_until, PaiTime.inSentence(context, until))
+            },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .testTag(GuestMistralBannerTags.BANNER),
+        hue = PaiHue.Amber,
+        icon = PaiIcons.hourglassTop,
+        action = onSwitch?.let { NoticeAction(stringResource(R.string.mistral_switch_to_claude), it) },
     )
 }
 

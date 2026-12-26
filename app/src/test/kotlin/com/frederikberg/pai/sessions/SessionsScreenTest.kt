@@ -93,6 +93,7 @@ class SessionsScreenTest {
                             onSearchText = { calls += "text:$it" },
                             onLoadMore = { calls += "more" },
                             onNewSession = { calls += "new" },
+                            onShowHidden = { calls += "showHidden:$it" },
                         ),
                 )
             }
@@ -112,6 +113,18 @@ class SessionsScreenTest {
         compose.onNodeWithTag(SessionsTags.row("venue")).performClick()
         compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { longClick() }
         assertEquals(listOf("open:venue", "actions:old"), calls)
+    }
+
+    @Test
+    fun aHiddenSessionIsDrawnOnlyWhenShownHiddenIsOnAndTheListSaysSo() {
+        val hidden = session("hid", "Quiet notes").copy(hiddenAt = "2026-11-19T09:30:00+00:00")
+        val shown = SessionListState(SessionListPhase.Ready, listOf(garden, hidden), showHidden = true)
+        show(list = shown)
+
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/sessions-hidden-shown.png")
+        compose.onNodeWithTag(SessionsTags.SHOW_HIDDEN_CHIP).assertIsDisplayed()
+        compose.onNodeWithTag(SessionsTags.row("hid")).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/sessions-hidden-shown.png")
     }
 
     @Test
