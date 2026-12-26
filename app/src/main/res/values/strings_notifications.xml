@@ -51,4 +51,5 @@
     <string name="notifications_alarm_ringing">Alarm: %1$s</string>
     <string name="notifications_alarm_ringing_unnamed">Alarm</string>
     <string name="notifications_alarm_stop">Stop</string>
+    <string name="notifications_alarm_snooze">Snooze</string>
 </resources>

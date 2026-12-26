@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,6 +19,8 @@ import com.frederikberg.pai.composer.ComposerTags
 import com.frederikberg.pai.kit.fixtures.FixtureScenario
 import com.frederikberg.pai.transcript.TranscriptRowTags
 import com.frederikberg.pai.ui.Look
+import com.frederikberg.pai.ui.waitForGone
+import com.frederikberg.pai.ui.waitForTag
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
@@ -39,9 +40,6 @@ class FirstMessageOfflineTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
-    private fun waitForTag(tag: String) =
-        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
-
     @Test
     fun itStaysInSightAsksForNoSecondOneAndComesBackWhenAsked() =
         Look.entries.forEach { look ->
@@ -53,11 +51,11 @@ class FirstMessageOfflineTest {
                     .putExtra(FixtureMode.STATE_EXTRA, FixtureScenario.Offline.wire)
                     .setData(Uri.parse("pai://createsession"))
             ActivityScenario.launch<MainActivity>(intent).use {
-                waitForTag(ComposerTags.FIELD)
+                compose.waitForTag(ComposerTags.FIELD)
                 // The app's process, and with it the draft of the look before, stays.
                 compose.onNodeWithTag(ComposerTags.FIELD).performTextReplacement(WORDS)
                 compose.onNodeWithTag(ComposerTags.SEND).performClick()
-                waitForTag(TranscriptRowTags.TAKE_BACK)
+                compose.waitForTag(TranscriptRowTags.TAKE_BACK)
 
                 compose.onNode(hasText(WORDS)).assertIsDisplayed()
                 compose.onNodeWithTag(ComposerTags.FIELD).performTextInput("Und zurück?")
@@ -66,9 +64,7 @@ class FirstMessageOfflineTest {
                 captureScreenRoboImage("build/outputs/roborazzi/new-session-waits-${look.name.lowercase()}.png")
 
                 compose.onNodeWithTag(TranscriptRowTags.TAKE_BACK).performClick()
-                compose.waitUntil(10_000) {
-                    compose.onAllNodes(hasTestTag(ComposerTags.FIRST_MESSAGE)).fetchSemanticsNodes().isEmpty()
-                }
+                compose.waitForGone(ComposerTags.FIRST_MESSAGE)
                 compose.onNodeWithTag(ComposerTags.FIELD).assertTextContains(WORDS, substring = true)
             }
         }
