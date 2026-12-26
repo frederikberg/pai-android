@@ -3,6 +3,7 @@ package com.frederikberg.pai.settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,7 @@ import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiChip
 import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import java.time.Instant
 
@@ -42,7 +44,11 @@ fun PauseSection(
     if (pausedUntil != null) {
         PageSection(null) {
             PaiRow(
-                title = stringResource(R.string.settings_device_paused_until, pausedUntil.shortText()),
+                title =
+                    stringResource(
+                        R.string.settings_device_paused_until,
+                        PaiTime.inSentence(LocalContext.current, pausedUntil),
+                    ),
                 modifier = Modifier.testTag(DevicePageTags.PAUSED),
                 trailing = {
                     PaiButton(

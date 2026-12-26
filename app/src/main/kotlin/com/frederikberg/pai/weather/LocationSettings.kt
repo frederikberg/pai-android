@@ -39,6 +39,7 @@ import com.frederikberg.pai.ui.kit.PaiGroup
 import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
@@ -163,10 +164,11 @@ private fun DeviceRow(
     )
 }
 
+@Composable
 private fun presenter(
     now: Instant,
     zone: ZoneId,
-) = WeatherPresenter(now, zone)
+) = WeatherPresenter(now, zone, PaiTime.clockWords(LocalContext.current, zone))
 
 private fun instant(text: String): Instant = OffsetDateTime.parse(text).toInstant()
 

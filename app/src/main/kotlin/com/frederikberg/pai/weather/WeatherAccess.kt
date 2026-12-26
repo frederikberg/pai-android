@@ -1,5 +1,6 @@
 package com.frederikberg.pai.weather
 
+import android.content.Context
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.contract.WeatherAnswer
 import com.frederikberg.pai.kit.nav.AppStatus
@@ -15,6 +16,7 @@ import com.frederikberg.pai.kit.weather.LocationReporter
 import com.frederikberg.pai.kit.weather.WeatherPresenter
 import com.frederikberg.pai.kit.weather.WeatherStore
 import com.frederikberg.pai.kit.weather.weatherSignals
+import com.frederikberg.pai.ui.kit.PaiTime
 import kotlinx.coroutines.flow.map
 import java.time.Duration
 import java.time.Instant
@@ -48,16 +50,21 @@ fun AppGraph.weatherStatus(connection: Connection): AppStatus =
         val store = weatherStore(connection)
         DerivedStatus(
             scope,
-            store.state.map { state -> state.weather?.let(::weatherLine) },
+            store.state.map { state -> state.weather?.let { weatherLine(it, appContext) } },
         ) {
             val arrived = store.state.value.arrivedAt
             if (arrived == null || Duration.between(arrived, Instant.now()) > FRESH) store.load()
         }
     }
 
-private fun weatherLine(answer: WeatherAnswer): StatusLine? {
+private fun weatherLine(
+    answer: WeatherAnswer,
+    context: Context,
+): StatusLine? {
     if (answer.location == null) return StatusLine(StatusPart.NoPlace)
-    val summary = WeatherPresenter(Instant.now(), ZoneId.systemDefault()).summary(answer.conditions) ?: return null
+    val zone = ZoneId.systemDefault()
+    val presenter = WeatherPresenter(Instant.now(), zone, PaiTime.clockWords(context, zone))
+    val summary = presenter.summary(answer.conditions) ?: return null
     return StatusLine(
         listOfNotNull(answer.conditions.tempNow?.let(StatusPart::Degrees), StatusPart.Words(summary.sky)),
     )

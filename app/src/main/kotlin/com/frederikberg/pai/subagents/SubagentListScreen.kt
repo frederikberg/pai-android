@@ -1,6 +1,5 @@
 package com.frederikberg.pai.subagents
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -21,6 +21,7 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.settings.parseIsoInstant
 import com.frederikberg.pai.kit.subagents.SubagentListState
 import com.frederikberg.pai.kit.subagents.subagentLabel
 import com.frederikberg.pai.nav.AppNavigator
@@ -30,6 +31,7 @@ import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.Tag
@@ -37,8 +39,6 @@ import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
-import java.time.OffsetDateTime
-import java.time.format.DateTimeParseException
 
 object SubagentListTags {
     const val LIST = "subagent-list"
@@ -141,11 +141,12 @@ private fun SubagentRow(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     val label = session.subagentLabel
     val trailing =
         listOfNotNull(
             session.subagentModel,
-            session.lastActivityAt?.let(::relativeTime),
+            session.lastActivityAt?.let(::parseIsoInstant)?.let { PaiTime.moment(context, it) },
             session.sessionTokens.takeIf { it > 0 }?.let(::tokens),
         ).joinToString(" · ")
     val type = session.subagentType?.takeIf { it != label }
@@ -161,17 +162,5 @@ private fun SubagentRow(
         modifier = modifier.testTag(SubagentListTags.row(session)),
     )
 }
-
-private fun relativeTime(iso: String): String? =
-    try {
-        DateUtils
-            .getRelativeTimeSpanString(
-                OffsetDateTime.parse(iso).toInstant().toEpochMilli(),
-                System.currentTimeMillis(),
-                DateUtils.MINUTE_IN_MILLIS,
-            ).toString()
-    } catch (_: DateTimeParseException) {
-        null
-    }
 
 private fun tokens(count: Long): String = if (count >= 1000) "%.1fk".format(count / 1000.0) else count.toString()

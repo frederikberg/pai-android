@@ -118,7 +118,8 @@ fun WeatherScreen(
     onRefresh: () -> Unit = {},
 ) {
     val weather = state.weather
-    val presenter = remember(now, zone) { WeatherPresenter(now, zone) }
+    val context = LocalContext.current
+    val presenter = remember(now, zone) { WeatherPresenter(now, zone, PaiTime.clockWords(context, zone)) }
     PaiScaffold(
         topBar = {
             FirstScreenBar(
@@ -213,7 +214,7 @@ private fun Sky(
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
-    val word = WeatherPresenter(Instant.EPOCH, ZoneId.of("UTC")).skyWord(symbol, night)
+    val word = WeatherPresenter.skyWord(symbol, night)
     PaiIcon(skyIcon(symbol, night), word, modifier, tint = PaiColors.current.sky.text, size = size)
 }
 
@@ -406,7 +407,7 @@ private fun Day(
         stringResource(
             R.string.places_weather_day,
             name,
-            WeatherPresenter(Instant.EPOCH, ZoneId.of("UTC")).skyWord(day.symbol, false),
+            WeatherPresenter.skyWord(day.symbol, false),
             day.low,
             day.high,
         )

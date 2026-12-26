@@ -50,31 +50,4 @@ object AlarmTime {
         java.time.OffsetDateTime
             .parse(text)
             .toInstant()
-
-    /** "06:30", with seconds ("06:30:15") only when the alarm has them, on the 24-hour clock of [zone]. */
-    fun clockText(
-        at: Instant,
-        zone: ZoneId,
-    ): String {
-        val local = at.atZone(zone)
-        return (if (local.second == 0) CLOCK else CLOCK_SECONDS).format(local)
-    }
-
-    /** "Today", "Tomorrow" or the weekday, relative to [now] in [zone]. */
-    fun dayLabel(
-        at: Instant,
-        now: Instant,
-        zone: ZoneId,
-    ): String {
-        val day = at.atZone(zone).toLocalDate()
-        val today = now.atZone(zone).toLocalDate()
-        return when (day) {
-            today -> "Today"
-            today.plusDays(1) -> "Tomorrow"
-            else -> day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
-        }
-    }
-
-    private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
-    private val CLOCK_SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss")
 }

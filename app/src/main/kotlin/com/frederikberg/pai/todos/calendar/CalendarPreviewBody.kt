@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarLeftAloneGroup
 import com.frederikberg.pai.contract.CalendarPreview
-import com.frederikberg.pai.kit.todos.CalendarRows
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.theme.PaiType
 import java.time.LocalDate
 
@@ -159,7 +159,7 @@ internal fun LeftAloneGroups(
                         item.title.ifBlank { stringResource(R.string.todos_cal_untitled_event) },
                         style = PaiType.body,
                     )
-                    item.day?.let { Text(CalendarRows.dayWords(it, today), style = PaiType.body2) }
+                    item.day?.let { Text(dayWords(it, today), style = PaiType.body2) }
                 }
                 if (onMake != null && item.importable) {
                     PaiButton(
@@ -186,3 +186,13 @@ private const val EFFECTS_SHOWN = 20
 
 /** A list longer than this arrives folded, so a long one never pushes the choice that brought it off the screen. */
 private const val EFFECTS_OPEN_MAX = 5
+
+/** A left-alone event's ISO [day] in words; as given where it cannot be read. */
+@Composable
+private fun dayWords(
+    day: String,
+    today: LocalDate,
+): String {
+    val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
+    return PaiTime.weekdayDate(date, today)
+}

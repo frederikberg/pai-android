@@ -1,6 +1,5 @@
 package com.frederikberg.pai.usage
 
-import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -74,7 +72,6 @@ import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 object UsageTags {
@@ -342,14 +339,8 @@ private fun Ends(
 private fun Credit(credit: GuestCredit) {
     val share = credit.share?.takeIf { credit.enabled } ?: return
     val colors = PaiColors.current
-    val locale = LocalConfiguration.current.locales[0]
     val refills =
-        parseIsoInstant(share.resetsAt)?.let {
-            DateTimeFormatter
-                .ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale)
-                .withZone(ZoneId.systemDefault())
-                .format(it)
-        }
+        parseIsoInstant(share.resetsAt)?.let { PaiTime.date(it.atZone(ZoneId.systemDefault()).toLocalDate()) }
     val note =
         when (share.state) {
             GuestCreditState.Economy -> stringResource(R.string.usage_credit_economy)

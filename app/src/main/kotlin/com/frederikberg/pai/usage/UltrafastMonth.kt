@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -45,7 +44,7 @@ fun ultrafastMonth(
 private fun monthWords(share: GuestCreditShare): String {
     // The server's month turns over in UTC.
     val refill = parseIsoInstant(share.resetsAt)?.atZone(ZoneId.of("UTC"))?.toLocalDate()
-    val day = refill?.let { PaiTime.day(LocalContext.current, it) }.orEmpty()
+    val day = refill?.let { PaiTime.date(it) }.orEmpty()
     return when (share.state) {
         GuestCreditState.Paused -> stringResource(R.string.usage_credit_short_paused, day)
         GuestCreditState.Economy -> stringResource(R.string.usage_credit_short_economy, day)

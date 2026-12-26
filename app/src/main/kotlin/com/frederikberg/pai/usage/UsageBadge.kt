@@ -24,10 +24,8 @@ import com.frederikberg.pai.contract.UsageWindow
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import com.frederikberg.pai.kit.usage.guestView
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.theme.PaiPalette
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 object UsageBadgeTags {
@@ -81,7 +79,12 @@ fun UsageBadgeContent(
     if (usage.fiveHour == null && usage.sevenDay == null) return
     val fiveLevel = usage.fiveHour?.pace?.level
     val sevenLevel = usage.sevenDay?.pace?.level
-    val reset = usage.fiveHour?.resetsAt?.let(::resetTime)
+    val context = LocalContext.current
+    val reset =
+        usage.fiveHour
+            ?.resetsAt
+            ?.let(::parseIsoInstant)
+            ?.let { PaiTime.clock(context, it) }
     val text =
         buildAnnotatedString {
             withStyle(SpanStyle(color = dim)) { append("$HOURGLASS ") }
@@ -105,8 +108,3 @@ fun UsageBadgeContent(
 internal const val HOURGLASS = "⏳"
 
 private fun percent(window: UsageWindow?): String = window?.let { "${it.utilization.roundToInt()}%" } ?: "–"
-
-private fun resetTime(iso: String): String? =
-    parseIsoInstant(iso)?.let {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(it)
-    }
