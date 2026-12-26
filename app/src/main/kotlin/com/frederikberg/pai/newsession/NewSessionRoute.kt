@@ -80,6 +80,9 @@ fun NewSessionRoute(
     LaunchedEffect(store) { store.load() }
     LaunchedEffect(store, guest) { if (guest) store.loadCredit() }
 
+    val noMemoryReturned by hub.outbox.noMemoryReturned.collectAsState()
+    LaunchedEffect(noMemoryReturned) { if (hub.outbox.takeNoMemory()) store.setNoMemory(true) }
+
     // A link or a quick action names the kind, once, and only one the server offers.
     var askedType by rememberSaveable { mutableStateOf(asked.type) }
     // What is shown is what is sent: a type the screen preselects stands in the draft.

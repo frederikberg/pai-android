@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -120,6 +121,14 @@ class Outbox(
     /** Why the server refused the last first message, for the screen that sent it; null once another is sent. */
     val refusedNewSession: StateFlow<String?> = _refusedNewSession.asStateFlow()
 
+    private val _noMemoryReturned = MutableStateFlow(false)
+
+    /** A first message without memory came back, so the switch it was sent with is on again; see [takeNoMemory]. */
+    val noMemoryReturned: StateFlow<Boolean> = _noMemoryReturned.asStateFlow()
+
+    /** Hands the returned no-memory switch to whoever holds the switch, once. */
+    fun takeNoMemory(): Boolean = _noMemoryReturned.getAndUpdate { false }
+
     /** Target keys with a send loop running, so two never run for one target. */
     private val running = HashSet<String>()
 
@@ -203,6 +212,18 @@ class Outbox(
     fun putBackInComposer(id: String) {
         val entry = find(id) ?: return
         drafts.prependText(entry.draftKey, entry.text)
+        // A first message keeps what it was to start as, or it would go out again as something else.
+        (entry.target as? OutboxTarget.NewSession)?.let { target ->
+            drafts.applyDefault {
+                it.copy(
+                    sessionType = target.sessionType,
+                    workingDir = target.workingDir,
+                    model = target.model,
+                    thinking = target.thinking,
+                )
+            }
+            if (target.noMemory) _noMemoryReturned.value = true
+        }
         restageFiles(entry)
         drop(id)
     }
