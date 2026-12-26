@@ -5,7 +5,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,11 +22,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.composer.PickedFiles
 import com.frederikberg.pai.dictation.RecordingBar
+import com.frederikberg.pai.dictation.rememberDictatedText
 import com.frederikberg.pai.kit.feedback.Report
 import com.frederikberg.pai.kit.feedback.SendOutcome
 import com.frederikberg.pai.kit.session.Connection
@@ -128,7 +127,7 @@ fun ReportProblemRoute(
             snapshotFlow { field.text.toString() }.collect { if (sending == null) store.setText(it) }
         }
         var dictating by rememberSaveable { mutableStateOf(false) }
-        val words = remember { Dictated(field) }
+        val dictated = rememberDictatedText(field)
         ReportScreen(
             state =
                 ReportView(
@@ -149,19 +148,17 @@ fun ReportProblemRoute(
                             graph,
                             connection,
                             target = "feedback",
-                            onWords = words::show,
-                            onEnd = { kept ->
-                                if (!kept) words.takeBack()
+                            onWords = dictated::write,
+                            // Called again after an Undo of Cancel.
+                            onEnd = {
+                                dictated.done()
                                 dictating = false
                             },
                             modifier = modifier,
                         )
                     }
                 },
-            onDictate = {
-                words.begin()
-                dictating = true
-            },
+            onDictate = { dictating = true },
             onClose = nav::back,
             onSend = send,
             onDiscard = {
@@ -184,36 +181,6 @@ fun ReportProblemRoute(
                 send()
             },
         )
-    }
-}
-
-/** Puts the words of a take where the cursor stood when it began. */
-private class Dictated(
-    private val field: TextFieldState,
-) {
-    private var head = ""
-    private var tail = ""
-
-    fun begin() {
-        val text = field.text.toString()
-        head = text.substring(0, field.selection.min)
-        tail = text.substring(field.selection.max)
-    }
-
-    fun show(words: String) {
-        val space = if (head.isEmpty() || head.last().isWhitespace() || words.isEmpty()) "" else " "
-        val start = head + space + words
-        field.edit {
-            replace(0, length, start + tail)
-            selection = TextRange(start.length)
-        }
-    }
-
-    fun takeBack() {
-        field.edit {
-            replace(0, length, head + tail)
-            selection = TextRange(head.length)
-        }
     }
 }
 
