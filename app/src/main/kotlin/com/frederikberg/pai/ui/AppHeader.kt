@@ -42,10 +42,11 @@ data class AppHeaderControls(
 val LocalAppHeader = staticCompositionLocalOf<AppHeaderControls?> { null }
 
 /**
- * The buttons in the bar of every app's first screen, left to right: what the app puts [before] (its search, its
- * filters), the Apps button where the navigation bar is not on screen, the Notifications bell, then what it puts
- * [after] (its menu). The order is declared here and nowhere else. The Notifications app passes [withBell] = false:
- * its bell would open the page the person is on.
+ * The buttons in the bar of every app's first screen, left to right: what the app puts [before] (two buttons of its
+ * own at most, its search and its filters), the Apps button where the navigation bar is not on screen, the
+ * Notifications bell, then [after], which holds the "more" menu and nothing else, so that it is always last. The order
+ * is declared here and nowhere else; what does not fit in two buttons goes into the menu. The Notifications app passes
+ * [withBell] = false: its bell would open the page the person is on.
  */
 @Composable
 fun RowScope.AppHeaderActions(

@@ -7,7 +7,6 @@
     <string name="reports_view_archive">Archive</string>
     <string name="reports_search">Search reports</string>
     <string name="reports_filter">Filter</string>
-    <string name="reports_filters_active">Filter, on</string>
     <string name="reports_view_open_items">Open items</string>
     <string name="reports_filter_title">Show only</string>
     <string name="reports_retry">Try again</string>

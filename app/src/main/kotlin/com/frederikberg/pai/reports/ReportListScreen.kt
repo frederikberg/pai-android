@@ -174,7 +174,6 @@ private fun Bar(
     onFilter: () -> Unit,
 ) {
     val onTab = openItems.content != null
-    val filtered = state.query.types.isNotEmpty()
     FirstScreenBar(stringResource(R.string.app_reports), onBack = callbacks.onBack) {
         AppHeaderActions(
             before = {
@@ -184,13 +183,6 @@ private fun Bar(
                         stringResource(R.string.reports_search),
                         onSearch,
                         Modifier.testTag(ReportsTags.SEARCH),
-                    )
-                    PaiIconButton(
-                        PaiIcons.tune,
-                        stringResource(if (filtered) R.string.reports_filters_active else R.string.reports_filter),
-                        onFilter,
-                        Modifier.testTag(ReportsTags.FILTER),
-                        tint = if (filtered) PaiColors.current.accentText else PaiColors.current.on,
                     )
                 }
             },
@@ -202,8 +194,11 @@ private fun Bar(
                         openItems.suggestions,
                     )
                 val markAll = stringResource(R.string.reports_mark_all_read)
+                val filterWords = stringResource(R.string.reports_filter)
                 MoreButton(Modifier.testTag(ReportsTags.LIST_MENU)) {
                     if (!onTab) {
+                        // What it leaves out stands as chips under the bar.
+                        Item(filterWords, PaiIcons.tune, Modifier.testTag(ReportsTags.FILTER), onClick = onFilter)
                         Item(markAll, PaiIcons.markEmailRead, Modifier.testTag(ReportsTags.MARK_ALL)) {
                             callbacks.onMarkAllRead()
                         }
