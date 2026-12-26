@@ -1,5 +1,8 @@
 package com.frederikberg.pai.transcript
 
+import android.os.SystemClock
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +15,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +43,7 @@ import com.frederikberg.pai.ui.markdown.MarkdownBlocks
 import com.frederikberg.pai.ui.markdown.Monospaced
 import com.frederikberg.pai.ui.markdown.WholeTable
 import com.frederikberg.pai.ui.markdown.rememberCopy
+import java.util.concurrent.atomic.AtomicLong
 
 object ReadingTags {
     const val FULL_TEXT = "full-text"
@@ -54,6 +62,24 @@ sealed interface Reading<out T> {
     ) : Reading<T>
 }
 
+/**
+ * Links of a text that is there to be selected in: a finger that rested on one was selecting, and lifting it opens
+ * nothing. Returns the modifier that watches the finger, and the guarded [onLink].
+ */
+@Composable
+private fun rememberTappedOnly(onLink: (String) -> Unit): Pair<Modifier, (String) -> Unit> {
+    val down = remember { AtomicLong() }
+    val longest = LocalViewConfiguration.current.longPressTimeoutMillis
+    val watch =
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                down.set(SystemClock.uptimeMillis())
+            }
+        }
+    return watch to { link -> if (SystemClock.uptimeMillis() - down.get() < longest) onLink(link) }
+}
+
 /** Below this a text is one selectable page; a longer one is a list, in which a selection spans what is on screen. */
 private const val ONE_PAGE = 30_000
 
@@ -68,6 +94,7 @@ fun FullTextScreen(
     onBack: () -> Unit,
 ) {
     val copy = rememberCopy()
+    val (watch, onTap) = rememberTappedOnly(onLink)
     val full = (reading as? Reading.Ready)?.content
     PaiScaffold(
         Modifier.testTag(ReadingTags.FULL_TEXT),
@@ -88,19 +115,19 @@ fun FullTextScreen(
             Reading.Loading -> LoadingText()
             Reading.Gone -> GoneText()
             is Reading.Ready ->
-                SelectionContainer(Modifier.fillMaxSize()) {
+                SelectionContainer(watch.fillMaxSize()) {
                     val items = reading.content.items
                     if (reading.content.copy.length <= ONE_PAGE) {
                         Column(
                             Modifier.verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) { items.forEach { Item(it, sessionId, source, onOpenFile, onLink) } }
+                        ) { items.forEach { Item(it, sessionId, source, onOpenFile, onTap) } }
                     } else {
                         LazyColumn(
                             contentPadding =
                                 PaddingValues(16.dp, 16.dp, 16.dp, 16.dp + padding.calculateBottomPadding()),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) { items(items) { Item(it, sessionId, source, onOpenFile, onLink) } }
+                        ) { items(items) { Item(it, sessionId, source, onOpenFile, onTap) } }
                     }
                 }
         }
@@ -153,6 +180,7 @@ fun TableScreen(
     onBack: () -> Unit,
 ) {
     val copy = rememberCopy()
+    val (watch, onTap) = rememberTappedOnly(onLink)
     PaiScaffold(
         Modifier.testTag(ReadingTags.TABLE),
         topBar = {
@@ -172,10 +200,10 @@ fun TableScreen(
             Reading.Loading -> LoadingText()
             Reading.Gone -> GoneText()
             is Reading.Ready ->
-                SelectionContainer(Modifier.fillMaxSize()) {
+                SelectionContainer(watch.fillMaxSize()) {
                     WholeTable(
                         reading.content,
-                        onLink,
+                        onTap,
                         Modifier
                             .verticalScroll(rememberScrollState())
                             .horizontalScroll(rememberScrollState())

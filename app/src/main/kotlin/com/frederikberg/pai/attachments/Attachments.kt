@@ -28,9 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -179,7 +181,7 @@ fun AttachmentPicture(
                 Image(
                     current.image,
                     contentDescription = null,
-                    contentScale = if (thumbnail) ContentScale.Crop else ContentScale.Fit,
+                    contentScale = if (thumbnail) ContentScale.Crop else NearlyFilling,
                     modifier = Modifier.fillMaxSize(),
                 )
             PictureLoad.Loading -> PaiIcon(PaiIcons.image, null, tint = PaiColors.current.on3)
@@ -195,6 +197,20 @@ fun AttachmentPicture(
 }
 
 private val THUMBNAIL = 132.dp
+
+/** Shows the whole picture, unless a sliver cut off its edges fills the box: a frame that narrow looks like a mistake. */
+private object NearlyFilling : ContentScale {
+    private const val SLIVER = 1.12f
+
+    override fun computeScaleFactor(
+        srcSize: Size,
+        dstSize: Size,
+    ): ScaleFactor {
+        val fit = ContentScale.Fit.computeScaleFactor(srcSize, dstSize)
+        val crop = ContentScale.Crop.computeScaleFactor(srcSize, dstSize)
+        return if (crop.scaleX <= fit.scaleX * SLIVER) crop else fit
+    }
+}
 
 internal fun isPdf(path: String): Boolean = path.endsWith(".pdf", ignoreCase = true)
 

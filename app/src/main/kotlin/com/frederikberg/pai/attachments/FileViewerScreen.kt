@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.drafts.PictureReading
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
@@ -41,6 +42,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.CancellationException
 
 object FileViewerTags {
@@ -88,21 +90,36 @@ fun FileViewerScreen(
         }
     PaiScaffold(
         topBar = {
-            PushedBar(AttachmentPaths.filename(shown), onBack, subtitle = step) {
-                if (!isPicture) {
+            PushedBar(
+                onBack,
+                actions = {
+                    if (!isPicture) {
+                        PaiIconButton(
+                            PaiIcons.openInNew,
+                            stringResource(R.string.transcript_file_open),
+                            { onOpenWith(shown) },
+                            Modifier.testTag(FileViewerTags.OPEN),
+                        )
+                    }
                     PaiIconButton(
-                        PaiIcons.openInNew,
-                        stringResource(R.string.transcript_file_open),
-                        { onOpenWith(shown) },
-                        Modifier.testTag(FileViewerTags.OPEN),
+                        PaiIcons.iosShare,
+                        stringResource(R.string.transcript_file_share),
+                        { onShare(shown) },
+                        Modifier.testTag(FileViewerTags.SHARE),
                     )
+                },
+            ) {
+                Column {
+                    // The end of a file's name says what it is: a long one is shortened in the middle.
+                    Text(
+                        AttachmentPaths.filename(shown),
+                        style = PaiType.title,
+                        color = PaiColors.current.on,
+                        maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis,
+                    )
+                    step?.let { Text(it, style = PaiType.meta, color = PaiColors.current.on2) }
                 }
-                PaiIconButton(
-                    PaiIcons.iosShare,
-                    stringResource(R.string.transcript_file_share),
-                    { onShare(shown) },
-                    Modifier.testTag(FileViewerTags.SHARE),
-                )
             }
         },
     ) { padding ->
