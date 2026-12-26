@@ -21,13 +21,14 @@ sealed interface Route {
 
     /**
      * One session's transcript. [messageId] is where to jump once it is open; [notificationId] names a
-     * notification whose place in the transcript is resolved on open.
+     * notification whose place in the transcript is resolved on open; [search] opens it with the search up.
      */
     @Serializable
     data class Session(
         val id: String,
         val messageId: Long? = null,
         val notificationId: String? = null,
+        val search: Boolean = false,
     ) : Route
 
     /** A file a session's transcript names, [path] as the transcript gives it, tapped in message [messageId] when known. */
