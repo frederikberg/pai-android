@@ -10,10 +10,7 @@ import com.frederikberg.pai.contract.TodoTag
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** What the Calendar section says about a link, worked out once so every surface agrees. */
 object CalendarRows {
@@ -46,31 +43,9 @@ object CalendarRows {
     /** The person's zone from the overview, the device's when the server named none this app can read. */
     fun zoneOf(timezone: String): ZoneId = runCatching { ZoneId.of(timezone) }.getOrDefault(ZoneId.systemDefault())
 
-    /** An activity line's ISO [at] as a day and time in [zone] ("Mon 21 Dec, 14:05", with the year when it is not [today]'s). */
-    fun timeWords(
-        at: String?,
-        zone: ZoneId,
-        today: LocalDate,
-    ): String? {
-        val instant = parseIsoInstant(at) ?: return null
-        val time = instant.atZone(zone)
-        val pattern = if (time.year == today.year) "EEE d MMM, HH:mm" else "EEE d MMM yyyy, HH:mm"
-        return time.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
-    }
-
     /** The lines a person can take back come first (each has an Undo), the calendar's own writes after; newest first in each. */
     fun activityOrder(lines: List<CalendarActivityLine>): List<CalendarActivityLine> =
         lines.filter { it.changeId != null } + lines.filter { it.changeId == null }
-
-    /** A left-alone event's ISO [day] in words ("Thu 17 Dec"), with the year when it is not [today]'s; as given if unreadable. */
-    fun dayWords(
-        day: String,
-        today: LocalDate,
-    ): String {
-        val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
-        val pattern = if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy"
-        return date.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
-    }
 
     /** Who an account is: the user name and the host it signs in to, so two accounts on one host read apart. */
     fun accountName(account: CalendarAccount): String =

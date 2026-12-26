@@ -3,6 +3,7 @@ package com.frederikberg.pai.settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -13,6 +14,7 @@ import com.frederikberg.pai.kit.settings.NotificationRows
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.RowOpens
 import java.time.Instant
 
@@ -125,7 +127,10 @@ fun NotificationsPage(
                         if (until == null) {
                             stringResource(device.kind.label)
                         } else {
-                            stringResource(R.string.settings_device_paused_until, until.shortText())
+                            stringResource(
+                                R.string.settings_device_paused_until,
+                                PaiTime.inSentence(LocalContext.current, until),
+                            )
                         },
                     opens = RowOpens.Place,
                     onClick = { onOpenDevice(device) },

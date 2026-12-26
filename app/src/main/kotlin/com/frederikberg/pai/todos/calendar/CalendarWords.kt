@@ -1,12 +1,16 @@
 package com.frederikberg.pai.todos.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.CalendarPreview
+import com.frederikberg.pai.kit.settings.parseIsoInstant
 import com.frederikberg.pai.kit.todos.CalendarFailure
 import com.frederikberg.pai.kit.todos.CalendarRows
+import com.frederikberg.pai.ui.kit.PaiTime
+import java.time.ZoneId
 
 /**
  * What went wrong, worded for the person, with the next step where the refusal code names one. [passwordOnly] is a
@@ -154,4 +158,14 @@ fun appliedKindsWords(plan: CalendarPreview?): String? {
             res?.let { pluralStringResource(it, n, n) }
         }
     return if (parts.size > 1) stringResource(R.string.todos_cal_apply_kinds, parts.joinToString(", ")) else null
+}
+
+/** When an activity line happened; null where the server's time cannot be read. */
+@Composable
+internal fun activityTime(
+    at: String?,
+    zone: ZoneId,
+): String? {
+    val instant = parseIsoInstant(at) ?: return null
+    return PaiTime.dayAndClock(LocalContext.current, instant, zone = zone)
 }

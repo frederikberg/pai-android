@@ -160,7 +160,7 @@ fun UndoSinceDialog(
                                 Text(line.text, style = PaiType.body)
                                 val meta =
                                     listOfNotNull(
-                                        CalendarRows.timeWords(line.at, zone, today),
+                                        activityTime(line.at, zone),
                                         stringResource(R.string.todos_cal_undone).takeIf { line.undone },
                                     ).joinToString(" · ")
                                 if (meta.isNotEmpty()) {

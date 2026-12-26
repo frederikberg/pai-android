@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,7 +37,6 @@ import com.frederikberg.pai.kit.quickactions.PageTile
 import com.frederikberg.pai.kit.quickactions.linkAddress
 import com.frederikberg.pai.kit.settings.PausePreset
 import com.frederikberg.pai.settings.label
-import com.frederikberg.pai.settings.shortText
 import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.PaiButton
@@ -47,6 +47,7 @@ import com.frederikberg.pai.ui.kit.PaiGroup
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -222,7 +223,11 @@ fun PauseSheet(
     ) { sheet ->
         if (pausedUntil != null) {
             PaiRow(
-                title = stringResource(R.string.settings_device_paused_until, pausedUntil.shortText()),
+                title =
+                    stringResource(
+                        R.string.settings_device_paused_until,
+                        PaiTime.inSentence(LocalContext.current, pausedUntil),
+                    ),
                 trailing = {
                     PaiButton(
                         stringResource(R.string.settings_device_resume),

@@ -396,7 +396,7 @@ private fun Credit(share: GuestCreditShare) {
 @Composable
 private fun creditSentence(share: GuestCreditShare): String {
     val day =
-        momentOf(share.resetsAt)?.let { PaiTime.longDay(it.atZone(ZoneId.of("UTC")).toLocalDate()) }.orEmpty()
+        momentOf(share.resetsAt)?.let { PaiTime.date(it.atZone(ZoneId.of("UTC")).toLocalDate()) }.orEmpty()
     return when (share.state) {
         GuestCreditState.Paused -> stringResource(R.string.sessions_new_credit_paused, day)
         GuestCreditState.Economy -> stringResource(R.string.sessions_new_credit_economy, day)

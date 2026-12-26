@@ -1,7 +1,6 @@
 package com.frederikberg.pai.todos
 
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -26,10 +25,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.abs
 
 /** What every row of a screen is read against: the person's day and hour, and the colours of their tags. */
@@ -161,19 +157,7 @@ object TodoWords {
         today: LocalDate,
     ): String {
         val away = ChronoUnit.DAYS.between(today, day)
-        if (away >= -1) return PaiTime.day(context, day, today)
-        val pattern =
-            DateFormat.getBestDateTimePattern(
-                Locale.getDefault(),
-                if (day.year ==
-                    today.year
-                ) {
-                    "dMMM"
-                } else {
-                    "dMMMy"
-                },
-            )
-        return DateTimeFormatter.ofPattern(pattern).format(day)
+        return if (away >= -1) PaiTime.day(context, day, today) else PaiTime.date(day, today)
     }
 
     /** By how many days the earlier of [todo]'s day and deadline has passed; null when neither has. */
@@ -310,7 +294,7 @@ object TodoWords {
         rule: TodoRepeat,
     ): String {
         val until = rule.until?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return round(context, rule)
-        return context.getString(R.string.todos_repeat_until, round(context, rule), PaiTime.day(context, until))
+        return context.getString(R.string.todos_repeat_until, round(context, rule), PaiTime.date(until))
     }
 
     private fun round(
@@ -350,7 +334,7 @@ object TodoWords {
     }
 
     /** "Mon", in the phone's language. */
-    fun weekday(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault())
+    fun weekday(day: DayOfWeek): String = PaiTime.weekday(day)
 
     private const val HOUR = 60
     private const val DAY = 1440

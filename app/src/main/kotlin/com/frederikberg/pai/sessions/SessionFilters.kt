@@ -23,11 +23,10 @@ import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import java.time.Instant
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 private fun presetWords(preset: TimeWindow.Preset) =
     when (preset) {
@@ -43,8 +42,7 @@ fun windowLabel(window: TimeWindow): String =
     when (window) {
         is TimeWindow.Named -> stringResource(presetWords(window.preset))
         is TimeWindow.Custom -> {
-            val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            "${format.format(window.from)} – ${format.format(window.to)}"
+            "${PaiTime.date(window.from)} – ${PaiTime.date(window.to)}"
         }
     }
 

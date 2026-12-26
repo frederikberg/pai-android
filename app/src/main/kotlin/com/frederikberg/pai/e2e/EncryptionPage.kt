@@ -51,7 +51,6 @@ import com.frederikberg.pai.settings.KeyBlock
 import com.frederikberg.pai.settings.KeyDialog
 import com.frederikberg.pai.settings.PageIntro
 import com.frederikberg.pai.settings.SettingsPageFrame
-import com.frederikberg.pai.settings.shortText
 import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.NoticeCard
@@ -60,6 +59,7 @@ import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiDialog
 import com.frederikberg.pai.ui.kit.PaiField
 import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -197,7 +197,10 @@ private fun OnPhone(
     var confirming by rememberSaveable { mutableStateOf(false) }
     SectionLabel(stringResource(R.string.e2e_on_phone_title), inset = 4.dp)
     PageIntro(stringResource(R.string.e2e_on_phone_text))
-    parseIsoInstant(state.createdAt)?.let { PageIntro(stringResource(R.string.e2e_created, it.shortText())) }
+    val context = LocalContext.current
+    parseIsoInstant(state.createdAt)?.let {
+        PageIntro(stringResource(R.string.e2e_created, PaiTime.inSentence(context, it)))
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shown = state.shown
         if (shown != null) {

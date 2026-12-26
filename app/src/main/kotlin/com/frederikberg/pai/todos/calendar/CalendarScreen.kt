@@ -620,7 +620,7 @@ private fun Activity(
         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(line.text, style = PaiType.body)
-                CalendarRows.timeWords(line.at, zone, today)?.let {
+                activityTime(line.at, zone)?.let {
                     Text(
                         it,
                         style = PaiType.body2,

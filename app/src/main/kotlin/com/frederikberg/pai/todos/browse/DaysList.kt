@@ -1,7 +1,6 @@
 package com.frederikberg.pai.todos.browse
 
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,9 +62,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
-import java.util.Locale
 
 /**
  * The rows of a view of days inside its page: the days ahead (`layout` agenda) or what is done (log). [padding] is the
@@ -261,30 +258,19 @@ private fun DayHeading(
 internal fun DaySpan.words(
     context: Context,
     today: LocalDate,
-): String {
-    fun format(
-        skeleton: String,
-        date: LocalDate,
-    ) = DateTimeFormatter
-        .ofPattern(
-            DateFormat.getBestDateTimePattern(
-                Locale.getDefault(),
-                if (date.year == today.year) skeleton else skeleton + "y",
-            ),
-        ).format(date)
-    return when (this) {
+): String =
+    when (this) {
         DaySpan.Late -> context.getString(R.string.todos_late)
         DaySpan.Someday -> context.getString(R.string.todos_someday)
-        is DaySpan.Week -> context.getString(R.string.todos_week_of, format("dMMM", from))
-        is DaySpan.Month -> format("LLLL", month.atDay(1))
+        is DaySpan.Week -> context.getString(R.string.todos_week_of, PaiTime.date(from, today))
+        is DaySpan.Month -> PaiTime.month(month, today)
         is DaySpan.Day ->
             if (date in today.minusDays(1)..today.plusDays(1)) {
                 PaiTime.day(context, date, today)
             } else {
-                format("EEEdMMM", date)
+                PaiTime.weekdayDate(date, today)
             }
     }
-}
 
 /** A later turn of a repeating todo: it is only there to be seen. */
 @Composable

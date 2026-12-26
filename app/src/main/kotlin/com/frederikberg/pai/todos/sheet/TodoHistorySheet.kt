@@ -1,6 +1,5 @@
 package com.frederikberg.pai.todos.sheet
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -59,7 +57,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** What the history of one todo is drawn from. */
 data class TodoHistoryUi(
@@ -458,11 +455,7 @@ private fun valueOf(
     return when (field) {
         HistoryLine.Field.Day, HistoryLine.Field.Deadline -> {
             val date = runCatching { LocalDate.parse(stored) }.getOrNull() ?: return stored
-            val skeleton = if (date.year == today.year) "EEEdMMM" else "EEEdMMMy"
-            val locale = LocalConfiguration.current.locales[0]
-            DateTimeFormatter
-                .ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
-                .format(date)
+            PaiTime.weekdayDate(date, today)
         }
         HistoryLine.Field.Time -> TodoWords.time(context, stored)
         HistoryLine.Field.Length -> stored.toIntOrNull()?.let { TodoWords.length(context, it) } ?: stored

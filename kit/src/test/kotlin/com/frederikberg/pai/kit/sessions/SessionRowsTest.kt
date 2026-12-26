@@ -11,9 +11,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.ZoneOffset
-import java.util.Locale
 
 class SessionRowsTest {
     @Test
@@ -101,19 +98,5 @@ class SessionRowsTest {
         assertEquals(SessionState.Closed, closed.state)
         assertEquals(DisplayState.Closed, closed.displayState)
         assertNull(closed.blocker)
-    }
-
-    @Test
-    fun theTimeReadsAsAClockTimeToday_AWeekdayThisWeek_AndADateBeforeThat() {
-        val now = Instant.parse("2026-11-20T15:00:00Z")
-
-        // Newer locale data separates the time from AM/PM with a narrow no-break space.
-        fun at(iso: String?) = SessionTime.label(iso, now, ZoneOffset.UTC, Locale.US)?.replace('\u202f', ' ')
-
-        assertEquals("9:30 AM", at("2026-11-20T09:30:00+00:00"))
-        assertEquals("Mon 9:30 AM", at("2026-11-16T09:30:00+00:00"))
-        assertEquals("Oct 2", at("2026-10-02T09:30:00+00:00"))
-        assertNull(at(null))
-        assertNull(at("not a time"))
     }
 }

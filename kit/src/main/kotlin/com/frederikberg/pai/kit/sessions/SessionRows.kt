@@ -5,12 +5,6 @@ import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.SessionState
 import com.frederikberg.pai.contract.SseStatusEvent
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.time.format.FormatStyle
 import java.util.Locale
 
 /** What a session's dot shows. The server computes the display state once and nothing here re-derives it. */
@@ -151,33 +145,4 @@ object SessionRows {
         )
 
     private const val TITLE_FALLBACK_CHARS = 40
-}
-
-/** The row's time, by how far back it is: a clock time today, a weekday and time this week, a date before. */
-object SessionTime {
-    private const val WEEK_SECONDS = 7 * 24 * 3600L
-
-    fun label(
-        iso: String?,
-        now: Instant,
-        zone: ZoneId,
-        locale: Locale,
-    ): String? {
-        val at = instantOf(iso) ?: return null
-        val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
-        val date = at.atZone(zone).toLocalDate()
-        return when {
-            date == now.atZone(zone).toLocalDate() -> time.format(at)
-            now.epochSecond - at.epochSecond < WEEK_SECONDS ->
-                DateTimeFormatter.ofPattern("EEE ", locale).withZone(zone).format(at) + time.format(at)
-            else -> DateTimeFormatter.ofPattern("MMM d", locale).withZone(zone).format(at)
-        }
-    }
-
-    internal fun instantOf(iso: String?): Instant? =
-        try {
-            iso?.let { OffsetDateTime.parse(it).toInstant() }
-        } catch (_: DateTimeParseException) {
-            null
-        }
 }

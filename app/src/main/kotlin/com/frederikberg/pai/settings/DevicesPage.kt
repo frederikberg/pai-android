@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ import com.frederikberg.pai.ui.kit.PaiField
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.Tag
 import com.frederikberg.pai.ui.kit.focusWhenShown
@@ -187,8 +189,9 @@ private fun signInTitle(signIn: SignIn): String =
 
 @Composable
 private fun signInDetail(signIn: SignIn): String {
+    val context = LocalContext.current
     if (!signIn.active) {
-        val at = parseIsoInstant(signIn.revokedAt)?.shortText()
+        val at = parseIsoInstant(signIn.revokedAt)?.let { PaiTime.inSentence(context, it) }
         return if (at == null) {
             stringResource(R.string.settings_sign_in_signed_out_unknown)
         } else {
@@ -196,7 +199,10 @@ private fun signInDetail(signIn: SignIn): String {
         }
     }
     val seen =
-        parseIsoInstant(signIn.lastSeenAt)?.shortText()?.let { stringResource(R.string.settings_sign_in_last_used, it) }
+        parseIsoInstant(signIn.lastSeenAt)
+            ?.let {
+                PaiTime.inSentence(context, it)
+            }?.let { stringResource(R.string.settings_sign_in_last_used, it) }
             ?: stringResource(R.string.settings_sign_in_not_used)
     val agent = signIn.userAgent
     return if (signIn.kind == SignInKind.Browser && !agent.isNullOrBlank()) {
@@ -325,6 +331,11 @@ private fun WatchKeysSection(
 }
 
 @Composable
-private fun keyUsed(key: WatchKey): String =
-    parseIsoInstant(key.lastUsedAt)?.shortText()?.let { stringResource(R.string.settings_watch_key_used, it) }
+private fun keyUsed(key: WatchKey): String {
+    val context = LocalContext.current
+    return parseIsoInstant(key.lastUsedAt)
+        ?.let {
+            PaiTime.inSentence(context, it)
+        }?.let { stringResource(R.string.settings_watch_key_used, it) }
         ?: stringResource(R.string.settings_watch_key_never_used)
+}

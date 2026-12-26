@@ -29,7 +29,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 import java.time.ZoneId
 
 class CalendarStoreTest {
@@ -808,12 +807,7 @@ class CalendarStoreTest {
     }
 
     @Test
-    fun anActivityLineHasItsTimeInThePersonsZoneAndWhatCanBeTakenBackComesFirst() {
-        val zone = ZoneId.of("Europe/Berlin")
-        val today = LocalDate.of(2026, 12, 22)
-        assertEquals("Tue 22 Dec, 09:00", CalendarRows.timeWords("2026-12-22T08:00:00+00:00", zone, today))
-        assertEquals("Sun 21 Dec 2025, 00:30", CalendarRows.timeWords("2025-12-20T23:30:00+00:00", zone, today))
-        assertNull(CalendarRows.timeWords(null, zone, today))
+    fun whatCanBeTakenBackComesFirst() {
         val written = CalendarActivityLine("w1", text = "Wrote 2 events")
         val changed = CalendarActivityLine("c1", text = "Moved", changeId = "x")
         val older = CalendarActivityLine("c2", text = "Renamed", changeId = "y")
@@ -821,7 +815,7 @@ class CalendarStoreTest {
             listOf("c1", "c2", "w1"),
             CalendarRows.activityOrder(listOf(written, changed, older)).map { it.id },
         )
-        assertEquals(zone, CalendarRows.zoneOf("Europe/Berlin"))
+        assertEquals(ZoneId.of("Europe/Berlin"), CalendarRows.zoneOf("Europe/Berlin"))
     }
 
     @Test

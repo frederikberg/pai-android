@@ -8,11 +8,9 @@ import com.frederikberg.pai.contract.WeatherNow
 import com.frederikberg.pai.contract.WeatherReason
 import com.frederikberg.pai.contract.WeatherSymbol
 import com.frederikberg.pai.contract.WeatherVerdict
+import com.frederikberg.pai.kit.time.ClockWords
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -72,7 +70,6 @@ data class WeatherUvPanel(
 /** One day of the forecast. */
 data class WeatherDayRow(
     val id: String,
-    val name: String,
     val symbol: WeatherSymbol,
     val high: String,
     val low: String,
@@ -80,10 +77,11 @@ data class WeatherDayRow(
     val rainLikely: Boolean,
 )
 
-/** Turns the server's answer into the words on the Weather screen. Times are shown in [zone] on a 24-hour clock. */
+/** Turns the server's answer into the words on the Weather screen. Days are those of [zone], times as [clock] says. */
 class WeatherPresenter(
     private val now: Instant,
     private val zone: ZoneId,
+    private val clock: ClockWords,
 ) {
     /** The next hour: "Rain pants now?". */
     fun nowRow(now: WeatherNow): WeatherRow {
@@ -180,20 +178,11 @@ class WeatherPresenter(
         return WeatherUvPanel("${whole(uv.now)}", uvBand(uv.now), caption, bars)
     }
 
-    /** Today and the days after it, each named from its date as written (the location's own calendar day). */
+    /** Today and the days after it, each by its date as written (the location's own calendar day). */
     fun days(conditions: WeatherConditions): List<WeatherDayRow> =
-        conditions.days.mapIndexed { index, day ->
-            val name =
-                if (index == 0) {
-                    "Today"
-                } else {
-                    runCatching {
-                        LocalDate.parse(day.date).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-                    }.getOrDefault(day.date)
-                }
+        conditions.days.map { day ->
             WeatherDayRow(
                 day.date,
-                name,
                 day.symbol,
                 degrees(day.tempMax),
                 degrees(day.tempMin),
@@ -221,23 +210,6 @@ class WeatherPresenter(
             UvBand.High -> "high"
             UvBand.VeryHigh -> "very high"
             UvBand.Extreme -> "extreme"
-        }
-
-    /** The sky's classes in words; a clear night is not sunny. */
-    fun skyWord(
-        symbol: WeatherSymbol,
-        night: Boolean,
-    ): String =
-        when (symbol) {
-            WeatherSymbol.Clear -> if (night) "Clear" else "Sunny"
-            WeatherSymbol.Partly -> "Partly cloudy"
-            WeatherSymbol.Cloudy -> "Cloudy"
-            WeatherSymbol.Fog -> "Fog"
-            WeatherSymbol.Rain -> "Rain"
-            WeatherSymbol.Sleet -> "Sleet"
-            WeatherSymbol.Snow -> "Snow"
-            WeatherSymbol.Thunder -> "Thunderstorm"
-            else -> symbol.raw
         }
 
     /** An amount of rain as people say it: whole millimetres from 2 up, one decimal below. */
@@ -340,9 +312,9 @@ class WeatherPresenter(
             .parse(text)
             .toInstant()
 
-    private fun clock(moment: Instant): String = CLOCK.format(moment.atZone(zone))
+    private fun clock(moment: Instant): String = clock.time(moment)
 
-    private fun hourOfDay(moment: Instant): String = HOUR.format(moment.atZone(zone))
+    private fun hourOfDay(moment: Instant): String = clock.hour(moment)
 
     /** The clock time, prefixed with "tomorrow" when it falls on another day than now. */
     private fun dayClock(moment: Instant): String =
@@ -361,7 +333,21 @@ class WeatherPresenter(
         /** The chance of rain from which a day's figure is tinted. */
         const val RAIN_LIKELY_CHANCE = 10
 
-        private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
-        private val HOUR = DateTimeFormatter.ofPattern("HH")
+        /** The sky's classes in words; a clear night is not sunny. */
+        fun skyWord(
+            symbol: WeatherSymbol,
+            night: Boolean,
+        ): String =
+            when (symbol) {
+                WeatherSymbol.Clear -> if (night) "Clear" else "Sunny"
+                WeatherSymbol.Partly -> "Partly cloudy"
+                WeatherSymbol.Cloudy -> "Cloudy"
+                WeatherSymbol.Fog -> "Fog"
+                WeatherSymbol.Rain -> "Rain"
+                WeatherSymbol.Sleet -> "Sleet"
+                WeatherSymbol.Snow -> "Snow"
+                WeatherSymbol.Thunder -> "Thunderstorm"
+                else -> symbol.raw
+            }
     }
 }
