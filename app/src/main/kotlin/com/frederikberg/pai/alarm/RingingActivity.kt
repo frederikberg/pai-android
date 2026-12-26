@@ -71,8 +71,10 @@ class RingingActivity : ComponentActivity() {
                 }
                 val ring =
                     state.ringing.firstOrNull { alarmId == null || it.id == alarmId } ?: state.ringing.firstOrNull()
-                LaunchedEffect(state.loaded, ring == null) {
-                    if (state.loaded && ring == null) {
+                // Only an answer from after this screen opened can say that the ring is over.
+                val readBefore = remember(store) { state.reads }
+                LaunchedEffect(state.reads, ring == null) {
+                    if (state.reads > readBefore && ring == null) {
                         AlarmRinging.cancel(this@RingingActivity)
                         finish()
                     }
