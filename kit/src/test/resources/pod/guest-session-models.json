@@ -1,0 +1,156 @@
+{
+ "default_model": "opus",
+ "models": [
+  {
+   "id": "opus",
+   "effort_levels": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "engine": "claude",
+   "needs_claude": true,
+   "can_compact": true,
+   "can_fork": true,
+   "no_memory_ok": true,
+   "billing": "claude_plan",
+   "session_types": null,
+   "label": "Opus",
+   "badge_label": "Opus",
+   "payer": "claude_plan",
+   "payer_label": "Claude plan",
+   "payer_tag": null,
+   "preview": false,
+   "preview_note": null
+  },
+  {
+   "id": "vibe:large",
+   "effort_levels": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "engine": "vibe",
+   "needs_claude": false,
+   "can_compact": true,
+   "can_fork": false,
+   "no_memory_ok": false,
+   "billing": "mistral_plan",
+   "session_types": [
+    "ns-guest"
+   ],
+   "label": "Mistral Large 4",
+   "badge_label": "Mistral Large 4",
+   "payer": "mistral_plan",
+   "payer_label": "Mistral plan",
+   "payer_tag": null,
+   "preview": false,
+   "preview_note": null
+  },
+  {
+   "id": "vibe:flash",
+   "effort_levels": [
+    "off",
+    "high"
+   ],
+   "engine": "vibe",
+   "needs_claude": false,
+   "can_compact": true,
+   "can_fork": false,
+   "no_memory_ok": false,
+   "billing": "mistral_plan",
+   "session_types": [
+    "ns-guest"
+   ],
+   "label": "Mistral 5 Flash (Preview)",
+   "badge_label": "Mistral 5 Flash (Preview)",
+   "payer": "mistral_plan",
+   "payer_label": "Mistral plan",
+   "payer_tag": null,
+   "preview": true,
+   "preview_note": "Preview model: Mistral may use what you send to improve its models, whatever your privacy setting."
+  }
+ ],
+ "groups": [
+  {
+   "engine": "claude",
+   "label": "Claude",
+   "caption": "Claude plan"
+  },
+  {
+   "engine": "vibe",
+   "label": "Mistral",
+   "caption": "Mistral plan"
+  }
+ ],
+ "mistral_offer": {
+  "available": true,
+  "reason": null,
+  "until": null
+ },
+ "start": {
+  "model": null,
+  "thinking": null,
+  "available": true,
+  "note": null
+ },
+ "ultrafast": {
+  "default_model": "claude-haiku-5-5",
+  "default_thinking": "none",
+  "groups": [
+   {
+    "payer": "anthropic_api",
+    "label": "Anthropic API"
+   },
+   {
+    "payer": "mistral_api",
+    "label": "Mistral API"
+   },
+   {
+    "payer": "infomaniak",
+    "label": "Infomaniak"
+   }
+  ],
+  "models": [
+   {
+    "id": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "label": "Haiku 5.5",
+    "hint": "fast",
+    "effort_levels": [
+     "none",
+     "low",
+     "medium",
+     "high"
+    ],
+    "payer": "anthropic_api",
+    "payer_label": "Anthropic API",
+    "payer_tag": "ANT",
+    "vision": true,
+    "preview": false,
+    "preview_note": null
+   },
+   {
+    "id": "mistral-large-4-0",
+    "provider": "mistral",
+    "label": "Mistral Large 4",
+    "hint": "best",
+    "effort_levels": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "payer": "mistral_api",
+    "payer_label": "Mistral API",
+    "payer_tag": "MIS",
+    "vision": true,
+    "preview": false,
+    "preview_note": null
+   }
+  ]
+ },
+ "fast_default_model": "sonnet",
+ "fast_default_thinking": "low"
+}
