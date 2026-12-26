@@ -29,6 +29,9 @@ data class TodoRepeat(
     val mode: String = "schedule",
     val on: JsonElement? = null,
     val until: String? = null,
+    @SerialName("anchor_day") val anchorDay: Int? = null,
+    /** A round nobody ticked is passed over at the end of its day. */
+    @SerialName("skip_missed") val skipMissed: Boolean = false,
 )
 
 /** [day] is `today` or `none`. */

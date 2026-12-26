@@ -210,6 +210,13 @@ sealed interface TickPress {
     data object Undone : TickPress
 }
 
+/** A `todo.body` op that was refused; [conflict]: the description was changed elsewhere meanwhile. */
+@Serializable
+data class UnsavedBody(
+    val op: JsonObject,
+    val conflict: Boolean,
+)
+
 /** A page's rows as the server last answered. */
 data class TodoPage(
     val todos: List<Todo> = emptyList(),
@@ -247,6 +254,8 @@ data class TodosState(
     val opened: Map<String, String> = emptyMap(),
     /** The title of a todo the server refused to add, for the add line to have it back. */
     val refusedLine: String? = null,
+    /** Descriptions the server did not take, by todo: the person's words wait here until they decide. */
+    val unsaved: Map<String, UnsavedBody> = emptyMap(),
 ) {
     private val edits: Map<String, List<JsonObject>> by lazy {
         val byTodo = HashMap<String, MutableList<JsonObject>>()
@@ -712,7 +721,16 @@ class TodosStore(
         if (todos.isEmpty()) return this
         val fresh = todos.associateBy { it.id }
 
-        fun Todo.fresh() = fresh[id]?.copy(context = context, foldedIds = foldedIds) ?: this
+        // The answer to a change leaves descriptions out: the one that was read stays until the next read.
+        fun Todo.fresh() =
+            fresh[id]?.let {
+                it.copy(
+                    context = context,
+                    foldedIds = foldedIds,
+                    body = it.body ?: body,
+                    sealedBody = it.sealedBody ?: sealedBody.takeIf { _ -> it.sealedTitle != null },
+                )
+            } ?: this
         return copy(
             pages = pages.mapValues { (_, page) -> page.copy(todos = page.todos.map { it.fresh() }) },
             desk = desk?.let { d -> d.copy(todos = d.todos + fresh) },
@@ -876,8 +894,10 @@ class TodosStore(
                 val fields = op["set"] as? JsonObject ?: op
                 fields.text("sealed_title")?.let { wanted[it] = "title" }
                 fields.text("sealed_body")?.let { wanted[it] = "body" }
+                op.text("sealed")?.let { wanted[it] = "body" }
             }
         }
+        state.unsaved.values.forEach { kept -> kept.op.text("sealed")?.let { wanted[it] = "body" } }
         state.details.values.forEach { detail ->
             want(detail.todo)
             detail.children?.forEach(::want)
@@ -956,6 +976,7 @@ class TodosStore(
     private suspend fun restore() {
         val kept = withContext(io) { files.read(OUTBOX_DOC, OutboxFile.serializer()) }
         val orders = withContext(io) { files.read(ORDERS_DOC, ORDERS) }.orEmpty()
+        val unsaved = withContext(io) { files.read(UNSAVED_DOC, UNSAVED) }.orEmpty()
         val cachedMe = withContext(io) { cache.read(ME_DOC, TodosMe.serializer()) }
         // A change queued before the file was read stays behind the ones that were already waiting.
         val queued =
@@ -975,6 +996,7 @@ class TodosStore(
                     me = s.me ?: cachedMe,
                     queued = queued,
                     orders = orders + s.orders,
+                    unsaved = unsaved + s.unsaved,
                     drawn = waiting.map { DrawnChange(it.changeId, it.ops) } + s.drawn,
                 ),
             )
@@ -993,6 +1015,47 @@ class TodosStore(
             }
         }
     }
+
+    private suspend fun persistUnsaved() =
+        withContext(io) {
+            val kept = _state.value.unsaved
+            if (kept.isEmpty()) files.delete(UNSAVED_DOC) else files.write(UNSAVED_DOC, UNSAVED, kept)
+        }
+
+    /** The person decided about the description of [todo] that was refused; it is forgotten here. */
+    internal fun forgetUnsaved(todo: String) {
+        _state.update { it.copy(unsaved = it.unsaved - todo) }
+        scope.launch { persistUnsaved() }
+    }
+
+    /** What stood in the way of a newer description ([makeRoomForBody]). */
+    internal sealed interface WaitingBody {
+        data object None : WaitingBody
+
+        /** With the server right now. */
+        data object Sending : WaitingBody
+
+        /** It waited on this phone and is out of the queue. */
+        data class Taken(
+            val op: JsonObject,
+        ) : WaitingBody
+    }
+
+    /** Takes a change of the description of [todo] that still waits here out of the queue, for a newer text. */
+    internal fun makeRoomForBody(todo: String): WaitingBody {
+        val change =
+            synchronized(guard) {
+                val waiting =
+                    outbox.firstOrNull { it.ops.size == 1 && it.ops[0].writesBodyOf(todo) } ?: return WaitingBody.None
+                if (sending.isLocked && waiting == outbox.first()) return WaitingBody.Sending
+                outbox.remove(waiting)
+                waiting
+            }
+        _state.update { it.copy(drawn = it.drawn.filterNot { d -> d.changeId == change.changeId }) }
+        return WaitingBody.Taken(change.ops[0])
+    }
+
+    private fun JsonObject.writesBodyOf(todo: String) = text("op") == "todo.body" && text("todo") == todo
 
     /** Sends what waits, in order, until it is empty or the server cannot be reached. */
     suspend fun drain() {
@@ -1013,7 +1076,7 @@ class TodosStore(
                         }
                         e.isAuthenticationFailure -> return
                         (e as? ApiError.Detail)?.code == "change_id_taken" -> accepted(next)
-                        else -> refused(next, e.userMessage)
+                        else -> refused(next, e.userMessage, (e as? ApiError.Detail)?.code)
                     }
                     sent = true
                 }
@@ -1045,7 +1108,13 @@ class TodosStore(
         todos: List<Todo> = emptyList(),
     ) {
         val left = synchronized(guard) { outbox.remove(change).let { outbox.size } }
-        val answered = todos.map { it.id }.toSet()
+        // The answer carries no description, so one that was changed stays drawn from the change.
+        val written =
+            change.ops
+                .filter { it.text("op") in WRITES_BODY }
+                .mapNotNull { it.text("todo") }
+                .toSet()
+        val answered = todos.map { it.id }.toSet() - written
         _state.update { s ->
             opened(
                 s.with(todos).copy(
@@ -1064,6 +1133,7 @@ class TodosStore(
     private suspend fun refused(
         change: QueuedChange,
         words: String,
+        code: String?,
     ) {
         val left = synchronized(guard) { outbox.remove(change).let { outbox.size } }
         val ids =
@@ -1072,6 +1142,10 @@ class TodosStore(
                     it.text("todo")
                         ?: it.text("id")
                 }.toSet()
+        val bodies =
+            change.ops
+                .filter { it.text("op") == "todo.body" }
+                .associate { it.text("todo").orEmpty() to UnsavedBody(it, code == "conflict") }
         _state.update {
             it.copy(
                 queued = left,
@@ -1081,10 +1155,13 @@ class TodosStore(
                         .firstOrNull { op -> op.text("op") == "todo.create" && "sealed_title" !in op }
                         ?.text("title") ?: it.refusedLine,
                 ticked = it.ticked - ids,
-                notice = words,
+                unsaved = it.unsaved + bodies,
+                // The todo itself says so, with the words that wait there.
+                notice = if (bodies.isEmpty()) words else it.notice,
             )
         }
         persist()
+        if (bodies.isNotEmpty()) persistUnsaved()
     }
 
     private fun scheduleRetry() {
@@ -1111,6 +1188,9 @@ class TodosStore(
         private const val ORDERS_DOC = "todos-orders"
         private val ORDERS = MapSerializer(String.serializer(), PageOrder.serializer())
         private const val OUTBOX_DOC = "todos-outbox"
+        private const val UNSAVED_DOC = "todos-unsaved"
+        private val UNSAVED = MapSerializer(String.serializer(), UnsavedBody.serializer())
+        private val WRITES_BODY = setOf("todo.body", "todo.encrypt", "todo.decrypt")
         private const val ME_DOC = "todos-me"
         private const val FEED_WAIT_SECONDS = 25
         private const val IDLE_PAUSE_MS = 2_000L
