@@ -1,41 +1,21 @@
 package com.frederikberg.pai.subagents
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -45,7 +25,18 @@ import com.frederikberg.pai.kit.subagents.SubagentListState
 import com.frederikberg.pai.kit.subagents.subagentLabel
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.ui.kit.EmptyState
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.Tag
+import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 
@@ -86,7 +77,6 @@ fun SubagentListRoute(
  * One conversation's own subagents, newest activity first. A row opens the agent in the ordinary
  * transcript. Older pages load before the reader reaches the end.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubagentListScreen(
     state: SubagentListState,
@@ -103,43 +93,39 @@ fun SubagentListScreen(
                 ?.index ?: 0
         }.collect { last -> if (state.hasMore && last >= state.subagents.size - LOAD_MORE_LEAD_ROWS) onLoadMore() }
     }
-    Scaffold(
+    PaiScaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.openitems_subagents_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
+            PushedBar(
+                stringResource(R.string.openitems_subagents_title),
+                onBack,
+                subtitle = parentTitle?.let { stringResource(R.string.openitems_subagents_of, it) },
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (parentTitle != null) {
-                Text(
-                    stringResource(R.string.openitems_subagents_of, parentTitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
+        LazyColumn(Modifier.fillMaxSize().testTag(SubagentListTags.LIST), state = listState, contentPadding = padding) {
+            when {
+                !state.loaded -> item(key = "loading") { LoadingText() }
+                state.subagents.isEmpty() && state.error == null ->
+                    item(key = "empty") {
+                        EmptyState(
+                            PaiIcons.neurology,
+                            stringResource(R.string.openitems_subagents_empty),
+                            "",
+                            Modifier.testTag(SubagentListTags.EMPTY),
+                        )
+                    }
             }
-            LazyColumn(Modifier.fillMaxSize().testTag(SubagentListTags.LIST), state = listState) {
-                when {
-                    !state.loaded -> item(key = "loading") { Centered(stringResource(R.string.openitems_loading)) }
-                    state.subagents.isEmpty() && state.error == null ->
-                        item(
-                            key = "empty",
-                        ) { Centered(stringResource(R.string.openitems_subagents_empty), SubagentListTags.EMPTY) }
-                }
-                items(state.subagents, key = { it.id }) { subagent ->
-                    SubagentRow(subagent, onClick = { onOpen(subagent) })
-                    HorizontalDivider()
-                }
-                state.error?.let { error ->
-                    item(key = "error") { Centered(error, color = PaiColors.roles.error) }
+            itemsIndexed(state.subagents, key = { _, it -> it.id }) { index, subagent ->
+                SubagentRow(subagent, Modifier.hairlineAbove(index > 0), onClick = { onOpen(subagent) })
+            }
+            state.error?.let { error ->
+                item(key = "error") {
+                    Text(
+                        error,
+                        style = PaiType.body2,
+                        color = PaiColors.current.red.text,
+                        modifier = Modifier.padding(16.dp),
+                    )
                 }
             }
         }
@@ -148,33 +134,11 @@ fun SubagentListScreen(
 
 private const val LOAD_MORE_LEAD_ROWS = 8
 
-@Composable
-private fun Centered(
-    text: String,
-    tag: String? = null,
-    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
-) {
-    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = color,
-            modifier =
-                if (tag !=
-                    null
-                ) {
-                    Modifier.testTag(tag)
-                } else {
-                    Modifier
-                },
-        )
-    }
-}
-
-/** A subagent: its label, the type badge when that is not the label itself, the description when a name took the label's place, and when it last did anything. */
+/** A subagent: its label, its description or type, and at the end when it last did anything. */
 @Composable
 private fun SubagentRow(
     session: Session,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val label = session.subagentLabel
@@ -184,60 +148,18 @@ private fun SubagentRow(
             session.lastActivityAt?.let(::relativeTime),
             session.sessionTokens.takeIf { it > 0 }?.let(::tokens),
         ).joinToString(" · ")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(
-                min = 56.dp,
-            ).clickable(
-                onClick = onClick,
-            ).padding(horizontal = 16.dp, vertical = 8.dp)
-            .testTag(SubagentListTags.row(session)),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    label ?: stringResource(R.string.openitems_subagents_unnamed),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                val type = session.subagentType
-                if (type != null && label != type) {
-                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        Text(
-                            type,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                        )
-                    }
-                }
-            }
-            val description = session.subagentDescription
-            if (description != null && session.subagentName != null) {
-                Text(
-                    description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (trailing.isNotEmpty()) {
-            Text(
-                trailing,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    val type = session.subagentType?.takeIf { it != label }
+    val description = session.subagentDescription?.takeIf { session.subagentName != null }
+    PaiRow(
+        title = label ?: stringResource(R.string.openitems_subagents_unnamed),
+        second = description,
+        value = trailing.takeIf { it.isNotEmpty() },
+        marks = type?.let { { Tag(it, PaiColors.current.hue(PaiHue.Grey)) } },
+        atFirstLine = true,
+        opens = RowOpens.Place,
+        onClick = onClick,
+        modifier = modifier.testTag(SubagentListTags.row(session)),
+    )
 }
 
 private fun relativeTime(iso: String): String? =

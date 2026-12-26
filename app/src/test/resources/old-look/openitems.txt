@@ -1,4 +1,0 @@
-openitems/OpenItemCard.kt
-openitems/OpenItemsScreen.kt
-openitems/SessionItemsPin.kt
-openitems/TransferSheet.kt

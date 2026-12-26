@@ -157,73 +157,7 @@ data class OpenItemSummary(
     }
 }
 
-/** The filter row of an open pin. */
-enum class OpenItemPinFilter {
-    All,
-    Decisions,
-    Suggestions,
-    Picked,
-    ;
-
-    fun matches(item: OpenItem): Boolean =
-        when (this) {
-            All -> true
-            Decisions -> item.kind == OpenItemKind.Decision
-            Suggestions -> item.kind == OpenItemKind.Act
-            Picked -> item.pick != null
-        }
-
-    companion object {
-        /** The filter row shows above this many items. */
-        const val ROW_THRESHOLD = 10
-    }
-}
-
-/** One row of an open pin: a report's sub-head or an item. */
-sealed interface OpenItemPinRow {
-    val key: String
-
-    data class ReportHead(
-        val report: OpenItemReport,
-    ) : OpenItemPinRow {
-        override val key: String get() = "report:${report.id}"
-    }
-
-    data class Item(
-        val item: OpenItem,
-    ) : OpenItemPinRow {
-        override val key: String get() = item.id
-    }
-
-    companion object {
-        /**
-         * Free items first, then one sub-head per report with its items, each in the order given.
-         * [keeping] is an item that stays while closed here, so its Undo stays where it was tapped.
-         */
-        fun rows(
-            items: List<OpenItem>,
-            filter: OpenItemPinFilter = OpenItemPinFilter.All,
-            keeping: String? = null,
-        ): List<OpenItemPinRow> {
-            val shown = items.filter { (it.isOpen || it.id == keeping) && filter.matches(it) }
-            val rows = shown.filter { it.report == null }.map<OpenItem, OpenItemPinRow> { Item(it) }.toMutableList()
-            val byReport = LinkedHashMap<String, MutableList<OpenItem>>()
-            val reports = HashMap<String, OpenItemReport>()
-            for (item in shown) {
-                val report = item.report ?: continue
-                byReport.getOrPut(report.id) { mutableListOf() } += item
-                reports[report.id] = report
-            }
-            for ((id, members) in byReport) {
-                rows += ReportHead(reports.getValue(id))
-                rows += members.map { Item(it) }
-            }
-            return rows
-        }
-    }
-}
-
-/** The open items of one owner group on the list: a report's items together, a session's free items together, the slot's together. */
+/** The open items of one source on the list: a report's items together, a session's free items together, the slot's together. */
 data class OpenItemGroup(
     val key: String,
     val kind: Kind,
@@ -243,9 +177,8 @@ data class OpenItemGroup(
     }
 
     val reportId: String? get() = (kind as? Kind.Report)?.report?.id
-    val blocks: Boolean get() = items.any { it.blocks }
 
-    /** The group head's title, null for the slot (the screen names it). */
+    /** The group head's title, null for the slot and for a session without a name (the screen words those). */
     val title: String?
         get() =
             when (kind) {
@@ -253,60 +186,51 @@ data class OpenItemGroup(
                 Kind.Session -> owner.taskName ?: owner.sessionTitle
                 Kind.Slot -> null
             }
-}
-
-/** "Needs you" (decisions) and "You could" (suggestions), each a list of groups, newest first. */
-data class OpenItemSections(
-    val needsYou: List<OpenItemGroup>,
-    val youCould: List<OpenItemGroup>,
-) {
-    val isEmpty: Boolean get() = needsYou.isEmpty() && youCould.isEmpty()
 
     companion object {
-        fun of(items: List<OpenItem>): OpenItemSections {
-            val open = items.filter { it.isOpen }
-            return OpenItemSections(
-                groups(open.filter { it.kind == OpenItemKind.Decision }),
-                groups(open.filter { it.kind == OpenItemKind.Act }),
-            )
-        }
-
-        private fun groups(items: List<OpenItem>): List<OpenItemGroup> =
+        /**
+         * [items] grouped by where they come from: groups with a question first, then the newest. An item closed a
+         * moment ago is in [items] still and keeps its place, so its Undo stays where it was tapped.
+         */
+        fun of(items: List<OpenItem>): List<OpenItemGroup> =
             items
                 .groupBy { item ->
                     item.report?.let { "report:${it.id}" } ?: "owner:${item.owner.sessionId ?: item.owner.kind.raw}"
                 }.values
-                .map { members ->
-                    val first = members.first()
-                    val sorted = members.sortedBy { it.number ?: Int.MAX_VALUE }
-                    val report = first.report
-                    when {
-                        report != null ->
-                            OpenItemGroup(
-                                "report:${report.id}",
-                                OpenItemGroup.Kind.Report(report),
-                                first.owner,
-                                sorted,
-                                parseInstant(report.createdAt),
-                            )
-                        first.owner.kind == OpenItemOwnerKind.New ->
-                            OpenItemGroup(
-                                "slot",
-                                OpenItemGroup.Kind.Slot,
-                                first.owner,
-                                sorted,
-                                parseInstant(first.createdAt),
-                            )
-                        else ->
-                            OpenItemGroup(
-                                "session:${first.owner.sessionId.orEmpty()}",
-                                OpenItemGroup.Kind.Session,
-                                first.owner,
-                                sorted,
-                                parseInstant(first.owner.lastActivityAt ?: first.createdAt),
-                            )
-                    }
-                }.sortedByDescending { it.date ?: Instant.MIN }
+                .map(::group)
+                .sortedWith(
+                    compareBy<OpenItemGroup> { g -> g.items.none { it.kind == OpenItemKind.Decision } }
+                        .thenByDescending { it.date ?: Instant.MIN },
+                )
+
+        private fun group(members: List<OpenItem>): OpenItemGroup {
+            val first = members.first()
+            val sorted =
+                members.sortedWith(
+                    compareBy<OpenItem> { it.kind != OpenItemKind.Decision }.thenBy { it.number ?: Int.MAX_VALUE },
+                )
+            val report = first.report
+            return when {
+                report != null ->
+                    OpenItemGroup(
+                        "report:${report.id}",
+                        Kind.Report(report),
+                        first.owner,
+                        sorted,
+                        parseInstant(report.createdAt),
+                    )
+                first.owner.kind == OpenItemOwnerKind.New ->
+                    OpenItemGroup("slot", Kind.Slot, first.owner, sorted, parseInstant(first.createdAt))
+                else ->
+                    OpenItemGroup(
+                        "session:${first.owner.sessionId.orEmpty()}",
+                        Kind.Session,
+                        first.owner,
+                        sorted,
+                        parseInstant(first.owner.lastActivityAt ?: first.createdAt),
+                    )
+            }
+        }
 
         private fun parseInstant(text: String?): Instant? =
             try {
@@ -318,81 +242,6 @@ data class OpenItemSections(
             } catch (_: DateTimeParseException) {
                 null
             }
-    }
-}
-
-/** The words of the open item card, so every surface says the same thing. */
-object ItemWords {
-    /** `DECISION · D7` or `SUGGESTION · S7`. */
-    fun head(item: OpenItem): String {
-        val kind = if (item.kind == OpenItemKind.Act) "SUGGESTION" else "DECISION"
-        return item.label?.let { "$kind · $it" } ?: kind
-    }
-
-    /** One button of the answer grid. */
-    sealed interface Answer {
-        data class Option(
-            val text: String,
-        ) : Answer
-
-        data object OwnWords : Answer
-
-        data object Todo : Answer
-
-        data object Dismiss : Answer
-
-        data object Transfer : Answer
-    }
-
-    /** The answers in order: each option, Other…, Todo, Dismiss, and Transfer where the card offers it for a free item. */
-    fun answers(
-        item: OpenItem,
-        offersTransfer: Boolean = false,
-    ): List<Answer> =
-        item.options.map(Answer::Option) +
-            listOf(Answer.OwnWords, Answer.Todo, Answer.Dismiss) +
-            listOfNotNull(Answer.Transfer.takeIf { offersTransfer && TransferCandidates.canMove(item) })
-
-    /** The text a recommended decision option carries after it. */
-    fun optionLabel(
-        item: OpenItem,
-        option: String,
-        recommendedSuffix: String,
-    ): String =
-        if (item.kind == OpenItemKind.Decision &&
-            item.isRecommended(option)
-        ) {
-            "$option $recommendedSuffix"
-        } else {
-            option
-        }
-
-    /** How a closed item ended, in a few words: "answered: yes", "moved to … as D3". */
-    fun closedPhrase(item: OpenItem): String =
-        when (item.state) {
-            OpenItemState.Answered -> item.answer?.let { "answered: $it" } ?: "answered"
-            OpenItemState.Dismissed -> "dismissed"
-            OpenItemState.Todo -> "made a todo"
-            OpenItemState.Withdrawn -> "withdrawn"
-            OpenItemState.Expired -> "expired"
-            OpenItemState.Moved -> {
-                val target = item.movedTo?.sessionTitle ?: "another owner"
-                val number = item.movedTo?.number
-                if (number ==
-                    null
-                ) {
-                    "moved to $target"
-                } else {
-                    "moved to $target as ${if (item.kind == OpenItemKind.Act) "S" else "D"}$number"
-                }
-            }
-            else -> "open"
-        }
-
-    /** A closed item's line: label, title, how it ended. */
-    fun closedLine(item: OpenItem): String {
-        val label = item.label ?: if (item.kind == OpenItemKind.Act) "Suggestion" else "Decision"
-        return "$label ${item.title} — ${closedPhrase(item)}"
     }
 }
 

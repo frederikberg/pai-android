@@ -4,7 +4,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.frederikberg.pai.kit.openitems.TransferCandidate
-import com.frederikberg.pai.kit.openitems.TransferTarget
 import com.frederikberg.pai.ui.theme.PaiTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -21,18 +20,18 @@ class TransferSheetTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val moves = mutableListOf<Pair<TransferTarget, String>>()
+    private val moves = mutableListOf<String>()
 
     private fun show(offersNewSession: Boolean = true) {
         compose.setContent {
             PaiTheme {
-                TransferSheetContent(
-                    title = "Move D1",
+                SessionPickSheet(
                     candidates = listOf(TransferCandidate("s1", "Garden plan", isLive = true, isScheduled = false)),
-                    offersNewSession = offersNewSession,
                     query = "",
                     onQuery = {},
-                    onMove = { target, name -> moves += target to name },
+                    onNewSession = if (offersNewSession) ({ moves += "new" }) else null,
+                    onNobody = null,
+                    onSession = { moves += it.id },
                     onDismiss = {},
                 )
             }
@@ -45,10 +44,7 @@ class TransferSheetTest {
         compose.onNodeWithTag(TransferTags.session("s1")).performClick()
         compose.onNodeWithTag(TransferTags.NEW_SESSION).performClick()
 
-        assertEquals(
-            listOf(TransferTarget.ToSession("s1") to "Garden plan", TransferTarget.NewSession to "New session"),
-            moves,
-        )
+        assertEquals(listOf("s1", "new"), moves)
     }
 
     @Test

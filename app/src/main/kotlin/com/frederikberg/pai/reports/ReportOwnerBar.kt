@@ -1,17 +1,13 @@
 package com.frederikberg.pai.reports
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -46,6 +41,11 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.openitems.AddToMessageButton
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.hairlineAbove
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -147,15 +147,8 @@ fun ReportOwnerBar(
                 if (reason == NotDrivable.Resume || reason == null) {
                     Text(
                         resumeError ?: stringResource(R.string.reports_bar_closed),
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                            if (resumeError ==
-                                null
-                            ) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            },
+                        style = PaiType.body2,
+                        color = if (resumeError == null) PaiColors.current.on2 else PaiColors.current.red.text,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
@@ -174,7 +167,6 @@ fun ReportOwnerBar(
 }
 
 private const val SENT_MS = 4000L
-private val BAR_PADDING = PaddingValues(horizontal = 8.dp)
 
 /** The bar drawn from what it is given. */
 @Composable
@@ -193,76 +185,60 @@ fun ReportOwnerBarContent(
     below: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().testTag(ReportBarTags.BAR)) {
-        HorizontalDivider()
         Row(
-            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp),
+            Modifier
+                .fillMaxWidth()
+                .hairlineAbove()
+                .heightIn(min = 52.dp)
+                .padding(start = 4.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(Modifier.weight(1f)) {
+            Box(Modifier.weight(1f)) {
                 when (state) {
                     ReportOwnerState.Live, ReportOwnerState.Closed ->
-                        TextButton(
-                            onClick = onOpenSession,
-                            contentPadding = BAR_PADDING,
-                            modifier = Modifier.testTag(ReportBarTags.OWNER),
-                        ) {
-                            Text(
-                                if (sent) stringResource(R.string.reports_bar_sent) else ownerTitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        PaiButton(
+                            if (sent) {
+                                stringResource(R.string.reports_bar_sent)
+                            } else {
+                                stringResource(R.string.reports_bar_in_session, ownerTitle)
+                            },
+                            onOpenSession,
+                            Modifier.testTag(ReportBarTags.OWNER),
+                            style = PaiButtonStyle.Text,
+                        )
                     ReportOwnerState.Slot ->
-                        TextButton(
-                            onClick = onNewSession,
-                            contentPadding = BAR_PADDING,
-                            modifier = Modifier.testTag(ReportBarTags.OWNER),
-                        ) {
-                            Text(
-                                stringResource(R.string.reports_bar_new_session),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                            )
-                        }
+                        PaiButton(
+                            stringResource(R.string.reports_bar_new_session),
+                            onNewSession,
+                            Modifier.testTag(ReportBarTags.OWNER),
+                            style = PaiButtonStyle.Text,
+                        )
                     ReportOwnerState.Nobody ->
                         Text(
                             stringResource(R.string.reports_bar_no_session),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 8.dp).testTag(ReportBarTags.NO_SESSION),
+                            style = PaiType.body2,
+                            color = PaiColors.current.on2,
+                            modifier = Modifier.padding(start = 12.dp).testTag(ReportBarTags.NO_SESSION),
                         )
                 }
             }
-            if (resumable) {
-                Button(onClick = onResume, enabled = !resuming, modifier = Modifier.testTag(ReportBarTags.RESUME)) {
-                    Text(stringResource(if (resuming) R.string.reports_bar_resuming else R.string.reports_bar_resume))
-                }
-            } else {
-                AddToMessageButton(addToMessage, onAddToMessage)
-            }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                TextButton(
-                    onClick = onTransfer,
-                    contentPadding = BAR_PADDING,
-                    modifier = Modifier.testTag(ReportBarTags.TRANSFER),
-                ) {
-                    Text(
-                        style = MaterialTheme.typography.labelMedium,
-                        text =
-                            stringResource(
-                                if (state ==
-                                    ReportOwnerState.Nobody
-                                ) {
-                                    R.string.reports_bar_assign
-                                } else {
-                                    R.string.reports_bar_transfer
-                                },
-                            ),
-                        maxLines = 1,
+            when {
+                state == ReportOwnerState.Nobody ->
+                    PaiButton(
+                        stringResource(R.string.reports_bar_assign),
+                        onTransfer,
+                        Modifier.testTag(ReportBarTags.TRANSFER),
+                        style = PaiButtonStyle.Tonal,
                     )
-                }
+                resumable ->
+                    PaiButton(
+                        stringResource(if (resuming) R.string.reports_bar_resuming else R.string.reports_bar_resume),
+                        onResume,
+                        Modifier.testTag(ReportBarTags.RESUME),
+                        enabled = !resuming,
+                    )
+                addToMessage != AddToMessage.Disabled -> AddToMessageButton(addToMessage, onAddToMessage)
             }
         }
         below()

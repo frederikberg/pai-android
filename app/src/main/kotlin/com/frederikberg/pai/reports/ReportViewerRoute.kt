@@ -4,10 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +44,9 @@ import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.openitems.openItems
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.sessions.sessionList
+import com.frederikberg.pai.ui.kit.PaiDialog
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
@@ -221,6 +221,7 @@ fun ReportRoute(
                 archived = report?.archived == true,
             ),
         notice = state.notice,
+        sessionId = report?.owner?.sessionId,
         callbacks =
             ReportViewerCallbacks(
                 onBack = nav::back,
@@ -232,6 +233,7 @@ fun ReportRoute(
                 },
                 onMarkUnread = { scope.launch { if (current.markUnread()) list.refresh() } },
                 onArchive = ::setArchived,
+                onMove = { transferring = true },
                 onDelete = { deleting = true },
                 onDismissNotice = current::dismissNotice,
             ),
@@ -266,19 +268,17 @@ fun ReportRoute(
     )
 
     pendingLink?.let { link ->
-        AlertDialog(
-            onDismissRequest = { pendingLink = null },
-            title = { Text(stringResource(R.string.reports_link_title)) },
-            text = { Text(link, style = MaterialTheme.typography.bodyMedium) },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingLink = null
-                    runCatching { uri.openUri(link) }
-                }) { Text(stringResource(R.string.reports_link_open)) }
+        PaiDialog(
+            title = stringResource(R.string.reports_link_title),
+            text = link,
+            confirm = stringResource(R.string.reports_link_open),
+            dismiss = stringResource(R.string.reports_cancel),
+            onConfirm = {
+                pendingLink = null
+                runCatching { uri.openUri(link) }
             },
-            dismissButton = {
-                TextButton(onClick = { pendingLink = null }) { Text(stringResource(R.string.reports_cancel)) }
-            },
+            onDismiss = { pendingLink = null },
+            destructive = false,
         )
     }
     if (deleting && report != null) {
@@ -300,7 +300,7 @@ fun ReportRoute(
         val moved = stringResource(R.string.reports_moved_to)
         val movedNew = stringResource(R.string.reports_moved_new)
         val movedNobody = stringResource(R.string.reports_moved_nobody)
-        ReportTransferDialog(
+        ReportTransferSheet(
             row = ReportRow.of(report),
             sessions = sessions.rows,
             onMove = { target ->
@@ -346,11 +346,12 @@ private fun ReportPage(
     val html = state.pageHtml
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
-            state.error != null -> Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            state.error != null -> Text(state.error.orEmpty(), style = PaiType.body, color = PaiColors.current.on2)
             !live || html == null ->
                 Text(
                     stringResource(R.string.reports_loading_report),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.body,
+                    color = PaiColors.current.on2,
                 )
             else ->
                 ReportWebView(

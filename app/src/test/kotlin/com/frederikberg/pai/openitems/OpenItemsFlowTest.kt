@@ -53,14 +53,10 @@ class OpenItemsFlowTest {
         ActivityScenario.launch<MainActivity>(intent).use {
             waitForTag(StartTags.tile(AppRegistry.REPORTS))
             compose.onNodeWithTag(StartTags.tile(AppRegistry.REPORTS)).performScrollTo().performClick()
-            waitForTag(ReportsTags.LIST_MENU)
-            compose.onNodeWithTag(ReportsTags.LIST_MENU).performClick()
+            waitForTag(ReportsTags.OPEN_ITEMS)
             compose.onNodeWithTag(ReportsTags.OPEN_ITEMS).performClick()
 
-            waitForText("NEEDS YOU · 2")
             waitForText("Welche Verbindung soll ich vormerken?")
-            // The suggestions stand below the questions, off the screen until scrolled to.
-            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("YOU COULD · 1"))
             compose
                 .onNode(
                     hasScrollToNodeAction(),
@@ -68,7 +64,7 @@ class OpenItemsFlowTest {
 
             val graph = ApplicationProvider.getApplicationContext<PaiApp>().currentGraph()
             compose.onNodeWithTag("open-item-D1-option-ICE 583 um 07:28").performClick()
-            waitForText("Picked: ICE 583 um 07:28 · not in your message yet")
+            waitForTag("open-item-D1-send")
             compose.waitUntil(timeoutMillis = 10_000) {
                 graph.httpClient.interceptors
                     .filterIsInstance<com.frederikberg.pai.kit.fixtures.FixtureInterceptor>()

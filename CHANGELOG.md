@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Reports has Open items as a tab; a question is answered on its card and sent with one button, or in your own
+  words. Reports are archived or marked read with a swipe, both with Undo, and a long press on a row opens the rest.
+- Notifications show the kind's icon and two lines of text, with filters in a sheet. A notification arriving while
+  the app is open drops in under the bar, and a ringing alarm shows a strip with Stop on every screen.
 - Todos opens on the page you were on last, with a row for each todo that shows its day, tags, subtasks, reminder and
   repeat, and the desk above it. Adding stays open for the next todo and shows what will be saved; several todos can be
   chosen and ticked, planned, moved, tagged or deleted at once, with one Undo. Home says how many are for today.

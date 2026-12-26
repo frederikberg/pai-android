@@ -1,26 +1,22 @@
 package com.frederikberg.pai.openitems
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,31 +24,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.sp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.OpenItem
+import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.OpenItemState
-import com.frederikberg.pai.kit.openitems.ItemWords
-import com.frederikberg.pai.kit.openitems.ItemWords.Answer
 import com.frederikberg.pai.kit.openitems.OpenItemDraftState
 import com.frederikberg.pai.kit.openitems.OpenItemsStore
+import com.frederikberg.pai.kit.openitems.TransferCandidates
 import com.frederikberg.pai.kit.openitems.isPicked
+import com.frederikberg.pai.kit.openitems.isRecommended
 import com.frederikberg.pai.kit.openitems.ownWords
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiField
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiMenu
+import com.frederikberg.pai.ui.kit.PaiRadio
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.markdown.MarkdownText
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
 
 object OpenItemTags {
@@ -65,7 +74,15 @@ object OpenItemTags {
         option: String,
     ) = "open-item-${key(item)}-option-$option"
 
+    fun send(item: OpenItem) = "open-item-${key(item)}-send"
+
     fun ownWords(item: OpenItem) = "open-item-${key(item)}-own-words"
+
+    fun notNow(item: OpenItem) = "open-item-${key(item)}-not-now"
+
+    fun collapsed(item: OpenItem) = "open-item-${key(item)}-collapsed"
+
+    fun more(item: OpenItem) = "open-item-${key(item)}-more"
 
     fun todo(item: OpenItem) = "open-item-${key(item)}-todo"
 
@@ -80,17 +97,21 @@ object OpenItemTags {
     const val OWN_WORDS_REMOVE = "own-words-remove"
 }
 
-/** The words a closed-here item's notice says, and its Undo, resolved once by the caller. */
-class ClosingWords(
-    val madeTodo: String,
-    val dismissed: String,
-    val undo: String,
+/** What a question card asks of the store and the app around it. */
+class CardActions(
+    val onChoose: (String) -> Unit,
+    /** Answers the owning session with what is picked, or with the words given. */
+    val onSend: (words: String?) -> Unit,
+    val onOwnWords: (String?) -> Unit,
+    val onClose: (OpenItemsStore.Closing) -> Unit,
+    val onUndo: () -> Unit,
+    /** Moves the item to another session; null where it cannot. */
+    val onMove: (() -> Unit)? = null,
 )
 
 /**
- * One open item wired to the connection's store: the card a reply, the pin and the Open items list
- * all draw. A tap on an offered answer stores the pick on the server; Todo and Dismiss close the item
- * and say so with an Undo.
+ * One open item wired to the connection's store: the card a reply, the strip and the Open items tab all draw.
+ * Make it a todo and Dismiss close the item and say so with an Undo.
  */
 @Composable
 fun OpenItemCardRoute(
@@ -98,377 +119,386 @@ fun OpenItemCardRoute(
     connection: Connection,
     item: OpenItem,
     modifier: Modifier = Modifier,
-    contextAlwaysShown: Boolean = false,
+    showId: Boolean = false,
 ) {
     val store = graph.openItems(connection)
     val state by store.state.collectAsState()
-    var transferring by rememberSaveable(item.id) { mutableStateOf(false) }
-    val words =
-        ClosingWords(
-            stringResource(R.string.openitems_made_todo),
-            stringResource(R.string.openitems_dismissed),
-            stringResource(R.string.openitems_undo),
-        )
-    OpenItemCard(
+    var moving by rememberSaveable(item.id) { mutableStateOf(false) }
+    val madeTodo = stringResource(R.string.openitems_made_todo)
+    val dismissed = stringResource(R.string.openitems_dismissed)
+    val undo = stringResource(R.string.openitems_undo)
+    val sent = stringResource(R.string.openitems_answer_sent)
+    QuestionCard(
         item = item,
         draftState = OpenItemDraftState.of(item, state::lineOf),
         busy = item.id in state.busy,
-        contextAlwaysShown = contextAlwaysShown,
-        onChoose = { store.choose(item, it) },
-        onOwnWords = { store.pick(item, it) },
-        onClose = { closing ->
-            graph.appScope.launch {
-                if (store.close(item, closing).await()) {
-                    val text = if (closing == OpenItemsStore.Closing.Todo) words.madeTodo else words.dismissed
-                    graph.notices.show(text, words.undo) { store.reopen(item) }
-                }
-            }
-        },
-        onUndo = { store.reopen(item) },
-        onTransfer = { transferring = true },
-        modifier = modifier,
-    )
-    if (transferring) {
-        TransferSheet(graph, connection, item, onDismiss = { transferring = false })
-    }
-}
-
-/**
- * An open item, a decision (`D7`) or a suggestion (`S7`), the same card wherever it is answered. Its
- * answers are the agent's options (a suggestion's is Do it), Other…, Todo and Dismiss. Nothing reaches
- * a composer from here: Add to message does that. In a list the title unfolds the context; inside a
- * reply ([contextAlwaysShown]) the context is always there.
- */
-@Composable
-fun OpenItemCard(
-    item: OpenItem,
-    draftState: OpenItemDraftState,
-    busy: Boolean,
-    contextAlwaysShown: Boolean,
-    onChoose: (String) -> Unit,
-    onOwnWords: (String?) -> Unit,
-    onClose: (OpenItemsStore.Closing) -> Unit,
-    onUndo: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** Moves the item to another session; null leaves Transfer out. */
-    onTransfer: (() -> Unit)? = null,
-) {
-    var contextShown by rememberSaveable(item.id) { mutableStateOf(false) }
-    var editingOwnWords by rememberSaveable(item.id) { mutableStateOf(false) }
-    val warn = PaiColors.roles.warn
-    val border = if (draftState == OpenItemDraftState.None) MaterialTheme.colorScheme.outlineVariant else warn
-    val showsContext = item.context.isNotBlank() && (contextAlwaysShown || contextShown)
-    Surface(
-        modifier = modifier.fillMaxWidth().testTag(OpenItemTags.card(item)),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, border),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    ItemWords.head(item),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                if (item.blocks &&
-                    item.state == OpenItemState.Open
-                ) {
-                    Chip(stringResource(R.string.openitems_blocks), PaiColors.roles.error)
-                }
-            }
-            val unfolds = !contextAlwaysShown && item.context.isNotBlank()
-            Text(
-                item.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = if (unfolds) Modifier.clickable { contextShown = !contextShown } else Modifier,
-            )
-            if (showsContext) MarkdownText(item.context)
-            when (item.state) {
-                OpenItemState.Open ->
-                    OpenContent(
-                        item,
-                        draftState,
-                        busy,
-                        onChoose,
-                        onOpenOwnWords = { editingOwnWords = true },
-                        onClose,
-                        onTransfer,
-                    )
-                OpenItemState.Dismissed, OpenItemState.Todo ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(
-                                if (item.state ==
-                                    OpenItemState.Todo
-                                ) {
-                                    R.string.openitems_made_todo
-                                } else {
-                                    R.string.openitems_dismissed
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        TextButton(onClick = onUndo, modifier = Modifier.testTag(OpenItemTags.undo(item))) {
-                            Text(stringResource(R.string.openitems_undo))
+        answerable = item.answerable,
+        showId = showId,
+        actions =
+            CardActions(
+                onChoose = { store.choose(item, it) },
+                onSend = { words ->
+                    graph.sendAnswers(connection, listOf(if (words == null) item else item.copy(pick = words)))
+                    graph.notices.show(sent)
+                },
+                onOwnWords = { store.pick(item, it) },
+                onClose = { closing ->
+                    graph.appScope.launch {
+                        if (store.close(item, closing).await()) {
+                            val text = if (closing == OpenItemsStore.Closing.Todo) madeTodo else dismissed
+                            graph.notices.show(text, undo) { store.reopen(item) }
                         }
                     }
-                else ->
-                    Text(
-                        ItemWords.closedPhrase(item).replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                            if (item.state ==
-                                OpenItemState.Answered
-                            ) {
-                                PaiColors.roles.dotDone
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-            }
-        }
-    }
-    if (editingOwnWords) {
-        OwnWordsDialog(
-            item = item,
-            onSave = {
-                onOwnWords(it)
-                editingOwnWords = false
-            },
-            onRemove = {
-                onOwnWords(null)
-                editingOwnWords = false
-            },
-            onCancel = { editingOwnWords = false },
-        )
-    }
-}
-
-@Composable
-private fun OpenContent(
-    item: OpenItem,
-    draftState: OpenItemDraftState,
-    busy: Boolean,
-    onChoose: (String) -> Unit,
-    onOpenOwnWords: () -> Unit,
-    onClose: (OpenItemsStore.Closing) -> Unit,
-    onTransfer: (() -> Unit)?,
-) {
-    val recommended = stringResource(R.string.openitems_recommended)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in ItemWords.answers(item, offersTransfer = onTransfer != null).chunked(ANSWER_COLUMNS)) {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (answer in row) {
-                    val look = answerLook(item, answer)
-                    AnswerButton(
-                        label =
-                            when (answer) {
-                                is Answer.Option -> ItemWords.optionLabel(item, answer.text, recommended)
-                                Answer.OwnWords -> stringResource(R.string.openitems_other)
-                                Answer.Todo -> stringResource(R.string.openitems_todo)
-                                Answer.Dismiss -> stringResource(R.string.openitems_dismiss)
-                                Answer.Transfer -> stringResource(R.string.openitems_transfer)
-                            },
-                        selected = look.selected,
-                        enabled = !busy,
-                        tag = look.tag,
-                        onClick = {
-                            when (answer) {
-                                is Answer.Option -> onChoose(answer.text)
-                                Answer.OwnWords -> onOpenOwnWords()
-                                Answer.Todo -> onClose(OpenItemsStore.Closing.Todo)
-                                Answer.Dismiss -> onClose(OpenItemsStore.Closing.Dismissed)
-                                Answer.Transfer -> onTransfer?.invoke()
-                            }
-                        },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-                if (row.size < ANSWER_COLUMNS) Spacer(Modifier.weight((ANSWER_COLUMNS - row.size).toFloat()))
-            }
-        }
-        val status = statusText(item, draftState)
-        if (status != null) {
-            Text(
-                status,
-                style = MaterialTheme.typography.bodySmall,
-                color =
-                    if (draftState ==
-                        OpenItemDraftState.None
-                    ) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        PaiColors.roles.warn
-                    },
-            )
-        }
-    }
-}
-
-private const val ANSWER_COLUMNS = 2
-
-private class AnswerLook(
-    val selected: Boolean,
-    val tag: String,
-)
-
-private fun answerLook(
-    item: OpenItem,
-    answer: Answer,
-): AnswerLook =
-    when (answer) {
-        is Answer.Option -> AnswerLook(item.isPicked(answer.text), OpenItemTags.option(item, answer.text))
-        Answer.OwnWords -> AnswerLook(item.ownWords != null, OpenItemTags.ownWords(item))
-        Answer.Todo -> AnswerLook(false, OpenItemTags.todo(item))
-        Answer.Dismiss -> AnswerLook(false, OpenItemTags.dismiss(item))
-        Answer.Transfer -> AnswerLook(false, OpenItemTags.transfer(item))
-    }
-
-@Composable
-private fun statusText(
-    item: OpenItem,
-    draftState: OpenItemDraftState,
-): String? =
-    when (draftState) {
-        OpenItemDraftState.InMessage -> stringResource(R.string.openitems_in_message)
-        is OpenItemDraftState.Changed -> stringResource(R.string.openitems_changed_since_added, draftState.line)
-        OpenItemDraftState.None -> item.pick?.let { stringResource(R.string.openitems_picked_not_in_message, it) }
-    }
-
-@Composable
-private fun AnswerButton(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean,
-    tag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val warn = PaiColors.roles.warn
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(8.dp),
-        color = if (selected) warn.copy(alpha = SELECTED_FILL) else MaterialTheme.colorScheme.surfaceContainer,
-        border =
-            BorderStroke(
-                if (selected) 2.dp else 1.dp,
-                if (selected) warn else MaterialTheme.colorScheme.outline,
+                },
+                onUndo = { store.reopen(item) },
+                onMove = if (TransferCandidates.canMove(item)) ({ moving = true }) else null,
             ),
-        modifier =
-            modifier
-                .heightIn(min = 48.dp)
-                .semantics {
-                    this.selected = selected
-                    role = Role.Button
-                }.testTag(tag),
-    ) {
-        Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+        modifier = modifier,
+    )
+    if (moving) TransferSheet(graph, connection, item, onDismiss = { moving = false })
 }
 
-private const val SELECTED_FILL = 0.25f
+private val CARD = RoundedCornerShape(22.dp)
 
+/** The frame of every card that asks something. */
 @Composable
-internal fun Chip(
-    text: String,
-    color: androidx.compose.ui.graphics.Color,
+internal fun AskCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = color.copy(alpha = 0.15f),
-        border = BorderStroke(1.dp, color),
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-        )
-    }
+    val colors = PaiColors.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(CARD)
+            .background(colors.card)
+            .border(1.5.dp, colors.accentContainer, CARD)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) { content() }
 }
 
 /**
- * Other… on an open item card: the reader's own words in a dialog with a multi-line field, stored as
- * the item's pick once saved. A dialog rather than a field inside the card, so typing never changes
- * the height of a card inside a list. Leaving it by Back or a tap outside keeps what was typed open
- * when there is something unsaved; Cancel is the way to discard it.
+ * A question of the agent, or a suggestion, the same card wherever it is answered. Tapping an answer only marks it;
+ * the button under the list sends it. Where no session takes the message the mark stays on the server, and Add to
+ * message writes it into the next one. [showId] adds the label ("D1"), which only the Open items tab wants.
  */
 @Composable
-private fun OwnWordsDialog(
+fun QuestionCard(
     item: OpenItem,
-    onSave: (String) -> Unit,
-    onRemove: () -> Unit,
-    onCancel: () -> Unit,
+    draftState: OpenItemDraftState,
+    busy: Boolean,
+    answerable: Boolean,
+    actions: CardActions,
+    modifier: Modifier = Modifier,
+    showId: Boolean = false,
 ) {
-    var text by rememberSaveable(item.id) { mutableStateOf(item.ownWords.orEmpty()) }
-    val changed = text != item.ownWords.orEmpty()
-    Dialog(
-        onDismissRequest = { if (!changed) onCancel() },
-        properties = DialogProperties(dismissOnClickOutside = !changed),
-    ) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, tonalElevation = 6.dp) {
-            OwnWordsForm(item, text, { text = it }, onSave, onRemove, onCancel)
+    if (item.state != OpenItemState.Open) {
+        ClosedCard(item, actions.onUndo, modifier)
+        return
+    }
+    var later by rememberSaveable(item.id) { mutableStateOf(false) }
+    val suggestion = item.kind == OpenItemKind.Act
+    if (later) {
+        AskCard(modifier.testTag(OpenItemTags.collapsed(item))) {
+            PaiRow(
+                title =
+                    stringResource(
+                        if (suggestion) R.string.openitems_later_suggestion else R.string.openitems_later_question,
+                    ),
+                opens = RowOpens.Here(false),
+                padding =
+                    androidx.compose.foundation.layout
+                        .PaddingValues(0.dp),
+                onClick = { later = false },
+            )
+        }
+        return
+    }
+    AskCard(modifier.testTag(OpenItemTags.card(item))) {
+        Head(item, showId)
+        Text(
+            item.title,
+            style = PaiType.title.copy(fontSize = 19.sp),
+            color = PaiColors.current.on,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (item.context.isNotBlank()) {
+            CompositionLocalProvider(LocalContentColor provides PaiColors.current.on2) { MarkdownText(item.context) }
+        }
+        item.options.forEach { option ->
+            Answer(
+                text = option,
+                selected = item.isPicked(option),
+                recommended = !suggestion && item.isRecommended(option),
+                enabled = !busy,
+                modifier = Modifier.testTag(OpenItemTags.option(item, option)),
+            ) { actions.onChoose(option) }
+        }
+        item.ownWords?.let { own ->
+            Answer(own, selected = true, recommended = false, enabled = false) {}
+        }
+        Status(item, draftState, answerable)
+        if (item.pick != null && answerable) {
+            PaiButton(
+                stringResource(R.string.openitems_send_answer),
+                { actions.onSend(null) },
+                Modifier.fillMaxWidth().testTag(OpenItemTags.send(item)),
+                enabled = !busy,
+            )
+        }
+        Footer(item, busy, answerable, actions, onLater = { later = true })
+    }
+}
+
+@Composable
+private fun Head(
+    item: OpenItem,
+    showId: Boolean,
+) {
+    val colors = PaiColors.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(
+                if (item.kind == OpenItemKind.Act) R.string.openitems_suggestion else R.string.openitems_question,
+            ).uppercase(),
+            style = PaiType.over,
+            color = colors.on2,
+        )
+        if (showId) item.label?.let { Text(it, style = PaiType.meta, color = colors.on3) }
+        Box(Modifier.weight(1f))
+        if (item.blocks) {
+            PaiChip(stringResource(R.string.openitems_waits), icon = PaiIcons.hourglassTop, hue = PaiHue.Amber)
         }
     }
 }
 
-/** The dialog's content: what the answer is for, the field, Remove while an own-words pick exists, Cancel and Save. */
 @Composable
-internal fun OwnWordsForm(
+private fun Answer(
+    text: String,
+    selected: Boolean,
+    recommended: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = PaiColors.current
+    val ink = if (recommended) colors.onAccentContainer else colors.on
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (recommended) colors.accentContainer else colors.field)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PaiRadio(selected)
+        Column(Modifier.weight(1f)) {
+            Text(text, style = PaiType.row, color = ink)
+            if (recommended) Text(stringResource(R.string.openitems_recommended), style = PaiType.meta, color = ink)
+        }
+    }
+}
+
+/** Where the mark stands, when the card itself does not send it. */
+@Composable
+private fun Status(
+    item: OpenItem,
+    draftState: OpenItemDraftState,
+    answerable: Boolean,
+) {
+    val text =
+        when (draftState) {
+            OpenItemDraftState.InMessage -> stringResource(R.string.openitems_in_message)
+            is OpenItemDraftState.Changed -> stringResource(R.string.openitems_changed_since_added, draftState.line)
+            OpenItemDraftState.None ->
+                item.pick
+                    ?.takeUnless { answerable }
+                    ?.let { stringResource(R.string.openitems_picked_not_in_message, it) }
+        } ?: return
+    Text(text, style = PaiType.body2, color = PaiColors.current.on2)
+}
+
+/** Own answer, Not now and the rest behind the three dots; the own answer is written in a sheet over the keyboard. */
+@Composable
+private fun Footer(
+    item: OpenItem,
+    busy: Boolean,
+    answerable: Boolean,
+    actions: CardActions,
+    onLater: () -> Unit,
+) {
+    var writing by rememberSaveable(item.id) { mutableStateOf(false) }
+    // Held outside the sheet, so closing it by accident loses nothing.
+    var words by rememberSaveable(item.id) { mutableStateOf(item.ownWords.orEmpty()) }
+    var menu by rememberSaveable(item.id) { mutableStateOf(false) }
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        PaiButton(
+            stringResource(R.string.openitems_own_answer),
+            { writing = true },
+            Modifier.testTag(OpenItemTags.ownWords(item)),
+            style = PaiButtonStyle.Text,
+            icon = PaiIcons.edit,
+            enabled = !busy,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PaiButton(
+                stringResource(R.string.openitems_not_now),
+                onLater,
+                Modifier.testTag(OpenItemTags.notNow(item)),
+                style = PaiButtonStyle.Text,
+            )
+            Box {
+                PaiIconButton(
+                    PaiIcons.moreHoriz,
+                    stringResource(R.string.openitems_more),
+                    { menu = true },
+                    Modifier.testTag(OpenItemTags.more(item)),
+                    enabled = !busy,
+                )
+                PaiMenu(menu, { menu = false }) {
+                    Item(
+                        stringResource(R.string.openitems_todo),
+                        PaiIcons.addTask,
+                        Modifier.testTag(OpenItemTags.todo(item)),
+                    ) { actions.onClose(OpenItemsStore.Closing.Todo) }
+                    actions.onMove?.let { move ->
+                        Item(
+                            stringResource(R.string.openitems_move),
+                            PaiIcons.moveItem,
+                            Modifier.testTag(OpenItemTags.transfer(item)),
+                            onClick = move,
+                        )
+                    }
+                    Item(
+                        stringResource(R.string.openitems_dismiss),
+                        PaiIcons.close,
+                        Modifier.testTag(OpenItemTags.dismiss(item)),
+                    ) { actions.onClose(OpenItemsStore.Closing.Dismissed) }
+                }
+            }
+        }
+    }
+    if (writing) {
+        OwnWordsSheet(
+            item = item,
+            text = words,
+            onText = { words = it },
+            answerable = answerable,
+            onDone = {
+                writing = false
+                if (answerable && words.isNotBlank()) actions.onSend(words.trim()) else actions.onOwnWords(words)
+            },
+            onRemove = {
+                writing = false
+                words = ""
+                actions.onOwnWords(null)
+            },
+            onDismiss = { writing = false },
+        )
+    }
+}
+
+@Composable
+internal fun OwnWordsSheet(
     item: OpenItem,
     text: String,
     onText: (String) -> Unit,
-    onSave: (String) -> Unit,
+    answerable: Boolean,
+    onDone: () -> Unit,
     onRemove: () -> Unit,
-    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val current = item.ownWords
-    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            item.label?.let { stringResource(R.string.openitems_own_words_title, it) }
-                ?: stringResource(R.string.openitems_own_words_title_generic),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            item.title,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 3,
-        )
-        OutlinedTextField(
+    PaiSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.openitems_own_words_title),
+        subtitle = item.title,
+        footer = {
+            PaiButton(
+                stringResource(
+                    if (answerable) R.string.openitems_send_answer else R.string.openitems_own_words_save,
+                ),
+                onDone,
+                Modifier.fillMaxWidth().testTag(OpenItemTags.OWN_WORDS_SAVE),
+                enabled = text.isNotBlank(),
+            )
+            if (item.ownWords != null) {
+                PaiButton(
+                    stringResource(R.string.openitems_own_words_remove),
+                    onRemove,
+                    Modifier.fillMaxWidth().testTag(OpenItemTags.OWN_WORDS_REMOVE),
+                    style = PaiButtonStyle.Text,
+                )
+            }
+        },
+    ) {
+        PaiField(
             value = text,
             onValueChange = onText,
-            minLines = 3,
+            placeholder = stringResource(R.string.openitems_own_words_hint),
+            singleLine = false,
+            minHeight = 112.dp,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier.fillMaxWidth().testTag(OpenItemTags.OWN_WORDS_FIELD),
+            modifier =
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .focusWhenShown()
+                    .testTag(OpenItemTags.OWN_WORDS_FIELD),
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (current != null) {
-                TextButton(onClick = onRemove, modifier = Modifier.testTag(OpenItemTags.OWN_WORDS_REMOVE)) {
-                    Text(stringResource(R.string.openitems_own_words_remove), color = MaterialTheme.colorScheme.error)
-                }
+    }
+}
+
+/** An item that ended: one line saying how, with Undo where it can be taken back. */
+@Composable
+private fun ClosedCard(
+    item: OpenItem,
+    onUndo: () -> Unit,
+    modifier: Modifier,
+) {
+    val undoable = item.state == OpenItemState.Dismissed || item.state == OpenItemState.Todo
+    AskCard(modifier.testTag(OpenItemTags.card(item))) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (item.state == OpenItemState.Answered) {
+                PaiIcon(PaiIcons.checkCircleFill, null, tint = PaiColors.current.green.text, size = 20.dp)
             }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.openitems_own_words_cancel)) }
-            // Blank words take out an own-words pick and leave an option's pick alone.
-            TextButton(
-                onClick = { onSave(text) },
-                enabled = current != null || text.isNotBlank(),
-                modifier = Modifier.testTag(OpenItemTags.OWN_WORDS_SAVE),
-            ) { Text(stringResource(R.string.openitems_own_words_save)) }
+            Text(
+                closedPhrase(item),
+                style = PaiType.body2,
+                color = PaiColors.current.on2,
+                modifier = Modifier.weight(1f),
+            )
+            if (undoable) {
+                PaiButton(
+                    stringResource(R.string.openitems_undo),
+                    onUndo,
+                    Modifier.testTag(OpenItemTags.undo(item)),
+                    style = PaiButtonStyle.Text,
+                )
+            }
         }
     }
 }
+
+/** How a closed item ended, in a few words: "You answered: yes". */
+@Composable
+internal fun closedPhrase(item: OpenItem): String =
+    when (item.state) {
+        OpenItemState.Answered ->
+            item.answer?.let { stringResource(R.string.openitems_you_answered, it) }
+                ?: stringResource(R.string.openitems_answered)
+        OpenItemState.Dismissed -> stringResource(R.string.openitems_dismissed)
+        OpenItemState.Todo -> stringResource(R.string.openitems_made_todo)
+        OpenItemState.Withdrawn -> stringResource(R.string.openitems_withdrawn)
+        OpenItemState.Expired -> stringResource(R.string.openitems_expired)
+        OpenItemState.Moved ->
+            item.movedTo?.sessionTitle?.let { stringResource(R.string.openitems_moved_to, it) }
+                ?: stringResource(R.string.openitems_moved_away)
+        else -> stringResource(R.string.openitems_closed)
+    }

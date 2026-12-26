@@ -1,35 +1,66 @@
 package com.frederikberg.pai.notifications
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.alarm.alarmStore
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.notifications.Arrival
+import com.frederikberg.pai.kit.notifications.NotificationTarget
+import com.frederikberg.pai.kit.notifications.channelIn
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.nav.AppNavigator
+import com.frederikberg.pai.ui.kit.IconSquare
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
+import kotlinx.coroutines.launch
 
 object ArrivalBannerTags {
     const val BANNER = "arrival-banner"
+    const val ALARM = "alarm-strip"
+    const val ALARM_STOP = "alarm-strip-stop"
 }
 
+/** The height of a bar with its buttons; what appears over every screen stays under it. */
+private val BAR = 64.dp
+
 /**
- * A notification arriving while the app is open, shown over any screen for a moment (the server pushes
- * nothing to a phone in use); mounted once above the navigation. A press opens the notifications. It also
- * starts what runs while someone is signed in: presence, and taking back tray notifications read elsewhere.
+ * What is shown over any screen, mounted once above the navigation: a ringing alarm's strip with Stop, and a
+ * notification arriving while the app is open (the server pushes nothing to a phone in use). A press on the
+ * banner opens what it is about, a swipe up takes it away. It also starts what runs while someone is signed in:
+ * presence, and taking back tray notifications read elsewhere.
  */
 @Composable
 fun ArrivalBannerOverlay(
@@ -42,39 +73,125 @@ fun ArrivalBannerOverlay(
     val banners = graph.arrivalBanners(connection)
     val arrival by banners.current.collectAsState()
     // The open list takes the arrival in itself.
-    val listOpen by graph.notificationsStore(connection).isOpen.collectAsState()
-    val shown = arrival
-    if (shown != null && !listOpen) {
-        ArrivalBanner(shown, onOpen = {
-            banners.dismiss()
-            nav.openLink(DeepLink.Notifications)
-        }, modifier)
-    }
-}
-
-/** One arrival: its title over a card at the top, a press anywhere on it opens the notifications. */
-@Composable
-fun ArrivalBanner(
-    arrival: Arrival,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Surface(
-            onClick = onOpen,
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.inverseSurface,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            shadowElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth().testTag(ArrivalBannerTags.BANNER),
-        ) {
-            Text(
-                arrival.title.ifBlank { stringResource(R.string.notifications_arrival_untitled) },
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+    val store = graph.notificationsStore(connection)
+    val listOpen by store.isOpen.collectAsState()
+    val kinds by store.state.collectAsState()
+    val alarms = remember(graph, connection) { graph.alarmStore(connection) }
+    val alarmState by alarms.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val inFront by graph.lifecycle.inFront.collectAsState()
+    LaunchedEffect(alarms, inFront) { if (inFront) alarms.refresh() }
+    val shown = arrival?.takeIf { !listOpen }
+    val ringing = alarmState.ringing
+    if (shown == null && ringing.isEmpty()) return
+    Column(modifier.fillMaxWidth().padding(top = BAR)) {
+        ringing.firstOrNull()?.let { ring ->
+            AlarmStrip(
+                ring.name.takeIf { it.isNotBlank() },
+                onOpen = { nav.openLink(DeepLink.Alarm()) },
+                onStop = { scope.launch { alarms.dismissRinging() } },
+            )
+        }
+        if (shown != null) {
+            ArrivalBanner(
+                shown,
+                channel = shown.notification?.channelIn(kinds.feedKinds),
+                onOpen = {
+                    banners.dismiss()
+                    val notification = shown.notification
+                    when (val target = notification?.let(NotificationTarget::of)) {
+                        is NotificationTarget.Session -> {
+                            store.launch { markRead(notification.id) }
+                            nav.openSession(target.sessionId, target.messageId, target.notificationId)
+                        }
+                        is NotificationTarget.Link -> {
+                            store.launch { markRead(notification.id) }
+                            nav.openLink(target.link)
+                        }
+                        else -> nav.openLink(DeepLink.Notifications)
+                    }
+                },
+                onDismiss = banners::dismiss,
             )
         }
     }
 }
+
+/** "Alarm: <name>" with Stop, for as long as it rings. */
+@Composable
+fun AlarmStrip(
+    name: String?,
+    onOpen: () -> Unit,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val red = PaiColors.current.red
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(red.container)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Assertive }
+            .testTag(ArrivalBannerTags.ALARM),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PaiIcon(PaiIcons.alarmFill, null, tint = red.text)
+        Text(
+            name?.let { stringResource(R.string.notifications_alarm_ringing, it) }
+                ?: stringResource(R.string.notifications_alarm_ringing_unnamed),
+            style = PaiType.row,
+            color = red.text,
+            modifier = Modifier.weight(1f),
+        )
+        PaiButton(
+            stringResource(R.string.notifications_alarm_stop),
+            onStop,
+            Modifier.testTag(ArrivalBannerTags.ALARM_STOP),
+        )
+    }
+}
+
+/** One arrival: the kind's icon, its title, on a card under the bar. */
+@Composable
+fun ArrivalBanner(
+    arrival: Arrival,
+    channel: String?,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val style = kindStyle(channel)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .shadow(8.dp, PaiShapes.card)
+            .clip(PaiShapes.card)
+            .background(PaiColors.current.card)
+            .pointerInput(arrival.id) {
+                detectVerticalDragGestures { _, amount -> if (amount < -SWIPE_AWAY) onDismiss() }
+            }.clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .testTag(ArrivalBannerTags.BANNER),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconSquare(style.icon, style.hue, size = 32.dp)
+        Text(
+            arrival.title.ifBlank { stringResource(R.string.notifications_arrival_untitled) },
+            style = PaiType.row,
+            color = PaiColors.current.on,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** The upward movement of one event that counts as taking the banner away. */
+private const val SWIPE_AWAY = 6f

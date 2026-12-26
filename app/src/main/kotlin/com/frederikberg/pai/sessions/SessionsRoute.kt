@@ -63,7 +63,7 @@ fun SessionsRoute(
             connection,
             id,
             nav,
-            onFind = { nav.openSession(id) },
+            onFind = { nav.open(Route.Session(id, search = true)) },
             onClose = { sheetFor = null },
         )
     }

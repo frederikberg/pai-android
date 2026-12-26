@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 data class Arrival(
     val id: String,
     val title: String,
+    /** The row itself, for its mark and for where a press leads. */
+    val notification: PaiNotification? = null,
 )
 
 /**
@@ -59,7 +61,7 @@ class ArrivalBanners(
     private fun arrived(event: NotificationEvent.Notification) {
         val notification = event.event.notification
         if (!notification.isUnread) return
-        val arrival = Arrival(notification.id, notification.listTitle)
+        val arrival = Arrival(notification.id, notification.listTitle, notification)
         val windowS = event.event.returnWindowS
         missed =
             if (inFront.value || windowS == null || windowS <= 0) {
@@ -81,7 +83,7 @@ class ArrivalBanners(
     /** Shows [notification] unless it was recorded already read, which is meant to reach nobody. */
     fun show(notification: PaiNotification) {
         if (!notification.isUnread) return
-        show(Arrival(notification.id, notification.listTitle))
+        show(Arrival(notification.id, notification.listTitle, notification))
     }
 
     @Synchronized
@@ -102,7 +104,7 @@ class ArrivalBanners(
     }
 
     companion object {
-        const val SHOWN_FOR_MS = 2_500L
+        const val SHOWN_FOR_MS = 5_000L
         private const val MS_PER_S = 1_000
         private const val NANOS_PER_MS = 1_000_000L
     }

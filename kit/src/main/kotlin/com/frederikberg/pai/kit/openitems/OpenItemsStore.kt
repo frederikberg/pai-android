@@ -1,8 +1,8 @@
 package com.frederikberg.pai.kit.openitems
 
 import com.frederikberg.pai.contract.OpenItem
-import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.OpenItemOwnerKind
+import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.contract.OpenItemsResponse
 import com.frederikberg.pai.kit.api.dismissOpenItem
 import com.frederikberg.pai.kit.api.getOpenItems
@@ -21,7 +21,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -103,7 +102,6 @@ data class OpenItemsState(
 ) {
     val openItems: List<OpenItem> get() = items.filter { it.isOpen }
     val summary: OpenItemSummary get() = OpenItemSummary.of(items)
-    val sections: OpenItemSections get() = OpenItemSections.of(items)
 
     /** One session's items as the pin shows them, in reading order. */
     fun itemsOfSession(sessionId: String): List<OpenItem> = items.filter { it.owner.sessionId == sessionId }
@@ -164,6 +162,9 @@ class OpenItemsStore(
     private val pickSequences = ConcurrentHashMap<String, Int>()
     private val watchers = ConcurrentHashMap<String, Int>()
     private val keptClosed = ConcurrentHashMap<String, OpenItem>()
+
+    /** What was answered by a message sent from this phone, by item, until the server's own reads say so. */
+    private val sent = ConcurrentHashMap<String, String>()
     private val applyLock = Any()
 
     init {
@@ -208,7 +209,7 @@ class OpenItemsStore(
                 appliedLoad = sequence
                 val ids = response.items.map { it.id }.toSet()
                 val merged =
-                    response.items.map { withPendingPick(keptClosed[it.id] ?: it) } +
+                    response.items.map { asAnswered(withPendingPick(keptClosed[it.id] ?: it)) } +
                         keptClosed.values.filter { it.id !in ids }
                 mutableState.update { it.copy(items = merged, loaded = true, loadError = null) }
             }
@@ -257,7 +258,7 @@ class OpenItemsStore(
         synchronized(applyLock) {
             if (sequence <= (appliedSessions[sessionId] ?: 0)) return true
             appliedSessions[sessionId] = sequence
-            mutableState.update { it.copy(listed = it.listed + (sessionId to response.items)) }
+            mutableState.update { it.copy(listed = it.listed + (sessionId to response.items.map(::asAnswered))) }
         }
         return true
     }
@@ -320,15 +321,25 @@ class OpenItemsStore(
         option: String,
     ) = pick(item, if (item.isPicked(option)) null else option)
 
-    /** The recommendation as the pick of every open decision in [items] that has none. */
-    fun pickAllRecommended(items: List<OpenItem>): Deferred<Int> {
-        val saves =
-            items
-                .filter { it.isOpen && it.kind == OpenItemKind.Decision && it.pick == null }
-                .filter { it.recommendation.isNotEmpty() }
-                .map { beginPick(it, it.recommendation) }
-        // Answers how many the server refused, so one sentence can say so for all of them.
-        return scope.async { saves.map { async { it() } }.awaitAll().count { saved -> !saved } }
+    /**
+     * The message holding [item]'s answer [text] is on its way: the item reads as answered at once, and keeps
+     * reading so while the server has not caught up.
+     */
+    fun markSent(
+        item: OpenItem,
+        text: String,
+    ) {
+        sent[item.id] = text
+        replace(item.id) { asAnswered(it) }
+    }
+
+    private fun asAnswered(item: OpenItem): OpenItem {
+        val answer = sent[item.id]
+        return if (answer != null && item.isOpen) {
+            item.copy(state = OpenItemState.Answered, answer = answer, pick = null)
+        } else {
+            item
+        }
     }
 
     enum class Closing { Dismissed, Todo }

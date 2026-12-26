@@ -1,17 +1,13 @@
 package com.frederikberg.pai.notifications
 
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -103,6 +99,7 @@ class NotificationsScreenTest {
             onMarkShownRead = { calls += "mark" },
             onRefresh = { calls += "refresh" },
             onLoadMore = { calls += "more" },
+            onExpand = { calls += "expand $it" },
             rows =
                 NotificationRowCallbacks(
                     onOpen = { calls += "open ${it.id}" },
@@ -116,7 +113,7 @@ class NotificationsScreenTest {
     ) {
         compose.setContent {
             PaiTheme {
-                NotificationsScreen(state, rememberLazyListState(), expanded, false, callbacks(), SnackbarHostState())
+                NotificationsScreen(state, rememberLazyListState(), expanded, false, callbacks())
             }
         }
     }
@@ -131,19 +128,15 @@ class NotificationsScreenTest {
         )
 
     @Test
-    fun theFilterBarHasAnUnreadToggleAndOneChipPerKindWithItsCount() {
+    fun unreadIsAChipAndTheKindsAreChosenInTheFilterSheet() {
         show(all)
 
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/notifications.png")
         compose.onNodeWithTag(NotificationsTags.UNREAD_TOGGLE).performClick()
-        compose.onNodeWithTag(NotificationsTags.kind("all")).assertTextContains("4 unread", substring = true)
-        // The bar scrolls sideways: the last chip is reached by scrolling to it.
-        compose
-            .onNodeWithTag(
-                NotificationsTags.FILTER_BAR,
-            ).performScrollToNode(hasTestTag(NotificationsTags.kind("reports")))
-        compose.onNodeWithTag(NotificationsTags.kind("reports")).assertTextContains("1 unread", substring = true)
+        compose.onNodeWithTag(NotificationsTags.FILTERS).performClick()
         compose.onNodeWithTag(NotificationsTags.kind("todos")).performClick()
+        // The sheet slides away before the choice is made.
+        compose.waitUntil(5_000) { calls.size == 2 }
         assertEquals(listOf("unread true", "kind todos"), calls)
     }
 
@@ -175,7 +168,7 @@ class NotificationsScreenTest {
     }
 
     @Test
-    fun anEmptyListNamesTheFilterAndNothingToMarkDisablesTheButton() {
+    fun anEmptyListNamesTheFilterAndNothingToMarkDisablesTheEntry() {
         show(
             all.copy(
                 rows = emptyList(),
@@ -185,14 +178,16 @@ class NotificationsScreenTest {
             ),
         )
 
-        compose.onNodeWithText("No unread reports.").assertExists()
+        compose.onNodeWithText("No unread Reports").assertExists()
         compose.onNodeWithTag(NotificationsTags.HINT).assertDoesNotExist()
+        compose.onNodeWithTag(NotificationsTags.MORE).performClick()
         compose.onNodeWithTag(NotificationsTags.MARK_SHOWN).assertIsNotEnabled()
     }
 
     @Test
     fun theSessionsSourceChoiceShowsOnlyWhenOffered() {
         show(all.copy(filter = NotificationFilter("sessions"), offersSourceChoice = true))
+        compose.onNodeWithTag(NotificationsTags.FILTERS).performClick()
         compose.onNodeWithTag(NotificationsTags.source(SourceChoice.Scheduled)).performClick()
         assertEquals(listOf("source only"), calls)
     }

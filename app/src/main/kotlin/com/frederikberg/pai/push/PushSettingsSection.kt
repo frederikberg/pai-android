@@ -8,15 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,12 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -41,6 +32,15 @@ import com.frederikberg.pai.kit.push.PushBackend
 import com.frederikberg.pai.kit.push.PushNotice
 import com.frederikberg.pai.kit.push.PushStatus
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiSwitchRow
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
 import org.unifiedpush.android.connector.UnifiedPush
 
@@ -157,64 +157,61 @@ fun PushSection(
     callbacks: PushSectionCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.notifications_push_title), style = MaterialTheme.typography.titleMedium)
-        val on = status is PushStatus.Registered || status == PushStatus.Registering
-        // Without a helper app there is nothing to switch on yet; the hint below says what to install.
-        val switchable =
-            status != PushStatus.Loading && status != PushStatus.Registering && status != PushStatus.NoDistributor
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = on,
+    val on = status is PushStatus.Registered || status == PushStatus.Registering
+    // Without a helper app there is nothing to switch on yet; the hint below says what to install.
+    val switchable =
+        status != PushStatus.Loading && status != PushStatus.Registering && status != PushStatus.NoDistributor
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionLabel(stringResource(R.string.notifications_push_title), inset = 4.dp)
+        PaiGroup {
+            Column(Modifier.testTag(PushTags.STATUS)) {
+                PaiSwitchRow(
+                    title = stringResource(R.string.notifications_push_switch),
+                    checked = on,
+                    onChange = { if (it) callbacks.onEnable() else callbacks.onDisable() },
+                    second = statusText(status),
                     enabled = switchable,
-                    role = Role.Switch,
-                    onValueChange = { if (it) callbacks.onEnable() else callbacks.onDisable() },
-                ).testTag(if (on) PushTags.DISABLE else PushTags.ENABLE),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.notifications_push_switch), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    statusText(status),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(PushTags.STATUS),
+                    modifier = Modifier.testTag(if (on) PushTags.DISABLE else PushTags.ENABLE),
                 )
             }
-            Switch(checked = on, onCheckedChange = null, enabled = switchable)
         }
         if (!systemAllowed && status !is PushStatus.Off && status != PushStatus.NoDistributor) {
-            Text(
+            NoticeCard(
                 stringResource(R.string.notifications_push_allow_system_hint),
-                style = MaterialTheme.typography.bodyMedium,
+                hue = PaiHue.Amber,
             )
-            Button(onClick = callbacks.onAllowSystem, modifier = Modifier.testTag(PushTags.ALLOW)) {
-                Text(stringResource(R.string.notifications_push_allow_system))
-            }
+            PaiButton(
+                stringResource(R.string.notifications_push_allow_system),
+                callbacks.onAllowSystem,
+                Modifier.testTag(PushTags.ALLOW),
+            )
         }
         if (status == PushStatus.NoDistributor) {
-            Text(
-                stringResource(R.string.notifications_push_get_distributor_hint),
-                style = MaterialTheme.typography.bodyMedium,
+            NoticeCard(stringResource(R.string.notifications_push_get_distributor_hint), hue = PaiHue.Amber)
+            PaiButton(
+                stringResource(R.string.notifications_push_get_distributor),
+                callbacks.onGetDistributor,
+                Modifier.testTag(PushTags.GET_DISTRIBUTOR),
             )
-            Button(onClick = callbacks.onGetDistributor, modifier = Modifier.testTag(PushTags.GET_DISTRIBUTOR)) {
-                Text(stringResource(R.string.notifications_push_get_distributor))
-            }
         }
         if (status is PushStatus.Registered) {
-            OutlinedButton(onClick = callbacks.onSendTest, modifier = Modifier.testTag(PushTags.TEST)) {
-                Text(stringResource(R.string.notifications_push_send_test))
-            }
+            PaiButton(
+                stringResource(R.string.notifications_push_send_test),
+                callbacks.onSendTest,
+                Modifier.testTag(PushTags.TEST),
+                style = PaiButtonStyle.Soft,
+            )
         }
         if (backend == PushBackend.UnifiedPush && (status is PushStatus.Registered || status is PushStatus.Failed)) {
-            TextButton(onClick = callbacks.onChooseDistributor) {
-                Text(stringResource(R.string.notifications_push_choose_distributor))
-            }
+            PaiButton(
+                stringResource(R.string.notifications_push_choose_distributor),
+                callbacks.onChooseDistributor,
+                style = PaiButtonStyle.Text,
+            )
         }
-        notice?.let { Text(noticeText(it), style = MaterialTheme.typography.bodyMedium) }
+        notice?.let {
+            Text(noticeText(it), style = PaiType.body2, color = PaiColors.current.on, modifier = Modifier.padding(4.dp))
+        }
         Text(
             stringResource(
                 if (backend == PushBackend.Fcm) {
@@ -223,8 +220,9 @@ fun PushSection(
                     R.string.notifications_push_intro_helper
                 },
             ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = PaiType.body2,
+            color = PaiColors.current.on2,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 }
