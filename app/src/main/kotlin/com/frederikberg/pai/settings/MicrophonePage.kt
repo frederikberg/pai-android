@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
@@ -191,7 +192,7 @@ private fun languageName(code: String?): String =
     if (code == null) {
         stringResource(R.string.settings_microphone_detect)
     } else {
-        Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault()).ifBlank { code }
+        Locale.forLanguageTag(code).getDisplayLanguage(LocalConfiguration.current.locales[0]).ifBlank { code }
     }
 
 @Composable
