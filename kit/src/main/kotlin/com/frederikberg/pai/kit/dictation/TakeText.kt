@@ -19,7 +19,7 @@ object TakeText {
         takeText: String,
     ): String {
         if (current.length > preText.length && current.startsWith(preText)) return current.trim() + "\n" + takeText
-        return if (preText.isEmpty()) takeText else "$preText $takeText"
+        return if (preText.isEmpty() || preText.last().isWhitespace()) preText + takeText else "$preText $takeText"
     }
 
     /**
@@ -33,7 +33,8 @@ object TakeText {
         updated: String,
     ): String? {
         if (previous.isEmpty()) return null
-        val at = current.indexOf(previous)
+        // The newest take is the last one in the text: an earlier one may have begun with the same words.
+        val at = current.lastIndexOf(previous)
         if (at < 0) return null
         return current.substring(0, at) + updated + current.substring(at + previous.length)
     }

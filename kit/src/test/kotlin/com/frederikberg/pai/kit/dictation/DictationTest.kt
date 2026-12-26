@@ -189,6 +189,25 @@ class DictationTest {
         }
 
     @Test
+    fun cancellingLeavesAnEarlierTakeOfTheSameWordsAlone() =
+        runTest {
+            val rig = Rig(this)
+            val typed = "stt-rec: Milch und Brot"
+            rig.drafts.type(KEY, typed)
+            rig.dictation.start(KEY, typed)
+            runCurrent()
+            rig.host.speak(10)
+            val socket = rig.opener.last
+            socket.ready()
+            runCurrent()
+            socket.say("""{"type":"transcript","take_id":null,"text":"Milch","is_final":false,"seq":0}""")
+            runCurrent()
+            rig.dictation.cancel()
+            advanceTimeBy(500)
+            assertEquals(typed, rig.draft)
+        }
+
+    @Test
     fun aTakeTranscribedAfterwardsOpensNoSocketAndKeepsItsRecordingWhenTheServerIsAway() =
         runTest {
             val rig = Rig(this)

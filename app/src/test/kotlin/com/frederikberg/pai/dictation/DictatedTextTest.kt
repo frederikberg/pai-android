@@ -22,6 +22,17 @@ class DictatedTextTest {
     }
 
     @Test
+    fun theSameWordsEarlierInTheTextAreNotTheOnesThatGrow() {
+        val twice = TextFieldState("und und", TextRange(7))
+        val second = DictatedText(twice, mutableStateOf(""))
+        second.write("und")
+        second.write("und Brot")
+        assertEquals("und und und Brot", twice.text.toString())
+        second.write("")
+        assertEquals("und und", twice.text.toString())
+    }
+
+    @Test
     fun wordsThePersonChangedAreLeftAlone() {
         dictated.write("und Brot")
         field.edit { replace(0, length, "Milch und Brötchen Eier") }
