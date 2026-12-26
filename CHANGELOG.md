@@ -86,6 +86,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An alarm wakes the phone and opens its screen also while other notifications of the app are showing.
+- A reminder proposes a moment that is still ahead, on the day of the todo, and one that has passed cannot be chosen.
+- "New list" in Go to opens the page for its name; a new tag that was typed is kept by Done.
+- A report without words is not sent with only the automatic picture of the screen.
+- The time and the battery stay readable above a description and an opened picture.
+- Todos settings say when they could not be read instead of loading for ever.
+- One press asks for all Quick Settings tiles, one after the other.
+- A photo taken in the app is named by its day and time.
 - An alarm rings until somebody stops it; before, it could stop itself after a second when the app was still open.
 - A link to a message lands on it also when the app is just starting, and the message stays in place while the rows around it fill in.
 - A long thought of a single paragraph can be opened. A question at the end of a long answer is no longer cut off with it.

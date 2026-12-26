@@ -76,6 +76,7 @@ import com.frederikberg.pai.kit.todos.NewFile
 import com.frederikberg.pai.kit.todos.NewTodo
 import com.frederikberg.pai.kit.todos.TodoDates
 import com.frederikberg.pai.kit.todos.TodoLook
+import com.frederikberg.pai.kit.todos.TodoReminders
 import com.frederikberg.pai.kit.todos.add
 import com.frederikberg.pai.kit.todos.addDescribed
 import com.frederikberg.pai.kit.todos.addLines
@@ -441,7 +442,7 @@ fun AddTodoSheet(
                     }
             }) { picker = null }
         Picker.Reminder ->
-            ReminderSheet(shown.whenDay?.time != null, look.today, { choice ->
+            ReminderSheet(shown.whenDay?.time != null, look.today, TodoReminders.proposed(shown.whenDay), { choice ->
                 val id = UUID.randomUUID().toString()
                 val nudge =
                     when (choice) {

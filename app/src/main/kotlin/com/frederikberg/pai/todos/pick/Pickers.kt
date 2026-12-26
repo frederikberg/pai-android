@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -53,9 +54,12 @@ import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.temporal.TemporalAdjusters
 
@@ -385,21 +389,23 @@ sealed interface ReminderChoice {
     ) : ReminderChoice
 }
 
-/** A reminder at the todo's own time (when it has one, [ownTime]) or at a moment of its own. */
+/** A reminder at the todo's own time (when it has one, [ownTime]) or at a moment of its own, [start] at first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderSheet(
     ownTime: Boolean,
     today: LocalDate,
+    start: LocalDateTime,
     onDone: (ReminderChoice) -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
-    var day by rememberSaveable { mutableStateOf(today.toString()) }
-    var time by rememberSaveable { mutableStateOf("09:00") }
+    var day by rememberSaveable { mutableStateOf(start.toLocalDate().toString()) }
+    var time by rememberSaveable { mutableStateOf(start.toLocalTime().toString().take(5)) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var clock by rememberSaveable { mutableStateOf(true) }
-    val calendar = rememberDatePickerState(initialSelectedDateMillis = today.millis())
+    val calendar = rememberDatePickerState(initialSelectedDateMillis = LocalDate.parse(day).millis())
+    val passed = !LocalDate.parse(day).atTime(LocalTime.parse(time)).isAfter(LocalDateTime.now())
     calendar.selectedDateMillis?.let { millis ->
         LaunchedEffect(millis) { day = millis.day().toString() }
     }
@@ -411,6 +417,7 @@ fun ReminderSheet(
                 stringResource(R.string.todos_pick_done),
                 { sheet.close { onDone(ReminderChoice.At(day, time)) } },
                 Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
+                enabled = !passed,
             )
         },
     ) { sheet ->
@@ -446,6 +453,14 @@ fun ReminderSheet(
                 onClick = { clock = !clock },
             )
             if (clock) TimeFields(time, { time = it })
+        }
+        if (passed) {
+            Text(
+                stringResource(R.string.todos_reminder_passed),
+                style = PaiType.body2,
+                color = PaiColors.current.red.text,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            )
         }
     }
 }

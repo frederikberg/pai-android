@@ -4,6 +4,7 @@ import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoDefaultNudge
 import com.frederikberg.pai.contract.TodoDefaultNudges
 import com.frederikberg.pai.contract.TodoNudge
+import com.frederikberg.pai.contract.TodoWhen
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.put
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /** What a reminder counts from. */
 sealed interface Reminder {
@@ -39,6 +41,19 @@ sealed interface Reminder {
 object TodoReminders {
     /** The hour a day without a time counts from, the server's own. */
     private val MORNING: LocalTime = LocalTime.of(9, 0)
+
+    /** The moment to offer first for a reminder of its own: the morning of the day [planned] for, always one ahead. */
+    fun proposed(
+        planned: TodoWhen?,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): LocalDateTime {
+        val today = now.toLocalDate()
+        val day = planned?.let { runCatching { LocalDate.parse(it.date) }.getOrNull() }?.takeIf { it > today } ?: today
+        val morning = day.atTime(MORNING)
+        if (morning > now) return morning
+        val nextHour = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        return if (nextHour.toLocalDate() == today) nextHour else today.plusDays(1).atTime(MORNING)
+    }
 
     /** The reminders [read] with the todo, as they are after what the person did since. */
     fun of(
