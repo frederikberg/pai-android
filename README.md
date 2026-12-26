@@ -48,10 +48,12 @@ read: the parts underneath are worth reusing (below).
 
 ## Install
 
-Android 8.0 or newer. Download the APK of the latest
-[release](https://github.com/frederikberg/pai-android/releases) and open it, or add the repository to
+Android 8.0 or newer. People on the server owner's tester list install the app from Google Play through their
+invitation link, and Play keeps it up to date. Everybody else downloads the APK of the latest
+[release](https://github.com/frederikberg/pai-android/releases) and opens it, or adds the repository to
 [Obtainium](https://obtainium.imranr.dev/) to get updates. Updates install over an existing copy
-because every release is signed with the same key.
+because every release is signed with the same key. Google Play signs with a key of its own, so changing from one
+source to the other means uninstalling the app first.
 
 Open the app and sign in; the sign-in runs in the browser against the server's identity provider.
 Signing out also ends the phone's sign-in on the server and revokes it at the provider, so the
@@ -77,7 +79,7 @@ server's list of signed-in devices no longer shows the phone.
 - **Sessions.** The list has no machine filter. A new session starts on the server's own machine only.
 - **Pulling back a pending message** withdraws every message of that session the server has not delivered yet, not only
   the one pulled.
-- The app is not in Google Play.
+- In Google Play the app is an internal test: only people the server's owner has put on the tester list can install it.
 
 ## What is worth taking from here
 

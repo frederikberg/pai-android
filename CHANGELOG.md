@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-26
+
 ### Changed
 
 - "Edit" in Quick Actions is in the More menu, so the title is whole on a narrow phone.
