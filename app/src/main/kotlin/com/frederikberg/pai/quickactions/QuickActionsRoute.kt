@@ -160,11 +160,11 @@ fun QuickActionsRoute(
                     onAddTiles =
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             {
-                                addNextTile(context, tiles) { result ->
+                                addTiles(context, tiles) { result ->
                                     when (result) {
                                         TileAddResult.AllThere -> graph.notices.show(allThere)
                                         TileAddResult.Failed -> graph.notices.show(tileFailed)
-                                        TileAddResult.Added, TileAddResult.Declined -> Unit
+                                        TileAddResult.Declined -> Unit
                                     }
                                 }
                             }
