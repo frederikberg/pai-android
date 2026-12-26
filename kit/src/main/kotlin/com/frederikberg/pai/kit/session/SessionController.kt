@@ -224,19 +224,19 @@ class SessionController(
         // Oidc sessions keep their token set in one holder the request factory reads at send time, so a
         // renewed access token reaches the next request; the refresher stores each renewal first.
         val holder = (mode as? AuthMode.Oidc)?.let { OidcTokenHolder(it.tokens) }
+        lateinit var connection: Connection
         val refresher =
             holder?.let {
                 TokenRefresher(
                     scope = scope,
                     holder = it,
                     client = oidc,
-                    persist = { tokens -> tokenStore.write(AuthMode.Oidc(tokens)) },
+                    persist = { tokens -> keepRenewed(connection, tokens) },
                     reload = { (tokenStore.read() as? AuthMode.Oidc)?.tokens },
                 )
             }
         val factory = RequestFactory(environment.serverUrl, deviceName) { holder?.authMode ?: mode }
 
-        lateinit var connection: Connection
         val rejected = { detail: String? -> handleRejection(connection, detail) }
         val api =
             ApiClient(
@@ -267,6 +267,14 @@ class SessionController(
         }
         _signInStatus.value = SignInStatus.Idle
         _state.value = SessionState.SignedIn(connection)
+    }
+
+    /** A renewal that ends after its session did must not put the forgotten credential back on the phone. */
+    private fun keepRenewed(
+        connection: Connection,
+        tokens: OidcTokens,
+    ) = synchronized(lock) {
+        if (current === connection) tokenStore.write(AuthMode.Oidc(tokens))
     }
 
     /**
