@@ -9,6 +9,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -99,10 +105,13 @@ fun StartScreen(
             },
     ) { padding ->
         PaiRefresh(state.refreshing, onRefresh) {
+            val scroll = rememberScrollState()
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    // What the card at the bottom cuts off fades out, so it reads as going on.
+                    .fadesAtBottom { state.waiting != null && scroll.canScrollForward }
+                    .verticalScroll(scroll)
                     .padding(padding)
                     .padding(horizontal = 16.dp),
             ) {
@@ -139,6 +148,26 @@ fun StartScreen(
         }
     }
 }
+
+/** Fades the last strip of what is drawn to nothing while [fades] says more lies below it. */
+private fun Modifier.fadesAtBottom(fades: () -> Boolean): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            if (fades()) {
+                val strip = FADE.toPx()
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(Color.Black, Color.Transparent),
+                        startY = size.height - strip,
+                        endY = size.height,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
+
+private val FADE = 40.dp
 
 @Composable
 private fun greeting(state: StartUiState): String {
