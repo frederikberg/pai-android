@@ -50,7 +50,6 @@ import com.frederikberg.pai.todos.TodosTags
 import com.frederikberg.pai.todos.onPage
 import com.frederikberg.pai.todos.pick.TagSheet
 import com.frederikberg.pai.todos.todoIcon
-import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
@@ -134,7 +133,7 @@ internal fun ViewsPage(
         LazyColumn(Modifier.fillMaxSize().testTag(TodosTags.ARRANGE), list, contentPadding = free) {
             item(key = "text") {
                 androidx.compose.foundation.layout.Box(Modifier.sheetMargin()) {
-                    if (at.me == null) LoadingText() else Explained(stringResource(R.string.todos_views_text))
+                    if (at.me == null) NotRead(at.retry) else Explained(stringResource(R.string.todos_views_text))
                 }
             }
             items(arranged, key = { it.id }) { view ->
@@ -188,7 +187,7 @@ internal fun ViewPage(
 ) {
     val view = at.me?.views?.firstOrNull { it.id == id }
     if (at.me == null || (id != null && view == null)) {
-        ArrangePage(stringResource(R.string.todos_view), nav::back, ready = at.me != null) {
+        ArrangePage(stringResource(R.string.todos_view), nav::back, ready = at.me != null, retry = at.retry) {
             Explained(stringResource(R.string.todos_view_gone))
         }
     } else {

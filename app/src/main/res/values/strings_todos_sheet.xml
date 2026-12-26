@@ -106,7 +106,7 @@
     <string name="todos_reminders_defaults">Use my default reminders</string>
     <string name="todos_reminders_remove">Remove the reminder %1$s</string>
     <string name="todos_reminders_again">Again in 1 hour</string>
-    <string name="todos_reminder_own">At a moment of its own</string>
+    <string name="todos_reminder_own">On a day and time of its own</string>
     <string name="todos_reminder_due_time">At the time it is due</string>
     <string name="todos_reminder_before">%1$s before</string>
     <string name="todos_reminder_after">%1$s after</string>

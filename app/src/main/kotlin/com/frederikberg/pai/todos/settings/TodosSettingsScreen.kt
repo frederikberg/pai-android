@@ -179,7 +179,7 @@ internal fun GeneralPage(
         opens = RowOpens.Place,
         onClick = { asking = what },
     )
-    ArrangePage(stringResource(R.string.todos_general), nav::back, ready = prefs != null) {
+    ArrangePage(stringResource(R.string.todos_general), nav::back, ready = prefs != null, retry = at.retry) {
         prefs ?: return@ArrangePage
         PaiGroup {
             row(R.string.todos_opens_on, home?.name.orEmpty(), Asking.Home)

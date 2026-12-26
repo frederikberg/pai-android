@@ -56,7 +56,7 @@ internal fun TagsPage(
             .sortedBy { it.name.lowercase() }
     val found = all.filter { it.name.contains(typed.trim().trimStart('#'), ignoreCase = true) }
     val (used, unused) = found.partition { it.openCount > 0 }
-    ArrangePage(stringResource(R.string.todos_tags), nav::back, ready = at.me != null) {
+    ArrangePage(stringResource(R.string.todos_tags), nav::back, ready = at.me != null, retry = at.retry) {
         if (all.isEmpty()) {
             EmptyState(
                 PaiIcons.sell,
@@ -130,7 +130,7 @@ internal fun TagPage(
     val resources = LocalResources.current
     val colors = remember(tags) { TagColors(tags) }
     val siblings = tags.filter { it.listId == tag?.listId && it.id != id }.sortedBy { it.name.lowercase() }
-    ArrangePage(tag?.name ?: stringResource(R.string.todos_tag), nav::back, ready = at.me != null) {
+    ArrangePage(tag?.name ?: stringResource(R.string.todos_tag), nav::back, ready = at.me != null, retry = at.retry) {
         if (tag == null) {
             Explained(stringResource(R.string.todos_tag_gone))
             return@ArrangePage

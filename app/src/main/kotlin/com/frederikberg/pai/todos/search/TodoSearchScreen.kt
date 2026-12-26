@@ -207,7 +207,7 @@ fun TodoSearchScreen(
             Modifier.focusWhenShown().testTag(TodosTags.SEARCH_FIELD),
             trailing = {
                 if (text.isEmpty()) {
-                    PaiIconButton(PaiIcons.mic, stringResource(R.string.todos_describe), { recording = true })
+                    PaiIconButton(PaiIcons.mic, stringResource(R.string.todos_one_dictate), { recording = true })
                 } else {
                     PaiIconButton(PaiIcons.close, stringResource(R.string.todos_search_clear), { field.clearText() })
                 }
@@ -322,7 +322,7 @@ internal fun SearchScreen(
                     EmptyState(
                         PaiIcons.cloud,
                         stringResource(R.string.todos_search_failed),
-                        stringResource(R.string.todos_load_failed_text),
+                        stringResource(R.string.todos_failed_text),
                         action = NoticeAction(stringResource(R.string.todos_retry), acts.onRetry),
                     )
                 }

@@ -125,7 +125,7 @@ internal fun GoToContent(
                         Modifier.testTag(TodosTags.NEW_LIST),
                         leading = { PaiIcon(PaiIcons.add, null, tint = PaiColors.current.accentText) },
                         titleStyle = PaiType.row.copy(color = PaiColors.current.accentText),
-                        onClick = { sheet.close(onNewList) },
+                        onClick = onNewList,
                     )
                 }
                 Places(R.string.todos_tags, places.tags, pick, nested = true)

@@ -76,6 +76,7 @@ internal fun ListsPage(
         stringResource(R.string.todos_lists),
         nav::back,
         ready = at.me != null,
+        retry = at.retry,
         actions = { PaiIconButton(PaiIcons.add, new, { naming = true }) },
     ) {
         PaiGroup {
@@ -130,7 +131,7 @@ internal fun ListPage(
     var asking by rememberSaveable { mutableStateOf<ListAsk?>(null) }
     var person by rememberSaveable { mutableStateOf<String?>(null) }
     val resources = LocalResources.current
-    ArrangePage(list?.name ?: stringResource(R.string.todos_list), nav::back, ready = at.me != null) {
+    ArrangePage(list?.name ?: stringResource(R.string.todos_list), nav::back, ready = at.me != null, retry = at.retry) {
         if (list == null) {
             Explained(stringResource(R.string.todos_list_gone))
             return@ArrangePage
@@ -447,6 +448,7 @@ internal fun SharePage(
         stringResource(R.string.todos_add_person),
         nav::back,
         ready = at.me != null,
+        retry = at.retry,
         bottomBar = {
             PaiButton(
                 if (who == null) {
