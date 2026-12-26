@@ -26,6 +26,7 @@
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_ultrafast"
         android:shortcutId="ultrafast"
+        android:shortcutLongLabel="@string/shortcut_ultrafast_long"
         android:shortcutShortLabel="@string/shortcut_ultrafast">
         <intent
             android:action="android.intent.action.VIEW"
@@ -37,6 +38,7 @@
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_alarm"
         android:shortcutId="alarm"
+        android:shortcutLongLabel="@string/shortcut_alarm_long"
         android:shortcutShortLabel="@string/shortcut_alarm">
         <intent
             android:action="android.intent.action.VIEW"

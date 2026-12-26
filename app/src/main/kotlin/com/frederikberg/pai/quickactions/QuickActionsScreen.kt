@@ -87,6 +87,8 @@ fun QuickActionsScreen(
     callbacks: QuickActionsCallbacks,
     /** What the app behind a tile has to say right now, by the app's id. */
     lines: Map<String, StatusLine> = emptyMap(),
+    /** All of [tileNames] already stand in Quick Settings. */
+    tilesAdded: Boolean = false,
 ) {
     var showingMore by rememberSaveable { mutableStateOf(false) }
     PaiScaffold(
@@ -119,7 +121,7 @@ fun QuickActionsScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                 )
             }
-            OnThePhone(tileNames, callbacks.onAddTiles)
+            OnThePhone(tileNames, tilesAdded, callbacks.onAddTiles)
         }
     }
     if (showingMore) {
@@ -255,6 +257,7 @@ private fun MoreTile(
 @Composable
 private fun OnThePhone(
     tileNames: String,
+    tilesAdded: Boolean,
     onAddTiles: (() -> Unit)?,
 ) {
     SectionLabel(stringResource(R.string.quickactions_phone_title), inset = 4.dp)
@@ -270,12 +273,20 @@ private fun OnThePhone(
                 second = tileNames,
                 leading = { IconSquare(R.drawable.ic_toggle_on, PaiHue.Violet, size = 32.dp) },
                 trailing = {
-                    PaiButton(
-                        stringResource(R.string.quickactions_qs_add),
-                        onAddTiles,
-                        Modifier.testTag(QuickActionsTags.QS_ADD),
-                        PaiButtonStyle.Tonal,
-                    )
+                    if (tilesAdded) {
+                        Text(
+                            stringResource(R.string.quickactions_qs_added),
+                            style = PaiType.body2,
+                            color = PaiColors.current.on2,
+                        )
+                    } else {
+                        PaiButton(
+                            stringResource(R.string.quickactions_qs_add),
+                            onAddTiles,
+                            Modifier.testTag(QuickActionsTags.QS_ADD),
+                            PaiButtonStyle.Tonal,
+                        )
+                    }
                 },
             )
         }

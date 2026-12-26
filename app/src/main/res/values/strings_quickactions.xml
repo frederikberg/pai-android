@@ -4,6 +4,8 @@
     <string name="quickactions_tile_ultrafast">Ultra-fast</string>
     <string name="quickactions_tile_todo">New todo</string>
     <string name="quickactions_tile_alarm">Alarm</string>
+    <string name="quickactions_tile_owner">PAI</string>
+    <string name="quickactions_pinned_own">PAI %1$s</string>
 
     <string name="quickactions_ultrafast">Ultra-fast</string>
     <string name="quickactions_camera">Camera</string>
@@ -38,6 +40,7 @@
     <string name="quickactions_home_text">Press and hold a tile</string>
     <string name="quickactions_qs_title">Quick Settings tiles</string>
     <string name="quickactions_qs_add">Add</string>
+    <string name="quickactions_qs_added">Added</string>
     <string name="quickactions_qs_all_there">The tiles are in your Quick Settings.</string>
     <string name="quickactions_qs_failed">Android could not add the tile.</string>
 
