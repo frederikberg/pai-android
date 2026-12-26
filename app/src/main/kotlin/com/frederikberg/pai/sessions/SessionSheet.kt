@@ -1,6 +1,5 @@
 package com.frederikberg.pai.sessions
 
-import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -108,20 +107,9 @@ fun idleLabel(minutes: Int): String =
 private fun headLine(state: SessionSheetState): String {
     val context = LocalContext.current
     val doing = dotLabel(SessionRows.dot(state.session))
-    val started = momentOf(state.session.createdAt)?.let { startedWords(context, it, state.now) } ?: return doing
+    val started = momentOf(state.session.createdAt)?.let { PaiTime.inSentence(context, it, state.now) } ?: return doing
     return state.model?.let { stringResource(R.string.sessions_sheet_line, doing, it, started) }
         ?: stringResource(R.string.sessions_sheet_line_short, doing, started)
-}
-
-/** "today 17:00", "Mon 17:00", "12 Dec 17:00", as it stands in the middle of a sentence. */
-private fun startedWords(
-    context: Context,
-    at: Instant,
-    now: Instant,
-): String {
-    val words = PaiTime.dayAndClock(context, at, now)
-    val relative = listOf(R.string.kit_today, R.string.kit_yesterday).any { words.startsWith(context.getString(it)) }
-    return if (relative) words.replaceFirstChar { it.lowercase() } else words
 }
 
 /** Everything that can be done with one session, the same from the list and from inside the conversation. */
@@ -219,7 +207,6 @@ private fun Settings(
             R.string.sessions_details,
             PaiIcons.info,
             SessionsTags.ACTION_DETAILS,
-            value = SessionRows.tokens(session.sessionTokens)?.let { stringResource(R.string.sessions_tokens, it) },
             place = true,
             onClick = callbacks.onDetails,
         )

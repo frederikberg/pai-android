@@ -50,6 +50,26 @@ object PaiTime {
         return context.getString(R.string.kit_day_and_time, day, clock(context, at, zone))
     }
 
+    /** [dayAndClock] as it stands in the middle of a sentence: "today 17:00", "Mon 17:00". */
+    fun inSentence(
+        context: Context,
+        at: Instant,
+        now: Instant = Instant.now(),
+    ): String {
+        val words = dayAndClock(context, at, now)
+        val near = listOf(R.string.kit_today, R.string.kit_tomorrow, R.string.kit_yesterday)
+        return if (near.any {
+                words.startsWith(
+                    context.getString(it),
+                )
+            }
+        ) {
+            words.replaceFirstChar { it.lowercase() }
+        } else {
+            words
+        }
+    }
+
     /** When something last happened, for the end of a row: the time today, else the day. */
     fun moment(
         context: Context,

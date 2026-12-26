@@ -74,6 +74,7 @@ object TranscriptRowTags {
     const val DIVIDER = "transcript-divider"
     const val ANSWER_END = "transcript-answer-end"
     const val PENDING = "transcript-pending"
+    const val RETRY = "transcript-pending-retry"
     const val SHOW_ALL = "transcript-show-all"
     const val MARKED = "transcript-marked"
     const val SENT_AS = "transcript-sent-as"
@@ -99,6 +100,8 @@ class RowContext(
     val onFork: ((Long) -> Unit)?,
     val onListen: (Long) -> Unit,
     val onPullBack: (String) -> Unit,
+    /** Tries a message that did not get through again at once. */
+    val onRetry: (String) -> Unit,
     /** Draws an open item a reply embeds; the second argument is the reply's message id. */
     val item: @Composable (ItemMarker, Long?) -> Unit,
     val listen: @Composable (Long) -> Unit,
@@ -483,6 +486,14 @@ private fun Pending(
                 modifier = Modifier.padding(vertical = 6.dp),
             )
             val own = row.ownId
+            if (own != null && failed) {
+                PaiButton(
+                    stringResource(R.string.transcript_retry),
+                    { context.onRetry(own) },
+                    Modifier.testTag(TranscriptRowTags.RETRY),
+                    PaiButtonStyle.Text,
+                )
+            }
             if (own != null && row.canPullBack) {
                 PaiButton(
                     stringResource(R.string.transcript_pending_pull_back),

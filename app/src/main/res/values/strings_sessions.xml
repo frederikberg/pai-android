@@ -105,7 +105,7 @@
     <string name="sessions_notice_undo">Undo</string>
     <string name="sessions_notice_compacting">Summarising, then closing…</string>
     <string name="sessions_notice_compacting_already">This session is already being summarised</string>
-    <string name="sessions_notice_retry">Retry</string>
+    <string name="sessions_notice_retry">Try again</string>
     <string name="sessions_cancel">Cancel</string>
     <string name="sessions_ok">OK</string>
 

@@ -65,6 +65,7 @@ import com.frederikberg.pai.ui.AppHeaderActions
 import com.frederikberg.pai.ui.kit.EmptyState
 import com.frederikberg.pai.ui.kit.FirstScreenBar
 import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.MoreButton
 import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiCard
@@ -124,7 +125,7 @@ fun WeatherScreen(
                 stringResource(R.string.app_weather),
                 onBack = onBack,
                 subtitle = weather?.location?.place?.takeIf { it.isNotEmpty() },
-            ) { AppHeaderActions() }
+            ) { AppHeaderActions(after = { MoreButton { ReportProblem() } }) }
         },
     ) { padding ->
         PaiRefresh(refreshing, onRefresh) {

@@ -1,6 +1,7 @@
 package com.frederikberg.pai.transcript
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,10 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.kit.transcript.SessionHeader
 import com.frederikberg.pai.kit.transcript.TranscriptPhase
+import com.frederikberg.pai.kit.transcript.TranscriptRow
 import com.frederikberg.pai.kit.transcript.TranscriptSearch
 import com.frederikberg.pai.kit.transcript.TranscriptState
 import com.frederikberg.pai.ui.AppsButton
@@ -118,6 +121,8 @@ fun TranscriptScreen(
     slots: TranscriptSlots,
     /** When the turn now being answered began; the bar counts from it. */
     turnBegan: Instant? = null,
+    /** What is left of a guest's month in an ultra-fast session, beside the state. */
+    month: String? = null,
 ) {
     BackHandler(enabled = state.search.open, onBack = actions.onCloseSearch)
     PaiScaffold(
@@ -137,7 +142,7 @@ fun TranscriptScreen(
                             Modifier.testTag(TranscriptTags.MENU),
                         )
                     },
-                ) { Title(title, header, turnBegan, actions.onMenu) }
+                ) { Title(title, header, turnBegan, month, actions.onMenu) }
             }
         },
         // The keyboard belongs to the search while it is open, and the conversation gets the composer's room.
@@ -147,6 +152,16 @@ fun TranscriptScreen(
             SessionBanners(header, moved, state.answeringKey, state.restarting, actions.banners)
             slots.itemsPin()
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                // What the person sent stays in sight while the conversation itself cannot be read.
+                if (state.phase != TranscriptPhase.Ready) {
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .fillMaxWidth()
+                            .zIndex(1f)
+                            .background(PaiColors.current.bg),
+                    ) { state.rows.filterIsInstance<TranscriptRow.Pending>().forEach { TranscriptRowView(it, rows) } }
+                }
                 when (val phase = state.phase) {
                     TranscriptPhase.Loading -> LoadingText()
                     is TranscriptPhase.Failed ->
@@ -184,6 +199,7 @@ private fun Title(
     title: String,
     header: SessionHeader,
     turnBegan: Instant?,
+    month: String?,
     onOpen: () -> Unit,
 ) {
     Column(
@@ -201,7 +217,7 @@ private fun Title(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { heading() },
         )
-        Status(header, turnBegan)
+        Status(header, turnBegan, month)
     }
 }
 
@@ -216,6 +232,7 @@ private class StatusLook(
 private fun Status(
     header: SessionHeader,
     turnBegan: Instant?,
+    month: String?,
 ) {
     val colors = PaiColors.current
     val look =
@@ -235,7 +252,7 @@ private fun Status(
                 val word = stringResource(R.string.transcript_status_done)
                 StatusLook(
                     colors.green.solid,
-                    header.modelLabel?.let { stringResource(R.string.transcript_joined, word, it) } ?: word,
+                    (month ?: header.modelLabel)?.let { stringResource(R.string.transcript_joined, word, it) } ?: word,
                     colors.on2,
                 )
             }
