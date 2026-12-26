@@ -46,13 +46,15 @@ fun windowLabel(window: TimeWindow): String =
         }
     }
 
-/** Which sessions the list is narrowed to: whether closed ones show, and when they were last active. */
+/** Which sessions the list is narrowed to: whether closed ones show, whether hidden ones do, and when they were last active. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionFiltersSheet(
     hideClosed: Boolean,
+    showHidden: Boolean,
     window: TimeWindow?,
     onHideClosed: (Boolean) -> Unit,
+    onShowHidden: (Boolean) -> Unit,
     onWindow: (TimeWindow?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -64,6 +66,12 @@ fun SessionFiltersSheet(
                 hideClosed,
                 onHideClosed,
                 Modifier.testTag(SessionsTags.HIDE_CLOSED),
+            )
+            PaiSwitchRow(
+                stringResource(R.string.sessions_show_hidden),
+                showHidden,
+                onShowHidden,
+                Modifier.testTag(SessionsTags.SHOW_HIDDEN),
             )
         }
         SectionLabel(stringResource(R.string.sessions_time))

@@ -54,7 +54,7 @@ fun PaiScaffold(
     topBar: @Composable () -> Unit = {},
     bottomBar: (@Composable () -> Unit)? = null,
     fab: (@Composable () -> Unit)? = null,
-    /** False where the content itself says what the strip of [NoticeBoard.strip] would. */
+    /** False where the content itself says what the strip of [NoticeBoard.strips] would. */
     showsStrip: Boolean = true,
     containerColor: Color = PaiColors.current.bg,
     content: @Composable (PaddingValues) -> Unit,
@@ -74,7 +74,7 @@ fun PaiScaffold(
             topBar = {
                 Column {
                     topBar()
-                    if (showsStrip) board?.strip?.invoke()
+                    if (showsStrip) board?.strips?.forEach { it() }
                 }
             },
             bottomBar = {

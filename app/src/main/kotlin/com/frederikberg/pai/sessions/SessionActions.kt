@@ -31,6 +31,27 @@ class SessionActions(
         }
     }
 
+    /**
+     * Takes the session out of the list, or puts it back, and says which with the way to undo it; undoing a hide
+     * pins again what was pinned, since hiding unpins.
+     */
+    fun toggleHidden(session: Session) {
+        val hiding = session.hiddenAt == null
+        val wasPinned = session.pinnedAt != null
+        val taken = store.setHidden(session.id, hiding)
+        graph.appScope.launch {
+            if (!taken.await()) return@launch
+            graph.notices.show(
+                words.getString(if (hiding) R.string.sessions_notice_hidden else R.string.sessions_notice_unhidden),
+                words.getString(R.string.sessions_notice_undo),
+            ) {
+                graph.appScope.launch {
+                    if (store.setHidden(session.id, !hiding).await() && hiding && wasPinned) store.togglePinned(session.id)
+                }
+            }
+        }
+    }
+
     /** Closes a session that can be opened again, with that offered as the undo; see [closeNeedsYes]. */
     fun close(session: Session) {
         val closed = store.close(session.id)

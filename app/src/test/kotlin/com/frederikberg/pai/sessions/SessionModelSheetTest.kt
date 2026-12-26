@@ -26,7 +26,7 @@ class SessionModelSheetTest {
     ) = compose.setContent {
         PaiTheme {
             SessionModelSheet(
-                models = listOf(ModelChoice("opus", "Opus"), ModelChoice("sonnet", "Sonnet")),
+                sections = listOf(ModelChoice("opus", "Opus"), ModelChoice("sonnet", "Sonnet")).asSection(),
                 selectedModel = "opus",
                 thinkingLevels = emptyList(),
                 selectedThinking = null,
@@ -59,7 +59,7 @@ class SessionModelSheetTest {
         compose.setContent {
             PaiTheme {
                 SessionModelSheet(
-                    models = listOf(ModelChoice("opus", "Opus · update to 5.6")),
+                    sections = listOf(ModelChoice("opus", "Opus · update to 5.6")).asSection(),
                     selectedModel = "opus",
                     thinkingLevels = emptyList(),
                     selectedThinking = null,

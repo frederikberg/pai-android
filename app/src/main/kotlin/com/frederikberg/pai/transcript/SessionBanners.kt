@@ -51,6 +51,8 @@ object SessionBannerTags {
     const val DELIVERY = "session-delivery-failure"
     const val MOVED = "session-moved"
     const val TERMINAL = "session-banner-open-terminal"
+    const val HIDDEN = "session-hidden"
+    const val UNHIDE = "session-unhide"
 
     const val QUESTION = "session-blocker-question"
     const val SEND = "session-blocker-send"
@@ -75,6 +77,8 @@ class BannerActions(
     /** Puts the words of the message that did not arrive back into the message box. */
     val onPutBack: (String) -> Unit = {},
     val onReport: () -> Unit = {},
+    /** Puts a hidden session back in the list. */
+    val onUnhide: () -> Unit = {},
 )
 
 private class Banner(
@@ -120,6 +124,18 @@ fun SessionBanners(
                         style = PaiButtonStyle.Soft,
                     )
                 }
+            },
+            if (header.hidden) {
+                Banner(PaiHue.Grey, stringResource(R.string.sessions_hidden_banner), tag = SessionBannerTags.HIDDEN) {
+                    PaiButton(
+                        stringResource(R.string.sessions_unhide),
+                        actions.onUnhide,
+                        Modifier.testTag(SessionBannerTags.UNHIDE),
+                        style = PaiButtonStyle.Soft,
+                    )
+                }
+            } else {
+                null
             },
         )
     val question = blocker as? BlockerBanner.Question

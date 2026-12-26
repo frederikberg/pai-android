@@ -25,6 +25,8 @@ fun planAlertWords(
         when (it) {
             "five_hour" -> resources.getString(R.string.usage_window_five_hour)
             "seven_day" -> resources.getString(R.string.usage_window_seven_day)
+            "week" -> resources.getString(R.string.usage_window_mistral_week)
+            "month" -> resources.getString(R.string.usage_window_mistral_month)
             else -> it
         }
     }

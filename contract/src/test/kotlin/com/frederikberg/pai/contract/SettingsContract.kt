@@ -8,12 +8,16 @@ object SettingsContract : ContractArea {
 
     override val models: Map<String, KSerializer<*>> =
         mapOf(
+            "GuestMistralRefusal" to GuestMistralRefusal.serializer(),
+            "GuestMistralUsage" to GuestMistralUsage.serializer(),
             "GuestShare" to GuestShare.serializer(),
             "GuestUsage" to GuestUsage.serializer(),
             "HelpDocument" to HelpDocument.serializer(),
             "HelpEntry" to HelpEntry.serializer(),
             "HelpGuideStep" to HelpGuideStep.serializer(),
             "HelpSection" to HelpSection.serializer(),
+            "MistralUsage" to MistralUsage.serializer(),
+            "MistralUsage.guests" to MistralGuests.serializer(),
             "PersonSettingValues" to PersonSettingValues.serializer(),
             "ScopedUsageWindow" to ScopedUsageWindow.serializer(),
             "SettingRefusal" to SettingRefusal.serializer(),

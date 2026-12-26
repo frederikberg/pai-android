@@ -12,6 +12,7 @@ enum class SettingsPage(
     Microphone("microphone"),
     Notifications("notifications"),
     Voices("voices"),
+    NewSessions("new-sessions"),
     Appearance("appearance"),
     Location("location"),
     Devices("devices"),
@@ -21,9 +22,13 @@ enum class SettingsPage(
     Help("help"),
     ;
 
-    /** Whether this person has the page. */
-    fun isAvailable(capabilities: Capabilities): Boolean =
+    /** Whether this person has the page; [registry] is the keys the server declares for them. */
+    fun isAvailable(
+        capabilities: Capabilities,
+        registry: Set<String>,
+    ): Boolean =
         when (this) {
+            NewSessions -> SettingsState.START_MODEL in registry
             Microphone, History, ThisPhone -> true
             Notifications -> capabilities.canRegisterPush
             Appearance -> true
@@ -37,6 +42,9 @@ enum class SettingsPage(
     companion object {
         fun of(id: String): SettingsPage? = entries.firstOrNull { it.id == id }
 
-        fun listed(capabilities: Capabilities): List<SettingsPage> = entries.filter { it.isAvailable(capabilities) }
+        fun listed(
+            capabilities: Capabilities,
+            registry: Set<String>,
+        ): List<SettingsPage> = entries.filter { it.isAvailable(capabilities, registry) }
     }
 }

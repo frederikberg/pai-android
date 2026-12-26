@@ -25,6 +25,7 @@ import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.composer.ComposerSlot
 import com.frederikberg.pai.composer.ComposerTarget
 import com.frederikberg.pai.composer.composerHub
+import com.frederikberg.pai.composer.modelCatalog
 import com.frederikberg.pai.composer.pendingSends
 import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.ForkResponse
@@ -39,6 +40,7 @@ import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.Jump
 import com.frederikberg.pai.kit.transcript.MessageFork
+import com.frederikberg.pai.kit.transcript.ModelLabels
 import com.frederikberg.pai.kit.transcript.ReadAnchor
 import com.frederikberg.pai.kit.transcript.ServerTime
 import com.frederikberg.pai.kit.transcript.SessionHeader
@@ -51,6 +53,7 @@ import com.frederikberg.pai.openitems.SessionItemsPin
 import com.frederikberg.pai.playback.ListenChip
 import com.frederikberg.pai.playback.PlaybackBar
 import com.frederikberg.pai.playback.playback
+import com.frederikberg.pai.sessions.SessionActions
 import com.frederikberg.pai.sessions.SessionSheetHost
 import com.frederikberg.pai.sessions.sessionDirectory
 import com.frederikberg.pai.subagents.SubagentBar
@@ -126,7 +129,13 @@ fun TranscriptRoute(
     val copyText = rememberCopy()
     val onCopy: (String) -> Unit = { key -> scope.launch { store.fullText(key)?.let { copyText(it.copy) } } }
     val onShowAll: (String) -> Unit = { key -> nav.open(Route.FullText(id, key)) }
-    val header = SessionHeader.of(session, state.status, state.sessionTokens)
+    // A model of another engine is named by the server's own badge; the catalogue is read for it when it is needed.
+    val catalogStore = remember(connection) { graph.modelCatalog(connection) }
+    val catalog by catalogStore.catalog.collectAsState()
+    val otherEngine = ModelLabels.isOtherEngine(state.status?.pendingModel ?: session?.pendingModel ?: session?.model)
+    LaunchedEffect(otherEngine) { if (otherEngine && catalog == null) catalogStore.refresh() }
+    val sessionActions = remember(connection) { SessionActions(graph, connection) }
+    val header = SessionHeader.of(session, state.status, state.sessionTokens, catalog)
     val title =
         session?.title?.takeIf { it.isNotBlank() } ?: session?.initialMessage?.takeIf { it.isNotBlank() }
             ?: stringResource(R.string.transcript_title)
@@ -244,6 +253,7 @@ fun TranscriptRoute(
                                 store.answerBlocker(key) { runCatching { directory.refresh(id) } }
                             },
                             onRestart = store::restart,
+                            onUnhide = { session?.let(sessionActions::toggleHidden) },
                             onOpenMoved = { session?.transferredToSessionId?.let { nav.openSession(it) } },
                             onOpenTerminal =
                                 session
@@ -277,6 +287,7 @@ fun TranscriptRoute(
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             } else {
+                                GuestMistralBanner(graph, connection, session)
                                 ComposerSlot(graph, connection, ComposerTarget.Session(id), Modifier.fillMaxWidth())
                             }
                         }

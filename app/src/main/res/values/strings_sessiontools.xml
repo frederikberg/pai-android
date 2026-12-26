@@ -113,4 +113,6 @@
     <string name="sessiontools_playback_stop_reading">Stop reading</string>
     <string name="sessiontools_playback_autoplay">Read new replies by itself</string>
     <string name="sessiontools_recording_transcribe">Write down</string>
+    <string name="sessiontools_return_strip">%1$s · %2$s</string>
+    <string name="sessiontools_return_strip_cd">%1$s, %2$s. Press to go back to it.</string>
 </resources>

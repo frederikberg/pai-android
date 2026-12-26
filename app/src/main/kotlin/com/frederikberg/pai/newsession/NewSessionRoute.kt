@@ -84,6 +84,18 @@ fun NewSessionRoute(
         }
     }
 
+    // The person's own start model goes into the untouched draft once, when the screen opens; Default stands in
+    // where the server says it cannot start now.
+    var startApplied by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(loaded, draft.sessionType) {
+        if (startApplied || loaded == null || draft.sessionType == null) return@LaunchedEffect
+        startApplied = true
+        NewSessionRules.startChoice(loaded.models, draft)?.let {
+            hub.drafts.selectModel(it.model)
+            it.thinking?.let(hub.drafts::selectThinking)
+        }
+    }
+
     val spaces = remember(loaded) { loaded?.let { GuestSpaces.of(it.types) }.orEmpty() }
     val ultrafast = draft.sessionType == GuestSpaces.ULTRAFAST_TYPE
     val space = GuestSpaces.resolve(chosenSpace, spaces)
@@ -133,11 +145,12 @@ fun NewSessionRoute(
 
     var picking by rememberSaveable { mutableStateOf(false) }
     val folders by store.folders.collectAsState()
+    val pickers = loaded?.let { NewSessionRules.pickers(draft, it.types, it.models, noMemory) }
 
     NewSessionScreen(
         state =
             NewSessionState(
-                pickers = loaded?.let { NewSessionRules.pickers(draft, it.types, it.models, noMemory) },
+                pickers = pickers,
                 loadError = (catalog as? CatalogState.Failed)?.message,
                 workingDir = draft.workingDir,
                 claudeSignedOut = !ultrafast && NewSessionStore.claudeUnavailable(claude),
@@ -157,7 +170,7 @@ fun NewSessionRoute(
             picking = true
             scope.launch { store.browse(draft.workingDir.orEmpty()) }
         },
-        usageBadge = { if (!(guest && ultrafast)) UsageBadge(graph, connection) },
+        usageBadge = { if (!(guest && ultrafast)) UsageBadge(graph, connection, pickers?.billing) },
         composer = { modifier ->
             Column(modifier) {
                 SlotItemsPin(graph, connection)
@@ -169,7 +182,12 @@ fun NewSessionRoute(
                     sessionType = draft.sessionType,
                     dictate = asked.dictate,
                     attachUris = remember(asked) { asked.attachUris.map(Uri::parse) },
-                    newSessionTarget = { it.newSessionTarget(noMemory, namespace) },
+                    // What the pickers show is what is sent: a model the screen no longer offers goes as Default.
+                    newSessionTarget = {
+                        val target = it.newSessionTarget(noMemory, namespace)
+                        pickers?.let { shown -> target.copy(model = shown.selectedModel, thinking = shown.selectedThinking) }
+                            ?: target
+                    },
                     onQueued = {
                         waitingFor = it.id
                         sentHere = true

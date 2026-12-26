@@ -15,6 +15,7 @@ val SettingsPage.title: Int
             SettingsPage.Notifications -> R.string.settings_notifications
             SettingsPage.Appearance -> R.string.settings_appearance
             SettingsPage.Voices -> R.string.settings_voices
+            SettingsPage.NewSessions -> R.string.settings_new_sessions
             SettingsPage.Location -> R.string.settings_location
             SettingsPage.Devices -> R.string.settings_sign_ins_title
             SettingsPage.Encryption -> R.string.e2e_title
@@ -29,6 +30,7 @@ val SettingsPage.icon: Int
             SettingsPage.Microphone -> Sign.Dictate.filled
             SettingsPage.Notifications -> Sign.Bell.filled
             SettingsPage.Voices -> Sign.Voices.filled
+            SettingsPage.NewSessions -> PaiIcons.editSquare
             SettingsPage.Appearance -> PaiIcons.paletteFill
             SettingsPage.Location -> Sign.Location.filled
             SettingsPage.Devices -> PaiIcons.devices
@@ -44,6 +46,7 @@ val SettingsPage.hue: PaiHue
             SettingsPage.Microphone -> PaiHue.Rose
             SettingsPage.Notifications -> PaiHue.Red
             SettingsPage.Voices -> PaiHue.Violet
+            SettingsPage.NewSessions -> PaiHue.Indigo
             SettingsPage.Appearance, SettingsPage.History, SettingsPage.ThisPhone -> PaiHue.Grey
             SettingsPage.Location -> PaiHue.Sky
             SettingsPage.Devices -> PaiHue.Green
