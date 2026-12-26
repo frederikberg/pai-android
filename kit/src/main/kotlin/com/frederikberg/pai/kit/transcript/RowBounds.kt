@@ -9,8 +9,8 @@ package com.frederikberg.pai.kit.transcript
  * Whatever is hidden is reachable: the row offers the full text in its own screen.
  */
 object RowBounds {
-    /** A reply, the one thing a reader should not have to open to finish, shows this many visual lines. */
-    const val PROSE_LINES = 40
+    /** A reply, the one thing a reader should not have to open to finish, is only cut far beyond a usual answer. */
+    const val PROSE_LINES = 160
 
     /** A message the person sent. */
     const val USER_LINES = 20
