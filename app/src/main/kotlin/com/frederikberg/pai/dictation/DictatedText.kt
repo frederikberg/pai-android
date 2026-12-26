@@ -29,7 +29,9 @@ class DictatedText(
             put(at, at, lead + words + trail)
             return
         }
-        val at = text.indexOf(before)
+        // The cursor stands behind what was written last; the same words may stand elsewhere too.
+        val behind = field.selection.end - before.length
+        val at = if (text.startsWith(before, behind)) behind else text.indexOf(before)
         if (at < 0) return
         val lead = before.takeWhile { it == ' ' }
         val trail = before.takeLastWhile { it == ' ' }
