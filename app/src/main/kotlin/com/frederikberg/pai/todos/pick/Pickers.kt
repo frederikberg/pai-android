@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -49,6 +48,7 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRadio
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.PaiTimeInput
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.focusWhenShown
@@ -243,7 +243,7 @@ private fun TimeFields(
     val now = "%02d:%02d".format(state.hour, state.minute)
     LaunchedEffect(now) { onTime(now) }
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (face) TimePicker(state) else TimeInput(state)
+        if (face) TimePicker(state) else PaiTimeInput(state)
         ChipRow {
             PaiChip(stringResource(if (face) R.string.todos_time_type else R.string.todos_time_face), selected = true) {
                 face = !face

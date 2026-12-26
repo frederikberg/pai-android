@@ -11,7 +11,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -36,6 +35,7 @@ import com.frederikberg.pai.ui.kit.PaiChip
 import com.frederikberg.pai.ui.kit.PaiField
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.PaiTimeInput
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
@@ -185,7 +185,7 @@ internal fun NewAlarmSheet(
             }
         } else {
             Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (clockFace) TimePicker(picker) else TimeInput(picker)
+                if (clockFace) TimePicker(picker) else PaiTimeInput(picker)
                 PaiButton(
                     stringResource(if (clockFace) R.string.places_alarm_keyboard else R.string.places_alarm_clock_face),
                     { clockFace = !clockFace },
