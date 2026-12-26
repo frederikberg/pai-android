@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
 ### Changed
 
 - New session holds only what you put there. What goes along stands above the message box, each report or
