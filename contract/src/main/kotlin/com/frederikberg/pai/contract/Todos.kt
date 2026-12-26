@@ -90,6 +90,13 @@ data class Todo(
     val someday: Boolean = false,
     val asleep: Boolean = false,
     val tags: List<String> = emptyList(),
+    /** The tags a parent passes down. */
+    @SerialName("inherited_tags") val inheritedTags: List<String> = emptyList(),
+    /** On this person's desk. */
+    @SerialName("on_desk") val onDesk: Boolean = false,
+    /** The person has a reminder on it. */
+    @SerialName("has_nudge") val hasNudge: Boolean = false,
+    val attachments: List<TodoAttachment> = emptyList(),
     val body: String? = null,
     @SerialName("body_preview") val bodyPreview: String = "",
     /**
@@ -102,7 +109,7 @@ data class Todo(
     @SerialName("children_open") val childrenOpen: Int = 0,
     @SerialName("children_total") val childrenTotal: Int = 0,
     @SerialName("completed_at") val completedAt: String? = null,
-    /** A repeating todo's rule; shown as a mark only. */
+    /** A repeating todo's rule; [TodoRepeat] reads it. */
     val repeat: JsonElement? = null,
     /** True for an ancestor an answer includes only so a match has its place. */
     val context: Boolean? = null,
@@ -124,6 +131,9 @@ data class TodoList(
     val role: String = "viewer",
     val locked: Boolean = false,
     val archived: Boolean = false,
+    /** A key of the shared symbols and of the shared colours; null while nobody chose one. */
+    val icon: String? = null,
+    val color: String? = null,
     val counts: TodoListCounts = TodoListCounts(),
 ) {
     /** Whether the role may create and tick todos here. A filer creates but sees only its own todos. */
@@ -151,6 +161,11 @@ data class TodoView(
     val tree: String = "fold",
     val pinned: Boolean = false,
     val rank: String = "",
+    val icon: String? = null,
+    /** Free fields of the clients; `color` is a key of the shared colours. */
+    val display: JsonObject = JsonObject(emptyMap()),
+    /** What a todo added in the view gets unless its line says otherwise. */
+    val defaults: TodoViewDefaults = TodoViewDefaults(),
 ) {
     /** Only list and checklist layouts are drawn; days, agenda and the logbook need their own screens. */
     val isPlainList: Boolean get() = layout == "list" || layout == "checklist" || layout == "today"
@@ -168,6 +183,7 @@ data class TodoTag(
     val id: String,
     @SerialName("list_id") val listId: String,
     val name: String,
+    val color: String? = null,
 )
 
 /** The caller's lists, views and settings, and the feed position they were read at. */
@@ -276,6 +292,9 @@ data class TodoParseAnswer(
     val title: String,
     val tokens: List<TodoParseToken> = emptyList(),
     @SerialName("create_op") val createOp: JsonObject,
+    val fields: TodoParseFields = TodoParseFields(),
+    /** `when` for "no date": the day the page would add stays off. */
+    val clears: List<String> = emptyList(),
 )
 
 @Serializable

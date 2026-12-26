@@ -19,8 +19,12 @@ import com.frederikberg.pai.contract.CalendarSyncAnswer
 import com.frederikberg.pai.contract.CalendarUndoAnswer
 import com.frederikberg.pai.contract.CalendarUndoRequest
 import com.frederikberg.pai.contract.CalendarsAnswer
+import com.frederikberg.pai.contract.TodayAnswer
 import com.frederikberg.pai.contract.TodoApplyResult
+import com.frederikberg.pai.contract.TodoBlob
 import com.frederikberg.pai.contract.TodoChangeRequest
+import com.frederikberg.pai.contract.TodoComposeAnswer
+import com.frederikberg.pai.contract.TodoComposeRequest
 import com.frederikberg.pai.contract.TodoDetail
 import com.frederikberg.pai.contract.TodoEventsAnswer
 import com.frederikberg.pai.contract.TodoParseAnswer
@@ -31,6 +35,7 @@ import com.frederikberg.pai.contract.TodoUndoRequest
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.net.ApiClient
 import java.net.URLEncoder
+import java.security.MessageDigest
 
 /** The caller's lists, views and settings. */
 suspend fun ApiClient.getTodosMe(): TodosMe = send(TodosMe.serializer(), "/todos/me")
@@ -83,6 +88,35 @@ suspend fun ApiClient.undoTodoChange(
         method = "POST",
         body = encode(TodoUndoRequest.serializer(), TodoUndoRequest(undoId)),
     )
+
+/** The person's desk in its order. */
+suspend fun ApiClient.getTodosToday(): TodayAnswer = send(TodayAnswer.serializer(), "/todos/today")
+
+/** The todos a model reads out of plain words. Nothing is written; a model takes its time. */
+suspend fun ApiClient.composeTodos(request: TodoComposeRequest): TodoComposeAnswer =
+    send(
+        TodoComposeAnswer.serializer(),
+        "/todos/compose",
+        method = "POST",
+        body = encode(TodoComposeRequest.serializer(), request),
+        timeoutMs = MODEL_TIMEOUT_MS,
+    )
+
+/** Stores [bytes] under their hash, for an `attachment.add` that names it; storing them again changes nothing. */
+suspend fun ApiClient.putTodoBlob(
+    bytes: ByteArray,
+    contentType: String,
+): TodoBlob {
+    val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    return send(
+        TodoBlob.serializer(),
+        "/todos/blobs/$hash",
+        method = "PUT",
+        body = bytes,
+        contentType = contentType,
+        timeoutMs = MODEL_TIMEOUT_MS,
+    )
+}
 
 /** Reads a typed line the way the server will create it. */
 suspend fun ApiClient.parseTodo(request: TodoParseRequest): TodoParseAnswer =
@@ -259,5 +293,7 @@ suspend fun ApiClient.undoCalendarLink(
 
 /** The server talks to a CalDAV host for these calls (its own limit is 30 s). */
 private const val CALENDAR_SERVER_TIMEOUT_MS = 60_000L
+
+private const val MODEL_TIMEOUT_MS = 60_000L
 
 private fun encodePath(segment: String): String = URLEncoder.encode(segment, "UTF-8").replace("+", "%20")

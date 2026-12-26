@@ -1,21 +1,28 @@
 package com.frederikberg.pai.kit.todos
 
+import com.frederikberg.pai.contract.TodayAnswer
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoApplyResult
+import com.frederikberg.pai.contract.TodoBlob
 import com.frederikberg.pai.contract.TodoChangeRequest
+import com.frederikberg.pai.contract.TodoComposeAnswer
+import com.frederikberg.pai.contract.TodoComposeRequest
 import com.frederikberg.pai.contract.TodoDetail
 import com.frederikberg.pai.contract.TodoEventsAnswer
 import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoParseRequest
 import com.frederikberg.pai.contract.TodoQueryAnswer
+import com.frederikberg.pai.contract.TodoQueryGroup
 import com.frederikberg.pai.contract.TodoQueryRequest
-import com.frederikberg.pai.contract.TodoStatus
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.api.applyTodoChange
+import com.frederikberg.pai.kit.api.composeTodos
 import com.frederikberg.pai.kit.api.getTodo
 import com.frederikberg.pai.kit.api.getTodoEvents
 import com.frederikberg.pai.kit.api.getTodosMe
+import com.frederikberg.pai.kit.api.getTodosToday
 import com.frederikberg.pai.kit.api.parseTodo
+import com.frederikberg.pai.kit.api.putTodoBlob
 import com.frederikberg.pai.kit.api.queryTodos
 import com.frederikberg.pai.kit.api.runTodoView
 import com.frederikberg.pai.kit.api.undoTodoChange
@@ -41,6 +48,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -54,7 +63,13 @@ interface TodosRemote {
 
     suspend fun query(request: TodoQueryRequest): TodoQueryAnswer
 
-    suspend fun runView(id: String): TodoQueryAnswer
+    /** A saved view's rows; [cursor] is the end of the ones read before. */
+    suspend fun runView(
+        id: String,
+        cursor: String? = null,
+    ): TodoQueryAnswer
+
+    suspend fun today(): TodayAnswer
 
     suspend fun detail(ref: String): TodoDetail
 
@@ -71,6 +86,17 @@ interface TodosRemote {
         list: String?,
     ): TodoParseAnswer
 
+    /** Reads plain words into the todos they ask for; writes nothing. */
+    suspend fun compose(
+        text: String,
+        list: String?,
+    ): TodoComposeAnswer
+
+    suspend fun putBlob(
+        bytes: ByteArray,
+        contentType: String,
+    ): TodoBlob
+
     suspend fun events(
         after: Long,
         wait: Int,
@@ -84,7 +110,12 @@ class ApiTodosRemote(
 
     override suspend fun query(request: TodoQueryRequest) = api.queryTodos(request)
 
-    override suspend fun runView(id: String) = api.runTodoView(id)
+    override suspend fun runView(
+        id: String,
+        cursor: String?,
+    ) = api.runTodoView(id, cursor)
+
+    override suspend fun today() = api.getTodosToday()
 
     override suspend fun detail(ref: String) = api.getTodo(ref)
 
@@ -99,6 +130,16 @@ class ApiTodosRemote(
         text: String,
         list: String?,
     ) = api.parseTodo(TodoParseRequest(text, list))
+
+    override suspend fun compose(
+        text: String,
+        list: String?,
+    ) = api.composeTodos(TodoComposeRequest(text, list))
+
+    override suspend fun putBlob(
+        bytes: ByteArray,
+        contentType: String,
+    ) = api.putTodoBlob(bytes, contentType)
 
     override suspend fun events(
         after: Long,
@@ -122,13 +163,32 @@ private data class OutboxFile(
 
 /** A todo the person added that the server has not shown back yet. */
 data class PendingTodo(
-    val id: String,
+    val todo: Todo,
+    /** As this phone reads it: an encrypted one's real title. */
     val title: String,
-    val listId: String?,
-    val parentId: String?,
     /** The page it was added on, which draws it until a read of that page holds it. */
     val pageKey: String?,
-    val encrypted: Boolean = false,
+)
+
+/**
+ * A change of the person's that what the server last answered does not show yet: drawn over it from the moment it is
+ * made until a read that began after the server took it.
+ */
+data class DrawnChange(
+    val changeId: String,
+    val ops: List<JsonObject>,
+    /** The page an added todo is drawn on; null for one that page would not show. */
+    val pageKey: String? = null,
+    val applied: Boolean = false,
+    /** The todos the server answered the change with: their own copies say it already. */
+    val answered: Set<String> = emptySet(),
+)
+
+/** How a list's page is arranged on this phone; the values are the query's own. */
+@Serializable
+data class PageOrder(
+    val group: String = "none",
+    val sort: String = "hand",
 )
 
 /** A todo ticked during the tick grace: the change that ticked it, and the day it had then. */
@@ -153,9 +213,10 @@ sealed interface TickPress {
 /** A page's rows as the server last answered. */
 data class TodoPage(
     val todos: List<Todo> = emptyList(),
-    val groups: List<com.frederikberg.pai.contract.TodoQueryGroup> = emptyList(),
+    val groups: List<TodoQueryGroup> = emptyList(),
     val total: Int = 0,
-    val more: Boolean = false,
+    /** Where the rows after these begin; null when these are all. */
+    val cursor: String? = null,
     val loaded: Boolean = false,
     val failed: Boolean = false,
 )
@@ -166,10 +227,12 @@ data class TodosState(
     val pages: Map<String, TodoPage> = emptyMap(),
     val details: Map<String, TodoDetail> = emptyMap(),
     val detailFailed: Set<String> = emptySet(),
-    /** What the person did locally, by todo id, until the server's own copy says the same. */
-    val status: Map<String, TodoStatus> = emptyMap(),
-    val titles: Map<String, String> = emptyMap(),
-    val pending: List<PendingTodo> = emptyList(),
+    /** The person's desk; null until it was read once. */
+    val desk: TodoDesk? = null,
+    /** What the person did and the answers above do not show yet, oldest first. */
+    val drawn: List<DrawnChange> = emptyList(),
+    /** How each list is arranged, by its page's key, where that is not by hand. */
+    val orders: Map<String, PageOrder> = emptyMap(),
     /** How many changes wait to be sent. */
     val queued: Int = 0,
     /** A sentence for the person: a change the server refused. */
@@ -182,9 +245,35 @@ data class TodosState(
     val keyOnPhone: Boolean = false,
     /** The words of the envelopes on screen that open with the key, by envelope; kept in memory only. */
     val opened: Map<String, String> = emptyMap(),
-    /** Todos the person encrypted (true) or decrypted (false) here, until the server's copy says the same. */
-    val sealing: Map<String, Boolean> = emptyMap(),
-)
+    /** The title of a todo the server refused to add, for the add line to have it back. */
+    val refusedLine: String? = null,
+) {
+    private val edits: Map<String, List<JsonObject>> by lazy {
+        val byTodo = HashMap<String, MutableList<JsonObject>>()
+        drawn.forEach { change ->
+            change.ops.forEach { op ->
+                val id = op.text("todo") ?: op.text("item")
+                if (id != null && id !in change.answered) byTodo.getOrPut(id) { ArrayList() }.add(op)
+            }
+        }
+        byTodo
+    }
+
+    /** The todos added here that no answer holds yet. */
+    val created: List<Todo> by lazy { pending.map { it.todo } }
+
+    val pending: List<PendingTodo> by lazy {
+        drawn.flatMap { change ->
+            change.ops.filter { it.text("op") == "todo.create" }.map { op ->
+                val todo = latest(createdTodo(op, me?.prefs?.defaultListId))
+                PendingTodo(todo, todo.sealedTitle?.let { opened[it] } ?: todo.title, change.pageKey)
+            }
+        }
+    }
+
+    /** [todo] with everything the person did to it since the server's copy was made. */
+    fun latest(todo: Todo): Todo = edits[todo.id].orEmpty().fold(todo) { it, op -> it.with(op) }
+}
 
 /**
  * Todos for one sign-in: the person's lists and views, the pages they open, the todo sheet, and a queue
@@ -201,7 +290,7 @@ class TodosStore(
     /** Fires when the account stream (re)connects: the moment a send that waited for the network retries. */
     private val retryOn: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
     private val io: CoroutineContext = Dispatchers.IO,
-    private val newId: () -> String = { UUID.randomUUID().toString() },
+    internal val newId: () -> String = { UUID.randomUUID().toString() },
     /** The person's key while this phone holds it: encrypted todos are opened and written with it. */
     private val key: StateFlow<E2EKey?> = MutableStateFlow(null),
 ) {
@@ -215,6 +304,7 @@ class TodosStore(
     private val guard = Any()
     private val outbox = ArrayDeque<QueuedChange>()
     private val sending = Mutex()
+    private val readingMore = Mutex()
     private var retryAttempt = 0
     private var retryJob: Job? = null
 
@@ -224,6 +314,9 @@ class TodosStore(
     private val heldReads = LinkedHashMap<String, () -> Unit>()
 
     @Volatile private var graceJob: Job? = null
+
+    /** What the latest changes did, by id, so an Undo knows which todos it brings back or takes away. */
+    private val recent = LinkedHashMap<String, List<JsonObject>>()
 
     private val watching = MutableStateFlow(false)
     private var openPage: String? = null
@@ -266,6 +359,7 @@ class TodosStore(
             page?.let { showCached(it) }
             if (_state.value.me == null) loadMe()
             page?.let { load(it) }
+            loadDesk()
             ref?.let { loadDetail(it) }
         }
     }
@@ -294,16 +388,22 @@ class TodosStore(
     private suspend fun showCached(key: String) {
         if (_state.value.pages[key]?.loaded == true) return
         val kept = withContext(io) { cache.read(pageDoc(key), TodoQueryAnswer.serializer()) } ?: return
-        val page = TodoPage(kept.todos, kept.groups, kept.total, kept.nextCursor != null, loaded = true)
+        val page = TodoPage(kept.todos, kept.groups, kept.total, kept.nextCursor, loaded = true)
         _state.update { if (it.pages[key]?.loaded == true) it else opened(it.copy(pages = it.pages + (key to page))) }
     }
 
-    /** Reads the page [key] (`l/<list id>` or `v/<view id>`); a failed read keeps what the page showed. */
+    /**
+     * Reads the page [key]: `l/<list id>`, `v/<view id>`, or `q/<query>` for any query of the server's language (a
+     * tag's page is `q/tag:name`). As many rows as were shown are read again; a failed read keeps what the page showed.
+     */
     suspend fun load(key: String) {
         try {
-            val answer = answerOf(key)
-            val page = TodoPage(answer.todos, answer.groups, answer.total, answer.nextCursor != null, loaded = true)
             val shown = _state.value.pages[key]?.takeIf { it.loaded }
+            var answer = answerOf(key)
+            while (answer.nextCursor != null && answer.todos.size < (shown?.todos?.size ?: 0)) {
+                answer = answer.followedBy(answerOf(key, answer.nextCursor))
+            }
+            val page = TodoPage(answer.todos, answer.groups, answer.total, answer.nextCursor, loaded = true)
             if (shown != null && graceJob != null) {
                 // The rows stay where they are; their words and dates are the answer's already.
                 val fresh = answer.todos.associateBy { it.id }
@@ -330,19 +430,102 @@ class TodosStore(
         }
     }
 
-    private suspend fun answerOf(key: String): TodoQueryAnswer {
+    /** Reads the rows after the ones the page [key] shows; nothing when it shows them all or reads some already. */
+    suspend fun loadMore(key: String) {
+        val shown = _state.value.pages[key] ?: return
+        val cursor = shown.cursor ?: return
+        if (!readingMore.tryLock()) return
+        try {
+            val next = answerOf(key, cursor)
+            _state.update { s ->
+                val now = s.pages[key]?.takeIf { it.cursor == cursor } ?: return@update s
+                val all = TodoQueryAnswer(now.todos, now.groups, now.total).followedBy(next)
+                opened(
+                    s.copy(
+                        pages =
+                            s.pages + (
+                                key to
+                                    now.copy(
+                                        todos = all.todos,
+                                        groups = all.groups,
+                                        cursor = all.nextCursor,
+                                    )
+                            ),
+                    ),
+                )
+            }
+        } catch (e: ApiError) {
+            // The rows that are there stay; reaching the end again asks again.
+        } finally {
+            readingMore.unlock()
+        }
+    }
+
+    private fun TodoQueryAnswer.followedBy(next: TodoQueryAnswer): TodoQueryAnswer {
+        val ids = todos.map { it.id }.toSet()
+        val more = next.groups.associateBy { it.key }
+        val known = groups.map { it.key }.toSet()
+        return next.copy(
+            todos = todos + next.todos.filter { it.id !in ids },
+            groups =
+                groups.map { g -> more[g.key]?.let { g.copy(ids = (g.ids + it.ids).distinct()) } ?: g } +
+                    next.groups.filter { it.key !in known },
+        )
+    }
+
+    private suspend fun answerOf(
+        key: String,
+        cursor: String? = null,
+    ): TodoQueryAnswer {
         val me = _state.value.me
+        val order = _state.value.orders[key] ?: PageOrder()
+
+        suspend fun run(q: String) =
+            remote.query(TodoQueryRequest(q, group = order.group, tree = "fold", sort = order.sort, cursor = cursor))
         return when {
-            key.startsWith("l/") ->
-                remote.query(TodoQueryRequest(q = "list:${key.removePrefix("l/")}", group = "none", tree = "fold"))
+            key.startsWith("l/") -> run("list:${key.removePrefix("l/")}")
+            key.startsWith("q/") -> run(key.removePrefix("q/"))
             key.startsWith("v/") -> {
                 val id = key.removePrefix("v/")
                 if (me?.views?.none { it.id == id } == true) throw ApiError.Http(404, "Not Found")
-                remote.runView(id)
+                remote.runView(id, cursor)
             }
             else -> throw ApiError.Http(404, "Not Found")
         }
     }
+
+    /** Arranges the page [key] and reads it again; kept on this phone. */
+    fun arrange(
+        key: String,
+        order: PageOrder,
+    ) {
+        _state.update { it.copy(orders = if (order == PageOrder()) it.orders - key else it.orders + (key to order)) }
+        scope.launch {
+            withContext(io) { files.write(ORDERS_DOC, ORDERS, _state.value.orders) }
+            load(key)
+        }
+    }
+
+    /** Reads the desk; during the tick grace its order waits like a page's. */
+    suspend fun loadDesk() {
+        try {
+            val answer = remote.today()
+            val desk = TodoDesk(answer.desk, answer.todos)
+            val shown = _state.value.desk
+            if (shown != null && graceJob != null) {
+                _state.update { opened(it.copy(desk = shown.copy(todos = shown.todos + answer.todos))) }
+                synchronized(guard) { heldReads["desk"] = { _state.update { opened(it.copy(desk = desk)) } } }
+            } else {
+                synchronized(guard) { heldReads.remove("desk") }
+                _state.update { opened(it.copy(desk = desk)) }
+            }
+        } catch (e: ApiError) {
+            // What the desk showed stays; without any, the page is drawn without one.
+        }
+    }
+
+    /** Everything on screen, read again because the person asked. */
+    suspend fun refresh() = readAgain()
 
     /** The todo with its subtasks, for the sheet; [ref] is its number or id. */
     suspend fun loadDetail(ref: String) {
@@ -375,6 +558,7 @@ class TodosStore(
     private suspend fun readAgain() {
         loadMe()
         openPage?.let { load(it) }
+        if (openPage != null) loadDesk()
         openRef?.let { loadDetail(it) }
     }
 
@@ -398,9 +582,9 @@ class TodosStore(
     // ---- writing
 
     /** Ticks [todo] done; returns the change's id. */
-    fun complete(todo: Todo) = change(todo.id, TodoStatus.Done, "todo.complete", "Done: ${loggedTitle(todo)}")
+    fun complete(todo: Todo) = submit(listOf(TodoOps.complete(todo.id)), "Done: ${loggedTitle(todo)}")
 
-    fun reopen(todo: Todo) = change(todo.id, TodoStatus.Open, "todo.reopen", "Reopened: ${loggedTitle(todo)}")
+    fun reopen(todo: Todo) = submit(listOf(TodoOps.reopen(todo.id)), "Reopened: ${loggedTitle(todo)}")
 
     /** How a change summary names [todo]: the summary is stored in the clear, so an encrypted todo is its placeholder. */
     private fun loggedTitle(todo: Todo) =
@@ -417,7 +601,7 @@ class TodosStore(
         if (held != null) {
             _state.update { it.copy(ticked = it.ticked - todo.id) }
             restartGrace()
-            if (todo.repeat != null && todo.status.isOpen) {
+            if (todo.repeat != null) {
                 scope.launch { undo(held.changeId) }
                 return TickPress.Undone
             }
@@ -442,7 +626,19 @@ class TodosStore(
         sending.withLock { }
         if (withdraw(changeId)) return
         try {
-            remote.undo(changeId, newId())
+            val answer = remote.undo(changeId, newId())
+            val ops = synchronized(guard) { recent[changeId] }.orEmpty()
+            val made = ops.filter { it.text("op") == "todo.create" }.mapNotNull { it.text("id") }.toSet()
+            val touched = ops.mapNotNull { it.text("todo") }.toSet()
+            _state.update {
+                val fresh = it.with(answer.todos)
+                fresh.copy(
+                    drawn = it.drawn.filterNot { d -> d.changeId == changeId },
+                    ticked = it.ticked - touched,
+                    // Its rows go now, also while a tick keeps the page from moving.
+                    pages = fresh.pages.mapValues { (_, p) -> p.without(made) },
+                )
+            }
             readAgain()
         } catch (e: ApiError) {
             _state.update { it.copy(notice = e.userMessage) }
@@ -458,8 +654,14 @@ class TodosStore(
                 outbox.remove(change)
                 change to outbox.size
             }
-        val ids = change.ops.mapNotNull { (it["todo"] as? JsonPrimitive)?.content }.toSet()
-        _state.update { it.copy(queued = left, status = it.status - ids, sealing = it.sealing - ids) }
+        val ids = change.ops.mapNotNull { it.text("todo") }.toSet()
+        _state.update {
+            it.copy(
+                queued = left,
+                drawn = it.drawn.filterNot { d -> d.changeId == changeId },
+                ticked = it.ticked - ids,
+            )
+        }
         persist()
         return true
     }
@@ -495,22 +697,25 @@ class TodosStore(
         _state.update { it.copy(ticked = emptyMap(), graceEnds = it.graceEnds + 1) }
     }
 
-    private fun change(
-        id: String,
-        status: TodoStatus,
-        op: String,
-        summary: String,
-    ): String {
-        _state.update { it.copy(status = it.status + (id to status)) }
-        return enqueue(
-            listOf(
-                buildJsonObject {
-                    put("op", op)
-                    put("todo", id)
+    /** This state with the server's newer copies of [todos] wherever one of them is shown. */
+    private fun TodosState.with(todos: List<Todo>): TodosState {
+        if (todos.isEmpty()) return this
+        val fresh = todos.associateBy { it.id }
+
+        fun Todo.fresh() = fresh[id]?.copy(context = context, foldedIds = foldedIds) ?: this
+        return copy(
+            pages = pages.mapValues { (_, page) -> page.copy(todos = page.todos.map { it.fresh() }) },
+            desk = desk?.let { d -> d.copy(todos = d.todos + fresh) },
+            details =
+                details.mapValues { (_, d) ->
+                    d.copy(todo = d.todo.fresh(), children = d.children?.map { it.fresh() })
                 },
-            ),
-            summary,
         )
+    }
+
+    private fun TodoPage.without(ids: Set<String>): TodoPage {
+        val gone = todos.count { it.id in ids }
+        return if (gone == 0) this else copy(todos = todos.filterNot { it.id in ids }, total = total - gone)
     }
 
     /** Renames [todo]; an encrypted one's new title is sealed, and one this phone cannot open is left alone. */
@@ -521,23 +726,15 @@ class TodosStore(
         val row = TodoRows.rowOf(todo, _state.value)
         val text = title.trim()
         if (text.isEmpty() || text == row.title || row.locked) return
-        val set =
-            if (row.encrypted) {
-                val sealed = key.value?.sealField("title", text) ?: return
-                buildJsonObject { put("sealed_title", sealed) }
-            } else {
-                buildJsonObject { put("title", text) }
-            }
-        _state.update { it.copy(titles = it.titles + (todo.id to text)) }
-        enqueue(
-            listOf(
-                buildJsonObject {
-                    put("op", "todo.update")
-                    put("todo", todo.id)
-                    put("set", set)
-                },
-            ),
+        if (!row.encrypted) {
+            submit(listOf(TodoOps.update(todo.id, buildJsonObject { put("title", text) })), "Renamed")
+            return
+        }
+        val sealed = key.value?.sealField("title", text) ?: return
+        submit(
+            listOf(TodoOps.update(todo.id, buildJsonObject { put("sealed_title", sealed) })),
             "Renamed",
+            words = mapOf(sealed to text),
         )
     }
 
@@ -583,9 +780,7 @@ class TodosStore(
                         parentId?.let { put("parent", JsonPrimitive(it)) }
                     },
             )
-        val shown = answer?.title?.takeIf { it.isNotBlank() } ?: line
-        _state.update { it.copy(pending = it.pending + PendingTodo(id, shown, listId, parentId, pageKey)) }
-        enqueue(listOf(op), "Added: $shown")
+        submit(listOf(op), "Added: ${op.text("title")}", pageKey)
     }
 
     /**
@@ -609,10 +804,7 @@ class TodosStore(
                 listId?.let { put("list", it) }
                 parentId?.let { put("parent", it) }
             }
-        _state.update {
-            it.copy(pending = it.pending + PendingTodo(id, line, listId, parentId, pageKey, encrypted = true))
-        }
-        enqueue(listOf(op), "Added: $ENCRYPTED_TITLE")
+        submit(listOf(op), "Added: $ENCRYPTED_TITLE", pageKey, words = mapOf(sealed to line))
     }
 
     /**
@@ -629,22 +821,26 @@ class TodosStore(
         if (row.encrypted == on || row.locked) return null
         val body = TodoRows.bodyOf(todo, _state.value) ?: return null
         val text = body.takeIf { it.isNotBlank() }
+        val words = HashMap<String, String>()
+
+        fun seal(
+            field: String,
+            value: String,
+        ) = held.sealField(field, value).also { words[it] = value }
         val op =
             buildJsonObject {
                 put("todo", todo.id)
                 if (on) {
                     put("op", "todo.encrypt")
-                    put("sealed_title", held.sealField("title", row.title))
-                    text?.let { put("sealed_body", held.sealField("body", it)) }
+                    put("sealed_title", seal("title", row.title))
+                    text?.let { put("sealed_body", seal("body", it)) }
                 } else {
                     put("op", "todo.decrypt")
                     put("title", row.title)
                     text?.let { put("body", it) }
                 }
             }
-        // The words stay drawn from what this phone knows while the change travels.
-        _state.update { it.copy(sealing = it.sealing + (todo.id to on), titles = it.titles + (todo.id to row.title)) }
-        return enqueue(listOf(op), if (on) "Encrypted" else "Decrypted")
+        return submit(listOf(op), if (on) "Encrypted" else "Decrypted", words = words)
     }
 
     /** [state] with every envelope it shows opened, as far as [held] opens them. */
@@ -661,6 +857,17 @@ class TodosStore(
             todo.parent?.sealedTitle?.let { wanted[it] = "title" }
         }
         state.pages.values.forEach { it.todos.forEach(::want) }
+        state.desk
+            ?.todos
+            ?.values
+            ?.forEach(::want)
+        state.drawn.forEach { change ->
+            change.ops.forEach { op ->
+                val fields = op["set"] as? JsonObject ?: op
+                fields.text("sealed_title")?.let { wanted[it] = "title" }
+                fields.text("sealed_body")?.let { wanted[it] = "body" }
+            }
+        }
         state.details.values.forEach { detail ->
             want(detail.todo)
             detail.children?.forEach(::want)
@@ -672,29 +879,63 @@ class TodosStore(
         return if (fresh.isEmpty()) state else state.copy(opened = state.opened + fresh)
     }
 
+    internal suspend fun compose(
+        text: String,
+        list: String?,
+    ) = remote.compose(text, list)
+
+    /** [value] as an envelope of the person's key; null while this phone does not hold it. */
+    internal fun seal(
+        field: String,
+        value: String,
+    ): String? = key.value?.sealField(field, value)
+
+    /** Brings a file to the server for an op that names it; null when it did not get there. */
+    suspend fun upload(
+        bytes: ByteArray,
+        contentType: String,
+    ): TodoBlob? =
+        try {
+            remote.putBlob(bytes, contentType)
+        } catch (e: ApiError) {
+            null
+        }
+
     fun noticeShown() = _state.update { it.copy(notice = null) }
+
+    /** The add line has taken [TodosState.refusedLine] over. */
+    fun refusedLineTaken() = _state.update { it.copy(refusedLine = null) }
 
     /**
      * Queues [ops], one change of the person's, and returns its id, which [undo] takes back. The one way a write
-     * leaves this phone: it is kept across restarts, sent in order, and repeated until the server has answered.
-     * [summary] is what the server's log calls it.
+     * leaves this phone: drawn at once over every page, the desk and the sheets ([TodosState.latest]), kept across
+     * restarts, sent in order, and repeated until the server has answered. A refusal takes the drawing back and says
+     * why in [TodosState.notice].
+     *
+     * [summary] is what the server's log calls it, in the clear: never the words of an encrypted todo. [pageKey] is
+     * the page an added todo is drawn on. [words] are the plain words of the envelopes in [ops], kept in memory only.
      */
     internal fun submit(
         ops: List<JsonObject>,
         summary: String,
-    ): String = enqueue(ops, summary)
-
-    private fun enqueue(
-        ops: List<JsonObject>,
-        summary: String,
+        pageKey: String? = null,
+        words: Map<String, String> = emptyMap(),
     ): String {
         val change = QueuedChange(newId(), ops, summary)
         val queued =
             synchronized(guard) {
                 outbox.addLast(change)
+                recent[change.changeId] = ops
+                if (recent.size > RECENT) recent.remove(recent.keys.first())
                 outbox.size
             }
-        _state.update { it.copy(queued = queued) }
+        _state.update {
+            it.copy(
+                queued = queued,
+                drawn = it.drawn + DrawnChange(change.changeId, ops, pageKey),
+                opened = it.opened + words,
+            )
+        }
         scope.launch {
             persist()
             drain()
@@ -704,6 +945,7 @@ class TodosStore(
 
     private suspend fun restore() {
         val kept = withContext(io) { files.read(OUTBOX_DOC, OutboxFile.serializer()) }
+        val orders = withContext(io) { files.read(ORDERS_DOC, ORDERS) }.orEmpty()
         val cachedMe = withContext(io) { cache.read(ME_DOC, TodosMe.serializer()) }
         // A change queued before the file was read stays behind the ones that were already waiting.
         val queued =
@@ -715,7 +957,18 @@ class TodosStore(
                 outbox.size
             }
         restored = true
-        _state.update { it.copy(me = it.me ?: cachedMe, queued = queued) }
+        _state.update { s ->
+            val here = s.drawn.map { it.changeId }.toSet()
+            val waiting = kept?.changes.orEmpty().filter { it.changeId !in here }
+            opened(
+                s.copy(
+                    me = s.me ?: cachedMe,
+                    queued = queued,
+                    orders = orders + s.orders,
+                    drawn = waiting.map { DrawnChange(it.changeId, it.ops) } + s.drawn,
+                ),
+            )
+        }
     }
 
     private suspend fun persist() {
@@ -739,8 +992,8 @@ class TodosStore(
             while (true) {
                 val next = synchronized(guard) { outbox.firstOrNull() } ?: break
                 try {
-                    remote.apply(TodoChangeRequest(next.changeId, next.ops, next.summary))
-                    accepted(next)
+                    val answer = remote.apply(TodoChangeRequest(next.changeId, next.ops, next.summary))
+                    accepted(next, answer.todos)
                     sent = true
                 } catch (e: ApiError) {
                     when {
@@ -758,20 +1011,42 @@ class TodosStore(
             retryAttempt = 0
         }
         if (!sent) return
+        val seen =
+            _state.value.drawn
+                .filter { it.applied }
+                .map { it.changeId }
+                .toSet()
         readAgain()
-        // The server's copy is the truth once the page was read after the last change; until then what
-        // the person did stays drawn.
+        // A read that began after the server took a change shows it; only then does its drawing go.
         val page = openPage?.let { _state.value.pages[it] }
-        if (synchronized(guard) { outbox.isEmpty() } && (page == null || !page.failed)) {
-            _state.update {
-                it.copy(status = emptyMap(), titles = emptyMap(), pending = emptyList(), sealing = emptyMap())
+        if (page?.failed == true) return
+        val settle = { _state.update { it.copy(drawn = it.drawn.filterNot { d -> d.changeId in seen }) } }
+        val held =
+            synchronized(guard) {
+                val waits = graceJob != null
+                if (waits) heldReads["drawn:${seen.firstOrNull()}"] = settle
+                waits
             }
-        }
+        if (!held) settle()
     }
 
-    private suspend fun accepted(change: QueuedChange) {
+    private suspend fun accepted(
+        change: QueuedChange,
+        todos: List<Todo> = emptyList(),
+    ) {
         val left = synchronized(guard) { outbox.remove(change).let { outbox.size } }
-        _state.update { it.copy(queued = left) }
+        val answered = todos.map { it.id }.toSet()
+        _state.update { s ->
+            opened(
+                s.with(todos).copy(
+                    queued = left,
+                    drawn =
+                        s.drawn.map {
+                            if (it.changeId == change.changeId) it.copy(applied = true, answered = answered) else it
+                        },
+                ),
+            )
+        }
         persist()
     }
 
@@ -784,16 +1059,17 @@ class TodosStore(
         val ids =
             change.ops
                 .mapNotNull {
-                    (it["todo"] as? JsonPrimitive)?.content
-                        ?: (it["id"] as? JsonPrimitive)?.content
+                    it.text("todo")
+                        ?: it.text("id")
                 }.toSet()
         _state.update {
             it.copy(
                 queued = left,
-                status = it.status - ids,
-                titles = it.titles - ids,
-                sealing = it.sealing - ids,
-                pending = it.pending.filterNot { p -> p.id in ids },
+                drawn = it.drawn.filterNot { d -> d.changeId == change.changeId },
+                refusedLine =
+                    change.ops
+                        .firstOrNull { op -> op.text("op") == "todo.create" && "sealed_title" !in op }
+                        ?.text("title") ?: it.refusedLine,
                 ticked = it.ticked - ids,
                 notice = words,
             )
@@ -821,6 +1097,9 @@ class TodosStore(
 
         /** The title the server keeps for an encrypted todo, and the one a change summary names it by. */
         const val ENCRYPTED_TITLE = "Encrypted todo"
+        private const val RECENT = 60
+        private const val ORDERS_DOC = "todos-orders"
+        private val ORDERS = MapSerializer(String.serializer(), PageOrder.serializer())
         private const val OUTBOX_DOC = "todos-outbox"
         private const val ME_DOC = "todos-me"
         private const val FEED_WAIT_SECONDS = 25
@@ -828,6 +1107,8 @@ class TodosStore(
         private const val PARSE_WAIT_MS = 4_000L
         private val RETRY_MS = listOf(3_000L, 10_000L, 30_000L, 60_000L)
 
-        fun pageDoc(key: String) = "todos-page-" + key.replace('/', '-')
+        fun pageDoc(key: String) =
+            "todos-page-" +
+                if (key.startsWith("q/")) "q-" + key.hashCode().toUInt().toString(16) else key.replace('/', '-')
     }
 }

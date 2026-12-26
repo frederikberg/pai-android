@@ -32,6 +32,8 @@ data class TodoRow(
 data class TodoSection(
     val label: String?,
     val rows: List<TodoRow>,
+    /** What the server groups by: a horizon, a tag, a day; empty for an ungrouped page. */
+    val key: String = "",
 )
 
 object TodoRows {
@@ -45,54 +47,68 @@ object TodoRows {
         state: TodosState,
         pageKey: String?,
     ): List<TodoSection> {
-        val matched = page.todos.filter { it.context != true }
-        val matchedIds = matched.map { it.id }.toSet()
-        val shown = matched.filterNot { it.parentId != null && it.parentId in matchedIds }
-        val byId = shown.associateBy { it.id }
-
-        fun row(todo: Todo) = rowOf(todo, state)
+        val list = pageKey?.takeIf { it.startsWith("l/") }?.removePrefix("l/")
+        val matched =
+            page.todos
+                .filter { it.context != true }
+                .map { rowOf(it, state) }
+                // Deleted or moved to another list here, before the server's next answer says so.
+                .filter { it.todo.status != TodoStatus.Deleted && (list == null || it.todo.listId == list) }
+        val matchedIds = matched.map { it.todo.id }.toSet()
+        val shown = matched.filterNot { it.todo.parentId != null && it.todo.parentId in matchedIds }
+        val byId = shown.associateBy { it.todo.id }
         val sections =
             if (page.groups.isEmpty()) {
-                listOf(TodoSection(null, shown.map(::row)))
+                listOf(TodoSection(null, shown))
             } else {
                 page.groups
-                    .map { g ->
-                        TodoSection(g.label.takeIf { it.isNotBlank() }, g.ids.mapNotNull(byId::get).map(::row))
-                    }.filter { it.rows.isNotEmpty() }
+                    .map { g -> TodoSection(g.label.takeIf { it.isNotBlank() }, g.ids.mapNotNull(byId::get), g.key) }
+                    .filter { it.rows.isNotEmpty() }
             }
+        val here = page.todos.map { it.id }.toSet()
         val added =
             state.pending
-                .filter { it.pageKey == pageKey && it.parentId == null }
-                .map {
-                    TodoRow(
-                        pendingTodo(it.id, it.title, it.listId),
-                        it.title,
-                        done = false,
-                        pending = true,
-                        encrypted = it.encrypted,
-                    )
-                }
-        return if (added.isEmpty()) sections else listOf(TodoSection(null, added)) + sections
+                .filter { it.pageKey == pageKey && it.todo.parentId == null && it.todo.id !in here }
+                .map { rowOf(it.todo, state).copy(pending = true) }
+        return when {
+            added.isEmpty() -> sections
+            // An ungrouped page takes them on top of its one section.
+            page.groups.isEmpty() -> listOf(TodoSection(null, added + shown))
+            else -> listOf(TodoSection(null, added)) + sections
+        }
+    }
+
+    /** How many todos the page [key] holds, with what the person did since it was read. */
+    fun count(
+        page: TodoPage,
+        state: TodosState,
+        pageKey: String?,
+    ): Int {
+        val rows = sections(page, state, pageKey).flatMap { it.rows }
+        val shown =
+            page.todos.count {
+                it.context != true &&
+                    it.parentId.let { p -> p == null || page.todos.none { t -> t.id == p } }
+            }
+        return (page.total - shown + rows.count { !it.done }).coerceAtLeast(0)
     }
 
     fun rowOf(
         todo: Todo,
         state: TodosState,
     ): TodoRow {
-        val status = state.status[todo.id] ?: todo.status
+        val latest = state.latest(todo)
         val ticked = state.ticked[todo.id]
-        val opened = todo.sealedTitle?.let { state.opened[it] }
-        val title = state.titles[todo.id] ?: opened ?: todo.title
-        val encrypted = state.sealing[todo.id] ?: (todo.sealedTitle != null)
+        val opened = latest.sealedTitle?.let { state.opened[it] }
         return TodoRow(
-            todo,
-            title,
-            done = status != TodoStatus.Open || ticked != null,
+            latest,
+            opened ?: latest.title,
+            done = !latest.status.isOpen || ticked != null,
             justTicked = ticked != null,
             movedOn = ticked != null && todo.repeat != null && todo.status.isOpen && todo.whenDay?.date != ticked.day,
-            encrypted = encrypted,
-            locked = encrypted && todo.sealedTitle != null && opened == null && state.titles[todo.id] == null,
-            parentTitle = todo.parent?.let { p -> p.sealedTitle?.let { state.opened[it] } ?: p.title },
+            encrypted = latest.sealedTitle != null,
+            locked = latest.sealedTitle != null && opened == null,
+            parentTitle = latest.parent?.let { p -> p.sealedTitle?.let { state.opened[it] } ?: p.title },
         )
     }
 
@@ -103,6 +119,11 @@ object TodoRows {
     fun bodyOf(
         todo: Todo,
         state: TodosState,
+    ): String? = wordsOf(state.latest(todo), state)
+
+    private fun wordsOf(
+        todo: Todo,
+        state: TodosState,
     ): String? =
         when {
             todo.sealedBody != null -> state.opened[todo.sealedBody]
@@ -110,12 +131,6 @@ object TodoRows {
             todo.body == null && todo.bodyPreview.isNotEmpty() -> null
             else -> todo.body.orEmpty()
         }
-
-    private fun pendingTodo(
-        id: String,
-        title: String,
-        listId: String?,
-    ) = Todo(id = id, title = title, listId = listId.orEmpty())
 
     /**
      * The words under a title: the day, the deadline, the horizon, tags and what it belongs to. [next]: the day
