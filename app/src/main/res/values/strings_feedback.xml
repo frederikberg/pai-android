@@ -1,4 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feedback_title">Report a problem</string>
+    <string name="feedback_lead">Say in your own words what went wrong or what you wish for. It goes to the person who looks after your PAI.</string>
+    <string name="feedback_placeholder">What happened?</string>
+    <string name="feedback_draft">Kept as a draft</string>
+    <string name="feedback_dictate">Dictate</string>
+    <string name="feedback_send">Send</string>
+    <string name="feedback_sending">Sending…</string>
+    <string name="feedback_discard">Discard</string>
+    <string name="feedback_pictures">Pictures</string>
+    <string name="feedback_add_picture">Add a picture</string>
+    <string name="feedback_take_photo">Take a photo</string>
+    <string name="feedback_screen_before">The screen before</string>
+    <string name="feedback_picture">Picture %1$d</string>
+    <string name="feedback_remove_picture">Remove %1$s</string>
+    <string name="feedback_full">%1$d is the most one report takes.</string>
+    <string name="feedback_include_session">Include this session</string>
+    <string name="feedback_session_unnamed">This session</string>
+    <string name="feedback_sent_along">Sent along</string>
+    <string name="feedback_sent">Report sent. Thank you.</string>
+    <string name="feedback_kept">Kept. It is sent when you are online again.</string>
+    <string name="feedback_not_sent">The report was not sent.</string>
+    <string name="feedback_not_sent_title">Not sent</string>
+    <string name="feedback_open">Open</string>
+    <string name="feedback_space_title">Which space is this about?</string>
+    <string name="feedback_space_text">The report goes to the people of that space.</string>
+    <string name="feedback_space_shared">Shared</string>
+    <string name="feedback_no_camera">No app on this phone takes photos.</string>
+    <string name="feedback_crash_title">PAI closed unexpectedly</string>
+    <string name="feedback_crash_text">Sorry about that. You can send what the app noted, so it can be fixed.</string>
+    <string name="feedback_crash_send">Send report</string>
+    <string name="feedback_crash_later">Not now</string>
+    <string name="feedback_crash_show">Show what is sent</string>
+    <string name="feedback_crash_words">Crash report</string>
 </resources>
