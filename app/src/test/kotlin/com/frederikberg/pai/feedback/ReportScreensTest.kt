@@ -110,7 +110,8 @@ class ReportScreensTest {
             "feedback-empty",
             prepare = { onNodeWithTag(ReportTags.SEND).assertIsNotEnabled() },
         ) {
-            Page(view(Report("1"), null))
+            // The picture the app took by itself says nothing without words.
+            Page(view(Report("1", files = listOf(screen)), null))
         }
     }
 

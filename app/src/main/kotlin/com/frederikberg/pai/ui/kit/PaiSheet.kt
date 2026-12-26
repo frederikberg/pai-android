@@ -39,9 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
@@ -147,8 +150,11 @@ private const val TALLEST = 0.9f
 
 @Composable
 private fun Handle() {
+    // A press on it closes the sheet, which is what a screen reader has to say.
+    val close = stringResource(R.string.kit_close)
     Box(
         Modifier
+            .semantics { contentDescription = close }
             .padding(
                 top = 10.dp,
                 bottom = 6.dp,

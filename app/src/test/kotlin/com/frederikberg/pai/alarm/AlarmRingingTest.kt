@@ -37,6 +37,10 @@ class AlarmRingingTest {
         AlarmRinging.show(context, "a1", "Wake up")
         val manager = context.getSystemService(NotificationManager::class.java)
         // An ungrouped one is bundled by Android 16 with whatever else the app shows, and then opens no screen.
-        assertNotNull(manager.activeNotifications.single().notification.group)
+        assertNotNull(
+            manager.activeNotifications
+                .single()
+                .notification.group,
+        )
     }
 }

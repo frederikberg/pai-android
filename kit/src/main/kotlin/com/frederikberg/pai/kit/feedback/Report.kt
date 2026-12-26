@@ -40,8 +40,6 @@ data class Report(
     /** Something the person wrote or added is in it. */
     val isWorthKeeping: Boolean get() = text.isNotBlank() || files.any { !it.isScreen }
 
-    val canSend: Boolean get() = text.isNotBlank() || files.isNotEmpty()
-
     /** It waits for the person, not for the network. */
     val needsPerson: Boolean get() = refusal != null || spaces.isNotEmpty()
 

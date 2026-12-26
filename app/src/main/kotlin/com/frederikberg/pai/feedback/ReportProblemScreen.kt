@@ -110,7 +110,7 @@ fun ReportScreen(
                         state.restored &&
                             !state.sending &&
                             dictation == null &&
-                            (field.text.isNotBlank() || draft.files.isNotEmpty()),
+                            (field.text.isNotBlank() || draft.isWorthKeeping),
                 )
                 MoreButton {
                     Item(

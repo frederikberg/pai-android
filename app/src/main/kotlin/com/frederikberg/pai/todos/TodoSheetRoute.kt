@@ -522,7 +522,7 @@ private fun Choices(
                 onClose = close,
             )
         Choice.Reminder ->
-            ReminderSheet(todo.whenDay?.time != null, today, { chosen ->
+            ReminderSheet(todo.whenDay?.time != null, today, TodoReminders.proposed(todo.whenDay), { chosen ->
                 val reminder =
                     when (chosen) {
                         ReminderChoice.AtItsTime -> Reminder.Before(0)

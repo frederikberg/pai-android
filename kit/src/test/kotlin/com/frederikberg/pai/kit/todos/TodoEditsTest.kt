@@ -253,4 +253,17 @@ class TodoEditsTest {
             store.removeLink(settled().links.single())
             assertEquals(emptyList<Any>(), settled().links)
         }
+
+    @Test
+    fun theMomentOfferedForAReminderIsAlwaysAhead() {
+        fun offered(
+            planned: String?,
+            now: String,
+        ) = TodoReminders.proposed(planned?.let { TodoWhen(it) }, LocalDateTime.parse(now)).toString()
+        assertEquals("the todo's own day", "2026-12-13T09:00", offered("2026-12-13", "2026-12-12T13:45"))
+        assertEquals("later today", "2026-12-12T14:00", offered("2026-12-12", "2026-12-12T13:45"))
+        assertEquals("early in the day", "2026-12-12T09:00", offered(null, "2026-12-12T07:10"))
+        assertEquals("a late todo", "2026-12-12T14:00", offered("2026-12-01", "2026-12-12T13:45"))
+        assertEquals("before midnight", "2026-12-13T09:00", offered(null, "2026-12-12T23:20"))
+    }
 }
