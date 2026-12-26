@@ -1,7 +1,408 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Finding and arranging todos: Go to, search, the settings of Todos. -->
+<!-- Finding and arranging todos: Go to, the days, search, the settings of Todos. -->
 <resources>
     <string name="todos_go_to_title">Go to</string>
+    <string name="todos_go_to_hint">Go to a view, list or tag</string>
+    <string name="todos_go_to_none">Nothing is called that.</string>
+    <string name="todos_favourites">Favourites</string>
+    <string name="todos_more_views">More views</string>
+    <string name="todos_new_list">New list</string>
+    <string name="todos_new_list_hint">Name of the list</string>
+    <string name="todos_new_list_text">Only you see it until you add someone.</string>
+    <string name="todos_new_list_make">Create list</string>
+    <string name="todos_view_broken">It names a list or tag that is gone</string>
+
+    <plurals name="todos_days_late">
+        <item quantity="one">%d day late</item>
+        <item quantity="other">%d days late</item>
+    </plurals>
+    <string name="todos_late">Late</string>
+    <!-- A week by its first day, "Week of 5 Jan". -->
+    <string name="todos_week_of">Week of %s</string>
+    <string name="todos_comes_again">Comes again</string>
+    <string name="todos_ahead_empty">Nothing ahead</string>
+    <string name="todos_ahead_empty_text">A todo with a day or a deadline stands here under it.</string>
+    <string name="todos_log_empty">Nothing done yet</string>
+    <string name="todos_log_empty_text">Whatever you tick is kept here by day.</string>
+    <string name="todos_log_dropped">Dropped</string>
+    <string name="todos_log_skipped">Skipped</string>
+    <!-- Who finished a todo when it was not the person themselves. -->
+    <string name="todos_log_by">by %s</string>
+    <string name="todos_reopened">Open again</string>
+
     <string name="todos_search_title">Search</string>
+    <string name="todos_search_hint">Search todos</string>
+    <string name="todos_search_clear">Clear the search</string>
+    <string name="todos_search_keep">Save as a view</string>
+    <string name="todos_search_help">What can I type here?</string>
+    <string name="todos_search_intro">Type any words of a todo, its tags or its description. Done ones are found too.</string>
+    <string name="todos_search_help_text">Words find todos by what they say. A filter narrows that: tag:garden shows one tag, is:done what you finished. Views, lists and tags that fit are listed with the todos.</string>
+    <string name="todos_search_try">Tap one to try it</string>
+    <string name="todos_search_recent">Recent</string>
+    <!-- The word that was searched, then the one that was typed. -->
+    <string name="todos_search_corrected">Showing “%1$s” for “%2$s”</string>
+    <string name="todos_search_fewer">With fewer of the words</string>
+    <string name="todos_search_none">Nothing found</string>
+    <string name="todos_search_none_text">Try fewer words, or another spelling.</string>
+    <string name="todos_search_failed">The search did not get through</string>
+    <string name="todos_search_add">Add “%s” as a todo</string>
+
     <string name="todos_settings_title">Todos settings</string>
+    <string name="todos_saved_here">Saved on this phone. It is sent once there is a connection.</string>
+    <string name="todos_name">Name</string>
+    <string name="todos_cancel">Cancel</string>
+    <string name="todos_colour">Colour</string>
+    <string name="todos_colour_auto">From its name</string>
+    <string name="todos_colour_auto_tag">From its name, or its parent\'s</string>
+    <string name="todos_symbol">Symbol</string>
+    <string name="todos_symbol_auto">The usual one for its kind</string>
+    <string name="todos_symbol_auto_view">The usual one</string>
+    <plurals name="todos_open_todos">
+        <item quantity="one">%d open todo</item>
+        <item quantity="other">%d open todos</item>
+    </plurals>
+    <plurals name="todos_open">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <!-- "Anna, Ben" and "Carla". -->
+    <string name="todos_and">%1$s and %2$s</string>
+
+    <string name="todos_general">General</string>
+    <string name="todos_general_hint">Where Todos opens, when the day starts</string>
+    <string name="todos_reminders">Reminders</string>
+    <string name="todos_reminders_hint">The ones a todo gets by itself</string>
+    <string name="todos_lists_hint">Where todos live, and who shares them</string>
+    <string name="todos_tags_hint">Names, colours, merging and deleting</string>
+    <string name="todos_views">Views</string>
+    <string name="todos_views_hint">New views, their order and favourites</string>
+    <string name="todos_help_hint">How Todos works, on one page</string>
+
+    <string name="todos_opens_on">Todos opens on</string>
+    <string name="todos_opens_on_text">A new todo goes to this list unless you add it inside another one.</string>
+    <string name="todos_new_go_to">New todos go to</string>
+    <string name="todos_own_list">Your own list</string>
+    <string name="todos_day_starts">The day starts at</string>
+    <string name="todos_day_starts_text">What you finish before that hour still counts for the day before. The first day of the week follows your phone.</string>
+    <string name="todos_time_zone">Time zone</string>
+    <string name="todos_time_zone_hint">City or region</string>
+    <string name="todos_lead">Deadlines show in Today</string>
+    <string name="todos_lead_none">On the day</string>
+    <string name="todos_lead_text">So you see what is due in time to do it. A todo can have its own number of days.</string>
+    <plurals name="todos_lead_days">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+
+    <string name="todos_reminders_text">A day or a time on a todo reminds you of nothing by itself. These reminders are added when you give a todo a day or a deadline; you can take one off any todo. One that falls in your night waits for the morning.</string>
+    <string name="todos_remind_timed">Todos with a time</string>
+    <string name="todos_remind_day">Todos with only a day</string>
+    <string name="todos_remind_deadline">Todos with a deadline</string>
+    <string name="todos_remind_add">Add a reminder</string>
+    <string name="todos_remind_remove">Remove this reminder</string>
+    <string name="todos_remind_where">Where they reach you</string>
+    <string name="todos_remind_where_row">Notification settings</string>
+    <string name="todos_remind_at_time">At its time</string>
+    <!-- %s is a time of day. -->
+    <string name="todos_remind_on_day">On the day at %s</string>
+    <string name="todos_remind_same_day">On the day</string>
+    <string name="todos_remind_at">At</string>
+    <string name="todos_remind_other">Another number</string>
+    <string name="todos_remind_number">Number</string>
+    <string name="todos_remind_minutes">Minutes before</string>
+    <string name="todos_remind_days">Days before</string>
+    <plurals name="todos_minutes_before">
+        <item quantity="one">%d minute before</item>
+        <item quantity="other">%d minutes before</item>
+    </plurals>
+    <plurals name="todos_hours_before">
+        <item quantity="one">%d hour before</item>
+        <item quantity="other">%d hours before</item>
+    </plurals>
+    <plurals name="todos_days_before">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <plurals name="todos_days_before_at">
+        <item quantity="one">%1$d day before at %2$s</item>
+        <item quantity="other">%1$d days before at %2$s</item>
+    </plurals>
+
+    <string name="todos_only_you">Only you</string>
+    <string name="todos_with">With %s</string>
+    <string name="todos_list_gone">This list is gone.</string>
+    <string name="todos_list_for_all">The name, colour and symbol change for %s too.</string>
+    <string name="todos_list_personal">This list is yours alone. Nobody can be added to it; make a new list to share.</string>
+    <string name="todos_list_locked">The list is locked. Unlock it to change anything.</string>
+    <string name="todos_list_fixed">Who sees this list is not decided here.</string>
+    <!-- The owners of the list. -->
+    <string name="todos_list_theirs">This list belongs to %s, who decides about its name and who is on it. Only an owner can take you off it.</string>
+    <string name="todos_people">People</string>
+    <string name="todos_you">%s (you)</string>
+    <string name="todos_their_agents">Their agents</string>
+    <string name="todos_add_person">Add a person</string>
+    <string name="todos_role_owner">Owner</string>
+    <string name="todos_role_owner_text">Everything, and decides who is on the list. An owner can also take you off it.</string>
+    <string name="todos_role_editor">Can edit</string>
+    <string name="todos_role_editor_text">Adds, changes, ticks and deletes todos</string>
+    <string name="todos_role_filer">Can add</string>
+    <string name="todos_role_filer_text">Adds todos and sees only their own</string>
+    <string name="todos_role_viewer">Can read</string>
+    <string name="todos_role_viewer_text">Sees every todo and changes nothing</string>
+    <string name="todos_role_changed">Changed for %s</string>
+    <string name="todos_remove">Take off the list</string>
+    <string name="todos_remove_title">Take %s off the list?</string>
+    <!-- The person, the list. -->
+    <string name="todos_remove_ask">%1$s no longer sees “%2$s” or any todo in it. Todos they added stay on the list.</string>
+    <string name="todos_remove_do">Take off</string>
+    <string name="todos_removed">%1$s is off “%2$s”</string>
+    <string name="todos_lock">Lock the list</string>
+    <string name="todos_lock_text">Nothing on it can be changed until you unlock it.</string>
+    <string name="todos_lock_text_shared">Nobody can add, tick or change anything on it until you unlock it, you included.</string>
+    <string name="todos_leave">Leave this list</string>
+    <string name="todos_leave_title">Leave “%s”?</string>
+    <!-- Everyone who stays, then the owners among them. -->
+    <string name="todos_leave_ask">You no longer see it or its todos. It stays as it is for %1$s. Only %2$s can add you again.</string>
+    <string name="todos_leave_do">Leave</string>
+    <string name="todos_leave_not">Archiving puts the list away for %s too. To leave it to them instead, make someone else an owner first.</string>
+    <string name="todos_archive">Archive this list</string>
+    <string name="todos_archive_text">Archiving puts the list away with its todos. Nothing is deleted.</string>
+    <string name="todos_archive_title">Archive “%s”?</string>
+    <!-- "3 open todos". -->
+    <string name="todos_archive_ask">The list goes away with its %s. Nothing is deleted, but there is no page for archived lists: take it back with Undo right after.</string>
+    <!-- "3 open todos", then the others on the list. -->
+    <string name="todos_archive_ask_shared">The list goes away with its %1$s, for you and for %2$s. Nothing is deleted, but there is no page for archived lists: take it back with Undo right after.</string>
+    <string name="todos_archive_do">Archive</string>
+    <string name="todos_archived">“%s” is archived</string>
+    <string name="todos_share">Share</string>
+    <string name="todos_share_with">Share with %s</string>
+    <string name="todos_share_known">People you know here</string>
+    <string name="todos_share_or">Or by email address</string>
+    <string name="todos_share_mail">Email address</string>
+    <string name="todos_share_mail_hint">name@example.com</string>
+    <string name="todos_share_mail_text">The address they sign in to PAI with.</string>
+    <string name="todos_share_role">What they may do</string>
+    <string name="todos_share_failed">Not shared</string>
+    <!-- The person, the list, "3 open todos". -->
+    <string name="todos_share_sees_all">%1$s will see everything in “%2$s”, now %3$s.</string>
+    <string name="todos_share_sees_own">%1$s can add to “%2$s” and will not see the %3$s in it.</string>
+    <!-- The list, the person. -->
+    <string name="todos_shared">“%1$s” is shared with %2$s</string>
+
+    <string name="todos_tag">Tag</string>
+    <string name="todos_tags_find">Find a tag</string>
+    <string name="todos_tags_used">In use</string>
+    <string name="todos_tags_unused">On no open todo</string>
+    <string name="todos_tags_none">No tag is called that.</string>
+    <string name="todos_tags_empty">No tags yet</string>
+    <string name="todos_tags_empty_text">Type # and a word while you add a todo.</string>
+    <string name="todos_tag_gone">This tag is gone.</string>
+    <!-- The list, the others on it. -->
+    <string name="todos_tag_shared">The tag belongs to “%1$s”: whatever you change here changes for %2$s too.</string>
+    <string name="todos_quiet">Quiet</string>
+    <string name="todos_quiet_text">Its todos stay out of views that do not name the tag.</string>
+    <string name="todos_merge">Merge into another tag</string>
+    <string name="todos_merge_text">Its todos get the other tag, and this one goes.</string>
+    <string name="todos_merge_title">Merge “%s” into</string>
+    <!-- How many open todos carry the tag, the tag. -->
+    <plurals name="todos_merge_ask">
+        <item quantity="one">%1$d open todo and every done one get the tag you choose instead of “%2$s”.</item>
+        <item quantity="other">%1$d open todos and every done one get the tag you choose instead of “%2$s”.</item>
+    </plurals>
+    <string name="todos_merged">“%1$s” is now “%2$s”</string>
+    <string name="todos_tag_delete">Delete this tag</string>
+    <string name="todos_tag_deleted">The tag “%s” is deleted</string>
+    <plurals name="todos_tag_delete_text">
+        <item quantity="one">%d open todo loses the tag and keeps everything else.</item>
+        <item quantity="other">%d open todos lose the tag and keep everything else.</item>
+    </plurals>
+
+    <string name="todos_view">View</string>
+    <string name="todos_view_new">New view</string>
+    <string name="todos_view_gone">This view is gone.</string>
+    <string name="todos_views_text">Favourites stand first in Go to, and Todos opens on the first of them.</string>
+    <string name="todos_favourite">Make it a favourite</string>
+    <string name="todos_unfavourite">No favourite any more</string>
+    <string name="todos_favourite_switch">Favourite</string>
+    <string name="todos_favourite_text">Stands first in Go to</string>
+    <string name="todos_view_name_hint">Name of the view</string>
+    <string name="todos_view_failed">Not saved</string>
+    <string name="todos_view_saved">The view “%s” is saved</string>
+    <string name="todos_view_open">Open</string>
+    <string name="todos_view_delete">Delete this view</string>
+    <string name="todos_view_deleted">The view “%s” is deleted</string>
+    <string name="todos_view_delete_text">Only the view goes. Its todos stay where they are.</string>
+    <string name="todos_shows">What it shows</string>
+    <string name="todos_shows_list">List</string>
+    <string name="todos_shows_all_lists">All lists</string>
+    <string name="todos_shows_any_tag">With any tag or none</string>
+    <string name="todos_shows_days">Planned for</string>
+    <string name="todos_days_any">Any day or none</string>
+    <string name="todos_days_today">Today, and what is late</string>
+    <string name="todos_days_week">The next 7 days, and what is late</string>
+    <string name="todos_days_none">No day</string>
+    <string name="todos_shows_words">Write it in search words</string>
+    <string name="todos_shows_words_hint">tag:garden is:late</string>
+    <string name="todos_shows_words_text">The same words as in the search. Empty shows every open todo.</string>
+    <string name="todos_shows_choose">Choose list, tags and days instead</string>
+    <string name="todos_arranged">How it is arranged</string>
+    <string name="todos_deadline">Deadline</string>
+    <string name="todos_sort_other">As set on the web</string>
+    <string name="todos_defaults_are">A todo you add in this view starts with %s.</string>
+    <!-- The view, "#garden". -->
+    <string name="todos_defaults_offer">Saved. New todos in “%1$s” could start with %2$s.</string>
+    <string name="todos_defaults_take">Use that</string>
+    <string name="todos_discard_title">Leave without saving?</string>
+    <string name="todos_discard_text">What you changed here is lost.</string>
+    <string name="todos_discard">Leave</string>
+    <string name="todos_keep_editing">Keep editing</string>
+
+    <!-- The colours in the order they are offered in. -->
+    <string-array name="todos_colours">
+        <item>Red</item>
+        <item>Rose</item>
+        <item>Orange</item>
+        <item>Amber</item>
+        <item>Yellow</item>
+        <item>Lime</item>
+        <item>Green</item>
+        <item>Emerald</item>
+        <item>Teal</item>
+        <item>Cyan</item>
+        <item>Sky</item>
+        <item>Blue</item>
+        <item>Indigo</item>
+        <item>Violet</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>Brown</item>
+        <item>Grey</item>
+    </string-array>
+    <!-- The symbols in the order they are offered in. -->
+    <string-array name="todos_symbols">
+        <item>Sun</item>
+        <item>Calendar</item>
+        <item>Layers</item>
+        <item>Clock</item>
+        <item>Inbox</item>
+        <item>Done</item>
+        <item>Filter</item>
+        <item>Tag</item>
+        <item>List</item>
+        <item>Person</item>
+        <item>People</item>
+        <item>Beetle</item>
+        <item>Star</item>
+        <item>Flag</item>
+        <item>Target</item>
+        <item>Lightning</item>
+        <item>Heart</item>
+        <item>House</item>
+        <item>Briefcase</item>
+        <item>Laptop</item>
+        <item>Code</item>
+        <item>Letter</item>
+        <item>Phone</item>
+        <item>Shopping cart</item>
+        <item>Food</item>
+        <item>Coffee</item>
+        <item>Money</item>
+        <item>Tools</item>
+        <item>Parcel</item>
+        <item>Present</item>
+        <item>Book</item>
+        <item>School</item>
+        <item>Light bulb</item>
+        <item>Music</item>
+        <item>Film</item>
+        <item>Game</item>
+        <item>Paint</item>
+        <item>Sport</item>
+        <item>Bicycle</item>
+        <item>Mountain</item>
+        <item>Plane</item>
+        <item>Car</item>
+        <item>Health</item>
+        <item>Plant</item>
+        <item>Leaf</item>
+        <item>Paw</item>
+        <item>Child</item>
+        <item>Rocket</item>
+        <item>Folder</item>
+        <item>Archive</item>
+    </string-array>
+
+    <string name="todos_help_intro">What a todo holds, where to find it again, and how to search.</string>
+    <string name="todos_help_todo">What a todo holds</string>
+    <string-array name="todos_help_todo_terms">
+        <item>Title and description</item>
+        <item>List</item>
+        <item>Tags</item>
+        <item>Day</item>
+        <item>Someday</item>
+        <item>Deadline</item>
+        <item>Reminder</item>
+        <item>Repeat</item>
+        <item>Subtasks</item>
+        <item>Files</item>
+    </string-array>
+    <string-array name="todos_help_todo_texts">
+        <item>Only the title is needed. The description holds everything else you want to remember.</item>
+        <item>Decides who sees the todo: your own list, or one you share.</item>
+        <item>Words to find it by. Type them as #garden while you add a todo.</item>
+        <item>When you want to do it, with a time if you like. It then shows in Today on that day.</item>
+        <item>Put off without a day. It waits until you give it one.</item>
+        <item>The day it has to be done by. It shows in Today some days before.</item>
+        <item>The only thing that makes your phone ring. A day or a time alone does not.</item>
+        <item>After you tick it, it comes back on its next day.</item>
+        <item>Smaller steps inside a todo, each with its own ring.</item>
+        <item>Pictures and documents that belong to it.</item>
+    </string-array>
+    <string name="todos_help_places">Where todos are</string>
+    <string-array name="todos_help_places_terms">
+        <item>Today</item>
+        <item>Desk</item>
+        <item>Upcoming</item>
+        <item>Logbook</item>
+        <item>Your own views</item>
+    </string-array>
+    <string-array name="todos_help_places_texts">
+        <item>Fills itself: what is planned for today, what is late, and deadlines coming close.</item>
+        <item>You fill it: the few todos you want to do next, in your order. They stay until you take them off.</item>
+        <item>Everything with a day or a deadline, day by day.</item>
+        <item>What is done. A tap on a ring there opens a todo again.</item>
+        <item>A search you keep. Make one under Views in the settings, or from the search.</item>
+    </string-array>
+    <string name="todos_help_rings">The ring and what became of a todo</string>
+    <string-array name="todos_help_rings_terms">
+        <item>Open</item>
+        <item>Done</item>
+        <item>Dropped</item>
+        <item>Deleted</item>
+    </string-array>
+    <string-array name="todos_help_rings_texts">
+        <item>The ring\'s colour says how soon: red is next, amber this week, blue soon, grey whenever. A dot in it means the todo is on your desk.</item>
+        <item>You tapped the ring. Undo takes it back.</item>
+        <item>You decided not to do it. It is kept in the Logbook.</item>
+        <item>Gone from every list. Undo brings it back.</item>
+    </string-array>
+    <string name="todos_help_search">Search words</string>
+    <string-array name="todos_help_search_terms">
+        <item>zahnarzt rechnung</item>
+        <item>#garden</item>
+        <item>is:done</item>
+        <item>is:late</item>
+        <item>deadline:&lt;=7d</item>
+        <item>#garden OR #balcony</item>
+        <item>-#garden</item>
+    </string-array>
+    <string-array name="todos_help_search_texts">
+        <item>Todos with both words, anywhere in them</item>
+        <item>Todos with this tag</item>
+        <item>What you finished</item>
+        <item>Past its deadline</item>
+        <item>Due within a week, or overdue</item>
+        <item>One tag or the other; OR in capital letters</item>
+        <item>A minus in front leaves something out</item>
+    </string-array>
 </resources>

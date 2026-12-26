@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.todos.DayTone
 import com.frederikberg.pai.kit.todos.TodoDates
 import com.frederikberg.pai.kit.todos.TodoLook
 import com.frederikberg.pai.kit.todos.TodoRow
@@ -73,12 +74,19 @@ fun TodoRowItem(
     val context = LocalContext.current
     val todo = row.todo
     val day = todo.whenDay
-    val planned = day?.let { TodoWords.planned(context, it, look.today, bare = look.onToday || it.time != null) }
-    val dayInk = day?.let { toneOf(it.date, it.time, look).ink } ?: colors.on3
+    val planned =
+        when {
+            day == null -> null
+            look.day?.toString() == day.date -> day.time?.let { TodoWords.time(context, it, day.minutes) }
+            else -> TodoWords.planned(context, day, look.today, bare = look.onToday || day.time != null)
+        }
+    val late = look.countLate.takeIf { it }?.let { TodoWords.daysLate(todo, look.today) }
+    val dayInk = if (late != null) DayTone.Late.ink else day?.let { toneOf(it.date, it.time, look).ink } ?: colors.on3
     val date =
         when {
             row.movedOn && planned != null -> stringResource(R.string.todos_next, planned)
             row.done -> null
+            late != null -> pluralStringResource(R.plurals.todos_days_late, late, late)
             else -> planned
         }
     val dateStyle = PaiType.meta.copy(fontWeight = FontWeight.SemiBold, color = dayInk)
@@ -123,7 +131,7 @@ fun TodoRowItem(
     )
 }
 
-private fun toneOf(
+internal fun toneOf(
     date: String,
     time: String?,
     look: TodoRowLook,

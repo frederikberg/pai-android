@@ -11,6 +11,7 @@ import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.todos.ApiCalendarRemote
 import com.frederikberg.pai.kit.todos.ApiTodosRemote
 import com.frederikberg.pai.kit.todos.CalendarStore
+import com.frederikberg.pai.kit.todos.TodoBrowseStore
 import com.frederikberg.pai.kit.todos.TodoDates
 import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.TodoUploads
@@ -39,6 +40,12 @@ fun AppGraph.todosStore(connection: Connection): TodosStore =
 /** The files on their way to todos of [connection]. */
 fun AppGraph.todoUploads(connection: Connection): TodoUploads =
     connectionStores.get(connection, TodoUploads::class) { scope -> TodoUploads(todosStore(connection), scope) }
+
+/** The store of [connection] that finds todos: the days ahead, the logbook, search, the counts of the views. */
+fun AppGraph.todoBrowseStore(connection: Connection): TodoBrowseStore =
+    connectionStores.get(connection, TodoBrowseStore::class) { _ ->
+        TodoBrowseStore(connection.api, todosStore(connection), cacheStore(connection, "todos"))
+    }
 
 /** The Calendar section's store of [connection]: its accounts, links and the connect flow in progress. */
 fun AppGraph.calendarStore(connection: Connection): CalendarStore =

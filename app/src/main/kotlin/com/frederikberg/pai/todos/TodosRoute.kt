@@ -40,6 +40,7 @@ import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.addDeskSection
 import com.frederikberg.pai.kit.todos.bulk
 import com.frederikberg.pai.kit.todos.clearDoneFromDesk
+import com.frederikberg.pai.kit.todos.mine
 import com.frederikberg.pai.kit.todos.moveOnDesk
 import com.frederikberg.pai.kit.todos.removeDeskSection
 import com.frederikberg.pai.kit.todos.tagOfPage
@@ -47,6 +48,8 @@ import com.frederikberg.pai.nav.AppNavigator
 import com.frederikberg.pai.nav.ReplacesNavigationBar
 import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.todos.add.AddTodoSheet
+import com.frederikberg.pai.todos.browse.GoToSheet
+import com.frederikberg.pai.todos.browse.TodoDaysList
 import com.frederikberg.pai.todos.page.BulkButton
 import com.frederikberg.pai.todos.page.TodosPageActions
 import com.frederikberg.pai.todos.page.TodosPageScreen
@@ -85,7 +88,10 @@ fun TodosRoute(
     val store = remember(graph, connection) { graph.todosStore(connection) }
     val state by store.state.collectAsState()
     val prefs = remember(graph) { graph.prefs("todos") }
-    val me = state.me
+    val browse = remember(graph, connection) { graph.todoBrowseStore(connection) }
+    val ahead by browse.state.collectAsState()
+    // With what was just changed in the settings, so a new list is a page at once.
+    val me = remember(state.me, state.drawn) { state.mine }
     val home = me?.let(::homePage)
     var picked by rememberSaveable { mutableStateOf(page ?: prefs.getString(LAST_PAGE, null)) }
     // A page that is gone since the last time is not come back to.
@@ -148,9 +154,17 @@ fun TodosRoute(
     val view = me?.views?.firstOrNull { "v/${it.id}" == pageKey }
     val answer = pageKey?.let { state.pages[it] } ?: TodoPage()
     val sections = TodoRows.sections(answer, state, pageKey)
-    val rows = sections.flatMap { it.rows }.distinctBy { it.todo.id }
-    val chosen: List<Todo> = selected.orEmpty().let { ids -> rows.filter { it.todo.id in ids }.map { it.todo } }
     val days = view?.takeIf { it.layout == "agenda" || it.layout == "log" }
+    val rows =
+        if (days?.layout == "agenda") {
+            ahead.ahead
+                ?.let { it.late + it.days.todos.values }
+                .orEmpty()
+                .map { TodoRows.rowOf(it, state) }
+        } else {
+            sections.flatMap { it.rows }
+        }.distinctBy { it.todo.id }
+    val chosen: List<Todo> = selected.orEmpty().let { ids -> rows.filter { it.todo.id in ids }.map { it.todo } }
     val look = TodoRowLook.of(me, onToday = view?.builtin == "today")
 
     fun ref(item: Todo) = item.number?.toString() ?: item.id
@@ -199,6 +213,7 @@ fun TodosRoute(
                     today = view?.builtin == "today",
                     list = list != null,
                     view = view != null,
+                    selects = days?.layout != "log",
                     desk = DeskRows.of(state),
                     deskOpen = deskOpen,
                     arranging = arranging && deskOpen,
@@ -278,7 +293,21 @@ fun TodosRoute(
                 ),
             days =
                 days?.let {
-                    ({ free -> TodoDaysList(graph, connection, it, free) { item -> opened = listOf(ref(item)) } })
+                    (
+                        { free ->
+                            TodoDaysList(
+                                graph,
+                                connection,
+                                it,
+                                free,
+                                selected?.toSet(),
+                                onSelect = { item ->
+                                    val now = selected.orEmpty()
+                                    selected = if (item.id in now) (now - item.id).ifEmpty { null } else now + item.id
+                                },
+                            ) { item -> opened = listOf(ref(item)) }
+                        }
+                    )
                 },
         )
     }
