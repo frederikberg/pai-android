@@ -44,6 +44,7 @@ import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.Tag
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import java.time.LocalDate
@@ -74,7 +75,18 @@ fun TodoRowItem(
     val day = todo.whenDay
     val planned = day?.let { TodoWords.planned(context, it, look.today, bare = look.onToday || it.time != null) }
     val dayInk = day?.let { toneOf(it.date, it.time, look).ink } ?: colors.on3
-    val marks = marksOf(row, look, showParent)
+    val date =
+        when {
+            row.movedOn && planned != null -> stringResource(R.string.todos_next, planned)
+            row.done -> null
+            else -> planned
+        }
+    val dateStyle = PaiType.meta.copy(fontWeight = FontWeight.SemiBold, color = dayInk)
+    // Beside a title in large text the day would leave it too little room.
+    val dateBelow = date != null && isLargeText()
+    val marks =
+        (if (dateBelow) listOf<@Composable () -> Unit>({ Text(date.orEmpty(), style = dateStyle) }) else emptyList()) +
+            marksOf(row, look, showParent)
     PaiRow(
         title = row.title,
         leading = {
@@ -82,13 +94,8 @@ fun TodoRowItem(
         },
         second = todo.bodyPreview.takeIf { marks.isEmpty() && it.isNotBlank() && !row.done },
         secondLines = 1,
-        value =
-            when {
-                row.movedOn && planned != null -> stringResource(R.string.todos_next, planned)
-                row.done -> null
-                else -> planned
-            },
-        valueStyle = PaiType.meta.copy(fontWeight = FontWeight.SemiBold, color = dayInk),
+        value = date.takeUnless { dateBelow },
+        valueStyle = dateStyle,
         marks = if (marks.isEmpty()) null else ({ marks.forEach { it() } }),
         trailing = trailing,
         atFirstLine = true,

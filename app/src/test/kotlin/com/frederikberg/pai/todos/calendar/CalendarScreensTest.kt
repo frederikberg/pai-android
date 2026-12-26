@@ -38,6 +38,10 @@ import com.frederikberg.pai.kit.todos.PreviewStale
 import com.frederikberg.pai.kit.todos.TodoRows
 import com.frederikberg.pai.kit.todos.TodosState
 import com.frederikberg.pai.todos.TodoRowItem
+import com.frederikberg.pai.todos.TodoRowLook
+import com.frederikberg.pai.todos.TodoWords
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -475,14 +479,21 @@ class CalendarScreensTest {
             PaiTheme {
                 TodoRowItem(
                     row = TodoRows.rowOf(todo, TodosState()),
-                    today = LocalDate.of(2026, 12, 12),
+                    look =
+                        TodoRowLook(
+                            LocalDate.of(2026, 12, 12),
+                            java.time.LocalTime.NOON,
+                            com.frederikberg.pai.kit.todos
+                                .TagColors(emptyList()),
+                        ),
                     canTick = true,
                     onTick = {},
                     onOpen = {},
                 )
             }
         }
-        compose.onNodeWithText("Today 17:00\u201318:30", substring = true).assertExists()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        compose.onNodeWithText(TodoWords.time(context, "17:00", 90), substring = true).assertExists()
     }
 
     private val stalledSince = "2026-12-22T01:00:00+00:00"
