@@ -795,12 +795,6 @@ class TranscriptStore(
         return answer
     }
 
-    /** Files a report about this session; true when the server already had it. */
-    suspend fun sendFeedback(
-        text: String,
-        clientMessageId: String,
-    ): Boolean = remote.feedback(sessionId, text, clientMessageId)
-
     suspend fun export(): RawBody = remote.export(sessionId)
 
     /** A file the session's machine holds, for the pictures and chips in rows. */
