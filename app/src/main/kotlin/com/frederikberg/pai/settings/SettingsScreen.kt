@@ -1,53 +1,47 @@
 package com.frederikberg.pai.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.MeResponse
 import com.frederikberg.pai.kit.settings.SettingsPage
-import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.FirstScreenBar
+import com.frederikberg.pai.ui.kit.IconSquare
+import com.frederikberg.pai.ui.kit.PaiCard
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiScaffold
 import com.frederikberg.pai.ui.kit.ReportProblemEntry
+import com.frederikberg.pai.ui.kit.RowOpens
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiType
 
 object SettingsTags {
     fun page(page: SettingsPage) = "settings-page-${page.id}"
 
-    const val SIGN_OUT = "settings-sign-out"
-    const val CONFIRM_SIGN_OUT = "settings-sign-out-confirm"
+    const val ACCOUNT = "settings-account"
 }
 
-/** The list of settings pages, then who is signed in to which server, sign-out, and the app's version. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The person, then their settings pages, help, and the app's version. */
 @Composable
 fun SettingsScreen(
     pages: List<SettingsPage>,
@@ -55,113 +49,97 @@ fun SettingsScreen(
     me: MeResponse?,
     isOwner: Boolean,
     versionName: String,
+    themeLabel: String,
     onPage: (SettingsPage) -> Unit,
-    onSignOut: () -> Unit,
+    onAccount: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var confirming by rememberSaveable { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    PaiScaffold(topBar = { FirstScreenBar(stringResource(R.string.settings_title), onBack = onBack) }) { padding ->
         Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(padding)
+                .padding(horizontal = 16.dp),
         ) {
-            Column {
-                pages.forEach { page ->
-                    ListItem(
-                        headlineContent = { Text(stringResource(page.title)) },
-                        supportingContent = { Text(stringResource(page.summary)) },
-                        trailingContent = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                            )
-                        },
-                        modifier = Modifier.clickable { onPage(page) }.testTag(SettingsTags.page(page)),
-                    )
+            PersonCard(serverUrl, me, isOwner, Modifier.testTag(SettingsTags.ACCOUNT), onAccount)
+            PageSection(stringResource(R.string.settings_yours)) {
+                pages.filter { it != SettingsPage.Help }.forEach { page ->
+                    PageRow(page, themeLabel.takeIf { page == SettingsPage.Appearance }) { onPage(page) }
                 }
             }
-            PaiGroup { ReportProblemEntry(squareIcon = true) }
-            Section(R.string.settings_connection) {
-                Line(R.string.settings_server, serverUrl)
-                me?.let {
-                    Line(R.string.settings_signed_in_as, it.displayName ?: it.identity)
-                    Line(
-                        R.string.settings_role,
-                        stringResource(if (isOwner) R.string.settings_role_owner else R.string.settings_role_guest),
-                    )
-                }
-                OutlinedButton(onClick = { confirming = true }, modifier = Modifier.testTag(SettingsTags.SIGN_OUT)) {
-                    Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error)
-                }
+            PageSection(stringResource(R.string.settings_help)) {
+                PageRow(SettingsPage.Help, null) { onPage(SettingsPage.Help) }
+                ReportProblemEntry(squareIcon = true)
             }
-            Section(R.string.settings_about) {
-                Line(R.string.settings_version, versionName)
+            Text(
+                stringResource(R.string.settings_version_line, versionName),
+                style = PaiType.meta,
+                color = PaiColors.current.on3,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+            )
+        }
+    }
+}
+
+/** Who is signed in to which server, with their initials in a circle. */
+@Composable
+fun PersonCard(
+    serverUrl: String,
+    me: MeResponse?,
+    isOwner: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = PaiColors.current
+    val name = me?.displayName?.takeIf { it.isNotBlank() } ?: me?.identity
+    val host = serverUrl.substringAfter("://").trimEnd('/')
+    PaiCard(modifier.padding(vertical = 4.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(48.dp).background(colors.accent, CircleShape), contentAlignment = Alignment.Center) {
+                Text(initials(name.orEmpty()), style = PaiType.row, color = colors.onAccent)
+            }
+            Column(Modifier.weight(1f)) {
+                if (name != null) Text(name, style = PaiType.row, color = colors.on)
+                val role = stringResource(if (isOwner) R.string.settings_role_owner else R.string.settings_role_guest)
+                Text(
+                    if (me == null) host else stringResource(R.string.settings_person_line, role, host),
+                    style = PaiType.body2,
+                    color = colors.on2,
+                )
             }
         }
     }
-    if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.settings_sign_out_title)) },
-            text = { Text(stringResource(R.string.settings_sign_out_text)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = false
-                        onSignOut()
-                    },
-                    modifier = Modifier.testTag(SettingsTags.CONFIRM_SIGN_OUT),
-                ) { Text(stringResource(R.string.settings_sign_out)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.signin_cancel)) }
-            },
-        )
-    }
 }
 
-@Composable
-private fun Section(
-    title: Int,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        content()
-    }
-}
+private fun initials(name: String): String =
+    name
+        .substringBefore('@')
+        .split(' ', '.')
+        .filter { it.isNotBlank() }
+        .let { words -> listOfNotNull(words.firstOrNull(), words.drop(1).lastOrNull()) }
+        .joinToString("") { it.take(1).uppercase() }
 
 @Composable
-private fun Line(
-    label: Int,
-    value: String,
+private fun PageRow(
+    page: SettingsPage,
+    value: String?,
+    onClick: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    PaiRow(
+        title = stringResource(page.title),
+        modifier = Modifier.testTag(SettingsTags.page(page)),
+        leading = { IconSquare(page.icon, page.hue, size = 32.dp) },
+        value = value,
+        opens = RowOpens.Place,
+        onClick = onClick,
+    )
 }

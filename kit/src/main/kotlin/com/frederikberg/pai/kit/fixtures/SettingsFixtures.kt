@@ -105,7 +105,7 @@ object SettingsFixtures {
               {"id":"signs","title":"Signs and numbers","lead":"The small marks at the top of a screen and in the Usage app.","entries":[
                 {"id":"bell","name":"Bell","text":"Notifications. The number counts what you have not read yet.","symbol":"bell","app":null},
                 {"id":"settings","name":"Settings","text":"Notifications, looks, voices, your devices, and this Help.","symbol":"settings","app":null},
-                {"id":"feedback","name":"Heart","text":"Feedback: tell the owner what works, what does not, or what you wish for. He reads it, and PAI may keep it in mind as how you like things.","symbol":"feedback","app":null},
+                {"id":"feedback","name":"Report a problem","text":"Tell the owner what does not work, or what you wish for. He reads it.","symbol":"feedback","app":null},
                 {"id":"guest-usage","name":"Hourglass with a percent","text":"How much of the guests' share of the week is used, by all guests together. The colour is where it is heading: green on track, yellow or orange close to the limit, red over it. Nothing stops when it is full.","symbol":"guest-usage","app":null},
                 {"id":"plan-alert","name":"Warning sign","text":"The plan itself is nearly full. Work may slow down or stop for everyone until it resets.","symbol":"plan-alert","app":null},
                 {"id":"windows","name":"5-hour and 7-day","text":"The plan's two limits: how much can be used within five hours and within a week.","symbol":null,"app":null},

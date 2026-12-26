@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A new session says which reports and questions move into it, and each can be left out.
 - "Report a problem": a page for words, dictation and pictures, the screen it was opened from offered as the first one. A report is kept on the phone until the server has it.
 - After a crash the next start offers to send what the app noted.
+- Settings in the new look, with new pages: your account, microphone and dictation (which microphone, ignore silence, language, words PAI should know), history (past recordings and messages) and this phone (version, last crash, background use). Apps are ordered by dragging them, with the line that decides what stands on Home.
+- Sleep mode, guarded by a PIN: every day between two times the sessions are put away on this phone and no notification reaches it, and "Pause on this phone" holds notifications back for a while.
 
 - In a conversation, a long press on a message, an answer or a link copies it, selects in it, or shares the link. A long text and a wide table open on a page of their own, and a PDF is shown inside the app.
 - Searching a conversation marks the words it found.

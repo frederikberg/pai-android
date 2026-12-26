@@ -1,6 +1,7 @@
 package com.frederikberg.pai.dictation
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.os.SystemClock
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
@@ -17,6 +18,7 @@ import com.frederikberg.pai.kit.dictation.DirectoryRecordings
 import com.frederikberg.pai.kit.dictation.InMemoryRecordings
 import com.frederikberg.pai.kit.dictation.OkHttpVoiceSocketOpener
 import com.frederikberg.pai.kit.dictation.RecordingLibrary
+import com.frederikberg.pai.kit.dictation.SilenceGateSettings
 import com.frederikberg.pai.kit.dictation.TakeMode
 import com.frederikberg.pai.kit.dictation.UplinkDependencies
 import com.frederikberg.pai.kit.dictation.VoiceDevice
@@ -25,6 +27,7 @@ import com.frederikberg.pai.kit.live.Reachability
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.platform.DeviceNames
 import com.frederikberg.pai.playback.audioSession
+import com.frederikberg.pai.settings.phoneMicrophone
 import com.frederikberg.pai.settings.settingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +48,8 @@ fun AppGraph.dictation(connection: Connection): Dictation =
     connectionStores.get(connection, Dictation::class) { storeScope ->
         // Every rule of a take runs on one thread; the recording's writes are small and sequential.
         val scope = CoroutineScope(storeScope.coroutineContext + Dispatchers.IO.limitedParallelism(1))
-        val host = AndroidDictationHost(appContext, audioSession(connection))
+        val phone = phoneMicrophone()
+        val host = AndroidDictationHost(appContext, audioSession(connection), phone::preferred)
         val transcribe: suspend (String, ByteArray, String?) -> String = { takeId, wav, previous ->
             connection.api.transcribeTakePiece(takeId, wav, previous)
         }
@@ -87,6 +91,7 @@ fun AppGraph.dictation(connection: Connection): Dictation =
                     ),
                 notify = { note -> notices.show(textOf(appContext, note)) },
                 online = connection.reachability.map { it == Reachability.Online },
+                silenceGate = { SilenceGateSettings(enabled = phone.ignoreSilence) },
             )
         host.onCaptureFailed = dictation::captureFailed
         scope.launch {
@@ -125,8 +130,9 @@ fun textOf(
 private class AndroidDictationHost(
     private val context: Context,
     private val audio: AudioSession,
+    preferred: () -> AudioDeviceInfo?,
 ) : DictationHost {
-    private val microphone = MicrophoneCapture(context)
+    private val microphone = MicrophoneCapture(context, preferred)
     private var hold: AutoCloseable? = null
     var onCaptureFailed: () -> Unit = {}
 

@@ -1,30 +1,28 @@
 package com.frederikberg.pai.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
-import com.frederikberg.pai.ui.paddingAboveKeyboard
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeAction
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiScaffold
+import com.frederikberg.pai.ui.kit.PushedBar
+import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiType
 
 object SettingsPageTags {
     const val REFUSAL = "settings-refusal"
@@ -33,7 +31,6 @@ object SettingsPageTags {
 }
 
 /** The frame of one settings page: title, Back, and the last refused write shown above what was being edited. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPageFrame(
     title: String,
@@ -41,58 +38,48 @@ fun SettingsPageFrame(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
+    PaiScaffold(topBar = { PushedBar(title, onBack) }) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+        ) {
             refusal?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(SettingsPageTags.REFUSAL),
-                )
+                NoticeCard(it, Modifier.padding(vertical = 4.dp).testTag(SettingsPageTags.REFUSAL), hue = PaiHue.Red)
             }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                content = content,
-            )
+            content()
         }
     }
 }
 
-/** A titled group of rows; [scope] says whose the choice is, [footer] what it does. */
+/** The one sentence that says what the page or the rows under it are for; it stands above what it speaks about. */
+@Composable
+fun PageIntro(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        style = PaiType.body2,
+        color = PaiColors.current.on2,
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
+    )
+}
+
+/** A named group of [rows]; [intro] says above them what they do. */
 @Composable
 fun PageSection(
-    title: String,
-    scope: String?,
-    footer: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    title: String?,
+    intro: String? = null,
+    modifier: Modifier = Modifier,
+    rows: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            if (scope == null) title else "$title · $scope",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        content()
-        footer?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Column(modifier) {
+        if (title != null) SectionLabel(title, inset = 4.dp)
+        if (intro != null) PageIntro(intro)
+        PaiGroup(rows = rows)
     }
 }
 
@@ -103,11 +90,13 @@ fun LoadPlaceholder(
     onRetry: () -> Unit,
 ) {
     if (loadError == null) {
-        Text(stringResource(R.string.settings_loading), modifier = Modifier.testTag(SettingsPageTags.LOADING))
+        LoadingText(Modifier.testTag(SettingsPageTags.LOADING))
     } else {
-        Text(stringResource(R.string.settings_load_failed, loadError), color = MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick = onRetry, modifier = Modifier.testTag(SettingsPageTags.RETRY)) {
-            Text(stringResource(R.string.settings_retry))
-        }
+        NoticeCard(
+            stringResource(R.string.settings_load_failed, loadError),
+            Modifier.testTag(SettingsPageTags.RETRY),
+            hue = PaiHue.Red,
+            action = NoticeAction(stringResource(R.string.settings_retry), onRetry),
+        )
     }
 }

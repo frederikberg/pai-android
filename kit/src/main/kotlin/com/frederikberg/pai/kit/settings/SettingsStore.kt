@@ -131,7 +131,7 @@ class SettingsStore(
 
     /**
      * Stores the apps as the person arranged them on this phone: [sequence] is the ids on screen with
-     * the line among them (from [AppOrderEdit.move]). Returns whether the server took it.
+     * the line among them (from [AppOrderEdit.dragged]). Returns whether the server took it.
      */
     suspend fun setAppOrder(sequence: List<String>): Boolean {
         val next = AppOrderEdit.reordered(_state.value.appOrder, sequence)

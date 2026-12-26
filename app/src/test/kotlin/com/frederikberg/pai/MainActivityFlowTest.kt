@@ -1,5 +1,6 @@
 package com.frederikberg.pai
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,7 @@ import com.frederikberg.pai.kit.fixtures.Fixtures
 import com.frederikberg.pai.kit.fixtures.NotificationsFixtures
 import com.frederikberg.pai.kit.fixtures.SettingsFixtures
 import com.frederikberg.pai.kit.nav.AppRegistry
+import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.nav.HOME_ID
 import com.frederikberg.pai.nav.NavigationBarTags
@@ -25,6 +27,7 @@ import com.frederikberg.pai.notifications.NotificationsTags
 import com.frederikberg.pai.playback.PlaybackTags
 import com.frederikberg.pai.reports.ReportsTags
 import com.frederikberg.pai.sessions.SessionsTags
+import com.frederikberg.pai.settings.AccountTags
 import com.frederikberg.pai.settings.AppearanceTags
 import com.frederikberg.pai.settings.DevicePageTags
 import com.frederikberg.pai.settings.DevicesTags
@@ -46,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalTime
 
 /** The whole signed-in path on canned data: the start screen, every app, settings, sign-out back to the sign-in screen. */
 @RunWith(RobolectricTestRunner::class)
@@ -94,10 +98,11 @@ class MainActivityFlowTest {
             check(ApplicationProvider.getApplicationContext<PaiApp>().currentGraph().fixtureMode)
 
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Connection")
+            waitForText("Yours")
 
-            compose.onNodeWithTag(SettingsTags.SIGN_OUT).performScrollTo().performClick()
-            compose.onNodeWithTag(SettingsTags.CONFIRM_SIGN_OUT).performClick()
+            compose.onNodeWithTag(SettingsTags.ACCOUNT).performClick()
+            compose.onNodeWithTag(AccountTags.SIGN_OUT).performScrollTo().performClick()
+            compose.onNodeWithTag(AccountTags.CONFIRM_SIGN_OUT).performClick()
 
             compose.waitUntil(timeoutMillis = 10_000) {
                 compose.onAllNodes(hasTestTag(SignInTags.SIGN_IN)).fetchSemanticsNodes().isNotEmpty()
@@ -110,18 +115,18 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Connection")
+            waitForText("Yours")
 
-            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performClick()
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performScrollTo().performClick()
             listOf("sessions", "todos", "reports", "alarm").forEach { waitForTag(NotificationTags.everywhere(it)) }
             compose.onNodeWithTag(NotificationTags.everywhere("reports")).assertIsOff()
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Appearance)).performClick()
-            waitForTag(AppearanceTags.moveDown(AppRegistry.SESSIONS))
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Appearance)).performScrollTo().performClick()
+            waitForTag(AppearanceTags.app(AppRegistry.SESSIONS))
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Voices)).performClick()
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Voices)).performScrollTo().performClick()
             waitForTag(PlaybackTags.VOICE_SPEED)
         }
     }
@@ -131,23 +136,57 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Connection")
+            waitForText("Yours")
 
-            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Devices)).performClick()
-            waitForTag(DevicesTags.signOut(SettingsFixtures.SIGN_IN_IPHONE))
-            compose.onNodeWithTag(DevicesTags.signOut(SettingsFixtures.SIGN_IN_THIS_PHONE)).assertDoesNotExist()
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Devices)).performScrollTo().performClick()
+            waitForTag(DevicesTags.menu(SettingsFixtures.SIGN_IN_IPHONE))
+            compose.onNodeWithTag(DevicesTags.menu(SettingsFixtures.SIGN_IN_THIS_PHONE)).assertDoesNotExist()
             waitForTag(DevicesTags.watchKey(SettingsFixtures.WATCH_KEY))
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performClick()
+            compose.onNodeWithTag(SettingsTags.page(SettingsPage.Notifications)).performScrollTo().performClick()
             waitForTag(NotificationTags.device(SettingsFixtures.DEVICE_IPHONE))
-            compose.onNodeWithTag(NotificationTags.device(SettingsFixtures.DEVICE_IPHONE)).performClick()
+            compose
+                .onNodeWithTag(
+                    NotificationTags.device(SettingsFixtures.DEVICE_IPHONE),
+                ).performScrollTo()
+                .performClick()
             waitForTag(DevicePageTags.PAUSED)
             compose.onNodeWithTag(DevicePageTags.SLEEP).assertExists()
             compose.onNodeWithTag(DevicePageTags.tick("todos")).assertIsOff()
             // Back from the device returns to the Notifications page, not to the list.
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitForTag(NotificationTags.everywhere("sessions"))
+        }
+    }
+
+    @Test
+    fun whileSleepModeIsOnTheSessionsArePutAwayAndALinkToOneStaysHome() {
+        val now = LocalTime.now().let { it.hour * 60 + it.minute }
+        ApplicationProvider
+            .getApplicationContext<PaiApp>()
+            .getSharedPreferences("pai_fixture_sleep", Context.MODE_PRIVATE)
+            .edit()
+            .putString(
+                "settings",
+                """{"enabled":true,"window":{"start":${(now + 1380) % 1440},"end":${(now + 60) % 1440}}}""",
+            ).commit()
+
+        launchFixture().use {
+            waitForStart()
+            compose.onNodeWithTag(StartTags.SLEEP).assertExists()
+            compose.onNodeWithTag(StartTags.tile(AppRegistry.SESSIONS)).assertDoesNotExist()
+
+            ApplicationProvider
+                .getApplicationContext<PaiApp>()
+                .currentGraph()
+                .deepLinks
+                .post(DeepLink.CreateSession(null))
+
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodes(hasText("sessions are resting", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(StartTags.SLEEP).assertExists()
         }
     }
 
@@ -172,7 +211,7 @@ class MainActivityFlowTest {
         launchFixture().use { scenario ->
             waitForStart()
             compose.onNodeWithTag(StartTags.SETTINGS).performClick()
-            waitForText("Connection")
+            waitForText("Yours")
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 

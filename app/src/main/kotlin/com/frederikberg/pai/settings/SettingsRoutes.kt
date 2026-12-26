@@ -1,5 +1,8 @@
 package com.frederikberg.pai.settings
 
+import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,20 +13,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.frederikberg.pai.AppGraph
+import com.frederikberg.pai.BuildConfig
+import com.frederikberg.pai.R
+import com.frederikberg.pai.composer.composerHub
+import com.frederikberg.pai.dictation.recordings
 import com.frederikberg.pai.e2e.EncryptionRoute
+import com.frederikberg.pai.feedback.CrashRecorder
+import com.frederikberg.pai.feedback.sendCrash
 import com.frederikberg.pai.kit.nav.AppOrder
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.push.PushStatus
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.settings.AppOrderEdit
 import com.frederikberg.pai.kit.settings.NotificationRows
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.kit.settings.forDevice
+import com.frederikberg.pai.kit.settings.parseIsoInstant
+import com.frederikberg.pai.nav.AppNavigator
+import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.playback.VoicesRoute
 import com.frederikberg.pai.push.PushSettingsSection
+import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.weather.LocationSettingsRoute
 import kotlinx.coroutines.launch
 
@@ -37,117 +52,214 @@ fun SettingsPageRoute(
     graph: AppGraph,
     connection: Connection,
     page: SettingsPage,
+    nav: AppNavigator,
+) {
+    val onBack = nav::back
+    when (page) {
+        SettingsPage.Location -> LocationSettingsRoute(graph, connection, onBack)
+        SettingsPage.Voices -> VoicesRoute(graph, connection, onBack)
+        SettingsPage.Devices -> DevicesRoute(graph, connection, onBack)
+        SettingsPage.Encryption -> EncryptionRoute(graph, connection, onBack)
+        SettingsPage.Help -> HelpRoute(graph, connection, onBack)
+        SettingsPage.Appearance -> AppearanceRoute(graph, connection, onBack)
+        SettingsPage.Notifications -> NotificationsRoute(graph, connection, onBack)
+        SettingsPage.Microphone -> MicrophoneRoute(graph, connection, onBack)
+        SettingsPage.History -> HistoryRoute(graph, connection, nav)
+        SettingsPage.ThisPhone -> ThisPhoneRoute(graph, connection, onBack)
+    }
+}
+
+@Composable
+private fun NotificationsRoute(
+    graph: AppGraph,
+    connection: Connection,
     onBack: () -> Unit,
 ) {
-    if (page == SettingsPage.Location) {
-        LocationSettingsRoute(graph, connection, onBack)
-        return
-    }
-    if (page == SettingsPage.Voices) {
-        VoicesRoute(graph, connection, onBack)
-        return
-    }
-    if (page == SettingsPage.Devices) {
-        DevicesRoute(graph, connection, onBack)
-        return
-    }
-    if (page == SettingsPage.Encryption) {
-        EncryptionRoute(graph, connection, onBack)
-        return
-    }
-    if (page == SettingsPage.Help) {
-        HelpRoute(graph, connection, onBack)
-        return
-    }
     val store = remember(graph, connection) { graph.settingsStore(connection) }
     val state by store.state.collectAsState()
-    LaunchedEffect(page) { store.load() }
     val devicesStore = remember(graph, connection) { graph.pushDevicesStore(connection) }
     val devices by devicesStore.state.collectAsState()
+    val sleep = remember(graph, connection) { graph.sleepStore(connection) }
+    val sleepState by sleep.state.collectAsState()
     var openDevice by rememberSaveable { mutableStateOf<String?>(null) }
     val opened = devices.devices?.firstOrNull { it.id == openDevice }
-    val showsDevice = page == SettingsPage.Notifications && openDevice != null
     // Back from a device's own page returns to the Notifications page it was opened from.
-    BackHandler(enabled = showsDevice) { openDevice = null }
-    LaunchedEffect(page) { if (page == SettingsPage.Notifications) devicesStore.load() }
-    val title =
-        if (showsDevice) {
-            opened?.name?.ifBlank {
-                null
-            } ?: stringResource(page.title)
-        } else {
-            stringResource(page.title)
-        }
-    SettingsPageFrame(title, state.refusal ?: devices.error.takeIf { page == SettingsPage.Notifications }, {
-        if (showsDevice) {
-            openDevice =
-                null
-        } else {
-            onBack()
-        }
-    }) {
+    val back = { if (openDevice != null) openDevice = null else onBack() }
+    BackHandler(enabled = openDevice != null) { openDevice = null }
+    LaunchedEffect(Unit) {
+        store.load()
+        devicesStore.load()
+    }
+    val title = opened?.name?.ifBlank { null } ?: stringResource(SettingsPage.Notifications.title)
+    SettingsPageFrame(title, state.refusal ?: devices.error, back) {
         if (!state.isLoaded && state.schema.isEmpty()) {
             LoadPlaceholder(state.loadError) { graph.appScope.launch { store.load() } }
         }
-        when (page) {
-            SettingsPage.Notifications -> {
-                val rows = NotificationRows.of(state, null)
-                if (showsDevice) {
-                    NotificationDevicePage(
-                        device = opened,
-                        pausedUntil = opened?.let(devicesStore::pausedUntil),
-                        ticks = opened?.let { NotificationRows.forDevice(rows, it) }.orEmpty(),
-                        onPause = { preset ->
-                            opened?.let { graph.appScope.launch { devicesStore.pause(it, preset) } }
-                        },
-                        onResume = { opened?.let { graph.appScope.launch { devicesStore.resume(it) } } },
-                        onTick = { tick, on ->
-                            opened?.let { graph.appScope.launch { devicesStore.setTick(it, tick.row.kind.id, on) } }
-                        },
-                    )
-                    return@SettingsPageFrame
-                }
-                val control = graph.push.control
-                val phone by control.device.collectAsState()
-                val status by control.status.collectAsState()
-                LaunchedEffect(status) { if (status is PushStatus.Registered) control.loadDevice() }
-                NotificationsPage(
-                    rows = NotificationRows.of(state, phone),
-                    phoneKnown = phone != null,
-                    onEverywhere = { row, on -> graph.appScope.launch { store.setSwitch(row.kind.everywhereKey, on) } },
-                    onPhoneTick = { row, on -> graph.appScope.launch { control.setMuted(row.kind.id, muted = !on) } },
-                    onMail = { row, on -> row.kind.mailKey?.let { graph.appScope.launch { store.setSwitch(it, on) } } },
-                    otherDevices = devices.others,
-                    pausedUntil = devicesStore::pausedUntil,
-                    onOpenDevice = { openDevice = it.id },
-                    thisPhone = { PushSettingsSection(graph, connection) },
-                )
-            }
-            SettingsPage.Appearance -> {
-                val capabilities by connection.me.capabilities.collectAsState()
-                val theme by graph.preferences.theme.collectAsState()
-                val arranged =
-                    if (state.isLoaded || state.appOrder.isNotEmpty()) {
-                        AppOrder.arrange(state.appOrder, AppRegistry.listed(capabilities))
-                    } else {
-                        null
-                    }
-                AppearancePage(
-                    theme = theme,
-                    onTheme = graph.preferences::setTheme,
-                    arranged = arranged,
-                    onMoveApp = { index, up ->
-                        arranged?.let { graph.appScope.launch { store.setAppOrder(AppOrderEdit.move(it, index, up)) } }
-                    },
-                )
-            }
-            SettingsPage.Location,
-            SettingsPage.Voices,
-            SettingsPage.Devices,
-            SettingsPage.Encryption,
-            SettingsPage.Help,
-            -> Unit
+        val rows = NotificationRows.of(state, null)
+        if (openDevice != null) {
+            NotificationDevicePage(
+                device = opened,
+                pausedUntil = opened?.let(devicesStore::pausedUntil),
+                ticks = opened?.let { NotificationRows.forDevice(rows, it) }.orEmpty(),
+                onPause = { preset -> opened?.let { graph.appScope.launch { devicesStore.pause(it, preset) } } },
+                onResume = { opened?.let { graph.appScope.launch { devicesStore.resume(it) } } },
+                onTick = { tick, on ->
+                    opened?.let { graph.appScope.launch { devicesStore.setTick(it, tick.row.kind.id, on) } }
+                },
+            )
+            return@SettingsPageFrame
         }
+        val control = graph.push.control
+        val phone by control.device.collectAsState()
+        val status by control.status.collectAsState()
+        LaunchedEffect(status) {
+            if (status is PushStatus.Registered) {
+                control.loadDevice()
+                devicesStore.load()
+                // This phone has a row on the server from now on, which may not know its sleep window yet.
+                sleep.sync()
+            }
+        }
+        val thisPhone = devices.devices?.firstOrNull { it.thisDevice }
+        NotificationsPage(
+            rows = NotificationRows.of(state, phone),
+            phoneKnown = phone != null,
+            onEverywhere = { row, on -> graph.appScope.launch { store.setSwitch(row.kind.everywhereKey, on) } },
+            onPhoneTick = { row, on -> graph.appScope.launch { control.setMuted(row.kind.id, muted = !on) } },
+            onMail = { row, on -> row.kind.mailKey?.let { graph.appScope.launch { store.setSwitch(it, on) } } },
+            otherDevices = devices.others,
+            pausedUntil = devicesStore::pausedUntil,
+            onOpenDevice = { openDevice = it.id },
+            thisPhone = { PushSettingsSection(graph, connection) },
+            pauseAndSleep = {
+                if (thisPhone != null) {
+                    PauseSection(
+                        stringResource(R.string.settings_pause_this_phone),
+                        devicesStore.pausedUntil(thisPhone),
+                        onPause = { graph.appScope.launch { devicesStore.pause(thisPhone, it) } },
+                        onResume = { graph.appScope.launch { devicesStore.resume(thisPhone) } },
+                    )
+                }
+                SleepSection(
+                    sleepState,
+                    SleepActions(
+                        check = sleep::check,
+                        enable = { window, pin -> graph.appScope.launch { sleep.enable(window, pin) } },
+                        disable = { graph.appScope.launch { sleep.disable() } },
+                        setWindow = { graph.appScope.launch { sleep.setWindow(it) } },
+                        setPin = sleep::setPin,
+                    ),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun AppearanceRoute(
+    graph: AppGraph,
+    connection: Connection,
+    onBack: () -> Unit,
+) {
+    val store = remember(graph, connection) { graph.settingsStore(connection) }
+    val state by store.state.collectAsState()
+    val capabilities by connection.me.capabilities.collectAsState()
+    val theme by graph.preferences.theme.collectAsState()
+    LaunchedEffect(Unit) { store.load() }
+    val arranged =
+        if (state.isLoaded || state.appOrder.isNotEmpty()) {
+            AppOrder.arrange(state.appOrder, AppRegistry.listed(capabilities))
+        } else {
+            null
+        }
+    AppearancePage(
+        theme = theme,
+        onTheme = graph.preferences::setTheme,
+        arranged = arranged,
+        refusal = state.refusal,
+        onOrder = { graph.appScope.launch { store.setAppOrder(it) } },
+        onBack = onBack,
+    )
+}
+
+@Composable
+private fun MicrophoneRoute(
+    graph: AppGraph,
+    connection: Connection,
+    onBack: () -> Unit,
+) {
+    val store = remember(graph, connection) { graph.settingsStore(connection) }
+    val state by store.state.collectAsState()
+    val phone = remember(graph) { graph.phoneMicrophone() }
+    var chosen by remember { mutableStateOf(phone.chosen) }
+    var ignoreSilence by remember { mutableStateOf(phone.ignoreSilence) }
+    var inputs by remember { mutableStateOf(phone.inputs()) }
+    // A headset plugged in while the page was away shows on coming back.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { inputs = phone.inputs() }
+    LaunchedEffect(Unit) { store.load() }
+    SettingsPageFrame(stringResource(SettingsPage.Microphone.title), state.refusal, onBack) {
+        if (!state.isLoaded && state.schema.isEmpty()) {
+            LoadPlaceholder(state.loadError) { graph.appScope.launch { store.load() } }
+        }
+        MicrophonePage(
+            state = state,
+            inputs = inputs,
+            chosen = chosen,
+            ignoreSilence = ignoreSilence,
+            onInput = {
+                phone.chosen = it
+                chosen = it
+            },
+            onIgnoreSilence = {
+                phone.ignoreSilence = it
+                ignoreSilence = it
+            },
+            onWrite = { key, value -> graph.appScope.launch { store.update(key, value) } },
+        )
+    }
+}
+
+@Composable
+private fun HistoryRoute(
+    graph: AppGraph,
+    connection: Connection,
+    nav: AppNavigator,
+) {
+    val recordings by remember(connection) { graph.recordings(connection) }.recordings.collectAsState()
+    val messages by remember(connection) { graph.composerHub(connection) }.sentMessages.messages.collectAsState()
+    SettingsPageFrame(stringResource(SettingsPage.History.title), refusal = null, onBack = nav::back) {
+        HistoryPage(
+            recordings = recordings.size,
+            messages = messages.size,
+            onRecordings = { nav.open(Route.PastRecordings()) },
+            onMessages = { nav.open(Route.PastMessages()) },
+        )
+    }
+}
+
+@Composable
+private fun ThisPhoneRoute(
+    graph: AppGraph,
+    connection: Connection,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val crash = remember { CrashRecorder.file(context.applicationContext).read() }
+    val power = remember { context.getSystemService(PowerManager::class.java) }
+    var unrestricted by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        unrestricted = power.isIgnoringBatteryOptimizations(context.packageName)
+    }
+    SettingsPageFrame(stringResource(SettingsPage.ThisPhone.title), refusal = null, onBack = onBack) {
+        ThisPhonePage(
+            versionName = BuildConfig.VERSION_NAME,
+            crash = crash,
+            crashedAt = parseIsoInstant(crash?.at)?.let { PaiTime.moment(context, it) },
+            unrestricted = unrestricted,
+            onSendCrash = { graph.sendCrash(context, connection, it) },
+            // The list of apps, not the direct question: that one needs a permission the store restricts.
+            onBattery = { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
+        )
     }
 }
 

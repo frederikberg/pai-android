@@ -145,6 +145,12 @@ being revoked, deletes it on the server.
   ends it too, so the next request is answered `device_revoked` and the app returns to its sign-in
   screen. `WatchKeysStore` holds a new key's plain text only until it is acknowledged; the server
   serves it once. Watch keys are offered to a person who has the Alarm app.
+- **Sleep mode** (`SleepStore` in `:kit` `settings`): a daily window and a PIN kept on the phone. While it
+  is on, the apps about the sessions are filtered out of Home, the navigation bar and the Apps sheet
+  (`arrangedApps`), and `nav/SleepGate.kt` leads any session screen back Home; a new route about
+  sessions is added to its list. The window goes to this phone's own push device row
+  (`sleep`, `sleep_skip_until`), so the server holds pushes back; a refusal takes the change back and
+  is shown, a server out of reach is told on the next reconnect.
 
 ### The Notifications app and the tray
 

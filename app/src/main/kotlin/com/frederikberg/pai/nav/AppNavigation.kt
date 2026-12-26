@@ -29,6 +29,7 @@ import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.notifications.ArrivalBannerOverlay
 import com.frederikberg.pai.notifications.unreadNotifications
+import com.frederikberg.pai.settings.sleepStore
 import com.frederikberg.pai.start.AppTile
 import com.frederikberg.pai.start.AppsSheet
 import com.frederikberg.pai.start.StartRoute
@@ -78,10 +79,14 @@ fun AppNavigation(
     val signedOut by remember(connection) { graph.serviceHealth(connection).signedOut }.collectAsState()
     val service = if (signedOut) ServiceNotice(stringResource(R.string.start_service_signed_out)) else null
     var appsOpen by rememberSaveable { mutableStateOf(false) }
+    val sleep = remember(connection) { graph.sleepStore(connection) }
+    val sleeping by sleep.state.collectAsState()
+    SleepClock(graph, sleep, sleeping)
+    val shownUnread = if (sleeping.asleep) 0 else unread
     val header =
-        remember(nav, unread, reportWaiting, service) {
+        remember(nav, shownUnread, reportWaiting, service) {
             AppHeaderControls(
-                unread = unread,
+                unread = shownUnread,
                 onApps = { appsOpen = true },
                 onNotifications = { nav.open(Route.Notifications()) },
                 onReportProblem = { nav.open(Route.ReportProblem(it)) },
@@ -90,7 +95,7 @@ fun AppNavigation(
             )
         }
     val arranged by arrangedApps(graph, connection)
-    val places = navigationPlaces(arranged.first.mapNotNull { AppTile.of(it.id) }, unread, nav)
+    val places = navigationPlaces(arranged.first.mapNotNull { AppTile.of(it.id) }, shownUnread, nav)
     val motion = remember(arranged) { ScreenMotion(arranged.first.map { it.id }.toSet()) }
     val board = remember { NoticeBoard() }
     NoticesOn(board, graph.notices)
@@ -129,12 +134,15 @@ fun AppNavigation(
                 quickActionsDestinations(graph, connection, nav)
                 feedbackDestinations(graph, connection, nav)
             }
-            ArrivalBannerOverlay(
-                graph,
-                connection,
-                nav,
-                Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing),
-            )
+            SleepGate(graph, connection, sleeping, controller, nav)
+            if (!sleeping.asleep) {
+                ArrivalBannerOverlay(
+                    graph,
+                    connection,
+                    nav,
+                    Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing),
+                )
+            }
             PaiSnackbarHost(board, Modifier.align(Alignment.BottomCenter))
             WelcomeGuideHost(graph, connection)
         }

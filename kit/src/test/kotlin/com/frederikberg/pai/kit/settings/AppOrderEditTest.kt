@@ -1,24 +1,23 @@
 package com.frederikberg.pai.kit.settings
 
-import com.frederikberg.pai.kit.nav.AppEntry
-import com.frederikberg.pai.kit.nav.AppOrder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AppOrderEditTest {
-    private val entries = listOf("sessions", "todos", "alarm", "usage").map { AppEntry(it) }
-
     @Test
-    fun movingAnAppKeepsTheLineWhereItWas() {
-        val arranged = AppOrder.arrange(listOf("sessions", "todos", "---", "alarm", "usage"), entries)
+    fun aDragNeverPutsAFourthAppAboveTheLine() {
+        val full = listOf("sessions", "todos", "alarm", "---", "usage")
 
+        assertNull(AppOrderEdit.dragged(full, from = "usage", over = "todos"))
+        assertNull(AppOrderEdit.dragged(full, from = "---", over = "usage"))
         assertEquals(
-            listOf("todos", "sessions", "---", "alarm", "usage"),
-            AppOrderEdit.move(arranged, index = 1, up = true),
+            listOf("todos", "sessions", "alarm", "---", "usage"),
+            AppOrderEdit.dragged(full, from = "todos", over = "sessions"),
         )
         assertEquals(
-            listOf("sessions", "todos", "---", "usage", "alarm"),
-            AppOrderEdit.move(arranged, index = 2, up = false),
+            listOf("sessions", "todos", "---", "alarm", "usage"),
+            AppOrderEdit.dragged(full, from = "---", over = "alarm"),
         )
     }
 
