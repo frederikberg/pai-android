@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - A report no longer closes the app when the phone, short of memory, ends the process that draws it.
 - The refusals under the message box no longer speak of a terminal.
+- Replies read aloud keep the right position when one track follows another during offloaded playback (media3 1.11.2).
 - A problem report sent from a conversation's menu leads back to the conversation, keeps its words until the page has
   gone, and its thanks stay long enough to be read.
 - Making an encryption key says once what went wrong; a key the server refuses at once leaves nothing to finish.
