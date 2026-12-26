@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The plus button brings back what you sent before, your last ten recordings and a temporary note. A recording made without a connection is kept and can be written down later.
 - Share from another app straight into a new todo, with its files.
 - Pictures on a message show as thumbnails and open large.
+- "Alarm" (opening on a new one), "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
 - Home says when PAI cannot answer because its account is signed out.
 - One sheet for everything that can be done with a session: find, pin, rename, export (whole or from a time), model, read aloud, pictures as text, when to close it for sitting idle, a link to it, details, close, resume and delete.
 - Guests can start an ultra-fast chat, choose which of their spaces keeps it, and see how much of the month's allowance is left.
@@ -28,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - In a conversation, a long press on a message, an answer or a link copies it, selects in it, or shares the link. A long text and a wide table open on a page of their own, and a PDF is shown inside the app.
 - Searching a conversation marks the words it found.
+- Quick Actions: tiles that do one thing with one tap, arranged by dragging, with your own links and Todos views as tiles. A tile can be put on the home screen, and the app asks Android to add its Quick Settings tiles. Ultra-fast and Camera are there only while the server offers you ultra-fast chats.
 
 ### Changed
 
