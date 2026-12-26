@@ -281,8 +281,8 @@ rejected credential).
   `todo.decrypt`; an encrypted add sends the placeholder with `sealed_title` and skips `POST /todos/parse`.
   A change summary never names an encrypted title. Only a todo in a personal list the person writes is
   offered the switch; the server refuses the rest (422 `encrypted`).
-- **A timed todo's length** (`when.minutes`, 1..1440) is decoded and drawn after its time as an end time
-  (`17:00–18:30`) in every row and on the sheet; the app has no day or time editor, so it never writes one.
+- **A timed todo's length** (`when.minutes`, 1..1440) is drawn after its time as an end time (`17:00–18:30`) in every row
+  and on the sheet, and chosen in the When sheet.
 - **The Calendar section** (`:kit` `CalendarStore`, `:app` `todos/calendar/`) connects the person's CalDAV calendar
   to Todos through `/api/todos/calendar/*`, reached from Todos settings (`Route.TodosCalendar`). `CalendarStore` holds the accounts and links (`GET /todos/calendar`, read again every half
   minute while the app is in front), the connect flow (account, calendar, list and options, then the mandatory
@@ -342,9 +342,10 @@ to `docs/images/`.
 `ui/theme` holds the colours (`PaiColors.current`), type (`PaiType`) and radii (`PaiShapes`), `ui/kit` the parts every
 screen is made of. A screen is a `PaiScaffold` with a `FirstScreenBar` or a `PushedBar`; it touches no window inset
 and no keyboard height itself. `LookGuardTest` refuses outlined boxes, stock chips and icons, endless animations,
-wallpaper colours and keyboard room outside those parts; `src/test/resources/old-look/<package>.txt` lists the files
-that still hold one.
+wallpaper colours and keyboard room outside those parts.
 
+- Words are divided by English rules, the app's own language. A style for what a person or PAI wrote is `PaiType.row.written`
+  (any style has the form), which divides by German rules; fields and message text do it by themselves.
 - `tooling/add-icon.sh <name> [fill]` adds a Material Symbols icon as `ic_<name>.xml`.
 - A kind of session, an app, a state or an action is drawn and named from `ui/kit/Signs.kt`; a new one is a line in
   the server's `shared/signs.json` first. `SignsTest` holds the table to the vendored copy.
@@ -361,8 +362,7 @@ a week in the life of an invented guest, dated relative to today. `Fixtures.inte
 settings) until the app process ends. Each area keeps its data and its routes in `<Area>World`; its
 `<Area>Fixtures` object holds the same reads at one pinned instant, which unit and screenshot tests decode.
 Todos also answers the routes only the iPhone calls (today, upcoming, logbook, search, compose, files).
-Fixture mode opens no event stream, so every screen draws completely from what REST answers, and the
-terminal repaints from a canned pane on every reconnect.
+Fixture mode opens no event stream, so every screen draws completely from what REST answers.
 
 ```bash
 adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
