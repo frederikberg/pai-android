@@ -24,15 +24,16 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.SessionBilling
 import com.frederikberg.pai.contract.Usage
-import com.frederikberg.pai.contract.UsageWindow
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.settings.parseIsoInstant
+import com.frederikberg.pai.kit.usage.Allowance
+import com.frederikberg.pai.kit.usage.Budget
+import com.frederikberg.pai.kit.usage.UsageState
+import com.frederikberg.pai.kit.usage.allowances
 import com.frederikberg.pai.kit.usage.guestView
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiPalette
-import kotlin.math.roundToInt
 
 object UsageBadgeTags {
     const val BADGE = "usage-badge"
@@ -68,22 +69,36 @@ fun UsageBadgeContent(
     modifier: Modifier = Modifier,
     billing: SessionBilling? = null,
 ) {
-    val resources = LocalContext.current.resources
+    val context = LocalContext.current
+    val resources = context.resources
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     if (billing == SessionBilling.Api) return
+    val allowances = UsageState(usage).allowances()
+
+    fun allowance(budget: Budget) = allowances.firstOrNull { it.budget == budget }
+
+    fun spoken(
+        budgets: List<Allowance>,
+        alert: Boolean,
+    ) = (budgets.map { usageSentence(context, it) } + listOfNotNull(
+        if (alert) resources.getString(R.string.usage_badge_plan_alert) else null,
+    )).joinToString(". ")
+
     if (billing == SessionBilling.MistralPlan) {
         val mistral = usage.guestMistral ?: return
-        val percent = mistral.share?.percent?.roundToInt()
+        val share = allowance(Budget.Mistral)
         val alert = mistral.planAlert.isNotEmpty()
-        if (percent == null && !alert) return
-        val description =
-            listOfNotNull(
-                percent?.let { resources.getString(R.string.usage_badge_guest_mistral, it) },
-                if (alert) resources.getString(R.string.usage_badge_plan_alert) else null,
-            ).joinToString(". ")
+        if (share == null && !alert) return
+        val description = spoken(listOfNotNull(share), alert)
         Row(modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description }) {
             Text(MISTRAL_MARK, color = dim, maxLines = 1)
-            percent?.let { Text(" $it%", color = paceColor(mistral.share?.level), maxLines = 1) }
+            share?.let {
+                Text(
+                    " " + resources.getString(R.string.usage_left, it.percentLeft),
+                    color = paceColor(it.level),
+                    maxLines = 1,
+                )
+            }
             if (alert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
         }
         return
@@ -91,41 +106,37 @@ fun UsageBadgeContent(
     val guest = guestView(usage)
     if (guest != null) {
         if (guest.isEmpty) return
-        val description =
-            listOfNotNull(
-                guest.percent?.let { resources.getString(R.string.usage_badge_guest, it) },
-                if (guest.showsPlanAlert) resources.getString(R.string.usage_badge_plan_alert) else null,
-            ).joinToString(". ")
+        val share = allowance(Budget.Claude)
+        val description = spoken(listOfNotNull(share), guest.showsPlanAlert)
         Row(
             modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PaiIcon(Sign.GuestShare.icon, null, tint = dim, size = 14.dp)
-            guest.percent?.let { Text(" $it%", color = paceColor(guest.level), maxLines = 1) }
+            share?.let {
+                Text(
+                    " " + resources.getString(R.string.usage_left, it.percentLeft),
+                    color = paceColor(it.level),
+                    maxLines = 1,
+                )
+            }
             if (guest.showsPlanAlert) Text(" ⚠", color = PaiPalette.red500, maxLines = 1)
         }
         return
     }
-    if (usage.fiveHour == null && usage.sevenDay == null) return
-    val fiveLevel = usage.fiveHour?.pace?.level
-    val sevenLevel = usage.sevenDay?.pace?.level
-    val context = LocalContext.current
-    val reset =
-        usage.fiveHour
-            ?.resetsAt
-            ?.let(::parseIsoInstant)
-            ?.let { PaiTime.clock(context, it) }
+    val five = allowance(Budget.FiveHours)
+    val week = allowance(Budget.Week)
+    if (five == null && week == null) return
+    val reset = five?.resetsAt?.let { PaiTime.clock(context, it) }
+    val left = { it: Allowance? -> it?.let { a -> "${a.percentLeft}%" } ?: "–" }
+    val leftWords = resources.getString(R.string.usage_badge_left)
     val text =
         buildAnnotatedString {
-            withStyle(SpanStyle(color = paceColor(fiveLevel))) { append(percent(usage.fiveHour)) }
-            withStyle(SpanStyle(color = paceColor(sevenLevel))) { append("/" + percent(usage.sevenDay)) }
-            reset?.let { withStyle(SpanStyle(color = dim)) { append(" $it") } }
+            withStyle(SpanStyle(color = paceColor(five?.level))) { append(left(five)) }
+            withStyle(SpanStyle(color = paceColor(week?.level))) { append("/" + left(week)) }
+            withStyle(SpanStyle(color = dim)) { append(" $leftWords" + reset?.let { " · $it" }.orEmpty()) }
         }
-    val description =
-        listOfNotNull(
-            resources.getString(R.string.usage_badge_five_hour, percent(usage.fiveHour)),
-            resources.getString(R.string.usage_badge_seven_day, percent(usage.sevenDay)),
-        ).joinToString(", ")
+    val description = spoken(listOfNotNull(five, week), false)
     Row(
         modifier.testTag(UsageBadgeTags.BADGE).clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
@@ -138,5 +149,3 @@ fun UsageBadgeContent(
 
 /** Mistral's own mark where the Claude badge has the hourglass. */
 private const val MISTRAL_MARK = "M"
-
-private fun percent(window: UsageWindow?): String = window?.let { "${it.utilization.roundToInt()}%" } ?: "–"

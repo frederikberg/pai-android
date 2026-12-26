@@ -16,7 +16,6 @@ import com.frederikberg.pai.kit.nav.AppStatus
 import com.frederikberg.pai.kit.nav.StatusLine
 import com.frederikberg.pai.kit.nav.StatusPart
 import com.frederikberg.pai.kit.nav.StatusTone
-import com.frederikberg.pai.kit.nav.UsageLevel
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.stores.ServiceHealth
 import com.frederikberg.pai.notifications.notificationsStatus
@@ -26,6 +25,7 @@ import com.frederikberg.pai.todos.todosStatus
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.WRITTEN_WORDS
+import com.frederikberg.pai.usage.usageSentence
 import com.frederikberg.pai.usage.usageStatus
 import com.frederikberg.pai.weather.weatherStatus
 import kotlinx.coroutines.flow.filter
@@ -99,14 +99,6 @@ private fun StatusPart.words(context: Context): String {
         is StatusPart.At -> PaiTime.dayAndClock(context, time)
         is StatusPart.Degrees -> resources.getString(R.string.start_degrees, celsius)
         StatusPart.NoPlace -> resources.getString(R.string.start_no_place)
-        is StatusPart.Usage ->
-            resources.getString(
-                when (level) {
-                    UsageLevel.Plenty -> R.string.start_usage_plenty
-                    UsageLevel.OnTrack -> R.string.start_usage_on_track
-                    UsageLevel.Low -> R.string.start_usage_low
-                    UsageLevel.UsedUp -> R.string.start_usage_used_up
-                },
-            )
+        is StatusPart.Usage -> usageSentence(context, allowance)
     }
 }
