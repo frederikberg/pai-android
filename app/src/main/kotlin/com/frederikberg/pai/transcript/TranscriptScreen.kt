@@ -258,11 +258,8 @@ private fun Status(
             }
             DisplayState.Done -> {
                 val word = stringResource(R.string.sessions_state_done)
-                StatusLook(
-                    colors.green.solid,
-                    month?.let { stringResource(R.string.transcript_joined, word, it) } ?: word,
-                    colors.on2,
-                )
+                // The month's sentence stands for the word: the dot and the sign already say done.
+                StatusLook(colors.green.solid, month ?: word, colors.on2)
             }
             DisplayState.Blocked ->
                 StatusLook(
@@ -293,7 +290,7 @@ private fun Status(
             look.text,
             style = if (look.strong) PaiType.meta.copy(fontWeight = FontWeight.SemiBold) else PaiType.meta,
             color = look.ink,
-            maxLines = 1,
+            maxLines = if (isLargeText()) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )

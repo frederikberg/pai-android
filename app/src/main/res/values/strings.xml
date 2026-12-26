@@ -45,10 +45,6 @@
     <string name="start_unread">%1$d unread</string>
     <string name="start_degrees">%1$d°</string>
     <string name="start_no_place">Set a place</string>
-    <string name="start_usage_plenty">Plenty left</string>
-    <string name="start_usage_on_track">On track</string>
-    <string name="start_usage_low">Running low</string>
-    <string name="start_usage_used_up">Used up</string>
 
     <string name="shortcut_new_session">New session</string>
     <string name="shortcut_new_todo">New todo</string>
