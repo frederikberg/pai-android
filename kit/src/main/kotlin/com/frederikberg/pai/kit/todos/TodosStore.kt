@@ -405,13 +405,23 @@ class TodosStore(
             }
             val page = TodoPage(answer.todos, answer.groups, answer.total, answer.nextCursor, loaded = true)
             if (shown != null && graceJob != null) {
-                // The rows stay where they are; their words and dates are the answer's already.
+                // The rows stay where they are; their words and dates are the answer's already. They are the rows of
+                // this moment, not those from before the read: one taken back meanwhile stays gone.
                 val fresh = answer.todos.associateBy { it.id }
                 _state.update {
+                    val now = it.pages[key] ?: shown
                     opened(
                         it.copy(
                             pages =
-                                it.pages + (key to shown.copy(todos = shown.todos.map { t -> fresh[t.id] ?: t })),
+                                it.pages + (
+                                    key to
+                                        now.copy(
+                                            todos =
+                                                now.todos.map { t ->
+                                                    fresh[t.id] ?: t
+                                                },
+                                        )
+                                ),
                         ),
                     )
                 }
