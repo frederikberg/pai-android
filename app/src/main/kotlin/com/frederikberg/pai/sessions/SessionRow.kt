@@ -113,7 +113,11 @@ fun SessionRow(
         modifier =
             modifier.semantics {
                 stateDescription =
-                    listOfNotNull(state, pinnedWords.takeIf { pinned }, hiddenWords.takeIf { hidden }).joinToString(", ")
+                    listOfNotNull(
+                        state,
+                        pinnedWords.takeIf { pinned },
+                        hiddenWords.takeIf { hidden },
+                    ).joinToString(", ")
             },
         leading = { StateDot(PaiColors.roles.dot(session.displayState)) },
         second = second,

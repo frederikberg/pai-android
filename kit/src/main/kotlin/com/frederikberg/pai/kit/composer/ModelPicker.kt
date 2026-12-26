@@ -66,7 +66,8 @@ object ModelPicker {
         groups: List<ApiSessionGroup>,
     ): List<Pair<ApiSessionGroup?, List<T>>> {
         if (groups.isEmpty()) return if (items.isEmpty()) emptyList() else listOf(null to items)
-        val grouped = groups.map { group -> group to items.filter { payerOf(it) == group.payer } }.filter { it.second.isNotEmpty() }
+        val byGroup = groups.map { group -> group to items.filter { payerOf(it) == group.payer } }
+        val grouped = byGroup.filter { it.second.isNotEmpty() }
         val named = groups.map { it.payer }.toSet()
         val rest = items.filter { payerOf(it) !in named }
         return if (rest.isEmpty()) grouped else grouped + (null to rest)

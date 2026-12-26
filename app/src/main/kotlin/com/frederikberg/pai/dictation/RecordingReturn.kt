@@ -84,7 +84,16 @@ fun RecordingReturnHost(
             } else {
                 {
                     val sessions = remember(graph, connection) { graph.sessionDirectory(connection) }
-                    val named: Flow<Session?> = remember(key) { if (key == NEW_DRAFT_KEY) flowOf(null) else sessions.session(key) }
+                    val named: Flow<Session?> =
+                        remember(key) {
+                            if (key ==
+                                NEW_DRAFT_KEY
+                            ) {
+                                flowOf(null)
+                            } else {
+                                sessions.session(key)
+                            }
+                        }
                     val session by named.collectAsState(null)
                     val context = LocalContext.current
                     val place = dictationPlace(context, key) { session?.title?.takeIf { it.isNotBlank() } }
@@ -93,7 +102,15 @@ fun RecordingReturnHost(
                             title,
                             it,
                             calm,
-                            onOpen = { if (key == NEW_DRAFT_KEY) nav.returnToNewSession() else nav.returnToSession(key) },
+                            onOpen = {
+                                if (key ==
+                                    NEW_DRAFT_KEY
+                                ) {
+                                    nav.returnToNewSession()
+                                } else {
+                                    nav.returnToSession(key)
+                                }
+                            },
                         )
                     }
                 }

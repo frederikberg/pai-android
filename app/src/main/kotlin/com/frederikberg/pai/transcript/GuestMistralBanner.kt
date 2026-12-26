@@ -76,7 +76,13 @@ fun GuestMistralBanner(
             } else {
                 stringResource(R.string.mistral_banner_used_up_until, PaiTime.inSentence(context, until))
             },
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(GuestMistralBannerTags.BANNER),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 6.dp,
+                ).testTag(GuestMistralBannerTags.BANNER),
         hue = PaiHue.Amber,
         icon = PaiIcons.hourglassTop,
         action =

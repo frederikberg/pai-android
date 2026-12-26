@@ -403,7 +403,20 @@ private fun GuestMistralShare(
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.usage_guest_mistral_title), style = PaiType.row, color = colors.on)
             share?.let {
-                Bar(it.percent, null, PaiColors.roles.paceFill(if (it.percent >= FULL) UsagePaceLevel.Over else it.level), null)
+                Bar(
+                    it.percent,
+                    null,
+                    PaiColors.roles.paceFill(
+                        if (it.percent >=
+                            FULL
+                        ) {
+                            UsagePaceLevel.Over
+                        } else {
+                            it.level
+                        },
+                    ),
+                    null,
+                )
                 Ends(
                     stringResource(R.string.usage_used, it.percent.roundToInt()),
                     parseIsoInstant(it.resetsAt)?.let { at -> resets(at, now) },
@@ -412,7 +425,12 @@ private fun GuestMistralShare(
             Text(stringResource(R.string.usage_guest_mistral_limit), style = PaiType.body2, color = colors.on2)
             if (!mistral.available) {
                 Text(
-                    resetsAt?.let { stringResource(R.string.usage_guest_mistral_used_up, PaiTime.inSentence(LocalContext.current, it, now)) }
+                    resetsAt?.let {
+                        stringResource(
+                            R.string.usage_guest_mistral_used_up,
+                            PaiTime.inSentence(LocalContext.current, it, now),
+                        )
+                    }
                         ?: stringResource(R.string.usage_guest_mistral_used_up_open),
                     style = PaiType.body2,
                     color = colors.red.text,

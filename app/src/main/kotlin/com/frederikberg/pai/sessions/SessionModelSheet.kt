@@ -129,11 +129,17 @@ fun ModelChoices(
     // The sentence of a long press goes where messages go, inside the open sheet.
     val board = LocalNoticeBoard.current
     val scope = rememberCoroutineScope()
-    val say: (String) -> Unit = { text -> scope.launch { board?.host?.showSnackbar(text, duration = SnackbarDuration.Long) } }
+    val say: (
+        String,
+    ) -> Unit = { text -> scope.launch { board?.host?.showSnackbar(text, duration = SnackbarDuration.Long) } }
     if (!loaded && sections.all { it.choices.isEmpty() }) LoadingText(Modifier.padding(horizontal = 4.dp))
     sections.forEach { section ->
         section.heading?.let { heading ->
-            SectionLabel(heading, inset = 20.dp, trailing = section.caption?.takeIf { it.isNotEmpty() }?.let { { Caption(it) } })
+            SectionLabel(
+                heading,
+                inset = 20.dp,
+                trailing = section.caption?.takeIf { it.isNotEmpty() }?.let { { Caption(it) } },
+            )
         }
         section.note?.let { Note(it, PaiColors.current.on2, Modifier.testTag(ModelSheetTags.GROUP_NOTE)) }
         if (section.choices.isEmpty()) return@forEach
