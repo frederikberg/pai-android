@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - One sheet for everything that can be done with a session: find, pin, rename, export (whole or from a time), model, read aloud, pictures as text, when to close it for sitting idle, a link to it, details, close, resume and delete.
 - Guests can start an ultra-fast chat, choose which of their spaces keeps it, and see how much of the month's allowance is left.
 - A new session says which reports and questions move into it, and each can be left out.
+- "Report a problem": a page for words, dictation and pictures, the screen it was opened from offered as the first one. A report is kept on the phone until the server has it.
+- After a crash the next start offers to send what the app noted.
 
 ### Changed
 
