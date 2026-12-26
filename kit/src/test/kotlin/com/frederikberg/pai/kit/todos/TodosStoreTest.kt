@@ -2,16 +2,18 @@
 
 package com.frederikberg.pai.kit.todos
 
+import com.frederikberg.pai.contract.TodayAnswer
 import com.frederikberg.pai.contract.Todo
 import com.frederikberg.pai.contract.TodoApplyResult
+import com.frederikberg.pai.contract.TodoBlob
 import com.frederikberg.pai.contract.TodoChangeRequest
+import com.frederikberg.pai.contract.TodoComposeAnswer
 import com.frederikberg.pai.contract.TodoDetail
 import com.frederikberg.pai.contract.TodoEventsAnswer
 import com.frederikberg.pai.contract.TodoList
 import com.frederikberg.pai.contract.TodoParseAnswer
 import com.frederikberg.pai.contract.TodoQueryAnswer
 import com.frederikberg.pai.contract.TodoQueryRequest
-import com.frederikberg.pai.contract.TodoStatus
 import com.frederikberg.pai.contract.TodosMe
 import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.e2e.E2EKey
@@ -53,7 +55,26 @@ class TodosStoreTest {
 
         override suspend fun query(request: TodoQueryRequest) = TodoQueryAnswer(todos = todos, total = todos.size)
 
-        override suspend fun runView(id: String) = TodoQueryAnswer(todos = todos, total = todos.size)
+        override suspend fun runView(
+            id: String,
+            cursor: String?,
+        ) = TodoQueryAnswer(todos = todos, total = todos.size)
+
+        var desk = TodayAnswer()
+
+        override suspend fun today() = desk
+
+        var composed = TodoComposeAnswer()
+
+        override suspend fun compose(
+            text: String,
+            list: String?,
+        ) = composed
+
+        override suspend fun putBlob(
+            bytes: ByteArray,
+            contentType: String,
+        ) = TodoBlob("sha")
 
         override suspend fun detail(ref: String) = TodoDetail(todos.first())
 
@@ -356,7 +377,7 @@ class TodosStoreTest {
 
     @Test
     fun aTickedTodoStaysDoneWhileTheServerStillSaysOpen() {
-        val state = TodosState(status = mapOf("t1" to TodoStatus.Done))
+        val state = TodosState(drawn = listOf(DrawnChange("c1", listOf(TodoOps.complete("t1")))))
         assertTrue(TodoRows.rowOf(bread, state).done)
     }
 

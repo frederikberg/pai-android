@@ -218,7 +218,12 @@ internal class TodosWorld(
                 "pinned" to true,
                 "rank" to ('a' + index).toString(),
                 "display" to obj(),
-                "defaults" to obj(),
+                "defaults" to
+                    when {
+                        view.builtin == "today" -> obj("when" to "today")
+                        view.query.startsWith("tag:") -> obj("tags" to listOf(view.query.removePrefix("tag:")))
+                        else -> obj()
+                    },
                 "icon" to null,
             )
         }
@@ -233,7 +238,8 @@ internal class TodosWorld(
     private fun prefs() =
         obj(
             "timezone" to time.zone,
-            "day_rollover" to "03:30",
+            // The sample week is laid out in calendar days.
+            "day_rollover" to "00:00",
             "default_list_id" to TodosFixtures.PERSONAL,
             "deadline_lead_days" to 3,
             "seen_seq" to seq,
@@ -296,6 +302,19 @@ internal class TodosWorld(
                         obj("key" to key, "label" to label, "ids" to found.map { it.id })
                     }
                 }
+            } else if (group == "tag" || group == "when") {
+                val keys = { todo: SampleTodo -> if (group == "tag") todo.tags else listOfNotNull(todo.date) }
+                val named =
+                    rows.flatMap(keys).distinct().sortedBy { it.lowercase() }.map { key ->
+                        obj("key" to key, "label" to key, "ids" to rows.filter { key in keys(it) }.map { it.id })
+                    }
+                val rest = rows.filter { keys(it).isEmpty() }
+                named +
+                    if (rest.isEmpty()) {
+                        emptyList()
+                    } else {
+                        listOf(obj("key" to "", "label" to "", "ids" to rest.map { it.id }))
+                    }
             } else {
                 emptyList()
             }
@@ -754,6 +773,8 @@ internal class TodosWorld(
                     body = op.str("body").orEmpty(),
                     date = whenSet?.str("date"),
                     time = whenSet?.str("time"),
+                    minutes = whenSet?.int("minutes"),
+                    repeat = op.objectAt("repeat"),
                     deadline = deadline?.str("date"),
                     leadDays = deadline?.int("lead_days"),
                     horizon = op.str("horizon") ?: "whenever",
@@ -763,6 +784,9 @@ internal class TodosWorld(
                     sealedBody = op.str("sealed_body"),
                 ),
         )
+        op.listAt("nudges").filterIsInstance<JsonObject>().forEach { spec ->
+            todos[id]?.let { put(it.copy(nudges = it.nudges + nudge(spec, it))) }
+        }
         if (op.flag("desk") == true) desk = desk + SampleDeskItem(uuid(0xfd, nextNumber), id)
         return id
     }
@@ -860,6 +884,24 @@ internal class TodosWorld(
         return todo.id
     }
 
+    /** [item] put into [rest] where the op's `position` says; at the end when it says nothing. */
+    private fun placed(
+        item: SampleDeskItem,
+        rest: List<SampleDeskItem>,
+        op: JsonObject,
+    ): List<SampleDeskItem> {
+        val position = op["position"] as? JsonObject
+        val anchor = position?.str("after") ?: position?.str("before")
+        val found = if (anchor == null) -1 else rest.indexOfFirst { it.id == anchor || it.todoId == anchor }
+        val index =
+            when {
+                found >= 0 -> if (position?.str("after") != null) found + 1 else found
+                op.str("position") == "first" -> 0
+                else -> rest.size
+            }
+        return rest.take(index) + item + rest.drop(index)
+    }
+
     private fun deskOp(
         kind: String,
         op: JsonObject,
@@ -868,26 +910,18 @@ internal class TodosWorld(
         when (kind) {
             "desk.add" -> {
                 val todo = target(op) ?: return null
-                if (desk.none { it.todoId == todo.id }) desk = desk + SampleDeskItem(uuid(0xfd, ++nextNumber), todo.id)
+                if (desk.none { it.todoId == todo.id }) {
+                    desk = placed(SampleDeskItem(uuid(0xfd, ++nextNumber), todo.id), desk, op)
+                }
                 return todo.id
             }
-            "desk.divider" -> desk = desk + SampleDeskItem(op.str("id").orEmpty(), null, op.str("title"))
+            "desk.divider" -> desk = placed(SampleDeskItem(op.str("id").orEmpty(), null, op.str("title")), desk, op)
             "desk.remove" -> desk = desk.filterNot { it.id == item || it.todoId == item }
             "desk.clear" ->
                 desk = desk.filter { op.str("what") == "done" && todos[it.todoId]?.status != "done" }
             "desk.move" -> {
                 val moved = desk.firstOrNull { it.id == item || it.todoId == item } ?: return null
-                val rest = desk - moved
-                val position = op["position"] as? JsonObject
-                val anchor = position?.str("after") ?: position?.str("before")
-                val found = rest.indexOfFirst { it.id == anchor || it.todoId == anchor }
-                val index =
-                    when {
-                        found >= 0 -> if (position?.str("after") != null) found + 1 else found
-                        op.str("position") == "first" -> 0
-                        else -> rest.size
-                    }
-                desk = rest.take(index) + moved + rest.drop(index)
+                desk = placed(moved, desk - moved, op)
             }
             else -> return null
         }

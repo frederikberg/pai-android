@@ -10,6 +10,7 @@ import com.frederikberg.pai.contract.CalendarStartRequest
 import com.frederikberg.pai.contract.CalendarUndoRequest
 import com.frederikberg.pai.contract.E2EKeyUpload
 import com.frederikberg.pai.contract.TodoChangeRequest
+import com.frederikberg.pai.contract.TodoComposeRequest
 import com.frederikberg.pai.contract.TodoParseRequest
 import com.frederikberg.pai.contract.TodoQueryRequest
 import com.frederikberg.pai.kit.net.ApiClient
@@ -28,6 +29,9 @@ object TodosRoutes : RouteArea {
                 applyTodoChange(TodoChangeRequest("c1", listOf(buildJsonObject { put("op", "todo.complete") })))
             },
             "undoTodoChange" to { undoTodoChange("c1", "c2") },
+            "getTodosToday" to { getTodosToday() },
+            "composeTodos" to { composeTodos(TodoComposeRequest("buy milk and call Sam")) },
+            "putTodoBlob" to { putTodoBlob(byteArrayOf(1), "image/png") },
             "parseTodo" to { parseTodo(TodoParseRequest("buy milk")) },
             "getTodoEvents" to { getTodoEvents(0, 0) },
             // The Calendar section: accounts, calendars, links and everything a link does.
