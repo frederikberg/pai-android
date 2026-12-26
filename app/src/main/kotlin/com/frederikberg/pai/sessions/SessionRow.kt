@@ -28,6 +28,8 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
+import com.frederikberg.pai.ui.markdown.LocalSearchWords
+import com.frederikberg.pai.ui.markdown.marked
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import com.frederikberg.pai.ui.theme.written
@@ -98,7 +100,8 @@ fun SessionRow(
                 } else {
                     said(state, SpanStyle(color = colors.amber.text, fontWeight = FontWeight.SemiBold))
                 }
-            Dot.Working, Dot.Starting ->
+            Dot.Starting -> said(state, SpanStyle(color = colors.accentText, fontWeight = FontWeight.SemiBold))
+            Dot.Working ->
                 said(state, SpanStyle(color = colors.green.text, fontWeight = FontWeight.SemiBold))
             Dot.Error -> said(state, SpanStyle(color = colors.red.text, fontWeight = FontWeight.SemiBold))
             Dot.Closed -> preview?.let { said(it, SpanStyle(color = colors.on3)) }
@@ -117,7 +120,7 @@ fun SessionRow(
             line
         }
     PaiRow(
-        title = AnnotatedString(sessionName(session)),
+        title = AnnotatedString(sessionName(session)).marked(LocalSearchWords.current),
         modifier =
             modifier.semantics {
                 stateDescription =

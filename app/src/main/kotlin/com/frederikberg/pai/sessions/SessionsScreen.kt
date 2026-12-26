@@ -22,6 +22,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,6 +80,7 @@ import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.kit.hairlineAbove
+import com.frederikberg.pai.ui.markdown.LocalSearchWords
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.delay
@@ -269,7 +271,11 @@ fun SessionsScreen(
                 }
             },
     ) { padding ->
-        SessionRowList(list, search, content, now, viewport, padding, callbacks) { confirm = it }
+        // What was searched for is marked where it stands in a name; a search by meaning looks for no word.
+        val words = search.committed.takeIf { search.open && !search.semantic }.orEmpty()
+        CompositionLocalProvider(LocalSearchWords provides listOf(words).filter { it.isNotBlank() }) {
+            SessionRowList(list, search, content, now, viewport, padding, callbacks) { confirm = it }
+        }
     }
     if (filtering) {
         SessionFiltersSheet(
@@ -388,12 +394,14 @@ private fun ScopeChips(
     PaiChip(
         stringResource(R.string.sessions_yours),
         Modifier.testTag(SessionsTags.scope("manual")),
+        icon = PaiIcons.check.takeIf { yours },
         selected = yours,
         onClick = { choose(!yours, scheduled) },
     )
     PaiChip(
         stringResource(R.string.sessions_scheduled),
         Modifier.testTag(SessionsTags.scope("scheduled")),
+        icon = PaiIcons.check.takeIf { scheduled },
         selected = scheduled,
         onClick = { choose(yours, !scheduled) },
     )

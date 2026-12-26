@@ -361,7 +361,10 @@ fun StateDot(
     Box(modifier.size(size).background(color, CircleShape))
 }
 
-/** A working session: a still ring, three quarters closed, in the place and at the size of the dot. */
+/**
+ * A working session: a still ring, three quarters closed, in the place of the dot. It is drawn a little over the dot's
+ * size, because an open shape reads smaller than a filled one; the room it takes is the dot's.
+ */
 @Composable
 fun StateRing(
     color: Color,
@@ -369,14 +372,16 @@ fun StateRing(
     size: Dp = 9.dp,
 ) {
     Canvas(modifier.size(size)) {
-        val width = this.size.width / 4
+        val across = this.size.width * 1.35f
+        val width = across / 5
+        val corner = (this.size.width - across + width) / 2
         drawArc(
             color,
             startAngle = -90f,
             sweepAngle = 270f,
             useCenter = false,
-            topLeft = Offset(width / 2, width / 2),
-            size = Size(this.size.width - width, this.size.height - width),
+            topLeft = Offset(corner, corner),
+            size = Size(across - width, across - width),
             style = Stroke(width, cap = StrokeCap.Round),
         )
     }

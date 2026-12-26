@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
@@ -74,7 +76,14 @@ fun PaiScaffold(
             topBar = {
                 Column {
                     topBar()
-                    if (showsStrip) board?.strips?.forEach { it() }
+                    val strips =
+                        board
+                            ?.strips
+                            .orEmpty()
+                            .takeIf { showsStrip }
+                            .orEmpty()
+                    strips.forEach { it() }
+                    if (strips.isNotEmpty()) Spacer(Modifier.height(8.dp))
                 }
             },
             bottomBar = {

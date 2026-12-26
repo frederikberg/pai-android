@@ -115,7 +115,8 @@ private fun AnnotatedString.linkAt(
 /** A marker pen: the same yellow with dark ink in both modes, and on the person's own blue. */
 private val MARK = SpanStyle(background = Color(0xFFFDE047), color = Color(0xFF0F172A))
 
-private fun AnnotatedString.marked(words: List<String>): AnnotatedString {
+/** The places of [words] marked, whatever their case. */
+internal fun AnnotatedString.marked(words: List<String>): AnnotatedString {
     if (words.isEmpty()) return this
     val hits =
         words.filter { it.isNotEmpty() }.flatMap { word ->

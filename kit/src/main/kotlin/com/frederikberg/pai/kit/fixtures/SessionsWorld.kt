@@ -1,6 +1,7 @@
 package com.frederikberg.pai.kit.fixtures
 
 import kotlinx.serialization.json.JsonObject
+import java.time.OffsetDateTime
 
 /**
  * Sessions, their transcripts, drafts and sending. A write is remembered: a rename, a pin, a close, a
@@ -188,11 +189,12 @@ internal class SessionsWorld(
 
     fun title(id: String): String? = sessions[id]?.str("title")
 
-    fun sampleSearch(q: String): String = search(q).toString()
+    fun sampleSearch(q: String): String =
+        search(FixtureCall("GET", listOf("sessions", "search"), mapOf("q" to q), ByteArray(0), null)).toString()
 
     fun handle(call: FixtureCall): FixtureAnswer? {
         call.match("GET", "sessions")?.let { return answer(list(call)) }
-        call.match("GET", "sessions/search")?.let { return answer(search(call.query("q").orEmpty())) }
+        call.match("GET", "sessions/search")?.let { return answer(search(call)) }
         call.match("GET", "session/*")?.let { (id) -> return sessions[id]?.let(::answer) ?: notFound() }
         call.match("PATCH", "session/*")?.let { (id) -> return patch(id, call.body()) }
         call.match("DELETE", "session/*")?.let { (id) ->
@@ -295,6 +297,7 @@ internal class SessionsWorld(
         val q = call.query("q")
         return sessions.values
             .filter { parent == null || it.str("parent_session_id") == parent }
+            .filter { inWindow(it, call) }
             .filter { !listed || parent != null || it.str("kind") != "subagent" }
             .filter { call.query("kind") != "subagent" || it.str("kind") == "subagent" }
             .filter {
@@ -302,10 +305,23 @@ internal class SessionsWorld(
             }.sortedByDescending { it.str("last_activity_at") }
     }
 
-    private fun search(q: String): kotlinx.serialization.json.JsonArray {
+    /** Whether the session was last active in the days the request asks for. */
+    private fun inWindow(
+        session: JsonObject,
+        call: FixtureCall,
+    ): Boolean {
+        fun moment(text: String?) = text?.let { OffsetDateTime.parse(it).toInstant() }
+        val at = moment(session.str("last_activity_at")) ?: return true
+        val since = moment(call.query("active_since"))
+        val until = moment(call.query("active_until"))
+        return (since == null || at >= since) && (until == null || at < until)
+    }
+
+    private fun search(call: FixtureCall): kotlinx.serialization.json.JsonArray {
+        val q = call.query("q").orEmpty()
         val hits =
             sessions.values
-                .filter { it.str("kind") != "subagent" }
+                .filter { it.str("kind") != "subagent" && inWindow(it, call) }
                 .mapNotNull { session ->
                     val inTitle = session.str("title").orEmpty().contains(q, ignoreCase = true)
                     val inTalk =

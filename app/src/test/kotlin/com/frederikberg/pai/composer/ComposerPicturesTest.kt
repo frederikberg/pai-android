@@ -116,7 +116,8 @@ class ComposerPicturesTest {
         )
         box("recording-offline", "", ComposerView(), RecordingView.Recording(83, levels, offline = true))
         box("recording-finishing", "", ComposerView(), RecordingView.Finishing)
-        box("recording-refused", "", ComposerView(), RecordingView.NotAllowed)
+        box("recording-refused", "", ComposerView(), RecordingView.NotAllowed())
+        box("recording-refused-once", "", ComposerView(), RecordingView.NotAllowed(askable = true))
         box(
             "recording-kept",
             "",

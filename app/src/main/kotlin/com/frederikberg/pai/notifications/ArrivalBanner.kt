@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.alarm.alarmStore
+import com.frederikberg.pai.kit.alarm.AlarmStore
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.notifications.Arrival
 import com.frederikberg.pai.kit.notifications.NotificationTarget
@@ -43,8 +45,10 @@ import com.frederikberg.pai.ui.kit.IconSquare
 import com.frederikberg.pai.ui.kit.LocalNoticeBoard
 import com.frederikberg.pai.ui.kit.NoticeBoard
 import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiIcon
 import com.frederikberg.pai.ui.kit.Sign
+import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
@@ -55,13 +59,14 @@ object ArrivalBannerTags {
     const val BANNER = "arrival-banner"
     const val ALARM = "alarm-strip"
     const val ALARM_STOP = "alarm-strip-stop"
+    const val ALARM_SNOOZE = "arrival-alarm-snooze"
 }
 
 /** The height of a bar with its buttons; what appears over every screen stays under it. */
 private val BAR = 64.dp
 
 /**
- * What is shown over any screen, mounted once above the navigation: a ringing alarm's strip with Stop, and a
+ * What is shown over any screen, mounted once above the navigation: a ringing alarm's strip with Snooze and Stop, and a
  * notification arriving while the app is open (the server pushes nothing to a phone in use). A press on the
  * banner opens what it is about, a swipe up takes it away. It also starts what runs while someone is signed in:
  * presence, and taking back tray notifications read elsewhere.
@@ -99,6 +104,7 @@ fun ArrivalBannerOverlay(
                         ring.name.takeIf { it.isNotBlank() },
                         onOpen = { nav.openLink(DeepLink.Alarm()) },
                         onStop = { scope.launch { alarms.dismissRinging() } },
+                        onSnooze = { scope.launch { alarms.snooze(ring.name) } },
                     )
                 }
             }
@@ -137,16 +143,47 @@ fun ArrivalBannerOverlay(
     }
 }
 
-/** "Alarm: <name>" with Stop, for as long as it rings. */
+/** "Alarm: <name>" with Snooze and Stop, for as long as it rings; in large text the two stand under the words. */
 @Composable
 fun AlarmStrip(
     name: String?,
     onOpen: () -> Unit,
     onStop: () -> Unit,
+    onSnooze: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val red = PaiColors.current.red
-    Row(
+    val words: @Composable (Modifier) -> Unit = {
+        Row(
+            it,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PaiIcon(Sign.Alarm.filled, null, tint = red.text)
+            Text(
+                name?.let { stringResource(R.string.notifications_alarm_ringing, it) }
+                    ?: stringResource(R.string.notifications_alarm_ringing_unnamed),
+                style = PaiType.row,
+                color = red.text,
+            )
+        }
+    }
+    val buttons: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaiButton(
+                stringResource(R.string.places_alarm_snooze, AlarmStore.SNOOZE_MINUTES),
+                onSnooze,
+                Modifier.testTag(ArrivalBannerTags.ALARM_SNOOZE),
+                style = PaiButtonStyle.Text,
+            )
+            PaiButton(
+                stringResource(R.string.notifications_alarm_stop),
+                onStop,
+                Modifier.testTag(ArrivalBannerTags.ALARM_STOP),
+            )
+        }
+    }
+    val strip =
         modifier
             .fillMaxWidth()
             .background(red.container)
@@ -154,23 +191,17 @@ fun AlarmStrip(
             .heightIn(min = 56.dp)
             .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Assertive }
-            .testTag(ArrivalBannerTags.ALARM),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PaiIcon(Sign.Alarm.filled, null, tint = red.text)
-        Text(
-            name?.let { stringResource(R.string.notifications_alarm_ringing, it) }
-                ?: stringResource(R.string.notifications_alarm_ringing_unnamed),
-            style = PaiType.row,
-            color = red.text,
-            modifier = Modifier.weight(1f),
-        )
-        PaiButton(
-            stringResource(R.string.notifications_alarm_stop),
-            onStop,
-            Modifier.testTag(ArrivalBannerTags.ALARM_STOP),
-        )
+            .testTag(ArrivalBannerTags.ALARM)
+    if (isLargeText()) {
+        Column(strip) {
+            words(Modifier.padding(vertical = 8.dp))
+            Box(Modifier.align(Alignment.End)) { buttons() }
+        }
+    } else {
+        Row(strip, verticalAlignment = Alignment.CenterVertically) {
+            words(Modifier.weight(1f))
+            buttons()
+        }
     }
 }
 

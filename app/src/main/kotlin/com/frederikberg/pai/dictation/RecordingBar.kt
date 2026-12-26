@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.dictation.Dictation
@@ -173,6 +174,12 @@ internal fun TakeBar(
             }
         }
     }
+    val askable = refused && activity?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
+    // Allowed in the phone's settings meanwhile: the recording that was asked for begins.
+    LifecycleResumeEffect(target) {
+        if (refused && MicrophoneCapture(context).hasPermission) begin()
+        onPauseOrDispose { }
+    }
     val mine = takeId != null && state.takeId == takeId
     LaunchedEffect(mine, state.words) { if (mine && state.words.isNotEmpty()) hand(state.words) }
     val over = ended?.takeIf { it.id == takeId }
@@ -197,7 +204,7 @@ internal fun TakeBar(
     RecordingBarContent(
         view =
             when {
-                refused -> RecordingView.NotAllowed
+                refused -> RecordingView.NotAllowed(askable)
                 problem != null -> RecordingView.Ended(textOf(context, problem))
                 state.phase == DictationPhase.Finishing && mine -> RecordingView.Finishing
                 else ->
@@ -212,6 +219,7 @@ internal fun TakeBar(
         onCancel = { if (mine) dictation.cancel() else end(false) },
         onDone = {
             when {
+                askable -> permission.launch(Manifest.permission.RECORD_AUDIO)
                 refused -> context.startActivity(appSettings(context.packageName))
                 over != null -> conclude(over)
                 else -> dictation.stop()
@@ -265,7 +273,10 @@ sealed interface RecordingView {
 
     data object Finishing : RecordingView
 
-    data object NotAllowed : RecordingView
+    /** The microphone was refused; [askable] while Android would still ask the person again. */
+    data class NotAllowed(
+        val askable: Boolean = false,
+    ) : RecordingView
 
     /** The take is over and [sentence] says why, or what is missing. */
     data class Ended(
@@ -317,7 +328,14 @@ fun RecordingBarContent(
                             else -> null
                         }
                     RecordingView.Finishing -> stringResource(R.string.sessiontools_dictation_finishing)
-                    RecordingView.NotAllowed -> stringResource(R.string.sessiontools_recording_not_allowed)
+                    is RecordingView.NotAllowed ->
+                        stringResource(
+                            if (view.askable) {
+                                R.string.sessiontools_recording_ask_again
+                            } else {
+                                R.string.sessiontools_recording_not_allowed
+                            },
+                        )
                     is RecordingView.Ended -> view.sentence
                 }
             val recording = view as? RecordingView.Recording
@@ -342,7 +360,12 @@ fun RecordingBarContent(
                         when (view) {
                             is RecordingView.Recording -> R.string.sessiontools_recording_done
                             RecordingView.Finishing -> R.string.sessiontools_recording_do_not_wait
-                            RecordingView.NotAllowed -> R.string.sessiontools_recording_settings
+                            is RecordingView.NotAllowed ->
+                                if (view.askable) {
+                                    R.string.sessiontools_recording_allow
+                                } else {
+                                    R.string.sessiontools_recording_settings
+                                }
                             is RecordingView.Ended -> R.string.sessiontools_recording_ok
                         },
                     ),
