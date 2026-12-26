@@ -1,6 +1,8 @@
 package com.frederikberg.pai.kit.api
 
+import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.net.ApiClient
+import com.frederikberg.pai.kit.todos.putTodoBlob
 
 /** Sending, drafts and starting a session. */
 object ComposeRoutes : RouteArea {
@@ -24,5 +26,6 @@ object ComposeRoutes : RouteArea {
             "addDraftAttachment" to { addDraftAttachment(SAMPLE_SESSION_ID, "a1", "p.png", "image/png", ByteArray(3)) },
             "removeDraftAttachment" to { removeDraftAttachment(SAMPLE_SESSION_ID, "a1") },
             "getDraftAttachmentBytes" to { getDraftAttachmentBytes(SAMPLE_SESSION_ID, "a1") },
+            "putTodoBlob" to { putTodoBlob(PickedFile("p.png", "image/png", ByteArray(3))) },
         )
 }
