@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +20,7 @@ import com.frederikberg.pai.FixtureMode
 import com.frederikberg.pai.MainActivity
 import com.frederikberg.pai.attachments.AttachmentTags
 import com.frederikberg.pai.attachments.FileViewerTags
+import com.frederikberg.pai.composer.ComposerTags
 import com.frederikberg.pai.kit.fixtures.Fixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +83,22 @@ class TranscriptFlowTest {
             compose.waitForIdle()
 
             assertTrue(shown("Earlier messages were summarised"))
+        }
+    }
+
+    @Test
+    fun findFromTheMenuOpensTheSearchAndBackBringsTheComposer() {
+        launch("pai://session/${Fixtures.SESSION_HOME}").use { scenario ->
+            waitFor(TranscriptListTags.LIST)
+            compose.onNodeWithTag(TranscriptTags.MENU).performClick()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithText("Find").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Find").performClick()
+            waitFor(TranscriptTags.SEARCH)
+
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor(ComposerTags.FIELD)
         }
     }
 
