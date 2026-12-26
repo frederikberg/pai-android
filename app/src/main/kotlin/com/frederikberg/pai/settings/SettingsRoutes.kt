@@ -82,15 +82,26 @@ private fun NotificationsRoute(
     val sleep = remember(graph, connection) { graph.sleepStore(connection) }
     val sleepState by sleep.state.collectAsState()
     var openDevice by rememberSaveable { mutableStateOf<String?>(null) }
+    var openSleep by rememberSaveable { mutableStateOf(false) }
     val opened = devices.devices?.firstOrNull { it.id == openDevice }
-    // Back from a device's own page returns to the Notifications page it was opened from.
-    val back = { if (openDevice != null) openDevice = null else onBack() }
-    BackHandler(enabled = openDevice != null) { openDevice = null }
+    // Back from a device's page or from sleep mode returns to the Notifications page it was opened from.
+    val inside = openDevice != null || openSleep
+    val closeInside = {
+        openDevice = null
+        openSleep = false
+    }
+    val back = { if (inside) closeInside() else onBack() }
+    BackHandler(enabled = inside) { closeInside() }
     LaunchedEffect(Unit) {
         store.load()
         devicesStore.load()
     }
-    val title = opened?.name?.ifBlank { null } ?: stringResource(SettingsPage.Notifications.title)
+    val title =
+        if (openSleep) {
+            stringResource(R.string.settings_sleep_switch)
+        } else {
+            opened?.name?.ifBlank { null } ?: stringResource(SettingsPage.Notifications.title)
+        }
     SettingsPageFrame(title, state.refusal ?: devices.error, back) {
         if (!state.isLoaded && state.schema.isEmpty()) {
             LoadPlaceholder(state.loadError) { graph.appScope.launch { store.load() } }
@@ -106,6 +117,19 @@ private fun NotificationsRoute(
                 onTick = { tick, on ->
                     opened?.let { graph.appScope.launch { devicesStore.setTick(it, tick.row.kind.id, on) } }
                 },
+            )
+            return@SettingsPageFrame
+        }
+        if (openSleep) {
+            SleepSection(
+                sleepState,
+                SleepActions(
+                    check = sleep::check,
+                    enable = { window, pin -> graph.appScope.launch { sleep.enable(window, pin) } },
+                    disable = { graph.appScope.launch { sleep.disable() } },
+                    setWindow = { graph.appScope.launch { sleep.setWindow(it) } },
+                    setPin = sleep::setPin,
+                ),
             )
             return@SettingsPageFrame
         }
@@ -130,26 +154,30 @@ private fun NotificationsRoute(
             otherDevices = devices.others,
             pausedUntil = devicesStore::pausedUntil,
             onOpenDevice = { openDevice = it.id },
+            sleepValue =
+                if (sleepState.settings.enabled) {
+                    val window = sleepState.settings.window
+                    val context = LocalContext.current
+                    stringResource(
+                        R.string.settings_sleep_hours,
+                        sleepClock(context, window.start),
+                        sleepClock(context, window.end),
+                    )
+                } else {
+                    stringResource(R.string.settings_sleep_off)
+                },
+            onOpenSleep = { openSleep = true },
             thisPhone = { PushSettingsSection(graph, connection) },
-            pauseAndSleep = {
+            pause = {
                 if (thisPhone != null) {
                     PauseSection(
                         stringResource(R.string.settings_pause_this_phone),
+                        stringResource(R.string.settings_pause_this_phone_intro),
                         devicesStore.pausedUntil(thisPhone),
                         onPause = { graph.appScope.launch { devicesStore.pause(thisPhone, it) } },
                         onResume = { graph.appScope.launch { devicesStore.resume(thisPhone) } },
                     )
                 }
-                SleepSection(
-                    sleepState,
-                    SleepActions(
-                        check = sleep::check,
-                        enable = { window, pin -> graph.appScope.launch { sleep.enable(window, pin) } },
-                        disable = { graph.appScope.launch { sleep.disable() } },
-                        setWindow = { graph.appScope.launch { sleep.setWindow(it) } },
-                        setPin = sleep::setPin,
-                    ),
-                )
             },
         )
     }

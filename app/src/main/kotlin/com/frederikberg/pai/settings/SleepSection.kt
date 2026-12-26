@@ -1,5 +1,6 @@
 package com.frederikberg.pai.settings
 
+import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,12 +85,10 @@ fun SleepSection(
     val window =
         if (enabled) stored else SleepWindow(chosenStart ?: stored.start, chosenEnd ?: stored.end)
 
-    fun time(minute: Int): String {
-        val today = LocalDate.now().atTime(minute / 60, minute % 60)
-        return PaiTime.clock(context, today.atZone(ZoneId.systemDefault()).toInstant())
-    }
+    fun time(minute: Int): String = sleepClock(context, minute)
 
-    PageSection(stringResource(R.string.settings_sleep), stringResource(R.string.settings_sleep_intro)) {
+    PageIntro(stringResource(R.string.settings_sleep_intro))
+    PageSection(null) {
         PaiSwitchRow(
             stringResource(R.string.settings_sleep_switch),
             enabled,
@@ -115,14 +114,15 @@ fun SleepSection(
             PaiRow(
                 title = stringResource(R.string.settings_sleep_change_pin),
                 modifier = Modifier.testTag(SleepTags.CHANGE_PIN),
+                second = stringResource(R.string.settings_sleep_change_pin_help),
                 opens = RowOpens.Place,
                 onClick = { asking = Ask.OldPin },
             )
         }
     }
-    state.refusal?.let {
+    if (state.refusal != null) {
         NoticeCard(
-            stringResource(R.string.settings_sleep_refused, it),
+            stringResource(R.string.settings_sleep_refused),
             Modifier.padding(top = 8.dp).testTag(SleepTags.REFUSAL),
             hue = PaiHue.Red,
         )
@@ -192,6 +192,15 @@ fun SleepSection(
             }
         }
     }
+}
+
+/** A minute of the day as the phone writes a clock. */
+fun sleepClock(
+    context: Context,
+    minute: Int,
+): String {
+    val today = LocalDate.now().atTime(minute / 60, minute % 60)
+    return PaiTime.clock(context, today.atZone(ZoneId.systemDefault()).toInstant())
 }
 
 private val PIN_KEYS = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, autoCorrectEnabled = false)

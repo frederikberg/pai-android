@@ -109,19 +109,21 @@ class SettingsLookTest {
     private fun row(
         id: String,
         label: String,
+        help: String,
         mail: Boolean? = null,
+        tick: Boolean = true,
     ) = NotificationRow(
         NotificationKindInfo(
             id = id,
             label = label,
-            help = "What your agents write to you.",
+            help = help,
             everywhereKey = "notify_$id",
             mailKey = mail?.let { "mail_$id" },
             reaches = listOf(PushDeviceKind.Android),
         ),
         everywhere = true,
         mail = mail,
-        phoneTick = true,
+        phoneTick = tick,
     )
 
     @Test
@@ -129,7 +131,13 @@ class SettingsLookTest {
         record("settings-notifications") {
             Page(SettingsPage.Notifications) {
                 NotificationsPage(
-                    rows = listOf(row("sessions", "Sessions", true), row("todos", "Todos")),
+                    rows =
+                        listOf(
+                            row("sessions", "Sessions", "What your agents write to you.", true),
+                            row("todos", "Todos", "Nudges you set on a todo, even while you use PAI.", tick = false),
+                            row("reports", "Reports", "A new PAI report in your Reports app."),
+                            row("alarm", "Alarms", "An alarm ringing on your phone."),
+                        ),
                     phoneKnown = true,
                     onEverywhere = { _, _ -> },
                     onPhoneTick = { _, _ -> },
@@ -137,14 +145,21 @@ class SettingsLookTest {
                     otherDevices = emptyList(),
                     pausedUntil = { null },
                     onOpenDevice = {},
+                    sleepValue = "22:00 to 05:00",
+                    onOpenSleep = {},
                     thisPhone = {},
-                    pauseAndSleep = {
-                        PauseSection("Pause on this phone", null, {}, {})
-                        SleepSection(
-                            SleepState(SleepSettings(enabled = true), asleep = false, refusal = "Only an iPhone."),
-                            SleepActions({ true }, { _, _ -> }, {}, {}, {}),
-                        )
-                    },
+                    pause = { PauseSection("Pause this phone", "While paused nothing rings here.", null, {}, {}) },
+                )
+            }
+        }
+
+    @Test
+    fun sleep() =
+        record("settings-sleep") {
+            SettingsPageFrame("Sleep mode", null, {}) {
+                SleepSection(
+                    SleepState(SleepSettings(enabled = true), asleep = false, refusal = "Only an iPhone."),
+                    SleepActions({ true }, { _, _ -> }, {}, {}, {}),
                 )
             }
         }
