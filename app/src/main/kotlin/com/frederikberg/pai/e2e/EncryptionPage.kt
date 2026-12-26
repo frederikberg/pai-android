@@ -151,7 +151,7 @@ fun EncryptionPage(
     PageIntro(stringResource(R.string.e2e_intro))
     state.problem?.let {
         NoticeCard(
-            stringResource(it.words),
+            stringResource(if (state.unfinished) it.unfinishedWords else it.words),
             Modifier.padding(vertical = 4.dp).testTag(EncryptionTags.PROBLEM),
             hue = PaiHue.Red,
         )
@@ -159,8 +159,14 @@ fun EncryptionPage(
     when {
         state.onPhone -> OnPhone(state, onCopy, onReveal, onHide, onForget)
         state.server == ServerKey.Exists -> EnterKey(state.busy, onEnter, onTyping)
+        // Why it is not finished is said once: by the message of the step just taken, or by the page.
         state.unfinished ->
-            NoKey(stringResource(R.string.e2e_unfinished), stringResource(R.string.e2e_finish), state.busy, onCreate)
+            NoKey(
+                stringResource(R.string.e2e_unfinished).takeIf { state.problem == null },
+                stringResource(R.string.e2e_finish),
+                state.busy,
+                onCreate,
+            )
         state.server == ServerKey.None ->
             NoKey(stringResource(R.string.e2e_none_text), stringResource(R.string.e2e_create), state.busy, onCreate)
         state.loadFailed ->
@@ -176,14 +182,19 @@ fun EncryptionPage(
 
 @Composable
 private fun NoKey(
-    text: String,
+    text: String?,
     action: String,
     busy: Boolean,
     onCreate: () -> Unit,
 ) {
     SectionLabel(stringResource(R.string.e2e_none_title), inset = 4.dp)
-    PageIntro(text)
-    PaiButton(action, onCreate, Modifier.fillMaxWidth().testTag(EncryptionTags.CREATE), enabled = !busy)
+    if (text != null) PageIntro(text)
+    PaiButton(
+        action,
+        onCreate,
+        Modifier.padding(top = 12.dp).fillMaxWidth().testTag(EncryptionTags.CREATE),
+        enabled = !busy,
+    )
 }
 
 @Composable
@@ -332,6 +343,15 @@ private fun NewKeyDialog(
         }
     }
 }
+
+/** What went wrong with a key that was made here and that the server has not confirmed. */
+private val E2EProblem.unfinishedWords: Int
+    get() =
+        when (this) {
+            E2EProblem.Unreachable -> R.string.e2e_unfinished_unreachable
+            E2EProblem.Refused -> R.string.e2e_unfinished_refused
+            else -> words
+        }
 
 private val E2EProblem.words: Int
     get() =

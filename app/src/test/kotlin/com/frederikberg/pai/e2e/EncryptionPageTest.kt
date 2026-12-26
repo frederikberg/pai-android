@@ -1,9 +1,11 @@
 package com.frederikberg.pai.e2e
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -92,5 +94,14 @@ class EncryptionPageTest {
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithTag(EncryptionTags.FORGET_CONFIRM).performClick()
         assertEquals(listOf("forget"), calls)
+    }
+
+    @Test
+    fun aKeyThatIsNotFinishedSaysWhyOnce() {
+        show(E2EState(server = ServerKey.None, unfinished = true, problem = E2EProblem.Unreachable))
+        compose.onAllNodesWithText("not ready", substring = true).assertCountEquals(1)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/e2e-unfinished.png")
+        compose.onNodeWithTag(EncryptionTags.CREATE).performClick()
+        assertEquals(listOf("create"), calls)
     }
 }

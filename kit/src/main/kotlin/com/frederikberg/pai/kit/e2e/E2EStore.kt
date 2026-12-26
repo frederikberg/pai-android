@@ -244,8 +244,9 @@ class E2EStore(
      */
     suspend fun create() =
         step {
+            val begun = withContext(io) { vault.read() }?.takeIf { !it.confirmed && rebuild(it) != null }
             val stored =
-                withContext(io) { vault.read() }?.takeIf { !it.confirmed && rebuild(it) != null }
+                begun
                     ?: E2EKey.create().let { made ->
                         val upload = made.upload()
                         StoredKey(B64u.encode(made.secret), upload.publicKey, upload.wrappedPrivate, confirmed = false)
@@ -263,6 +264,8 @@ class E2EStore(
                         _state.update { it.copy(problem = E2EProblem.AlreadyExists) }
                         return@step
                     }
+                    // A plain no to a key sent for the first time: there is nothing to finish.
+                    if (begun == null && !e.isTransient && e.statusCode != null) forgetHere()
                     throw e
                 }
             adopt(row)
