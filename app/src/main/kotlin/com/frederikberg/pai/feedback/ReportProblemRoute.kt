@@ -80,7 +80,8 @@ fun ReportProblemRoute(
             withContext(Dispatchers.Main) {
                 graph.announce(context, result)
                 outcome = result
-                sending = null
+                // One that is through keeps the page as it is until it has slid away.
+                if (result == SendOutcome.NeedsPerson) sending = null
             }
         }
         Unit

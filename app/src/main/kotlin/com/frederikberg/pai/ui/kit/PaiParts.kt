@@ -232,7 +232,10 @@ fun AskPill(
     }
 }
 
-/** The row "Report a problem", the same words, icon and place to go everywhere; a dot says a report still waits here. */
+/**
+ * The row "Report a problem", the same words, icon and place to go everywhere; a dot says a report still waits here. In a
+ * sheet it closes that first, so the way back leads to the screen the problem was on and not into its menu.
+ */
 @Composable
 fun ReportProblemEntry(
     modifier: Modifier = Modifier,
@@ -241,7 +244,9 @@ fun ReportProblemEntry(
     onClick: (() -> Unit)? = null,
 ) {
     val header = LocalAppHeader.current
+    val sheet = LocalPaiSheet.current
     val amber = PaiColors.current.amber
+    val report = { header?.onReportProblem?.invoke(sessionId) ?: Unit }
     PaiRow(
         title = stringResource(R.string.kit_report_problem),
         modifier = modifier,
@@ -255,6 +260,6 @@ fun ReportProblemEntry(
         second = if (header?.reportWaiting == true) stringResource(R.string.kit_report_waiting) else null,
         trailing = { if (header?.reportWaiting == true) StateDot(amber.solid) },
         opens = RowOpens.Place,
-        onClick = onClick ?: { header?.onReportProblem?.invoke(sessionId) ?: Unit },
+        onClick = onClick ?: { sheet?.close(report) ?: report() },
     )
 }
