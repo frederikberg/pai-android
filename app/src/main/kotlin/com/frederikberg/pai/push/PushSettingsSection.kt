@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,7 +37,9 @@ import com.frederikberg.pai.ui.kit.NoticeCard
 import com.frederikberg.pai.ui.kit.PaiButton
 import com.frederikberg.pai.ui.kit.PaiButtonStyle
 import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
+import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
@@ -53,6 +56,7 @@ object PushTags {
     const val ALLOW = "push-allow"
     const val TEST = "push-test"
     const val GET_DISTRIBUTOR = "push-get-distributor"
+    const val HOW = "push-how"
 }
 
 /** What the section's buttons do; each is one tap. */
@@ -212,18 +216,37 @@ fun PushSection(
         notice?.let {
             Text(noticeText(it), style = PaiType.body2, color = PaiColors.current.on, modifier = Modifier.padding(4.dp))
         }
-        Text(
-            stringResource(
-                if (backend == PushBackend.Fcm) {
-                    R.string.notifications_push_intro_google
-                } else {
-                    R.string.notifications_push_intro_helper
-                },
-            ),
-            style = PaiType.body2,
-            color = PaiColors.current.on2,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
+        HowTheyArrive(backend)
+    }
+}
+
+/** How notifications travel, one tap away for who wants to know. */
+@Composable
+private fun HowTheyArrive(backend: PushBackend) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    PaiGroup {
+        Column {
+            PaiRow(
+                title = stringResource(R.string.notifications_push_how),
+                modifier = Modifier.testTag(PushTags.HOW),
+                opens = RowOpens.Here(open),
+                onClick = { open = !open },
+            )
+            if (open) {
+                Text(
+                    stringResource(
+                        if (backend == PushBackend.Fcm) {
+                            R.string.notifications_push_intro_google
+                        } else {
+                            R.string.notifications_push_intro_helper
+                        },
+                    ),
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
+        }
     }
 }
 

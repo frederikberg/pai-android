@@ -37,6 +37,7 @@ import com.frederikberg.pai.kit.quickactions.PageTile
 import com.frederikberg.pai.kit.quickactions.linkAddress
 import com.frederikberg.pai.kit.settings.PausePreset
 import com.frederikberg.pai.settings.label
+import com.frederikberg.pai.settings.pauseLabel
 import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.LoadingText
 import com.frederikberg.pai.ui.kit.PaiButton
@@ -240,11 +241,11 @@ fun PauseSheet(
         SectionLabel(stringResource(R.string.settings_device_pause))
         ChipRow {
             PausePreset.entries.forEach { preset ->
-                PaiChip(stringResource(preset.label), onClick = { sheet.close { onPause(preset) } })
+                PaiChip(pauseLabel(preset), onClick = { sheet.close { onPause(preset) } })
             }
         }
         Text(
-            stringResource(R.string.settings_device_pause_footer),
+            stringResource(R.string.settings_pause_this_phone_intro),
             style = PaiType.meta,
             color = PaiColors.current.on2,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

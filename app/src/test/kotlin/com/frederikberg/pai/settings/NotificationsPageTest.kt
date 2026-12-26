@@ -73,6 +73,8 @@ class NotificationsPageTest {
                         otherDevices = others,
                         pausedUntil = { pausedUntil },
                         onOpenDevice = { calls += "open:${it.id}" },
+                        sleepValue = "Off",
+                        onOpenSleep = { calls += "sleep" },
                         thisPhone = { Text("push section") },
                     )
                 }
@@ -80,18 +82,28 @@ class NotificationsPageTest {
         }
     }
 
+    private fun open(kindId: String) = compose.onNodeWithTag(NotificationTags.kind(kindId)).performClick()
+
     @Test
-    fun everyServedKindHasItsRowsAndAKindNobodyKnewOfIsDrawnTheSame() {
+    fun everyServedKindIsOneRowThatOpensToWhereItGoes() {
         show(listOf(row("sessions", mail = true), row("reports", tick = false), row("weather", everywhere = false)))
 
         compose.onNodeWithTag(NotificationTags.everywhere("weather")).assertIsOff()
         compose.onNodeWithTag(NotificationTags.everywhere("sessions")).assertIsOn()
-        compose.onNodeWithTag(NotificationTags.phone("reports")).assertIsOff()
-        compose.onNodeWithTag(NotificationTags.phone("weather")).assertIsOn()
-        compose.onNodeWithTag(NotificationTags.mail("sessions")).assertIsOn()
-        compose.onNodeWithTag(NotificationTags.mail("weather")).assertDoesNotExist()
+        compose.onNodeWithTag(NotificationTags.mail("sessions")).assertDoesNotExist()
+        compose.onNodeWithText("Not on this phone").assertExists()
+        compose.onNodeWithText("Off on all devices").assertExists()
         compose.onNodeWithText("push section").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-notifications.png")
+
+        open("sessions")
+        open("reports")
+
+        compose.onNodeWithTag(NotificationTags.phone("sessions")).assertIsOn()
+        compose.onNodeWithTag(NotificationTags.mail("sessions")).assertIsOn()
+        compose.onNodeWithTag(NotificationTags.phone("reports")).assertIsOff()
+        compose.onNodeWithTag(NotificationTags.mail("reports")).assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-notifications-open.png")
     }
 
     @Test
@@ -99,19 +111,22 @@ class NotificationsPageTest {
         show(listOf(row("sessions", mail = true), row("reports", tick = false)))
 
         compose.onNodeWithTag(NotificationTags.everywhere("sessions")).performClick()
+        open("sessions")
+        open("reports")
         compose.onNodeWithTag(NotificationTags.phone("reports")).performClick()
         compose.onNodeWithTag(NotificationTags.mail("sessions")).performClick()
+        compose.onNodeWithTag(NotificationTags.SLEEP).performClick()
 
-        assertEquals(listOf("everywhere:sessions:false", "phone:reports:true", "mail:sessions:false"), calls)
+        assertEquals(listOf("everywhere:sessions:false", "phone:reports:true", "mail:sessions:false", "sleep"), calls)
     }
 
     @Test
-    fun aKindOffEverywhereStillTicksButSaysWhyItIsDimmed() {
+    fun aKindOffOnAllDevicesOffersNoChoiceOfWhereAndTurnsBackOnWithItsRow() {
         show(listOf(row("reports", everywhere = false, tick = true)))
 
-        compose.onNodeWithText("Off everywhere").assertExists()
-        compose.onNodeWithTag(NotificationTags.phone("reports")).performClick()
-        assertEquals(listOf("phone:reports:false"), calls)
+        compose.onNodeWithTag(NotificationTags.kind("reports")).assertDoesNotExist()
+        compose.onNodeWithTag(NotificationTags.everywhere("reports")).performClick()
+        assertEquals(listOf("everywhere:reports:true"), calls)
     }
 
     @Test
@@ -122,10 +137,11 @@ class NotificationsPageTest {
     }
 
     @Test
-    fun beforeThisPhoneIsRegisteredTheTicksAreReplacedByTheWayToGetThem() {
-        show(listOf(row("sessions", tick = null)), phoneKnown = false)
+    fun beforeThisPhoneIsRegisteredThereIsNoTickForItAndTheReasonIsSaid() {
+        show(listOf(row("sessions", mail = true, tick = null)), phoneKnown = false)
 
         compose.onNodeWithTag(NotificationTags.TICKS_UNAVAILABLE).assertExists()
+        open("sessions")
         compose.onNodeWithTag(NotificationTags.phone("sessions")).assertDoesNotExist()
     }
 

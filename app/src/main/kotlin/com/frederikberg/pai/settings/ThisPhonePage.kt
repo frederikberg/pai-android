@@ -42,16 +42,18 @@ fun ThisPhonePage(
     onBattery: () -> Unit,
 ) {
     var showing by rememberSaveable { mutableStateOf(false) }
+    val screen = crash?.screen
     PageSection(null) {
         PaiRow(stringResource(R.string.settings_version), value = versionName)
         PaiRow(
             title = stringResource(R.string.settings_last_crash),
             modifier = Modifier.testTag(ThisPhoneTags.CRASH),
             second =
-                if (crash == null) {
-                    stringResource(R.string.settings_no_crash)
-                } else {
-                    listOfNotNull(crashedAt, crash.firstLine).joinToString(" · ")
+                when {
+                    crash == null -> stringResource(R.string.settings_no_crash)
+                    screen.isNullOrBlank() -> crashedAt
+                    crashedAt == null -> screen
+                    else -> stringResource(R.string.settings_crash_where, crashedAt, screen)
                 },
             opens = if (crash == null) RowOpens.Nothing else RowOpens.Place,
             onClick = crash?.let { { showing = true } },
