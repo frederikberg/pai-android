@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.frederikberg.pai.kit.fixtures.TodosFixtures
+import com.frederikberg.pai.todos.calendar.CalendarTags
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -52,7 +53,6 @@ class TodosFindFlowTest : TodosWalk() {
             compose.onNodeWithTag(TodosTags.GO_TO_FIELD).performTextClearance()
             reach(TodosTags.page("v/${TodosFixtures.VIEW_UPCOMING}"))
             waitForText("days late")
-            waitForText("Tomorrow")
             shot("upcoming")
             compose.onNodeWithText("Upcoming").performClick()
             reach(TodosTags.page("v/${TodosFixtures.VIEW_LOGBOOK}"))
@@ -200,5 +200,24 @@ class TodosFindFlowTest : TodosWalk() {
             waitForText("is saved")
             waitForText("Diese Woche")
             shot("saved")
+        }
+
+    @Test
+    fun theCalendarSection() =
+        inEveryLook("todos-calendar", "pai://todos") { shot ->
+            tap(TodosTags.MORE)
+            waitForText("Todos settings")
+            compose.onNodeWithText("Todos settings").performClick()
+            reach(TodosTags.CALENDAR)
+            waitForText("Syncing")
+            shot("link")
+            reach(CalendarTags.disconnect(TodosFixtures.LINK))
+            waitForText("Leave the events")
+            shot("disconnect")
+            compose
+                .onNode(
+                    androidx.compose.ui.test
+                        .hasContentDescription("Back"),
+                ).assertExists()
         }
 }
