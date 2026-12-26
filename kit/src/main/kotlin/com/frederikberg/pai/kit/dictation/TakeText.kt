@@ -38,6 +38,19 @@ object TakeText {
         return current.substring(0, at) + updated + current.substring(at + previous.length)
     }
 
+    /**
+     * [current] without the take's words ([written], as last written), which went after [preText]; as it is when they
+     * are no longer there verbatim.
+     */
+    fun remove(
+        current: String,
+        preText: String,
+        written: String,
+    ): String {
+        val without = heal(current, written, "") ?: return current
+        return if (without.trimEnd() == preText.trimEnd()) preText else without
+    }
+
     /** Segments in spoken order, then the partial being spoken, as one line of words. */
     fun compose(
         segments: List<Pair<Int, String>>,

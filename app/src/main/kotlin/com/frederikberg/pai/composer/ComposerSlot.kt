@@ -1,5 +1,7 @@
 package com.frederikberg.pai.composer
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -23,30 +25,38 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
+import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.ReadAs
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionKind
-import com.frederikberg.pai.dictation.composerDictation
+import com.frederikberg.pai.dictation.TakeBar
 import com.frederikberg.pai.dictation.dictation
+import com.frederikberg.pai.dictation.takeMode
 import com.frederikberg.pai.kit.api.getSkillsForNewSession
 import com.frederikberg.pai.kit.api.getSkillsOfSession
 import com.frederikberg.pai.kit.composer.BuiltinCommands
 import com.frederikberg.pai.kit.composer.ComposerHub
+import com.frederikberg.pai.kit.composer.Outbox
 import com.frederikberg.pai.kit.composer.OutboxEntry
 import com.frederikberg.pai.kit.composer.OutboxTarget
 import com.frederikberg.pai.kit.composer.PasteMarkers
 import com.frederikberg.pai.kit.composer.PromptKeywords
 import com.frederikberg.pai.kit.composer.SessionActionResult
 import com.frederikberg.pai.kit.composer.SkillMentions
+import com.frederikberg.pai.kit.dictation.TakeMode
 import com.frederikberg.pai.kit.drafts.ComposerAttachment
 import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.drafts.PictureReading
 import com.frederikberg.pai.kit.drafts.StagedState
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.nav.LocalAppNavigator
+import com.frederikberg.pai.nav.Route
 import com.frederikberg.pai.playback.playback
 import com.frederikberg.pai.sessions.sessionDirectory
+import com.frederikberg.pai.sessions.sessionList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -104,6 +114,8 @@ internal fun ComposerPanel(
     session: Session?,
     modifier: Modifier = Modifier,
     sessionType: String? = null,
+    /** The box opens with the microphone on, once. */
+    dictate: Boolean = false,
     newSessionTarget: (ComposerHub) -> OutboxTarget = { it.newSessionTarget(noMemory = false) },
     onQueued: (OutboxEntry) -> Unit = {},
 ) {
@@ -122,7 +134,13 @@ internal fun ComposerPanel(
     // The first value is the draft the field was created from: writing it back could blank a draft restored meanwhile.
     LaunchedEffect(key) { snapshotFlow { field.text.toString() }.drop(1).collect { hub.drafts.setText(key, it) } }
     LaunchedEffect(key) { hub.pollWhileShown() }
-    DisposableEffect(key) { onDispose { hub.drafts.flush(key) } }
+    DisposableEffect(key) {
+        hub.shown = key
+        onDispose {
+            if (hub.shown == key) hub.shown = null
+            hub.drafts.flush(key)
+        }
+    }
 
     val skillNames by produceState(emptyList<String>(), key, sessionType) {
         value =
@@ -165,124 +183,224 @@ internal fun ComposerPanel(
             cameraUri?.takeIf { taken }?.let { stage(listOf(it)) }
         }
 
-    val dictation = composerDictation(graph, connection, key) { field.text.toString() }
+    val taker = graph.dictation(connection)
+    val taking by taker.state.collectAsState()
+    val ended by taker.ended.collectAsState()
+    var recording by rememberSaveable(key) { mutableStateOf(false) }
+    var otherWay by rememberSaveable(key) { mutableStateOf(false) }
+    // A take that outlived this screen, or one that has something to say about its end, is shown again.
+    val takes = recording || taking.isTaking(key) || ended?.let { it.target == key && it.problem != null } == true
+    var dictated by rememberSaveable(key) { mutableStateOf(false) }
+    LaunchedEffect(dictate) {
+        if (dictate && !dictated) {
+            dictated = true
+            recording = true
+        }
+    }
+
     val sessionId = (target as? ComposerTarget.Session)?.id
     val playback = sessionId?.let { graph.playback(connection) }
     val playbackState = playback?.state?.collectAsState()
-    val processActions = session?.kind != SessionKind.Ultrafast
-    ComposerBar(
-        field = field,
-        chips = chips,
-        marks = marks,
-        actions =
-            listOf(ComposerAction.Photo, ComposerAction.File, ComposerAction.Camera) +
-                when {
-                    sessionId == null -> emptyList()
-                    processActions ->
-                        listOf(
-                            ComposerAction.Stop,
-                            ComposerAction.UndoSend,
-                            ComposerAction.SendNow,
-                            ComposerAction.MoveToBackground,
-                        )
-                    else -> listOf(ComposerAction.Stop, ComposerAction.UndoSend)
-                },
-        canSend = (text.isNotBlank() || chips.isNotEmpty()) && !dictation.ownsDraft,
-        onSend = {
-            val outbox =
-                if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
-            hub.send(outbox)?.let(onQueued)
-        },
-        onAction = { action ->
-            when (action) {
-                ComposerAction.Photo ->
-                    photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                ComposerAction.File -> files.launch(arrayOf("*/*"))
-                ComposerAction.Camera ->
-                    PickedFiles.cameraTarget(context).also {
-                        cameraUri = it
-                        camera.launch(it)
-                    }
-                ComposerAction.Stop ->
-                    sessionId?.let { act(graph, scope, R.string.compose_stopped) { hub.interrupt(it) } }
-                ComposerAction.UndoSend -> sessionId?.let(hub::undoSend)
-                ComposerAction.SendNow ->
-                    sessionId?.let { act(graph, scope, R.string.compose_sent_now) { hub.sendQueuedNow(it) } }
-                ComposerAction.MoveToBackground ->
-                    sessionId?.let { id ->
-                        act(graph, scope, R.string.compose_moved_to_background) { hub.moveToBackground(id) }
-                    }
-            }
-        },
-        onRemoveChip = { hub.attachments.remove(key, it) },
-        onRetryChip = { hub.attachments.retryUpload(key, it) },
-        onOpenChip = { switching = it },
-        onFixMention = { mention ->
-            val (fixed, at) = SkillMentions.replace(text, mention.start, mention.end, mention.name)
+    val nav = LocalAppNavigator.current
+    val refusals by hub.refusals.collectAsState()
+    val draft =
+        hub.drafts.drafts
+            .collectAsState()
+            .value[key]
+    val outboxEntries by hub.outbox.entries.collectAsState()
+    val deliveries by hub.deliveries.collectAsState()
+    val waiting =
+        sessionId != null &&
+            (Outbox.entriesFor(outboxEntries, sessionId).isNotEmpty() || deliveries[sessionId]?.hasQueued == true)
+    var sentAt by remember(key) { mutableStateOf(0L) }
+    LaunchedEffect(sentAt) {
+        if (sentAt != 0L) {
+            delay(UNDO_SEND_MS)
+            sentAt = 0L
+        }
+    }
+    val runs = session?.displayState == DisplayState.Working
+    val usualMode = graph.takeMode(connection)
+
+    fun send() {
+        val outbox = if (target is ComposerTarget.Session) OutboxTarget.Session(target.id) else newSessionTarget(hub)
+        hub.send(outbox)?.let {
+            sentAt = it.createdAtMs
+            onQueued(it)
+        }
+    }
+
+    fun attachPasted(uris: List<Uri>) {
+        scope.launch {
+            val picked = PickedFiles.read(context, uris)
+            if (picked.isEmpty()) return@launch
+            val current = field.text.toString()
+            val attached =
+                hub.attachments.state.value
+                    .chips(key)
+                    .map(::nameOf)
+            val (names, markers) = PasteMarkers.name(picked.map { it.filename }, current, attached)
+            val caretRange = field.selection
+            val (withMarkers, at) = PasteMarkers.insert(markers, current, caretRange.start, caretRange.end)
             field.edit {
-                replace(0, length, fixed)
+                replace(0, length, withMarkers)
                 selection = TextRange(at)
             }
-        },
-        onComplete = { name ->
-            completing?.let { completion ->
-                val (completed, at) = SkillMentions.replace(text, completion.start, completion.end, name)
-                field.edit {
-                    replace(0, length, completed)
-                    selection = TextRange(at)
-                }
-            }
-        },
-        onPasteImages = { uris ->
-            scope.launch {
-                val picked = PickedFiles.read(context, uris)
-                if (picked.isEmpty()) return@launch
-                val current = field.text.toString()
-                val attached =
-                    hub.attachments.state.value
-                        .chips(key)
-                        .map(::nameOf)
-                val (names, markers) = PasteMarkers.name(picked.map { it.filename }, current, attached)
-                val caretRange = field.selection
-                val (withMarkers, at) = PasteMarkers.insert(markers, current, caretRange.start, caretRange.end)
-                field.edit {
-                    replace(0, length, withMarkers)
-                    selection = TextRange(at)
-                }
-                hub.attachments.addFiles(
-                    key,
-                    picked.zip(names).map { (file, name) -> PickedFile(name, file.contentType, file.bytes) },
-                )
-            }
-        },
+            hub.attachments.addFiles(
+                key,
+                picked.zip(names).map { (file, name) -> PickedFile(name, file.contentType, file.bytes) },
+            )
+        }
+    }
+    var plusOpen by rememberSaveable(key) { mutableStateOf(false) }
+    ComposerBar(
+        field = field,
+        view =
+            ComposerView(
+                chips = chips,
+                marks = marks,
+                canSend = text.isNotBlank() || chips.isNotEmpty(),
+                turnRuns = runs,
+                refusal = refusals[key],
+                earlierDraft = draft?.overtaken != null,
+                justSent = sentAt != 0L && waiting && text.isBlank(),
+                transcribesLater = usualMode == TakeMode.Batch,
+                canDictate = !taking.isActive,
+            ),
+        actions =
+            ComposerActions(
+                onSend = ::send,
+                onSendNow = {
+                    if (sessionId != null) {
+                        act(graph, graph.appScope, R.string.compose_sent_now) {
+                            hub.sendNow(OutboxTarget.Session(sessionId))
+                        }
+                    }
+                },
+                onStop = { sessionId?.let { act(graph, scope, R.string.compose_stopped) { hub.interrupt(it) } } },
+                onPlus = { plusOpen = true },
+                onDictate = {
+                    otherWay = it
+                    recording = true
+                },
+                onRemoveChip = { hub.attachments.remove(key, it) },
+                onRetryChip = { hub.attachments.retryUpload(key, it) },
+                onOpenChip = { switching = it },
+                onFixMention = { mention ->
+                    val (fixed, at) = SkillMentions.replace(text, mention.start, mention.end, mention.name)
+                    field.edit {
+                        replace(0, length, fixed)
+                        selection = TextRange(at)
+                    }
+                },
+                onComplete = { name ->
+                    completing?.let { completion ->
+                        val (completed, at) = SkillMentions.replace(text, completion.start, completion.end, name)
+                        field.edit {
+                            replace(0, length, completed)
+                            selection = TextRange(at)
+                        }
+                    }
+                },
+                onPasteImages = ::attachPasted,
+                onRestoreDraft = { hub.drafts.restoreOvertaken(key) },
+                onUndoSend = {
+                    sentAt = 0L
+                    sessionId?.let(hub::undoSend)
+                },
+                onDismissRefusal = { hub.dismissRefusal(key) },
+            ),
         modifier = modifier,
-        dictation = dictation,
-        playbackOn = sessionId?.let { playbackState?.value?.isOn(it) },
-        onTogglePlayback = {
-            if (sessionId != null && playback != null) {
-                playback.setSessionPlayback(sessionId, !playback.state.value.isOn(sessionId))
-            }
-        },
+        recording =
+            if (takes) {
+                {
+                    TakeBar(
+                        graph,
+                        connection,
+                        key,
+                        draftText = { field.text.toString() },
+                        mode = if (otherWay) other(usualMode) else usualMode,
+                        showWords = true,
+                        onEnd = { recording = false },
+                    )
+                }
+            } else {
+                null
+            },
     )
+    if (plusOpen) {
+        val processActions = sessionId != null && session?.kind != SessionKind.Ultrafast
+        val recordings by taker.recordings.recordings.collectAsState()
+        PlusSheet(
+            view =
+                PlusView(
+                    clipboardHasPicture = remember { clipboardPictures(context).isNotEmpty() },
+                    recordings = recordings.size,
+                    readAloud = sessionId?.let { playbackState?.value?.isOn(it) },
+                    picturesAsText = session?.imagesAsText,
+                    canSendNow = processActions && waiting && runs,
+                    canUndoSend = waiting,
+                    canMoveToBackground = processActions && runs,
+                ),
+            onAction = { action ->
+                when (action) {
+                    PlusAction.Photo ->
+                        photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                    PlusAction.File -> files.launch(arrayOf("*/*"))
+                    PlusAction.Camera ->
+                        PickedFiles.cameraTarget(context).also {
+                            cameraUri = it
+                            camera.launch(it)
+                        }
+                    PlusAction.PastePicture -> attachPasted(clipboardPictures(context))
+                    PlusAction.PastMessages -> nav?.open(Route.PastMessages(sessionId))
+                    PlusAction.PastRecordings -> nav?.open(Route.PastRecordings(sessionId))
+                    PlusAction.Note -> nav?.open(Route.TemporaryNote(sessionId))
+                    PlusAction.UndoSend -> sessionId?.let(hub::undoSend)
+                    PlusAction.SendNow ->
+                        sessionId?.let { act(graph, scope, R.string.compose_sent_now) { hub.sendQueuedNow(it) } }
+                    PlusAction.Background ->
+                        sessionId?.let { id ->
+                            act(graph, scope, R.string.compose_moved_to_background) { hub.moveToBackground(id) }
+                        }
+                }
+            },
+            onReadAloud = { on -> if (sessionId != null) playback?.setSessionPlayback(sessionId, on) },
+            onPicturesAsText = { on -> sessionId?.let { graph.sessionList(connection).setImagesAsText(it, on) } },
+            onDismiss = { plusOpen = false },
+        )
+    }
     val chipId = switching
-    if (chipId != null && switchingRow != null) {
+    val shownChip = chipId?.let { id -> chips.firstOrNull { it.id == id } }
+    if (chipId != null && shownChip != null) {
         PictureTextSheet(
-            name = switchingRow.filename,
+            name = shownChip.name,
+            picture = shownChip.picture,
             row = switchingRow,
             textOf = { hub.attachments.textOf(key, chipId) },
             onSwitch = { on ->
                 scope.launch {
                     hub.attachments
-                        .setReadAs(
-                            key,
-                            chipId,
-                            if (on) ReadAs.Text else ReadAs.Image,
-                        )?.let { graph.notices.show(it) }
+                        .setReadAs(key, chipId, if (on) ReadAs.Text else ReadAs.Image)
+                        ?.let { graph.notices.show(it) }
                 }
             },
             onDismiss = { switching = null },
         )
     }
+}
+
+/** How long the line with Undo stands after a send. */
+private const val UNDO_SEND_MS = 8_000L
+
+private fun other(mode: TakeMode) = if (mode == TakeMode.Live) TakeMode.Batch else TakeMode.Live
+
+/** The pictures the clipboard holds right now. */
+private fun clipboardPictures(context: Context): List<Uri> {
+    val clipboard = context.getSystemService(ClipboardManager::class.java)
+    if (clipboard.primaryClipDescription?.hasMimeType("image/*") != true) return emptyList()
+    val clip = clipboard.primaryClip ?: return emptyList()
+    return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
 }
 
 private fun skillCompletion(
@@ -303,7 +421,9 @@ private fun chipOf(attachment: ComposerAttachment): AttachmentChip =
                     StagedState.Failed -> ChipState.Failed
                 },
                 PictureReading.markOf(attachment.serverRow),
-                PictureReading.canSwitch(attachment.serverRow),
+                attachment.staged.file
+                    .takeIf { it.contentType.startsWith("image/") }
+                    ?.let { PictureBytes(it.bytes) },
             )
         is ComposerAttachment.Remote ->
             AttachmentChip(
@@ -311,7 +431,7 @@ private fun chipOf(attachment: ComposerAttachment): AttachmentChip =
                 attachment.row.filename,
                 ChipState.Ready,
                 PictureReading.markOf(attachment.row),
-                PictureReading.canSwitch(attachment.row),
+                isPicture = PictureReading.canSwitch(attachment.row),
             )
     }
 
@@ -346,6 +466,7 @@ private fun tellResult(
                     ?: context.getString(R.string.compose_action_refused)
             SessionActionResult.Unavailable -> context.getString(R.string.compose_action_unavailable)
             is SessionActionResult.Failed -> result.message
+            SessionActionResult.Waiting -> context.getString(R.string.compose_send_now_waiting)
         }
     graph.notices.show(text)
 }

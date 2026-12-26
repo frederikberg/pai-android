@@ -8,7 +8,9 @@ import com.frederikberg.pai.kit.composer.ComposerReport
 import com.frederikberg.pai.kit.composer.NewSessionStore
 import com.frederikberg.pai.kit.composer.PendingSends
 import com.frederikberg.pai.kit.drafts.DraftLines
+import com.frederikberg.pai.kit.drafts.NEW_DRAFT_KEY
 import com.frederikberg.pai.kit.live.healSignals
+import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.newsession.PreferenceSpaceMemory
 import com.frederikberg.pai.playback.playbackIsOn
@@ -81,12 +83,10 @@ private fun AppGraph.tell(
             val text =
                 report.reason?.let { context.getString(R.string.compose_send_failed_reason, it) }
                     ?: context.getString(R.string.compose_send_failed)
-            if (report.backInComposer) {
-                notices.show(text)
-            } else {
-                notices.show(text, context.getString(R.string.compose_send_failed_edit)) {
-                    composerHub(connection).pullBack(report.entryId)
-                }
+            notices.show(text, context.getString(R.string.compose_send_failed_edit)) {
+                val key = report.draftKey
+                val link = if (key == NEW_DRAFT_KEY) DeepLink.CreateSession(null) else DeepLink.Session(key)
+                deepLinks.post(link)
             }
         }
     }

@@ -6,6 +6,7 @@ import com.frederikberg.pai.kit.api.moveToBackground
 import com.frederikberg.pai.kit.api.resumeSession
 import com.frederikberg.pai.kit.api.sendQueuedNow
 import com.frederikberg.pai.kit.cache.DiskStore
+import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.drafts.ApiAttachmentGateway
 import com.frederikberg.pai.kit.drafts.ApiDraftGateway
 import com.frederikberg.pai.kit.drafts.AttachmentStore
@@ -22,6 +23,7 @@ import com.frederikberg.pai.kit.transcript.TranscriptFacts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,9 +31,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -54,6 +58,9 @@ sealed interface SessionActionResult {
     data class Failed(
         val message: String,
     ) : SessionActionResult
+
+    /** The message has not reached the server yet; it goes out in its turn. */
+    data object Waiting : SessionActionResult
 }
 
 /** Something the composer wants the person told, wherever they are in the app. */
@@ -62,11 +69,10 @@ sealed interface ComposerReport {
         val summary: PullBackSummary,
     ) : ComposerReport
 
-    /** A message stopped for good; [entryId] is what a pull back takes, unless it is already [backInComposer]. */
+    /** The server refused a message for good; its text and files are back in the composer of [draftKey]. */
     data class SendFailed(
-        val entryId: String,
+        val draftKey: String,
         val reason: String?,
-        val backInComposer: Boolean = false,
     ) : ComposerReport
 }
 
@@ -88,12 +94,25 @@ class ComposerHub(
     private val report: (ComposerReport) -> Unit = {},
     /** How a message sent to a session is captured, asked once at Send: `playback` while it is read aloud, else null. */
     private val clientModeOf: (sessionId: String) -> String? = { null },
+    /** What the person sent before, kept on this phone. */
+    val sentMessages: SentMessages = SentMessages(InMemoryDiskStore()),
+    val note: TemporaryNote = TemporaryNote(InMemoryDiskStore()),
 ) : PendingSends,
     DraftLines {
     private val _deliveries = MutableStateFlow<Map<String, SessionDelivery>>(emptyMap())
 
     /** What each session's last `status` event said about messages accepted and not yet delivered. */
     val deliveries: StateFlow<Map<String, SessionDelivery>> = _deliveries.asStateFlow()
+
+    private val _refusals = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Why the last message of a composer came back, by draft key, until it is sent again or dismissed. */
+    val refusals: StateFlow<Map<String, String>> = _refusals.asStateFlow()
+
+    /** The composer on screen, which shows its own refusal. */
+    @Volatile var shown: String? = null
+
+    fun dismissRefusal(key: String) = _refusals.update { it - key }
 
     private val counting = HashMap<String, Job>()
 
@@ -204,6 +223,9 @@ class ComposerHub(
             )
         attachments.clear(key)
         drafts.replaceText(key, "")
+        drafts.forgetOvertaken(key)
+        dismissRefusal(key)
+        sentMessages.add(text, clock())
         sessionId?.let(directory::noteOwnSend)
         return entry
     }
@@ -268,6 +290,20 @@ class ComposerHub(
             }
         }
 
+    /**
+     * Sends what the composer holds and has it reach the running turn at once instead of after it: the server takes
+     * the message first, then hands over what waits.
+     */
+    suspend fun sendNow(target: OutboxTarget.Session): SessionActionResult {
+        val entry = send(target) ?: return SessionActionResult.NothingToDo
+        // It is out of the outbox once refused or landed, and has a result once the server took it.
+        val taken =
+            withTimeoutOrNull(SEND_NOW_WAIT_MS) {
+                outbox.entries.first { all -> all.none { it.id == entry.id && it.result == null } }
+            }
+        return if (taken == null) SessionActionResult.Waiting else sendQueuedNow(target.sessionId)
+    }
+
     suspend fun moveToBackground(sessionId: String): SessionActionResult =
         action {
             val answer = api.moveToBackground(sessionId)
@@ -285,6 +321,11 @@ class ComposerHub(
             api.cancelSession(sessionId)
             SessionActionResult.Done
         }
+
+    private fun refused(refusal: ComposerReport.SendFailed) {
+        refusal.reason?.let { reason -> _refusals.update { it + (refusal.draftKey to reason) } }
+        if (refusal.reason == null || shown != refusal.draftKey) report(refusal)
+    }
 
     /** Starts a closed session's process again here. */
     suspend fun resume(sessionId: String): SessionActionResult =
@@ -323,6 +364,9 @@ class ComposerHub(
         const val FILES_AREA = "compose"
 
         const val POLL_INTERVAL_MS = 5_000L
+
+        /** How long "send now" waits for a slow connection before the message just goes in its turn. */
+        const val SEND_NOW_WAIT_MS = 20_000L
 
         /** Separates the session id from the server's row id in the id of a bubble the server lists. */
         const val SERVER_BUBBLE = ":pending:"
@@ -387,6 +431,7 @@ class ComposerHub(
             val draftGateway = ApiDraftGateway(api)
             val drafts = DraftStore(scope, draftGateway, deviceId, files)
             val attachments = AttachmentStore(scope, ApiAttachmentGateway(api))
+            val refusals = Channel<ComposerReport.SendFailed>(Channel.UNLIMITED)
             val outbox =
                 Outbox(
                     scope,
@@ -394,24 +439,25 @@ class ComposerHub(
                     DiskOutboxStorage(files),
                     drafts,
                     attachments,
-                    onFailed = {
-                        report(
-                            ComposerReport.SendFailed(it.id, it.lastError, it.returnsToComposerWhenRefused),
-                        )
-                    },
+                    onFailed = { refusals.trySend(ComposerReport.SendFailed(it.draftKey, it.lastError)) },
                 )
-            return ComposerHub(
-                scope,
-                api,
-                drafts,
-                attachments,
-                outbox,
-                draftGateway,
-                facts,
-                directory,
-                report = report,
-                clientModeOf = clientModeOf,
-            )
+            val hub =
+                ComposerHub(
+                    scope,
+                    api,
+                    drafts,
+                    attachments,
+                    outbox,
+                    draftGateway,
+                    facts,
+                    directory,
+                    report = report,
+                    clientModeOf = clientModeOf,
+                    sentMessages = SentMessages(files),
+                    note = TemporaryNote(files),
+                )
+            scope.launch { for (refused in refusals) hub.refused(refused) }
+            return hub
         }
     }
 }

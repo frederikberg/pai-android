@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,11 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.frederikberg.pai.kit.composer.SkillMentions
 import com.frederikberg.pai.share.ShareScreen
 import com.frederikberg.pai.share.ShareState
 import com.frederikberg.pai.share.ShareTags
 import com.frederikberg.pai.share.ShareTarget
+import com.frederikberg.pai.share.ShareWay
 import com.frederikberg.pai.ui.theme.PaiTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -37,83 +36,34 @@ class ComposeScreensTest {
     private val calls = mutableListOf<String>()
 
     @Test
-    fun theComposerSendsOnlyWhenThereIsSomethingAndMarksWhatThePromptAsks() {
+    fun theComposerSendsOnlyWhenThereIsSomethingAndStopsARunningTurnFromTheEmptyBox() {
         val field = TextFieldState("")
         compose.setContent {
             PaiTheme {
                 val text = field.text.toString()
                 ComposerBar(
                     field = field,
-                    chips =
-                        listOf(
-                            AttachmentChip("a1", "garden.jpg", ChipState.Ready),
-                            AttachmentChip("a2", "beds.pdf", ChipState.Failed),
+                    view =
+                        ComposerView(
+                            chips = listOf(AttachmentChip("a2", "beds.pdf", ChipState.Failed)),
+                            canSend = text.isNotBlank(),
+                            turnRuns = text.isBlank(),
                         ),
-                    marks =
-                        PromptMarksView(
-                            builtinCommand = null,
-                            mentions = SkillMentions.find(text, listOf("plan")),
-                            keywords = emptyList(),
+                    actions =
+                        ComposerActions(
+                            onSend = { calls += "send:$text" },
+                            onStop = { calls += "stop" },
+                            onRetryChip = { calls += "retry:$it" },
                         ),
-                    actions = listOf(ComposerAction.Photo, ComposerAction.UndoSend),
-                    canSend = text.isNotBlank(),
-                    onSend = { calls += "send:$text" },
-                    onAction = { calls += "action:$it" },
-                    onRemoveChip = { calls += "remove:$it" },
-                    onRetryChip = { calls += "retry:$it" },
-                    onFixMention = {},
-                    onComplete = {},
-                    onPasteImages = {},
                 )
             }
         }
-        compose.onNodeWithTag(ComposerTags.SEND).assertIsNotEnabled()
-        compose.onNodeWithTag(ComposerTags.FIELD).performTextInput("/plan the beds")
-        compose.onNodeWithTag(ComposerTags.SEND).assertIsEnabled().performClick()
-        compose.onNodeWithText("▶ /plan").assertExists()
-        compose.onNodeWithText("beds.pdf, not uploaded: goes with the message").performClick()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/composer.png")
-        assertEquals(listOf("send:/plan the beds", "retry:a2"), calls)
-    }
-
-    @Test
-    fun thePlusMenuOffersThePlaybackSwitchOnlyWhereThereIsASessionAndNamesWhatItDoes() {
-        var playbackOn by mutableStateOf<Boolean?>(null)
-        compose.setContent {
-            PaiTheme {
-                ComposerBar(
-                    field = TextFieldState(""),
-                    chips = emptyList(),
-                    marks = PromptMarksView(),
-                    actions = listOf(ComposerAction.Photo),
-                    canSend = false,
-                    onSend = {},
-                    onAction = {},
-                    onRemoveChip = {},
-                    onRetryChip = {},
-                    onFixMention = {},
-                    onComplete = {},
-                    onPasteImages = {},
-                    playbackOn = playbackOn,
-                    onTogglePlayback = { calls += "toggle" },
-                )
-            }
-        }
-        compose.onNodeWithTag(ComposerTags.MENU).performClick()
-        compose.onNodeWithTag(ComposerTags.PLAYBACK).assertDoesNotExist()
-        compose.onNodeWithText("Photo or video").performClick()
-
-        playbackOn = false
-        compose.onNodeWithTag(ComposerTags.MENU).performClick()
-        compose.onNodeWithText("Turn on playback").assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/composer_menu_playback.png")
-        compose.onNodeWithTag(ComposerTags.PLAYBACK).performClick()
-
-        playbackOn = true
-        compose.onNodeWithTag(ComposerTags.MENU).performClick()
-        compose.onNodeWithText("Turn off playback").assertExists()
-        compose.onNodeWithTag(ComposerTags.PLAYBACK).performClick()
-        assertEquals(listOf("toggle", "toggle"), calls)
+        compose.onNodeWithTag(ComposerTags.SEND).assertDoesNotExist()
+        compose.onNodeWithTag(ComposerTags.STOP).performClick()
+        compose.onNodeWithTag(ComposerTags.FIELD).performTextInput("the beds")
+        compose.onNodeWithTag(ComposerTags.SEND).performClick()
+        compose.onNodeWithText("beds.pdf").performClick()
+        assertEquals(listOf("stop", "send:the beds", "retry:a2"), calls)
     }
 
     @Test
@@ -147,29 +97,34 @@ class ComposeScreensTest {
     }
 
     @Test
-    fun sharingOffersANewSessionAndTheSessionsToPutItIn() {
+    fun sharingAsksWhereAndDoesItOnlyOnceAPlaceIsChosen() {
+        var way by mutableStateOf(ShareWay.NewSession)
+        var session by mutableStateOf<String?>(null)
         compose.setContent {
             PaiTheme {
                 ShareScreen(
                     state =
                         ShareState(
                             text = "https://example.com/seed-catalogue",
-                            fileCount = 2,
-                            sessions =
-                                listOf(
-                                    ShareTarget("s1", "Plan the garden"),
-                                    ShareTarget("s2", "Compare train tickets"),
-                                ),
+                            way = way,
+                            sessions = listOf(ShareTarget("s1", "Plan the garden")),
+                            session = session,
                         ),
-                    onPick = { calls += "pick:${it?.id}" },
+                    todoTitle = TextFieldState(""),
+                    onWay = { way = it },
+                    onSession = { session = it },
+                    onList = {},
+                    onDo = { calls += "$way:$session" },
                     onClose = {},
                 )
             }
         }
-        compose.onNodeWithText("2 files", substring = true).assertExists()
+        compose.onNodeWithTag(ShareTags.TODO).performClick()
+        compose.onNodeWithTag(ShareTags.DO).assertIsNotEnabled()
+        compose.onNodeWithTag(ShareTags.SESSION).performClick()
+        compose.onNodeWithTag(ShareTags.DO).assertIsNotEnabled()
         compose.onNodeWithText("Plan the garden").performClick()
-        compose.onNodeWithTag(ShareTags.NEW_SESSION).performClick()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/share.png")
-        assertEquals(listOf("pick:s1", "pick:null"), calls)
+        compose.onNodeWithTag(ShareTags.DO).performClick()
+        assertEquals(listOf("Session:s1"), calls)
     }
 }

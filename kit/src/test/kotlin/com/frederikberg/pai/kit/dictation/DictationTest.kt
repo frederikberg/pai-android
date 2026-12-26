@@ -1,7 +1,10 @@
 package com.frederikberg.pai.kit.dictation
 
+import com.frederikberg.pai.kit.cache.InMemoryDiskStore
 import com.frederikberg.pai.kit.drafts.InMemoryDraftLines
+import com.frederikberg.pai.kit.net.ApiError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -15,7 +18,6 @@ class DictationTest {
     private class Host : DictationHost {
         var onChunk: ((ShortArray) -> Unit)? = null
         var foreground: String? = null
-        val recordings = mutableListOf<InMemoryTakeRecording>()
 
         override fun startCapture(onChunk: (ShortArray) -> Unit): Boolean {
             this.onChunk = onChunk
@@ -33,8 +35,6 @@ class DictationTest {
         override fun leaveForeground() {
             foreground = null
         }
-
-        override fun newRecording(takeId: String) = InMemoryTakeRecording().also { recordings += it }
 
         /** [count] chunks of 100 ms of speech-loud audio, which the silence gate never withholds. */
         fun speak(count: Int) =
@@ -64,19 +64,33 @@ class DictationTest {
         /** Every piece sent for transcription over REST, as its sample count. */
         val pieces = mutableListOf<Int>()
         var pieceWords = mutableListOf<String>()
+        var offline = false
+
+        private fun transcribed(wav: ByteArray): String {
+            if (offline) throw ApiError.Transport("away")
+            pieces += (wav.size - 44) / 2
+            return pieceWords.removeAt(0)
+        }
+
+        val library =
+            RecordingLibrary(
+                test.backgroundScope,
+                InMemoryDiskStore(),
+                InMemoryRecordings(),
+                transcribe = { _, wav, _ -> transcribed(wav) },
+                io = StandardTestDispatcher(test.testScheduler),
+            )
         val dictation =
             Dictation(
                 scope = test.backgroundScope,
                 server =
                     DictationServer(
                         UplinkDependencies(opener, ticket = { "ticket" }, now = { test.testScheduler.currentTime }),
-                        transcribe = { _, wav, _ ->
-                            pieces += (wav.size - 44) / 2
-                            pieceWords.removeAt(0)
-                        },
+                        transcribe = { _, wav, _ -> transcribed(wav) },
                     ),
                 drafts = drafts,
                 host = host,
+                recordings = library,
                 notify = { notes += it },
             )
 
@@ -139,12 +153,108 @@ class DictationTest {
             assertEquals(listOf(80_000), rig.pieces)
             assertEquals(DictationPhase.Idle, rig.dictation.state.value.phase)
             assertEquals(null, rig.host.foreground)
-            assertTrue(
-                rig.host.recordings
+            val kept =
+                rig.library.recordings.value
                     .single()
-                    .deleted,
-            )
+            assertTrue(kept.complete && kept.words.isNotEmpty())
             assertTrue(rig.notes.isEmpty())
+        }
+
+    @Test
+    fun aCancelledTakeLeavesTheTypedTextAndComesBackWithUndo() =
+        runTest {
+            val rig = Rig(this)
+            rig.drafts.type(KEY, "Milch")
+            rig.dictation.start(KEY, "Milch")
+            runCurrent()
+            rig.host.speak(10)
+            val socket = rig.opener.last
+            socket.ready()
+            runCurrent()
+            socket.say(
+                """{"type":"transcript","take_id":null,"text":"und Brot","is_final":true,"seq":0,"end_sample":16000}""",
+            )
+            runCurrent()
+            assertEquals("Milch stt-rec: und Brot", rig.draft)
+
+            rig.dictation.cancel()
+            advanceTimeBy(500)
+            assertEquals("Milch", rig.draft)
+            val over = rig.dictation.ended.value!!
+            assertTrue(!over.kept)
+
+            rig.dictation.restore(over)
+            assertEquals("Milch stt-rec: und Brot", rig.draft)
+            assertTrue(rig.pieces.isEmpty())
+        }
+
+    @Test
+    fun aTakeTranscribedAfterwardsOpensNoSocketAndKeepsItsRecordingWhenTheServerIsAway() =
+        runTest {
+            val rig = Rig(this)
+            rig.offline = true
+            rig.dictation.start("a field", mode = TakeMode.Batch, writesDraft = false)
+            runCurrent()
+            rig.host.speak(10)
+            rig.dictation.stop()
+            advanceTimeBy(20_000)
+
+            assertEquals(
+                DictationNote.NoConnection,
+                rig.dictation.ended.value!!
+                    .problem,
+            )
+            val kept =
+                rig.library.recordings.value
+                    .single()
+            assertTrue(!kept.complete && kept.samples == 16_000)
+
+            rig.offline = false
+            rig.pieceWords += "drei Eier"
+            assertEquals(TranscribeResult.Words("drei Eier"), rig.library.transcribe(kept.id))
+            assertTrue(
+                rig.library.recordings.value
+                    .single()
+                    .complete,
+            )
+            assertEquals("", rig.draft)
+        }
+
+    @Test
+    fun aSecondFieldEndsTheFirstTakeWhichKeepsItsWords() =
+        runTest {
+            val rig = Rig(this)
+            rig.pieceWords += "erste Worte"
+            val first = rig.dictation.start("one", mode = TakeMode.Batch, writesDraft = false)
+            runCurrent()
+            rig.host.speak(10)
+            rig.dictation.start("two", mode = TakeMode.Batch, writesDraft = false)
+            advanceTimeBy(1_000)
+
+            val over = rig.dictation.ended.value!!
+            assertEquals(first to "erste Worte", over.id to over.words)
+            assertTrue(
+                over.kept &&
+                    rig.dictation.state.value
+                        .isTaking("two"),
+            )
+        }
+
+    @Test
+    fun aRecordingWhoseProcessDiedIsThereAfterTheNextStart() =
+        runTest {
+            val disk = InMemoryDiskStore()
+            val files = InMemoryRecordings()
+
+            fun library() = RecordingLibrary(backgroundScope, disk, files, transcribe = { _, _, _ -> "" })
+            val before = library()
+            before.begin("a", "one", 1).append(ShortArray(16_000))
+            before.note("a", "bis hierher")
+            assertTrue(before.recordings.value.isEmpty())
+
+            val found = library().recordings.value.single()
+            assertEquals("bis hierher" to 16_000, found.words to found.samples)
+            assertTrue(!found.complete)
         }
 
     @Test

@@ -1,42 +1,57 @@
 package com.frederikberg.pai.share
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
-import com.frederikberg.pai.ui.paddingAboveKeyboard
+import com.frederikberg.pai.composer.PictureBytes
+import com.frederikberg.pai.composer.rememberPicture
+import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.NoticeCard
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiCard
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiField
+import com.frederikberg.pai.ui.kit.PaiGroup
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiMenu
+import com.frederikberg.pai.ui.kit.PaiRadio
+import com.frederikberg.pai.ui.kit.PaiRow
+import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
 
 object ShareTags {
     const val NEW_SESSION = "share-new-session"
-    const val FILTER = "share-filter"
+    const val SESSION = "share-session"
+    const val TODO = "share-todo"
+    const val TITLE = "share-todo-title"
+    const val DO = "share-do"
 }
 
 /** One session a share can go into. */
@@ -45,105 +60,199 @@ data class ShareTarget(
     val title: String,
 )
 
-/** What the share screen shows. */
+data class SharedFile(
+    val name: String,
+    val picture: PictureBytes? = null,
+)
+
+enum class ShareWay { NewSession, Session, Todo }
+
+/** What the share sheet shows. */
 data class ShareState(
     val text: String?,
-    val fileCount: Int,
+    /** Null while they are read. */
+    val files: List<SharedFile>? = emptyList(),
+    val way: ShareWay = ShareWay.NewSession,
     /** Null while the list is read. */
-    val sessions: List<ShareTarget>?,
+    val sessions: List<ShareTarget>? = null,
+    val session: String? = null,
+    val lists: List<ShareTarget> = emptyList(),
+    val list: String? = null,
     val error: String? = null,
     val signedIn: Boolean = true,
-    /** The files are being read and staged; nothing can be picked twice. */
-    val staging: Boolean = false,
+    /** It is being done; nothing can be asked for twice. */
+    val working: Boolean = false,
 )
 
 /**
- * Where something shared from another app goes: a session's draft, or the new-session draft. Nothing
- * is sent from here; the person finds it in the composer of the session they picked.
+ * What another app shares, over that app: what it is, the three places it can go, and one button that puts it there.
+ * Nothing is sent into a session from here; it stands in the message box of the one picked.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareScreen(
     state: ShareState,
-    onPick: (ShareTarget?) -> Unit,
+    todoTitle: TextFieldState,
+    onWay: (ShareWay) -> Unit,
+    onSession: (String) -> Unit,
+    onList: (String) -> Unit,
+    onDo: () -> Unit,
     onClose: () -> Unit,
-) {
-    var filter by rememberSaveable { mutableStateOf("") }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.compose_share_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.compose_cancel))
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().paddingAboveKeyboard(padding)) {
-            Text(
-                summary(state),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                maxLines = 3,
-            )
-            when {
-                !state.signedIn ->
-                    Text(stringResource(R.string.compose_share_signed_out), modifier = Modifier.padding(16.dp))
-                state.staging -> CircularProgressIndicator(Modifier.padding(16.dp))
-                else -> {
-                    OutlinedTextField(
-                        value = filter,
-                        onValueChange = { filter = it },
-                        placeholder = { Text(stringResource(R.string.compose_share_filter)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(ShareTags.FILTER),
-                    )
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        item(key = "new") {
-                            ListItem(
-                                headlineContent = { Text(stringResource(R.string.compose_new_session_title)) },
-                                leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
-                                modifier = Modifier.clickable { onPick(null) }.testTag(ShareTags.NEW_SESSION),
-                            )
-                            HorizontalDivider()
-                        }
-                        state.error?.let { error ->
-                            item(key = "error") {
-                                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
-                            }
-                        }
-                        if (state.sessions == null) {
-                            item(key = "loading") { CircularProgressIndicator(Modifier.padding(16.dp)) }
-                        }
-                        items(
-                            state.sessions.orEmpty().filter { matches(it, filter) },
-                            key = { it.id },
-                        ) { target ->
-                            ListItem(
-                                headlineContent = { Text(target.title, maxLines = 2) },
-                                modifier = Modifier.clickable { onPick(target) },
-                            )
-                        }
-                    }
+) = PaiSheet(
+    onClose,
+    title = stringResource(R.string.compose_share_sheet),
+    footer = {
+        if (state.signedIn) {
+            val ready =
+                when (state.way) {
+                    ShareWay.NewSession -> true
+                    ShareWay.Session -> state.session != null
+                    ShareWay.Todo -> todoTitle.text.isNotBlank()
                 }
+            PaiButton(
+                stringResource(
+                    when {
+                        state.working -> R.string.compose_share_working
+                        state.way == ShareWay.NewSession -> R.string.compose_share_open_session
+                        state.way == ShareWay.Session -> R.string.compose_share_into_session
+                        else -> R.string.compose_share_create_todo
+                    },
+                ),
+                onDo,
+                Modifier.fillMaxWidth().testTag(ShareTags.DO),
+                enabled = ready && !state.working && state.files != null,
+            )
+        }
+    },
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Shared(state)
+        state.error?.let { NoticeCard(it, hue = PaiHue.Red, icon = PaiIcons.error) }
+        if (!state.signedIn) {
+            NoticeCard(stringResource(R.string.compose_share_signed_out), icon = PaiIcons.info)
+            return@Column
+        }
+        PaiGroup {
+            Way(
+                state,
+                ShareWay.NewSession,
+                PaiIcons.editSquare,
+                R.string.compose_new_session_title,
+                ShareTags.NEW_SESSION,
+                onWay,
+            )
+            Way(state, ShareWay.Session, PaiIcons.forum, R.string.compose_share_a_session, ShareTags.SESSION, onWay)
+            Way(state, ShareWay.Todo, PaiIcons.checklist, R.string.compose_share_new_todo, ShareTags.TODO, onWay)
+        }
+        when (state.way) {
+            ShareWay.NewSession -> Unit
+            ShareWay.Session -> Sessions(state, onSession)
+            ShareWay.Todo -> {
+                PaiField(
+                    todoTitle,
+                    stringResource(R.string.compose_share_todo_title),
+                    Modifier.fillMaxWidth().testTag(ShareTags.TITLE),
+                    singleLine = false,
+                    lines = 4,
+                )
+                ListChip(state, onList)
             }
         }
     }
 }
 
 @Composable
-private fun summary(state: ShareState): String {
-    val count = state.fileCount
-    val files = if (count > 0) pluralStringResource(R.plurals.compose_share_files, count, count) else null
-    return listOfNotNull(state.text?.takeIf { it.isNotBlank() }?.let { "“${it.trim()}”" }, files)
-        .joinToString(" · ")
-        .ifEmpty { stringResource(R.string.compose_share_nothing) }
+private fun Shared(state: ShareState) {
+    val colors = PaiColors.current
+    val text = state.text?.trim().orEmpty()
+    if (text.isNotEmpty()) {
+        PaiCard(shape = PaiShapes.field) {
+            Text(
+                text,
+                style = PaiType.body2,
+                color = colors.on,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            )
+        }
+    }
+    val files = state.files ?: return LoadingText()
+    if (files.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        files.forEach { file ->
+            val picture = rememberPicture(file.picture, THUMBNAIL_EDGE)
+            if (picture != null) {
+                Image(picture, file.name, Modifier.size(72.dp).clip(PaiShapes.field), contentScale = ContentScale.Crop)
+            } else {
+                PaiChip(file.name, icon = if (file.picture != null) PaiIcons.image else PaiIcons.description)
+            }
+        }
+    }
 }
 
-private fun matches(
-    target: ShareTarget,
-    filter: String,
-) = filter.isBlank() || target.title.contains(filter.trim(), ignoreCase = true)
+@Composable
+private fun Way(
+    state: ShareState,
+    way: ShareWay,
+    icon: Int,
+    title: Int,
+    tag: String,
+    onWay: (ShareWay) -> Unit,
+) = PaiRow(
+    stringResource(title),
+    Modifier.testTag(tag),
+    leading = { PaiIcon(icon, null, tint = PaiColors.current.on2) },
+    trailing = { PaiRadio(state.way == way) },
+    onClick = { if (!state.working) onWay(way) },
+)
+
+@Composable
+private fun Sessions(
+    state: ShareState,
+    onSession: (String) -> Unit,
+) {
+    val sessions = state.sessions ?: return LoadingText()
+    if (sessions.isEmpty()) {
+        if (state.error == null) {
+            Text(
+                stringResource(R.string.compose_share_no_sessions),
+                style = PaiType.body2,
+                color = PaiColors.current.on2,
+            )
+        }
+        return
+    }
+    PaiGroup {
+        sessions.forEach { session ->
+            PaiRow(
+                session.title,
+                trailing = { PaiRadio(state.session == session.id) },
+                onClick = { if (!state.working) onSession(session.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListChip(
+    state: ShareState,
+    onList: (String) -> Unit,
+) {
+    val chosen = state.lists.firstOrNull { it.id == state.list } ?: return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        PaiChip(chosen.title, icon = PaiIcons.formatListBulleted, dropdown = true, onClick = { open = true })
+        PaiMenu(open, { open = false }) {
+            state.lists.forEach { list -> Item(list.title, PaiIcons.formatListBulleted) { onList(list.id) } }
+        }
+    }
+}
+
+private const val THUMBNAIL_EDGE = 256

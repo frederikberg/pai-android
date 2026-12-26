@@ -1,5 +1,6 @@
 package com.frederikberg.pai.nav
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import com.frederikberg.pai.kit.nav.DeepLink
@@ -36,6 +37,9 @@ interface AppNavigator {
      */
     fun openLink(link: DeepLink)
 }
+
+/** The navigator, for a part several screens embed (the message box); null in a preview or another activity. */
+val LocalAppNavigator = staticCompositionLocalOf<AppNavigator?> { null }
 
 /** The routes a link lands on, the app's first screen first. */
 fun DeepLink.routes(): List<Route> =

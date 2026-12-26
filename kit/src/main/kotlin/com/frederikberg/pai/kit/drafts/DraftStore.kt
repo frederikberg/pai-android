@@ -51,6 +51,8 @@ data class DraftEntry(
     val dirty: Boolean = false,
     /** What the server row held before its current version, offered as "restore earlier version". */
     val previousText: String? = null,
+    /** A text another device replaced, still here to bring back. */
+    val overtaken: String? = null,
 )
 
 /** What the draft store needs from the server. */
@@ -232,6 +234,17 @@ class DraftStore(
         replaceText(key, if (current.isEmpty()) text else "$text\n\n$current")
     }
 
+    /** Brings the text another device replaced back, and keeps the one it takes the place of. */
+    fun restoreOvertaken(key: String) {
+        val entry = get(key)
+        val earlier = entry.overtaken ?: return
+        replaceText(key, earlier)
+        _drafts.update { map -> map + (key to get(key).copy(overtaken = entry.text.ifBlank { null })) }
+    }
+
+    fun forgetOvertaken(key: String) =
+        _drafts.update { map -> map[key]?.let { map + (key to it.copy(overtaken = null)) } ?: map }
+
     /** A launch choice that makes a working directory moot: the directory only belongs to the custom type. */
     fun selectSessionType(id: String?) {
         val previous = get(NEW_DRAFT_KEY).sessionType
@@ -319,11 +332,12 @@ class DraftStore(
                         knownVersion = row.version,
                         dirty = false,
                         previousText = row.previousText,
+                        overtaken = overtakenBy(row.text, local?.text) ?: local?.overtaken,
                     )
                 if (local == null) {
                     changedFromOutside = adopted.text.isNotEmpty() || adopted.hasChoices()
-                } else if (local.copy(knownVersion = null, previousText = null, dirty = false) !=
-                    adopted.copy(knownVersion = null, previousText = null)
+                } else if (local.copy(knownVersion = null, previousText = null, overtaken = null, dirty = false) !=
+                    adopted.copy(knownVersion = null, previousText = null, overtaken = null)
                 ) {
                     changedFromOutside = true
                 }
@@ -356,6 +370,12 @@ class DraftStore(
             replaceText(key, rewrite.change(row.text))
         }
     }
+
+    /** [lost] when it says something [now] does not; an emptied draft was sent, so there is nothing to bring back. */
+    private fun overtakenBy(
+        now: String,
+        lost: String?,
+    ): String? = lost?.takeIf { it.isNotBlank() && now.isNotBlank() && !now.contains(it.trim()) }
 
     private fun DraftEntry.hasChoices() = sessionType != null || workingDir != null || model != null || thinking != null
 
@@ -475,6 +495,11 @@ class DraftStore(
                                 // What this write replaced. Only the writer ever learns it: its own next
                                 // poll is a no-op, so no row read can tell it what it overwrote.
                                 previousText = result.previousText,
+                                // A version in between is another device's write, which this one has replaced.
+                                overtaken =
+                                    result.previousText
+                                        ?.takeIf { result.version > (claim.entry.knownVersion ?: 0) + 1 }
+                                        ?.let { overtakenBy(current.text, it) } ?: current.overtaken,
                                 dirty = newerEditExists,
                             )
                     )

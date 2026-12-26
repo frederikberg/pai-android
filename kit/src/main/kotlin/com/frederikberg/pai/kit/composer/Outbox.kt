@@ -140,9 +140,8 @@ class Outbox(
         _entries.update { (it + revived.filter { e -> it.none { x -> x.id == e.id } }).sortedBy { e -> e.createdAtMs } }
         revived.forEach { attachments.withhold(it.draftKey, it.namedRows) }
         revived
-            .filter {
-                it.state == OutboxState.Failed && it.returnsToComposerWhenRefused
-            }.forEach { putBackInComposer(it.id) }
+            .filter { it.state == OutboxState.Failed }
+            .forEach { putBackInComposer(it.id) }
         pump()
     }
 
@@ -450,11 +449,11 @@ class Outbox(
         } catch (e: ApiError) {
             if (!isRetryable(e)) {
                 patch(entry.id) { it.copy(state = OutboxState.Failed, lastError = e.userMessage) }
+                // The words go back to where they can be read and changed; a stopped message would also hold every
+                // later one of its session behind it.
                 find(entry.id)?.let { failed ->
-                    if (failed.returnsToComposerWhenRefused) {
-                        _refusedNewSession.value = e.userMessage
-                        putBackInComposer(failed.id)
-                    }
+                    if (failed.target is OutboxTarget.NewSession) _refusedNewSession.value = e.userMessage
+                    putBackInComposer(failed.id)
                     onFailed(failed)
                 }
                 return
