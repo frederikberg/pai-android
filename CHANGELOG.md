@@ -20,9 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - On the phone's own surfaces the Quick Settings tiles say "PAI" under their name, a long press on the icon tells the
   alarm and ultra-fast apart, a pinned camera, alarm or weather shortcut is called "PAI camera" and so on, and Quick
   Actions says "Added" once the tiles are there.
+- The bar under a report reads in lines that start at one edge: where the report is with "Move to…" beside it, the
+  sentence of a closed session, then the buttons on a line of their own. A closed session offers "Move to…" directly.
+- In New session a report's or question's name takes two lines before it is cut, and the block fades at its end while
+  a thing is hidden below it. What is left of a budget stands under the model's name, and opening Options puts the
+  keyboard away.
 
 ### Fixed
 
+- The words about a budget beside a model are dark enough to read, and Home's small tiles show their whole line on a
+  narrow phone.
 - A report no longer closes the app when the phone, short of memory, ends the process that draws it.
 - The refusals under the message box no longer speak of a terminal.
 - A problem report sent from a conversation's menu leads back to the conversation, keeps its words until the page has
