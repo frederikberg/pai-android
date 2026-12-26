@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -65,7 +66,7 @@ fun GuestMistralBanner(
         }
     }
     if (session == null || !onMistral || !GuestMistral.bannerShows(catalog, model)) return
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val directory = remember(connection) { graph.sessionDirectory(connection) }
     val target = GuestMistral.claudeToSwitchTo(catalog)
@@ -82,7 +83,7 @@ fun GuestMistralBanner(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: ApiError) {
-                            graph.notices.show(context.getString(R.string.mistral_switch_failed, e.userMessage))
+                            graph.notices.show(resources.getString(R.string.mistral_switch_failed, e.userMessage))
                         }
                     }
                 }
