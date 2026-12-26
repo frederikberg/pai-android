@@ -1,5 +1,6 @@
 package com.frederikberg.pai.newsession
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,11 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.composer.ComposerPanel
 import com.frederikberg.pai.composer.ComposerTarget
+import com.frederikberg.pai.composer.PickedFiles
 import com.frederikberg.pai.composer.composerHub
 import com.frederikberg.pai.composer.newSessionStore
 import com.frederikberg.pai.contract.OpenItemOwnerKind
@@ -66,6 +69,15 @@ fun NewSessionRoute(
     // What a guest is offered and what is left of their month are read on every visit: an admin may have changed both.
     LaunchedEffect(store) { store.load() }
     LaunchedEffect(store, guest) { if (guest) store.loadCredit() }
+
+    // A picture taken for this new session is attached to its first message, once.
+    val context = LocalContext.current
+    var attached by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (attached || asked.attachUris.isEmpty()) return@LaunchedEffect
+        attached = true
+        hub.attachments.addFiles(NEW_DRAFT_KEY, PickedFiles.read(context, asked.attachUris.map(Uri::parse)))
+    }
 
     // A link or a quick action names the kind, once, and only one the server offers.
     var askedType by rememberSaveable { mutableStateOf(asked.type) }

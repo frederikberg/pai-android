@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.frederikberg.pai.AppGraph
@@ -72,9 +73,14 @@ fun AlarmRoute(
     val deleted = stringResource(R.string.places_alarm_deleted)
     val undo = stringResource(R.string.places_alarm_undo)
 
+    val resources = LocalResources.current
+
     fun said(alarm: Alarm) {
-        val at = AlarmTime.parse(alarm.fireAt)
-        val text = context.getString(R.string.places_alarm_set, PaiTime.dayAndClock(context, at))
+        val text =
+            resources.getString(
+                R.string.places_alarm_set,
+                PaiTime.dayAndClock(context, AlarmTime.parse(alarm.fireAt)),
+            )
         graph.notices.show(text, undo) { graph.appScope.launch { store.delete(alarm) } }
     }
     AlarmScreen(
