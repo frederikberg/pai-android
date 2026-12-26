@@ -63,6 +63,7 @@ import com.frederikberg.pai.ui.kit.ChipRow
 import com.frederikberg.pai.ui.kit.EmptyState
 import com.frederikberg.pai.ui.kit.FirstScreenBar
 import com.frederikberg.pai.ui.kit.LoadingText
+import com.frederikberg.pai.ui.kit.MoreButton
 import com.frederikberg.pai.ui.kit.NoticeAction
 import com.frederikberg.pai.ui.kit.PaiChip
 import com.frederikberg.pai.ui.kit.PaiFab
@@ -233,6 +234,7 @@ fun SessionsScreen(
                                 tint = if (filtered) PaiColors.current.accentText else PaiColors.current.on,
                             )
                         },
+                        after = { MoreButton(Modifier.testTag(SessionsTags.MORE)) { ReportProblem() } },
                     )
                 }
             }

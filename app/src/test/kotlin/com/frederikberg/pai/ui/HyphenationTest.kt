@@ -64,7 +64,12 @@ class HyphenationTest {
         rule.setContent { Phone("word", "Geburtstage", 80, Locale.US, Locale.GERMANY) }
         rule.waitForIdle()
 
-        val breaks = lines.getValue("word").runningFold(0) { at, line -> at + line.length }.drop(1).dropLast(1)
+        val breaks =
+            lines
+                .getValue("word")
+                .runningFold(0) { at, line -> at + line.length }
+                .drop(1)
+                .dropLast(1)
         // Ge-burts-ta-ge; the phone's English rules would offer "Geburt-stage".
         assertTrue("divided as ${lines["word"]}", breaks.isNotEmpty() && setOf(2, 7, 9).containsAll(breaks))
     }
