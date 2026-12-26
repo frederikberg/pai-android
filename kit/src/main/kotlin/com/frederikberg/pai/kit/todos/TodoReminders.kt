@@ -52,7 +52,8 @@ object TodoReminders {
     ): LocalDateTime {
         val today = now.toLocalDate()
         planned?.time?.let { time ->
-            runCatching { LocalDate.parse(planned.date).atTime(LocalTime.parse(time)) }.getOrNull()
+            runCatching { LocalDate.parse(planned.date).atTime(LocalTime.parse(time)) }
+                .getOrNull()
                 ?.takeIf { it > now }
                 ?.let { return it }
         }

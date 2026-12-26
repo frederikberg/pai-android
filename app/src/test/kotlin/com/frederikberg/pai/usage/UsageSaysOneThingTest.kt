@@ -12,11 +12,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.frederikberg.pai.contract.ContractJson
-import com.frederikberg.pai.kit.drafts.DraftEntry
 import com.frederikberg.pai.contract.GuestCredit
 import com.frederikberg.pai.contract.Usage
 import com.frederikberg.pai.kit.composer.GuestSpace
 import com.frederikberg.pai.kit.composer.NewSessionRules
+import com.frederikberg.pai.kit.drafts.DraftEntry
 import com.frederikberg.pai.kit.nav.AppRegistry
 import com.frederikberg.pai.kit.nav.StatusLine
 import com.frederikberg.pai.kit.nav.StatusPart
@@ -68,7 +68,11 @@ class UsageSaysOneThingTest {
     private fun says(words: String) =
         compose.onNode(
             SemanticsMatcher("says \"$words\"") { node ->
-                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { words in it.text.replace('\u00a0', ' ') }
+                node.config
+                    .getOrNull(
+                        SemanticsProperties.Text,
+                    ).orEmpty()
+                    .any { words in it.text.replace('\u00a0', ' ') }
             },
             useUnmergedTree = true,
         )

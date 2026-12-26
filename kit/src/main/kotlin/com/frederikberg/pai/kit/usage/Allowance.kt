@@ -30,10 +30,17 @@ data class Allowance(
     val forecastPercent: Double? = null,
     val fullAt: Instant? = null,
 ) {
-    val isUsedUp: Boolean get() = percentLeft == 0 || credit == GuestCreditState.Economy || credit == GuestCreditState.Paused
+    val isUsedUp: Boolean get() =
+        percentLeft == 0 ||
+            credit == GuestCreditState.Economy ||
+            credit == GuestCreditState.Paused
 
     val isLow: Boolean
-        get() = isUsedUp || percentLeft <= LITTLE_LEFT || level == UsagePaceLevel.Over || level == UsagePaceLevel.FarOver
+        get() =
+            isUsedUp ||
+                percentLeft <= LITTLE_LEFT ||
+                level == UsagePaceLevel.Over ||
+                level == UsagePaceLevel.FarOver
 }
 
 /** The month of ultra-fast; null where the person has none. */
