@@ -85,6 +85,7 @@ fun TranscriptRoute(
                 route.messageId?.let { Jump.ToMessage(it) } ?: route.notificationId?.let { Jump.ToNotification(it) }
             }
         store.start(session?.let { ReadAnchor.persisted(it) }, jump)
+        if (route.search && !jumped) store.openSearch()
         onDispose { store.stop() }
     }
     LaunchedEffect(id) { if (session == null) runCatching { directory.refresh(id) } }
