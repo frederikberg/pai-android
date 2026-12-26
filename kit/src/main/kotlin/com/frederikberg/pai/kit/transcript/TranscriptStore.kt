@@ -14,8 +14,10 @@ import com.frederikberg.pai.kit.composer.PendingBubble
 import com.frederikberg.pai.kit.live.ConnectionState
 import com.frederikberg.pai.kit.live.SessionEvent
 import com.frederikberg.pai.kit.live.SessionEventBus
+import com.frederikberg.pai.kit.markdown.MarkdownBlock
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.net.RawBody
+import com.frederikberg.pai.kit.openitems.ItemMarker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -26,9 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeParseException
+import java.time.ZoneId
 
 sealed interface TranscriptPhase {
     data object Loading : TranscriptPhase
@@ -80,15 +80,6 @@ data class TranscriptSearch(
     val error: String? = null,
 ) {
     val currentId: Long? get() = hits.getOrNull(current)
-
-    /** "3 of 12", or null before a search ran. */
-    val summary: String?
-        get() =
-            when {
-                loading || error != null || (query.isBlank() && kind == null) -> null
-                hits.isEmpty() -> "No results"
-                else -> "${current + 1} of ${total}${if (capped) "+" else ""}"
-            }
 }
 
 /** Everything the transcript screen draws. */
@@ -108,8 +99,8 @@ data class TranscriptState(
     val following: Boolean = true,
     /** Messages that arrived while the reader was away from the live edge. */
     val newCount: Int = 0,
-    /** Keys of the cards the reader opened; kept here so a card stays open when its row leaves the screen and returns. */
-    val expanded: Set<String> = emptySet(),
+    /** The newest message held, whether or not a row of its own draws it. */
+    val newestMessageId: Long? = null,
     /** Counts up each time the reader asks for the end; the list answers each count with one immediate scroll. */
     val endRequest: Int = 0,
     val landing: Landing? = null,
@@ -145,7 +136,6 @@ class TranscriptStore(
     private val facts: TranscriptFactsBook = TranscriptFactsBook(),
     private val bus: SessionEventBus? = null,
     private val ownPending: Flow<List<PendingBubble>> = emptyFlow(),
-    private val labels: TimeLabels = TimeLabels(),
     private val saveDelayMs: Long = SAVE_DELAY_MS,
     /** Off where nothing serves a stream (canned data): the transcript then draws from REST alone. */
     private val live: Boolean = true,
@@ -320,10 +310,13 @@ class TranscriptStore(
         }
     }
 
-    private fun setLanding(target: LandingTarget) {
+    private fun setLanding(
+        target: LandingTarget,
+        row: String? = null,
+    ) {
         publish { it }
         val key =
-            when (target) {
+            row ?: when (target) {
                 LandingTarget.End -> null
                 is LandingTarget.Message ->
                     target.rowKey?.takeIf { key -> _state.value.rows.any { it.key == key } }
@@ -340,19 +333,26 @@ class TranscriptStore(
         }
     }
 
-    private fun firstRowKey(messageId: Long): String? = rowsOf(messageId).firstOrNull()?.key
-
-    private fun lastRowKey(messageId: Long): String? = rowsOf(messageId).lastOrNull()?.key
-
-    private fun rowsOf(messageId: Long): List<TranscriptRow> {
-        // A message that draws nothing lands on the next one that does.
+    /** The row that draws [messageId], or the next one when it draws nothing. */
+    private fun firstRowKey(messageId: Long): String? {
         val rows = _state.value.rows
-        val exact = rows.filter { TranscriptRow.messageIdOf(it.key) == messageId }
-        if (exact.isNotEmpty()) return exact
-        val next =
-            rows.firstOrNull { (TranscriptRow.messageIdOf(it.key) ?: Long.MIN_VALUE) > messageId } ?: return emptyList()
-        return listOf(next)
+        val row =
+            rows.firstOrNull { it.draws(messageId) }
+                ?: rows.firstOrNull { (TranscriptRow.messageIdOf(it.key) ?: Long.MIN_VALUE) > messageId }
+        return row?.key
     }
+
+    /** The last row that draws [messageId] or, when it draws nothing, what came before it. */
+    private fun lastRowKey(messageId: Long): String? {
+        val rows = _state.value.rows
+        val row =
+            rows.lastOrNull { it.draws(messageId) }
+                ?: rows.lastOrNull { (TranscriptRow.messageIdOf(it.key) ?: Long.MAX_VALUE) < messageId }
+        return row?.key
+    }
+
+    private fun TranscriptRow.draws(messageId: Long): Boolean =
+        if (this is TranscriptRow.Activity) holds(messageId) else TranscriptRow.messageIdOf(key) == messageId
 
     /** The screen wrote the landing to the list; from now on its scrolls are the reader's position. */
     fun landed() = positions.finishLanding(sessionId)
@@ -438,7 +438,7 @@ class TranscriptStore(
                 val (next, added) = window.arrived(entries)
                 entries.forEach { rowCache.remove(it.id) }
                 window = next
-                val shownNew = if (added > 0) fresh.count(MessageRouting::isShown) else 0
+                val shownNew = if (added > 0) fresh.count(MessageRouting::isRead) else 0
                 if ((!latch.following || window.hasNewer) && shownNew > 0) pendingNew += shownNew
             }
             if (latch.following && window.messages.size > LIVE_WINDOW_LIMIT) trimLocked()
@@ -499,20 +499,6 @@ class TranscriptStore(
                 }
             }
     }
-
-    fun toggleExpanded(key: String) =
-        publish {
-            it.copy(
-                expanded =
-                    if (key in
-                        it.expanded
-                    ) {
-                        it.expanded - key
-                    } else {
-                        it.expanded + key
-                    },
-            )
-        }
 
     /** A finger went down on the list, or a fling the reader started is carrying it. */
     fun readerBeganMoving() = synchronized(lock) { latch.readerBeganMoving() }
@@ -598,7 +584,14 @@ class TranscriptStore(
         top: RowPosition,
         lastSeen: RowPosition?,
     ) {
-        if (!positions.record(sessionId, ReadAnchor(top, lastSeen))) return
+        // Some messages draw no row and a run draws one for many: at the last row everything has been seen.
+        val lastRow =
+            _state.value.rows
+                .lastOrNull { TranscriptRow.messageIdOf(it.key) != null }
+                ?.key
+        val newest = synchronized(lock) { window.newestId }
+        val seen = if (newest != null && lastSeen?.rowKey == lastRow) lastSeen?.copy(messageId = newest) else lastSeen
+        if (!positions.record(sessionId, ReadAnchor(top, seen))) return
         saveJob?.cancel()
         saveJob =
             scope.launch {
@@ -612,7 +605,7 @@ class TranscriptStore(
         val payload = anchor.payload(hasNewer = synchronized(lock) { window.hasNewer })
         try {
             val savedAt = remote.saveReadPosition(sessionId, payload.messageId, payload.offsetPx, payload.atBottom)
-            savedAt?.let(::parseInstant)?.let { positions.saved(sessionId, it) }
+            ServerTime.instant(savedAt)?.let { positions.saved(sessionId, it) }
         } catch (e: CancellationException) {
             positions.saveFailed(sessionId)
             throw e
@@ -765,14 +758,29 @@ class TranscriptStore(
         scope.launch { goTo(search.hits[next]) }
     }
 
-    private suspend fun goTo(messageId: Long) {
+    /** Takes the reader to an open item, or to its message when the item has no row of its own. */
+    fun showItem(
+        messageId: Long,
+        marker: ItemMarker?,
+    ) {
+        scope.launch { goTo(messageId, marker) }
+    }
+
+    private suspend fun goTo(
+        messageId: Long,
+        marker: ItemMarker? = null,
+    ) {
         if (!locate(messageId)) {
             notice("That message is not in this session any more.")
             return
         }
         synchronized(lock) { latch.restoredAwayFromEnd() }
         publish { it }
-        setLanding(LandingTarget.Target(messageId))
+        val item =
+            _state.value.rows.firstOrNull {
+                it is TranscriptRow.Question && it.marker == marker && TranscriptRow.messageIdOf(it.key) == messageId
+            }
+        setLanding(LandingTarget.Target(messageId), item?.key)
     }
 
     // --- From a message, and about the session --------------------------------------------------
@@ -807,11 +815,26 @@ class TranscriptStore(
         path: String,
     ): ImageText? = TranscriptPictures.readingOf(_state.value.rows, messageId, path)
 
-    /** The whole body behind a row's "show more", or null once its message has left the window. */
-    fun fullText(rowKey: String): FullText? {
+    /** The whole body behind a row's "show more", or null when its message cannot be read. */
+    suspend fun fullText(rowKey: String): FullText? = messageOf(rowKey)?.let { FullText.of(it, rowKey) }
+
+    /** The [index]th table of a row, for a screen of its own. */
+    suspend fun table(
+        rowKey: String,
+        index: Int,
+    ): MarkdownBlock.Table? = messageOf(rowKey)?.let { FullText.tables(it, rowKey).getOrNull(index) }
+
+    /** The message behind a row; read again when the window does not hold it, as after the app was restarted on its page. */
+    private suspend fun messageOf(rowKey: String): Message? {
         val id = TranscriptRow.messageIdOf(rowKey) ?: return null
-        val message = synchronized(lock) { window.messages.firstOrNull { it.id == id } } ?: return null
-        return FullText.of(message, rowKey)
+        synchronized(lock) { window.messages.firstOrNull { it.id == id } }?.let { return it }
+        return try {
+            remote.page(sessionId, MessageWindow.Around(id), 1).firstOrNull { it.id == id }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            null
+        }
     }
 
     /** Every picture the window shows, in transcript order, for the viewer to step through. */
@@ -830,7 +853,8 @@ class TranscriptStore(
             val next =
                 if (rebuild) {
                     changed.copy(
-                        rows = rows(changed.status),
+                        rows = rows(changed.status, changed.rows),
+                        newestMessageId = window.newestId,
                         hasOlder = window.hasOlder,
                         hasNewer = window.hasNewer,
                         following = latch.following,
@@ -843,24 +867,17 @@ class TranscriptStore(
         }
     }
 
-    private fun rows(status: SseStatusEvent?): List<TranscriptRow> {
-        val out = ArrayList<TranscriptRow>(window.messages.size + 4)
-        var previousLabel: String? = null
-        for (message in window.messages) {
-            if (!MessageRouting.isShown(message)) continue
-            val built = rowCache.getOrPut(message.id) { MessageRouting.rows(message, labels) }
-            val first = built.firstOrNull() ?: continue
-            val label = first.timeLabel
-            out +=
-                if (label != null &&
-                    label == previousLabel
-                ) {
-                    listOf(first.withTimeLabel(null)) + built.drop(1)
-                } else {
-                    built
-                }
-            if (label != null) previousLabel = label
-        }
+    private fun rows(
+        status: SseStatusEvent?,
+        shown: List<TranscriptRow>,
+    ): List<TranscriptRow> {
+        val drawn =
+            window.messages
+                .filter(MessageRouting::isShown)
+                .flatMap { message -> rowCache.getOrPut(message.id) { MessageRouting.rows(message) } }
+        val zone = ZoneId.systemDefault()
+        val out =
+            ActivityFold.withTimes(ActivityFold.fold(drawn, shown)) { it.atZone(zone).toLocalDate() }.toMutableList()
         // Pending sends sit below the newest message, so only a window that reaches it shows them.
         if (!window.hasNewer) out += pendingRows(status)
         return out
@@ -895,13 +912,6 @@ class TranscriptStore(
 
     private fun serverPending(send: PendingSend): TranscriptRow =
         TranscriptRow.Pending("p${send.id}", Bounded.of(send.text, RowBounds.USER_LINES), send.held)
-
-    private fun parseInstant(iso: String): Instant? =
-        try {
-            OffsetDateTime.parse(iso).toInstant()
-        } catch (_: DateTimeParseException) {
-            null
-        }
 
     companion object {
         const val PAGE_SIZE = 100

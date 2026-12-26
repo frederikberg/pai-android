@@ -7,6 +7,7 @@ import com.frederikberg.pai.kit.markdown.FileMarkers
 import com.frederikberg.pai.kit.markdown.MarkdownParser
 import com.frederikberg.pai.kit.openitems.DecisionMarkers
 import com.frederikberg.pai.kit.openitems.ReplyPart
+import java.time.Instant
 
 /**
  * Turns a message into the rows that draw it, routed by `type` and `subtype`. A subtype this app does
@@ -23,15 +24,20 @@ object MessageRouting {
             !message.thinking.isNullOrBlank()
     }
 
-    fun rows(
-        message: Message,
-        labels: TimeLabels,
-    ): List<TranscriptRow> {
+    /** Whether [message] is something a person reads, and not work that is folded into one line. */
+    fun isRead(message: Message): Boolean =
+        when (message.type) {
+            MessageType.Assistant -> !message.content.isNullOrBlank()
+            MessageType.User -> message.subtype in setOf(null, "pai_message", "agent_message")
+            else -> message.notificationMarker != null
+        }
+
+    fun rows(message: Message): List<TranscriptRow> {
         val key = "m${message.id}"
-        val time = labels.clock(message.timestamp)
+        val time = ServerTime.instant(message.timestamp)
         return when {
             message.type == MessageType.System && message.subtype == "compact" ->
-                listOf(TranscriptRow.Divider(key, "Conversation compacted"))
+                listOf(TranscriptRow.Divider(key, time, Boundary.Compacted))
             message.type == MessageType.System ->
                 listOf(
                     system(key, time, message, message.subtype, message.content.orEmpty()),
@@ -45,7 +51,7 @@ object MessageRouting {
 
     private fun user(
         key: String,
-        time: String?,
+        time: Instant?,
         message: Message,
     ): List<TranscriptRow> {
         val content = message.content.orEmpty()
@@ -58,7 +64,7 @@ object MessageRouting {
                     else -> listOf(system(key, time, message, "command_output", legacy.second))
                 }
             }
-            "resent" -> bubble(key, time, BubbleKind.Resent, "Resent", content)
+            "resent" -> bubble(key, time, BubbleKind.Resent, null, content)
             "agent_message" -> {
                 val (sender, body) = splitLabeled(content)
                 val report = body.ifEmpty { content }
@@ -85,7 +91,7 @@ object MessageRouting {
 
     private fun bubble(
         key: String,
-        time: String?,
+        time: Instant?,
         kind: BubbleKind,
         label: String?,
         content: String,
@@ -106,10 +112,12 @@ object MessageRouting {
         )
     }
 
+    /** Who sent a relayed message; empty when the server does not say. */
     private fun relayLabel(message: Message): String {
         val meta = message.originMeta.orEmpty()
-        val from = meta["from"].orEmpty().ifEmpty { "Another session" }
+        val from = meta["from"].orEmpty()
         return when {
+            from.isEmpty() -> from
             message.origin == "agent" && !meta["group"].isNullOrEmpty() -> "$from · ${meta["group"]}"
             message.origin == "magic" && meta["seat"]?.all { it.isDigit() } == true && meta["seat"]!!.isNotEmpty() ->
                 "$from · seat ${meta["seat"]}"
@@ -119,66 +127,52 @@ object MessageRouting {
 
     private fun system(
         key: String,
-        time: String?,
+        time: Instant?,
         message: Message,
         subtype: String?,
         content: String,
     ): TranscriptRow {
-        val label = systemLabel(subtype, content)
         val hooks = if (subtype == "hook") message.hookSummary else null
         if (hooks != null) {
             val problem = hooks.hasErrors || hooks.preventedContinuation
-            val body =
-                (hooks.errors + listOfNotNull("prevented continuation".takeIf { hooks.preventedContinuation }))
-                    .joinToString("\n")
+            val body = hooks.errors.joinToString("\n")
             return TranscriptRow.Card(
                 key,
                 time,
                 CardKind.Hooks,
                 if (problem) Tone.Error else Tone.Normal,
-                label,
-                hooks.hookNames.joinToString(", ").ifEmpty { "none ran" },
+                null,
+                hooks.hookNames.joinToString(", "),
                 body.takeIf { it.isNotEmpty() }?.let { CardBody.Plain(Bounded.of(it, RowBounds.CARD_LINES)) },
             )
         }
         val text = if (subtype == "command_output") ToolText.stripAnsi(content) else content
-        return when (subtype) {
-            "duration", "interrupt" ->
-                TranscriptRow.Card(
-                    key,
-                    time,
-                    CardKind.System,
-                    if (subtype == "interrupt") Tone.Warn else Tone.Normal,
-                    label,
-                    ToolText.firstLine(text),
-                    null,
-                )
-            "compact_summary" ->
-                TranscriptRow.Card(
-                    key,
-                    time,
-                    CardKind.Compaction,
-                    Tone.Normal,
-                    label,
-                    ToolText.firstLine(text),
-                    markdownBody(text),
-                )
-            else ->
-                TranscriptRow.Card(
-                    key,
-                    time,
-                    CardKind.System,
-                    Tone.Normal,
-                    label,
-                    ToolText.firstLine(text),
-                    plainBody(text),
-                )
-        }
+        val kind = if (subtype == "compact_summary") CardKind.Compaction else CardKind.System
+        val facts =
+            when (subtype) {
+                "duration" -> took(text)
+                "interrupt" -> StepFacts.Interrupted
+                "scheduled" -> StepFacts.Scheduled
+                else -> null
+            }
+        val body =
+            when {
+                kind == CardKind.Compaction -> markdownBody(text)
+                facts is StepFacts.Took || facts == StepFacts.Interrupted -> null
+                else -> plainBody(text)
+            }
+        return TranscriptRow.Card(key, time, kind, Tone.Normal, subtype, ToolText.firstLine(text), body, facts)
     }
+
+    private val SECONDS = Regex("^\\s*(\\d+(?:\\.\\d+)?)\\s*s\\s*$")
+
+    /** A turn's length as the server writes it: `72.4s`. */
+    private fun took(text: String): StepFacts.Took? =
+        SECONDS.matchEntire(text)?.let { StepFacts.Took(it.groupValues[1].toDouble()) }
 
     private fun toolResult(
         key: String,
-        time: String?,
+        time: Instant?,
         message: Message,
     ): List<TranscriptRow> {
         val result = message.toolResult!!
@@ -191,7 +185,7 @@ object MessageRouting {
                     time,
                     CardKind.Notified,
                     Tone.Normal,
-                    "Notified",
+                    null,
                     notice.title,
                     notice.body.takeIf { it.isNotEmpty() }?.let {
                         CardBody.Plain(
@@ -211,24 +205,29 @@ object MessageRouting {
                     result.content
                 }
             val text = ToolText.stripAnsi(raw)
-            val tool = ToolText.toolName(result.toolName.ifEmpty { "Unknown" })
             rows +=
                 TranscriptRow.Card(
                     key,
                     time,
                     CardKind.ToolResult,
                     if (result.isError) Tone.Error else Tone.Normal,
-                    if (result.isError) "$tool failed" else null,
-                    ToolText.firstLine(text).ifEmpty { "(no output)" },
-                    plainBody(text),
+                    null,
+                    ToolText.firstLine(text),
+                    text.takeIf { it.isNotBlank() }?.let { CardBody.Plain(Bounded.of(it, RowBounds.CARD_LINES)) },
+                    StepFacts.Result(
+                        result.toolUseId,
+                        ToolCards.kindOf(result.toolName),
+                        ToolText.toolName(result.toolName),
+                    ),
                 )
         }
-        result.bashEditDiff?.let { rows += diffRows(key, it) }
+        result.bashEditDiff?.let { rows += diffRows(key, time, it) }
         return rows
     }
 
     private fun diffRows(
         key: String,
+        time: Instant?,
         diff: BashEditDiff,
     ): List<TranscriptRow> {
         if (diff.unavailable || diff.skipped || diff.shared) return emptyList()
@@ -237,55 +236,55 @@ object MessageRouting {
                 val added = file.hunks.sumOf { hunk -> hunk.lines.count { it.startsWith("+") } }
                 val removed = file.hunks.sumOf { hunk -> hunk.lines.count { it.startsWith("-") } }
                 val body = file.hunks.joinToString("\n") { it.lines.joinToString("\n") }
+                val change =
+                    when {
+                        file.created -> FileChange.Created
+                        file.deleted -> FileChange.Deleted
+                        else -> FileChange.Edited
+                    }
                 TranscriptRow.Card(
                     "$key:diff:$index",
-                    null,
+                    time,
                     CardKind.Diff,
                     Tone.Normal,
-                    if (file.created) {
-                        "Created"
-                    } else if (file.deleted) {
-                        "Deleted"
-                    } else {
-                        "Edited"
-                    },
-                    "${ToolText.abbreviatingHome(file.filePath)} · +$added −$removed",
-                    plainBody(body),
+                    null,
+                    ToolText.abbreviatingHome(file.filePath),
+                    body.takeIf { it.isNotBlank() }?.let { CardBody.Plain(Bounded.of(it, RowBounds.CARD_LINES)) },
+                    StepFacts.Changed(file.filePath, change, added, removed),
                 )
             }
-        return if (diff.moreFiles > 0) {
-            rows +
-                TranscriptRow.Card(
-                    "$key:diff:more",
-                    null,
-                    CardKind.Diff,
-                    Tone.Normal,
-                    null,
-                    "${diff.moreFiles} more file${if (diff.moreFiles == 1) "" else "s"} changed",
-                    null,
-                )
-        } else {
-            rows
-        }
+        if (diff.moreFiles <= 0) return rows
+        return rows +
+            TranscriptRow.Card(
+                "$key:diff:more",
+                time,
+                CardKind.Diff,
+                Tone.Normal,
+                null,
+                "",
+                null,
+                StepFacts.MoreChanged(diff.moreFiles),
+            )
     }
 
     private fun assistant(
         key: String,
-        time: String?,
+        time: Instant?,
         message: Message,
     ): List<TranscriptRow> {
         val rows = ArrayList<TranscriptRow>()
         message.thinking?.takeIf { it.isNotBlank() }?.let { thinking ->
-            val redacted = thinking.trim() == "[extended thinking]"
+            val withheld = thinking.trim() == "[extended thinking]"
             rows +=
                 TranscriptRow.Card(
                     "$key:thinking",
-                    null,
+                    time,
                     CardKind.Thinking,
                     Tone.Normal,
-                    "Thinking",
-                    if (redacted) "not shown" else ToolText.firstLine(thinking),
-                    if (redacted) null else plainBody(thinking),
+                    null,
+                    if (withheld) "" else ToolText.firstLine(thinking),
+                    if (withheld) null else CardBody.Plain(Bounded.of(thinking.trim(), RowBounds.CARD_LINES)),
+                    if (withheld) StepFacts.Withheld else null,
                 )
         }
         message.toolCalls.orEmpty().forEach { call ->
@@ -293,30 +292,58 @@ object MessageRouting {
             rows +=
                 TranscriptRow.Card(
                     "$key:call:${call.id}",
-                    null,
+                    time,
                     CardKind.ToolCall,
                     Tone.Normal,
-                    ToolText.toolName(call.name),
+                    null,
                     view.headline,
                     view.body?.let { CardBody.Plain(Bounded.of(it, RowBounds.CARD_LINES)) },
+                    StepFacts.Call(call.id, ToolCards.kindOf(call.name), ToolText.toolName(call.name)),
                 )
         }
-        message.content?.takeIf { it.isNotBlank() }?.let { content ->
-            val bounded = Bounded.of(content, RowBounds.PROSE_LINES)
-            rows += TranscriptRow.Prose("$key:prose", null, segments(bounded.shown), bounded.cut)
-        }
-        // The message's time belongs to its first row, drawn once.
-        return rows.firstOrNull()?.let { listOf(it.withTimeLabel(time)) + rows.drop(1) } ?: rows
+        message.content?.takeIf { it.isNotBlank() }?.let { rows += reply(key, time, it) }
+        return rows
     }
 
-    /** A reply's markdown, the open items it asks and the files it offers, in the order they stand. */
-    fun segments(text: String): List<ReplySegment> =
-        DecisionMarkers.split(text).flatMap { part ->
+    /**
+     * A reply as its text and the open items it asks, each a row of its own: text is bounded, and a
+     * question under a long answer must not be cut away with it.
+     */
+    private fun reply(
+        key: String,
+        time: Instant?,
+        content: String,
+    ): List<TranscriptRow> {
+        var texts = 0
+        var items = 0
+        return DecisionMarkers.split(content).mapNotNull { part ->
             when (part) {
-                is ReplyPart.Item -> listOf(ReplySegment.Item(part.marker))
-                is ReplyPart.Text -> fileSegments(part.markdown)
+                is ReplyPart.Item -> TranscriptRow.Question("$key:item:${items++}", time, part.marker)
+                is ReplyPart.Text -> {
+                    val name = if (texts == 0) "$key:prose" else "$key:prose:$texts"
+                    texts++
+                    val bounded = Bounded.of(part.markdown.trim('\n'), RowBounds.PROSE_LINES)
+                    TranscriptRow
+                        .Prose(name, time, segments(bounded.shown), bounded.cut)
+                        .takeIf { it.segments.isNotEmpty() }
+                }
             }
         }
+    }
+
+    /** The markdown of the [index]th text of a reply, the open items it asks taken out. */
+    internal fun textOf(
+        content: String,
+        index: Int,
+    ): String? =
+        DecisionMarkers
+            .split(content)
+            .filterIsInstance<ReplyPart.Text>()
+            .getOrNull(index)
+            ?.markdown
+
+    /** A piece of a reply's markdown and the files it offers, in the order they stand. */
+    fun segments(text: String): List<ReplySegment> = fileSegments(text)
 
     private fun fileSegments(text: String): List<ReplySegment> =
         FileMarkers.split(text).mapNotNull { segment ->
@@ -335,9 +362,13 @@ object MessageRouting {
             }
         }
 
+    /**
+     * What a line opens to: everything its preview cannot show. One line of the source is many on a
+     * phone, so a single long paragraph has more to show as much as several lines do.
+     */
     private fun plainBody(text: String): CardBody.Plain? {
-        val headline = ToolText.firstLine(text)
-        if (text.isBlank() || text.trim() == headline) return null
+        val whole = text.trim()
+        if (whole == ToolText.firstLine(text) && whole.length <= RowBounds.PREVIEW_CHARS) return null
         return CardBody.Plain(Bounded.of(text, RowBounds.CARD_LINES))
     }
 
@@ -346,28 +377,6 @@ object MessageRouting {
         val bounded = Bounded.of(text, RowBounds.CARD_LINES)
         return CardBody.Markdown(MarkdownParser.parse(bounded.shown), bounded.cut)
     }
-
-    fun systemLabel(
-        subtype: String?,
-        content: String?,
-    ): String =
-        when (subtype) {
-            "skill" -> "Skill"
-            "context" -> "Context"
-            "command" -> "Command"
-            "command_output" -> "Output"
-            "image" -> "Image"
-            "compact" -> "Compacted"
-            "compact_summary" -> "Compaction summary"
-            "compact_context" -> "Restored"
-            "hook" -> "Hooks"
-            "duration" -> "Duration"
-            "interrupt" -> "Interrupted"
-            "notification" -> "Task notification"
-            "scheduled" -> "Scheduled"
-            "pai_message" -> "Relayed message"
-            else -> content?.takeIf { it.isNotEmpty() }?.take(60) ?: "System"
-        }
 
     /** Content stored as "{label}\n\n{body}" split back apart: a sender and its report, a command and its arguments. */
     fun splitLabeled(content: String): Pair<String, String> {

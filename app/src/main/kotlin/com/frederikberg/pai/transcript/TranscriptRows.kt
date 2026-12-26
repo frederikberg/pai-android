@@ -1,33 +1,37 @@
 package com.frederikberg.pai.transcript
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
@@ -36,42 +40,64 @@ import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.attachments.FileChip
 import com.frederikberg.pai.attachments.sentAsLabel
 import com.frederikberg.pai.kit.composer.PendingState
+import com.frederikberg.pai.kit.markdown.InlineParser
+import com.frederikberg.pai.kit.markdown.tables
 import com.frederikberg.pai.kit.openitems.ItemMarker
+import com.frederikberg.pai.kit.transcript.AttachmentRef
 import com.frederikberg.pai.kit.transcript.BubbleKind
-import com.frederikberg.pai.kit.transcript.CardBody
 import com.frederikberg.pai.kit.transcript.CardKind
 import com.frederikberg.pai.kit.transcript.ReplySegment
 import com.frederikberg.pai.kit.transcript.RowBounds
+import com.frederikberg.pai.kit.transcript.StepFacts
 import com.frederikberg.pai.kit.transcript.Tone
 import com.frederikberg.pai.kit.transcript.TranscriptRow
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiMenuScope
+import com.frederikberg.pai.ui.kit.PaiTime
+import com.frederikberg.pai.ui.kit.Tag
+import com.frederikberg.pai.ui.markdown.LocalOpenTable
 import com.frederikberg.pai.ui.markdown.MarkdownBlocks
-import com.frederikberg.pai.ui.markdown.Monospaced
+import com.frederikberg.pai.ui.markdown.ReaderText
+import com.frederikberg.pai.ui.markdown.rememberSpans
 import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiHueColors
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
 
 object TranscriptRowTags {
     const val BUBBLE = "transcript-bubble"
     const val PROSE = "transcript-prose"
-    const val CARD = "transcript-card"
+    const val LINE = "transcript-line"
     const val DIVIDER = "transcript-divider"
+    const val ANSWER_END = "transcript-answer-end"
     const val PENDING = "transcript-pending"
-    const val SHOW_MORE = "transcript-show-more"
+    const val SHOW_ALL = "transcript-show-all"
     const val MARKED = "transcript-marked"
     const val SENT_AS = "transcript-sent-as"
 }
 
-/** What a row can ask of the screen, and the pieces other areas draw inside a reply. */
+/** What a row can ask of the screen, and the pieces other areas draw between the messages. */
 class RowContext(
     val sessionId: String,
-    val expanded: Set<String>,
     val marked: Long?,
+    /** The turn is still being answered: what stands last is not finished. */
+    val running: Boolean,
     val source: AttachmentSource,
-    val onToggle: (String) -> Unit,
-    val onShowMore: (String) -> Unit,
+    /** Opens the sheet of a line of work, a report or a note. */
+    val onOpen: (String) -> Unit,
+    /** Opens the whole text of a row, to read and to select in. */
+    val onShowAll: (String) -> Unit,
+    val onOpenTable: (key: String, index: Int) -> Unit,
+    val onCopy: (String) -> Unit,
     /** Opens a file the transcript names, with the id of the message it was tapped in. */
     val onOpenFile: (String, Long?) -> Unit,
     val onLink: (String) -> Unit,
     /** Opens "From this message" for a message; null when this session offers no such thing. */
     val onFork: ((Long) -> Unit)?,
+    val onListen: (Long) -> Unit,
     val onPullBack: (String) -> Unit,
     /** Draws an open item a reply embeds; the second argument is the reply's message id. */
     val item: @Composable (ItemMarker, Long?) -> Unit,
@@ -80,278 +106,348 @@ class RowContext(
     val pictureVersion: (String) -> Long? = { null },
 )
 
+/** The room at the sides of everything said. */
+private val SIDE = 16.dp
+
 @Composable
 fun TranscriptRowView(
     row: TranscriptRow,
     context: RowContext,
 ) {
+    if (row is TranscriptRow.AnswerEnd && row.trailing && context.running) return
     val messageId = TranscriptRow.messageIdOf(row.key)
-    val marked = messageId != null && messageId == context.marked
+    val marked = context.marked?.let { if (row is TranscriptRow.Activity) row.holds(it) else it == messageId } == true
+    val mark = PaiColors.current.amber.solid
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
             .then(
                 if (marked) {
                     Modifier
-                        .border(2.dp, PaiColors.roles.deeplinkRing, RoundedCornerShape(10.dp))
-                        .padding(4.dp)
+                        .drawBehind { drawRect(mark, size = Size(3.dp.toPx(), size.height)) }
                         .testTag(TranscriptRowTags.MARKED)
                 } else {
                     Modifier
                 },
-            ),
+            ).padding(horizontal = SIDE, vertical = if (row is TranscriptRow.Activity) 2.dp else 6.dp),
     ) {
-        row.timeLabel?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
-            )
-        }
+        row.timeLabel?.let { Aside(PaiTime.dayAndClock(LocalContext.current, it), Modifier.padding(bottom = 10.dp)) }
         when (row) {
             is TranscriptRow.Bubble -> Bubble(row, context, messageId)
             is TranscriptRow.Prose -> Prose(row, context, messageId)
+            is TranscriptRow.Question -> context.item(row.marker, messageId)
+            is TranscriptRow.AnswerEnd -> AnswerEnd(row, context)
+            is TranscriptRow.Activity -> ActivityLine(row, context.running) { context.onOpen(row.key) }
             is TranscriptRow.Card -> Card(row, context)
-            is TranscriptRow.Divider -> Divider(row)
+            is TranscriptRow.Divider -> Aside(stringResource(R.string.transcript_compacted))
             is TranscriptRow.Pending -> Pending(row, context)
         }
     }
 }
 
-/** The pixel height of [lines] lines of body text, read off the font in use. */
+/** A quiet word in the middle: a time, a boundary. */
 @Composable
-private fun linesHeightPx(lines: Int): Int {
-    val lineHeight = MaterialTheme.typography.bodyMedium.lineHeight
-    return with(LocalDensity.current) { (lineHeight.toPx() * lines).toInt() }
-}
+private fun Aside(
+    text: String,
+    modifier: Modifier = Modifier,
+) = Text(
+    text,
+    style = PaiType.meta,
+    color = PaiColors.current.on3,
+    textAlign = TextAlign.Center,
+    modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).testTag(TranscriptRowTags.DIVIDER),
+)
 
+/** The pixel height of [lines] lines of [style], read off the font in use. */
 @Composable
-private fun ShowMore(
+internal fun linesHeightPx(
+    lines: Int,
+    style: TextStyle,
+): Int = with(LocalDensity.current) { (style.lineHeight.toPx() * lines).toInt() }
+
+/** The way to the rest of a text that is not shown whole. */
+@Composable
+internal fun ShowAll(
+    modifier: Modifier = Modifier,
+    color: Color = PaiColors.current.accentText,
+    onClick: () -> Unit,
+) = Box(
+    modifier
+        .clip(PaiShapes.chip)
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp),
+    contentAlignment = Alignment.CenterStart,
+) { Text(stringResource(R.string.transcript_show_all), style = PaiType.button, color = color) }
+
+/** What a message offers: always its text, an answer also its voice, and going on from it where the session can. */
+@Composable
+private fun PaiMenuScope.MessageItems(
     key: String,
-    onShowMore: (String) -> Unit,
-    background: Color,
+    messageId: Long?,
+    context: RowContext,
+    answer: Boolean,
 ) {
-    TextButton(
-        onClick = { onShowMore(key) },
-        modifier = Modifier.background(background).testTag(TranscriptRowTags.SHOW_MORE),
-    ) { Text(stringResource(R.string.transcript_show_more)) }
+    Item(stringResource(R.string.transcript_copy), PaiIcons.contentCopy, Modifier.testTag(PressTags.COPY)) {
+        context.onCopy(key)
+    }
+    Item(
+        stringResource(R.string.transcript_select_text),
+        PaiIcons.article,
+        Modifier.testTag(PressTags.SELECT),
+    ) { context.onShowAll(key) }
+    if (messageId == null) return
+    if (answer) {
+        Item(stringResource(R.string.transcript_listen), PaiIcons.volumeUp, Modifier.testTag(PressTags.LISTEN)) {
+            context.onListen(messageId)
+        }
+    }
+    context.onFork?.let { fork ->
+        Item(
+            stringResource(R.string.transcript_fork),
+            PaiIcons.subdirectoryArrowRight,
+            Modifier.testTag(PressTags.FORK),
+        ) {
+            fork(messageId)
+        }
+    }
 }
 
-/** The luminance at which black and white text read equally well; a bubble lighter than this carries black. */
-private const val EQUAL_CONTRAST_LUMINANCE = 0.179f
+private val BUBBLE = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 6.dp, bottomStart = 22.dp)
 
-@OptIn(ExperimentalFoundationApi::class)
+/** The widest a message of the person's side gets, as a share of the row. */
+private const val BUBBLE_SHARE = 0.9f
+
+/** Lays the content out at the right, at most [BUBBLE_SHARE] of the row wide. */
+private fun Modifier.onTheRight(): Modifier =
+    layout { measurable, constraints ->
+        val widest = (constraints.maxWidth * BUBBLE_SHARE).toInt()
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = widest))
+        layout(constraints.maxWidth, placeable.height) {
+            placeable.placeRelative(constraints.maxWidth - placeable.width, 0)
+        }
+    }
+
 @Composable
 private fun Bubble(
     row: TranscriptRow.Bubble,
     context: RowContext,
     messageId: Long?,
 ) {
-    val roles = PaiColors.roles
-    val background = if (row.kind == BubbleKind.Relayed) roles.relayBubble else roles.ownBubble
-    val fork = context.onFork?.takeIf { row.kind == BubbleKind.Own && messageId != null }
-    val onBubble = if (background.luminance() > EQUAL_CONTRAST_LUMINANCE) Color.Black else Color.White
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Column(
-            Modifier
-                .widthIn(max = 340.dp)
-                .background(background, RoundedCornerShape(14.dp))
-                .then(
-                    if (fork !=
-                        null
-                    ) {
-                        Modifier.combinedClickable(onClick = {}, onLongClick = { fork(messageId!!) })
-                    } else {
-                        Modifier
-                    },
-                ).padding(horizontal = 12.dp, vertical = 8.dp)
-                .testTag(TranscriptRowTags.BUBBLE),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            row.label?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = onBubble,
-                )
+    val colors = PaiColors.current
+    val relayed = row.kind == BubbleKind.Relayed
+    val above =
+        when (row.kind) {
+            BubbleKind.Resent -> stringResource(R.string.transcript_sent_again)
+            BubbleKind.Relayed ->
+                row.label?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.transcript_from, it) }
+                    ?: stringResource(R.string.transcript_from_another)
+            else -> null
+        }
+    if (above != null) {
+        Text(
+            above,
+            style = PaiType.meta,
+            color = if (relayed) colors.green.text else colors.on3,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth().padding(end = 6.dp, bottom = 4.dp),
+        )
+    }
+    PressToAct({ MessageItems(row.key, messageId, context, answer = false) }, context.onLink, Modifier.onTheRight()) {
+        BubbleBox(if (relayed) colors.field else colors.accent, Modifier.testTag(TranscriptRowTags.BUBBLE)) {
+            val ink = if (relayed) colors.on else colors.onAccent
+            Attachments(row.attachments, context, messageId, ink)
+            if (row.kind == BubbleKind.Command) {
+                Tag(row.label.orEmpty(), PaiHueColors(ink, ink, ink.copy(alpha = 0.18f)))
             }
             if (row.text.shown.isNotEmpty()) {
                 BoundedBox(
-                    maxHeightPx = linesHeightPx(RowBounds.USER_LINES),
+                    maxHeightPx = linesHeightPx(RowBounds.USER_LINES, PaiType.body),
                     cut = row.text.cut,
-                    trailer = { ShowMore(row.key, context.onShowMore, background) },
-                ) { Text(row.text.shown, style = MaterialTheme.typography.bodyMedium, color = onBubble) }
-            }
-            row.attachments.forEach { attachment ->
-                if (attachment.isImage) {
-                    AttachmentPicture(
-                        context.sessionId,
-                        attachment.path,
-                        context.source,
-                        context.pictureVersion(attachment.path),
-                        { context.onOpenFile(attachment.path, messageId) },
-                    )
-                    sentAsLabel(attachment.reading)?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = onBubble.copy(alpha = 0.7f),
-                            modifier = Modifier.testTag(TranscriptRowTags.SENT_AS),
-                        )
-                    }
-                } else {
-                    FileChip(attachment.path, { context.onOpenFile(attachment.path, messageId) })
+                    trailer = {
+                        ShowAll(Modifier.testTag(TranscriptRowTags.SHOW_ALL), ink) { context.onShowAll(row.key) }
+                    },
+                ) {
+                    val spans = remember(row.text) { InlineParser.links(row.text.shown) }
+                    ReaderText(rememberSpans(spans, context.onLink, linkColor = ink), PaiType.body, color = ink)
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BubbleBox(
+    fill: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) = Column(
+    modifier.clip(BUBBLE).background(fill).padding(horizontal = 16.dp, vertical = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    content = content,
+)
+
+/** What was sent along, above the words: pictures small, files by their name. */
+@Composable
+private fun Attachments(
+    attachments: List<AttachmentRef>,
+    context: RowContext,
+    messageId: Long?,
+    ink: Color,
+) {
+    if (attachments.isEmpty()) return
+    val pictures = attachments.filter { it.isImage }
+    if (pictures.isNotEmpty()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 4.dp),
+        ) {
+            pictures.forEach { picture ->
+                AttachmentPicture(
+                    context.sessionId,
+                    picture.path,
+                    context.source,
+                    context.pictureVersion(picture.path),
+                    { context.onOpenFile(picture.path, messageId) },
+                    thumbnail = true,
+                )
+            }
+        }
+        pictures.mapNotNull { sentAsLabel(it.reading) }.distinct().forEach {
+            Text(it, style = PaiType.meta, color = ink, modifier = Modifier.testTag(TranscriptRowTags.SENT_AS))
+        }
+    }
+    attachments.filterNot { it.isImage }.forEach { file ->
+        FileChip(file.path, { context.onOpenFile(file.path, messageId) })
+    }
+}
+
 @Composable
 private fun Prose(
     row: TranscriptRow.Prose,
     context: RowContext,
     messageId: Long?,
 ) {
-    val background = MaterialTheme.colorScheme.background
-    val fork = context.onFork?.takeIf { messageId != null }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(
-                if (fork !=
-                    null
-                ) {
-                    Modifier.combinedClickable(onClick = {}, onLongClick = { fork(messageId!!) })
-                } else {
-                    Modifier
-                },
-            ).testTag(TranscriptRowTags.PROSE),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BoundedBox(
-            maxHeightPx = linesHeightPx(RowBounds.PROSE_LINES),
-            cut = row.cut,
-            trailer = { ShowMore(row.key, context.onShowMore, background) },
+    val tables =
+        remember(row.segments) { row.segments.filterIsInstance<ReplySegment.Markdown>().flatMap { it.blocks.tables() } }
+    PressToAct({ MessageItems(row.key, messageId, context, answer = true) }, context.onLink, Modifier.fillMaxWidth()) {
+        CompositionLocalProvider(
+            LocalOpenTable provides { table -> context.onOpenTable(row.key, tables.indexOfFirst { it === table }) },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.segments.forEach { segment ->
-                    when (segment) {
-                        is ReplySegment.Markdown -> MarkdownBlocks(segment.blocks, onLink = context.onLink)
-                        is ReplySegment.Picture ->
-                            AttachmentPicture(
-                                context.sessionId,
-                                segment.path,
-                                context.source,
-                                context.pictureVersion(segment.path),
-                                { context.onOpenFile(segment.path, messageId) },
-                            )
-                        is ReplySegment.FileChip ->
-                            FileChip(segment.path, { context.onOpenFile(segment.path, messageId) })
-                        is ReplySegment.Item -> context.item(segment.marker, messageId)
+            BoundedBox(
+                maxHeightPx = linesHeightPx(RowBounds.PROSE_LINES, PaiType.body),
+                cut = row.cut,
+                modifier = Modifier.fillMaxWidth().testTag(TranscriptRowTags.PROSE),
+                trailer = { ShowAll(Modifier.testTag(TranscriptRowTags.SHOW_ALL)) { context.onShowAll(row.key) } },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.segments.forEach { segment ->
+                        when (segment) {
+                            is ReplySegment.Markdown -> MarkdownBlocks(segment.blocks, onLink = context.onLink)
+                            is ReplySegment.Picture ->
+                                AttachmentPicture(
+                                    context.sessionId,
+                                    segment.path,
+                                    context.source,
+                                    context.pictureVersion(segment.path),
+                                    { context.onOpenFile(segment.path, messageId) },
+                                )
+                            is ReplySegment.FileChip ->
+                                FileChip(segment.path, { context.onOpenFile(segment.path, messageId) })
+                        }
                     }
                 }
             }
         }
-        messageId?.let { context.listen(it) }
     }
 }
 
+@Composable
+private fun AnswerEnd(
+    row: TranscriptRow.AnswerEnd,
+    context: RowContext,
+) = Row(
+    Modifier
+        .fillMaxWidth()
+        .heightIn(min = 32.dp)
+        .padding(bottom = 8.dp)
+        .testTag(TranscriptRowTags.ANSWER_END),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+) {
+    context.listen(row.messageId)
+    row.at?.let {
+        Text(PaiTime.clock(LocalContext.current, it), style = PaiType.meta, color = PaiColors.current.on3)
+    }
+}
+
+/** Something that happened, as a plain line; with a chevron, and only then, it opens. */
 @Composable
 private fun Card(
     row: TranscriptRow.Card,
     context: RowContext,
 ) {
-    val open = row.key in context.expanded
-    val tone =
-        when (row.tone) {
-            Tone.Error -> PaiColors.roles.error
-            Tone.Warn -> PaiColors.roles.warn
-            Tone.Normal -> MaterialTheme.colorScheme.onSurfaceVariant
+    if (row.facts == StepFacts.Interrupted) return Aside(stringResource(R.string.transcript_interrupted))
+    if (row.kind == CardKind.Compaction) return Compaction { context.onOpen(row.key) }
+    val colors = PaiColors.current
+    val failed = row.tone == Tone.Error
+    val opens = row.body != null
+    val text =
+        when (row.kind) {
+            CardKind.Notified -> stringResource(R.string.transcript_notified, row.headline)
+            CardKind.AgentReport -> stringResource(R.string.transcript_report_from, row.label.orEmpty())
+            else -> row.headline
         }
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
-    val body = row.body
-    Column(
+    val icon =
+        when {
+            failed -> PaiIcons.error
+            row.kind == CardKind.Notified -> PaiIcons.notifications
+            row.kind == CardKind.AgentReport -> PaiIcons.supportAgent
+            row.facts == StepFacts.Scheduled -> PaiIcons.schedule
+            else -> PaiIcons.info
+        }
+    Row(
         Modifier
             .fillMaxWidth()
-            .background(surface, RoundedCornerShape(10.dp))
-            .then(if (body != null) Modifier.clickable { context.onToggle(row.key) } else Modifier)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag(TranscriptRowTags.CARD),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(glyph(row.kind), style = MaterialTheme.typography.labelMedium, color = tone)
-            row.label?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = tone, maxLines = 1) }
-            Text(
-                row.headline,
-                style =
-                    MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = if (row.kind.isOutput) FontFamily.Monospace else null,
-                    ),
-                color = if (row.tone == Tone.Error) tone else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (body != null) Text(if (open) "▾" else "▸", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (open && body != null) {
-            BoundedBox(
-                maxHeightPx = linesHeightPx(RowBounds.CARD_LINES),
-                cut = body.cut,
-                modifier = Modifier.padding(top = 6.dp),
-                trailer = { ShowMore(row.key, context.onShowMore, surface) },
-            ) {
-                when (body) {
-                    is CardBody.Plain -> Monospaced(body.text.shown)
-                    is CardBody.Markdown -> MarkdownBlocks(body.blocks, onLink = context.onLink)
-                }
-            }
-        }
-    }
-}
-
-private val CardKind.isOutput: Boolean get() =
-    this == CardKind.ToolCall ||
-        this == CardKind.ToolResult ||
-        this == CardKind.Diff
-
-/** One mark per kind of card, the same on every card of that kind. */
-private fun glyph(kind: CardKind): String =
-    when (kind) {
-        CardKind.ToolCall -> "▶"
-        CardKind.ToolResult -> "◀"
-        CardKind.Thinking -> "…"
-        CardKind.System -> "ⓘ"
-        CardKind.Hooks -> "⚙"
-        CardKind.AgentReport -> "↳"
-        CardKind.Notified -> "◆"
-        CardKind.Compaction -> "≡"
-        CardKind.Diff -> "±"
-    }
-
-@Composable
-private fun Divider(row: TranscriptRow.Divider) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag(TranscriptRowTags.DIVIDER),
+            .clip(PaiShapes.chip)
+            .then(if (opens) Modifier.clickable(role = Role.Button) { context.onOpen(row.key) } else Modifier)
+            .heightIn(min = 40.dp)
+            .padding(vertical = 6.dp)
+            .testTag(TranscriptRowTags.LINE),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        HorizontalDivider(Modifier.weight(1f))
-        Text(row.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider(Modifier.weight(1f))
+        PaiIcon(icon, null, tint = if (failed) colors.red.solid else colors.on2, size = 18.dp)
+        Text(
+            text,
+            style = PaiType.body2,
+            color = if (failed) colors.red.text else colors.on2,
+            // A line that does not open has to show all it says.
+            maxLines = if (opens) 2 else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (opens) PaiIcon(PaiIcons.chevronRight, null, tint = colors.on3, size = 20.dp)
     }
 }
+
+@Composable
+private fun Compaction(onShow: () -> Unit) =
+    FlowRow(
+        Modifier.fillMaxWidth().testTag(TranscriptRowTags.DIVIDER),
+        horizontalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.transcript_summarised), style = PaiType.meta, color = PaiColors.current.on3)
+        PaiButton(stringResource(R.string.transcript_show), onShow, style = PaiButtonStyle.Text)
+    }
 
 @Composable
 private fun Pending(
     row: TranscriptRow.Pending,
     context: RowContext,
 ) {
+    val colors = PaiColors.current
     val failed = row.state == PendingState.Failed
     val note =
         when {
@@ -360,18 +456,13 @@ private fun Pending(
             failed -> stringResource(R.string.transcript_pending_failed)
             else -> stringResource(R.string.transcript_pending_queued)
         }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        Column(
-            Modifier
-                .widthIn(max = 340.dp)
-                .background(PaiColors.roles.ownBubble.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .testTag(TranscriptRowTags.PENDING),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+    Column(Modifier.onTheRight().testTag(TranscriptRowTags.PENDING), horizontalAlignment = Alignment.End) {
+        BubbleBox(colors.accent, Modifier.alpha(0.6f)) {
             if (row.text.shown.isNotEmpty()) {
                 Text(
                     row.text.shown,
+                    style = PaiType.body,
+                    color = colors.onAccent,
                     maxLines = RowBounds.USER_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -379,21 +470,25 @@ private fun Pending(
             if (row.attachmentCount > 0) {
                 Text(
                     pluralStringResource(R.plurals.transcript_pending_files, row.attachmentCount, row.attachmentCount),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = PaiType.meta,
+                    color = colors.onAccent,
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    note,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (failed) PaiColors.roles.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                note,
+                style = PaiType.meta,
+                color = if (failed) colors.red.text else colors.on3,
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
+            val own = row.ownId
+            if (own != null && row.canPullBack) {
+                PaiButton(
+                    stringResource(R.string.transcript_pending_pull_back),
+                    { context.onPullBack(own) },
+                    style = PaiButtonStyle.Text,
                 )
-                val own = row.ownId
-                if (own != null && row.canPullBack) {
-                    TextButton(
-                        onClick = { context.onPullBack(own) },
-                    ) { Text(stringResource(R.string.transcript_pending_pull_back)) }
-                }
             }
         }
     }

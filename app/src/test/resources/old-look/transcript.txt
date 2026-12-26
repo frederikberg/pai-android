@@ -1,3 +1,0 @@
-transcript/SessionBanners.kt
-transcript/TranscriptScreen.kt
-transcript/TranscriptSheets.kt

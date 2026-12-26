@@ -19,6 +19,19 @@ data class ToolCallView(
  * sorted `key: value` lines so the two clients show them in the same order.
  */
 object ToolCards {
+    fun kindOf(tool: String): ToolKind =
+        when (tool.lowercase()) {
+            "websearch" -> ToolKind.WebSearch
+            "webfetch" -> ToolKind.WebPage
+            "read" -> ToolKind.File
+            "grep", "glob" -> ToolKind.FileSearch
+            "edit", "multiedit", "write", "notebookedit" -> ToolKind.Change
+            "bash" -> ToolKind.Command
+            "agent", "task" -> ToolKind.Helper
+            "skill" -> ToolKind.Skill
+            else -> ToolKind.Other
+        }
+
     fun view(call: ToolCall): ToolCallView {
         val input = call.input
 

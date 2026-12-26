@@ -1,6 +1,8 @@
 package com.frederikberg.pai.attachments
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,9 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,17 +19,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.ImageText
 import com.frederikberg.pai.contract.ImageTextState
+import com.frederikberg.pai.ui.kit.PaiButton
+import com.frederikberg.pai.ui.kit.PaiButtonStyle
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.markdown.rememberCopy
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 object PictureTextTags {
@@ -54,39 +58,30 @@ fun PictureTextBlock(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val clipboard = LocalClipboardManager.current
-    val scope = rememberCoroutineScope()
-    var copied by remember(text) { mutableStateOf(false) }
+    val copy = rememberCopy()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
+        Box(Modifier.clip(PaiShapes.field).background(PaiColors.current.field)) {
             SelectionContainer {
                 Text(
                     text,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
+                    style = PaiType.mono,
+                    color = PaiColors.current.on,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .heightIn(max = 220.dp)
                             .verticalScroll(rememberScrollState())
-                            .padding(8.dp)
+                            .padding(14.dp)
                             .testTag(PictureTextTags.TEXT),
                 )
             }
         }
-        OutlinedButton(
-            onClick = {
-                clipboard.setText(AnnotatedString(text))
-                copied = true
-                scope.launch {
-                    delay(2_000)
-                    copied = false
-                }
-            },
-            modifier = Modifier.testTag(PictureTextTags.COPY),
-        ) {
-            Text(stringResource(if (copied) R.string.transcript_text_copied else R.string.transcript_text_copy))
-        }
+        PaiChip(
+            stringResource(R.string.transcript_text_copy),
+            Modifier.testTag(PictureTextTags.COPY),
+            icon = PaiIcons.contentCopy,
+            onClick = { copy(text) },
+        )
     }
 }
 
@@ -109,7 +104,7 @@ fun SentPictureText(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (sent != null && sent.state == ImageTextState.Ready) {
-            Text(stringResource(R.string.transcript_sent_as_text), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.transcript_sent_as_text), style = PaiType.label)
             PictureTextBlock(sent.text)
             return@Column
         }
@@ -120,13 +115,14 @@ fun SentPictureText(
                 } else {
                     R.string.transcript_text_not_sent_failed
                 }
-            Text(stringResource(why), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(why), style = PaiType.body2)
         }
         when (val current = read) {
             ReadNow.Idle, ReadNow.Failed ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
-                        onClick = {
+                    PaiButton(
+                        stringResource(R.string.transcript_text_show),
+                        {
                             read = ReadNow.Reading
                             scope.launch {
                                 read =
@@ -139,20 +135,21 @@ fun SentPictureText(
                                     }
                             }
                         },
-                        modifier = Modifier.testTag(PictureTextTags.SHOW),
-                    ) { Text(stringResource(R.string.transcript_text_show)) }
+                        Modifier.testTag(PictureTextTags.SHOW),
+                        PaiButtonStyle.Soft,
+                    )
                     if (current == ReadNow.Failed) {
                         Text(
                             stringResource(R.string.transcript_text_error),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            style = PaiType.body2,
+                            color = PaiColors.current.red.text,
                         )
                     }
                 }
             ReadNow.Reading ->
                 Text(
                     stringResource(R.string.transcript_text_reading),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = PaiType.body2,
                 )
             is ReadNow.Done ->
                 if (current.text.state == ImageTextState.Ready) {
@@ -166,7 +163,7 @@ fun SentPictureText(
                                 R.string.transcript_text_unavailable
                             },
                         ),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = PaiType.body2,
                     )
                 }
         }

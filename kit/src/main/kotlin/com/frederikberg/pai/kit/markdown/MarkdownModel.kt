@@ -10,6 +10,8 @@ data class Span(
     val link: String? = null,
 )
 
+enum class ColumnAlignment { Start, Center, End }
+
 /** A piece of a message the renderer draws as one unit. Math is not interpreted: it stays the text it was written as. */
 sealed interface MarkdownBlock {
     data class Paragraph(
@@ -37,10 +39,23 @@ sealed interface MarkdownBlock {
         val text: String,
     ) : MarkdownBlock
 
-    /** A table drawn as monospace text, one source line per entry, never wrapped. */
+    /** A table: every row has as many cells as the [header], each a run of styled text. */
     data class Table(
-        val lines: List<String>,
+        val header: List<List<Span>>,
+        val rows: List<List<List<Span>>>,
+        val alignments: List<ColumnAlignment>,
     ) : MarkdownBlock
 
     data object Rule : MarkdownBlock
 }
+
+/** Every table in these blocks, in reading order, those inside lists and quotes included. */
+fun List<MarkdownBlock>.tables(): List<MarkdownBlock.Table> =
+    flatMap { block ->
+        when (block) {
+            is MarkdownBlock.Table -> listOf(block)
+            is MarkdownBlock.ListBlock -> block.items.flatMap { it.tables() }
+            is MarkdownBlock.Quote -> block.blocks.tables()
+            else -> emptyList()
+        }
+    }

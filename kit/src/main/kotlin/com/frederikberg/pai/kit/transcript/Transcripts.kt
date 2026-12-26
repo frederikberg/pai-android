@@ -17,7 +17,6 @@ class Transcripts(
     private val scope: CoroutineScope,
     private val bus: SessionEventBus?,
     private val ownPending: (String) -> Flow<List<PendingBubble>>,
-    private val labels: TimeLabels = TimeLabels(),
     /** Whether the sessions' live streams are opened; off for canned data, which serves none. */
     private val live: Boolean = true,
 ) : TranscriptFacts {
@@ -37,7 +36,6 @@ class Transcripts(
                         book,
                         bus,
                         ownPending(sessionId),
-                        labels,
                         live = live,
                     )
                 }.also { trim() }

@@ -8,15 +8,16 @@ import android.webkit.MimeTypeMap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +43,11 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.kit.net.RawBody
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
 import com.frederikberg.pai.kit.transcript.RowBounds
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -131,6 +138,8 @@ fun AttachmentPicture(
     version: Long?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A small square, for what the person sent along. */
+    thumbnail: Boolean = false,
 ) {
     val key = PictureCache.key(sessionId, path, version)
     var load by remember(key) {
@@ -152,11 +161,15 @@ fun AttachmentPicture(
     val name = AttachmentPaths.filename(path)
     Box(
         modifier
-            .fillMaxWidth()
-            .height(RowBounds.PICTURE_HEIGHT_DP.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onOpen)
+            .then(
+                if (thumbnail) {
+                    Modifier.size(THUMBNAIL)
+                } else {
+                    Modifier.fillMaxWidth().height(RowBounds.PICTURE_HEIGHT_DP.dp)
+                },
+            ).clip(PaiShapes.field)
+            .background(PaiColors.current.field)
+            .clickable(role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = name }
             .testTag(AttachmentTags.PICTURE),
         contentAlignment = Alignment.Center,
@@ -166,25 +179,31 @@ fun AttachmentPicture(
                 Image(
                     current.image,
                     contentDescription = null,
-                    contentScale = ContentScale.Fit,
+                    contentScale = if (thumbnail) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
-            PictureLoad.Loading ->
-                Text(
-                    name,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            PictureLoad.Loading -> PaiIcon(PaiIcons.image, null, tint = PaiColors.current.on3)
             PictureLoad.Failed ->
                 Text(
                     stringResource(R.string.transcript_picture_failed, name),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PaiType.meta,
+                    color = PaiColors.current.on2,
                     modifier = Modifier.padding(12.dp),
                 )
         }
     }
 }
+
+private val THUMBNAIL = 132.dp
+
+internal fun isPdf(path: String): Boolean = path.endsWith(".pdf", ignoreCase = true)
+
+internal fun fileIcon(path: String): Int =
+    when {
+        isPdf(path) -> PaiIcons.pictureAsPdf
+        AttachmentPaths.isPicture(path) -> PaiIcons.image
+        else -> PaiIcons.description
+    }
 
 /** A file that is not drawn in place: its name, tapped to open the viewer. */
 @Composable
@@ -196,20 +215,25 @@ fun FileChip(
     Row(
         modifier
             .widthIn(max = 320.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(PaiShapes.field)
+            .background(PaiColors.current.field)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 48.dp)
+            .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .testTag(AttachmentTags.CHIP),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        PaiIcon(fileIcon(path), null, tint = PaiColors.current.on2, size = 20.dp)
         Text(
             AttachmentPaths.filename(path),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            style = PaiType.label,
+            color = PaiColors.current.on,
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
+        PaiIcon(PaiIcons.chevronRight, null, tint = PaiColors.current.on3, size = 20.dp)
     }
 }
 

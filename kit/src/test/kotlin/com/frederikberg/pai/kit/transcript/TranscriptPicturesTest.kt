@@ -2,17 +2,14 @@ package com.frederikberg.pai.kit.transcript
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.ZoneOffset
 
 class TranscriptPicturesTest {
-    private val labels = TimeLabels(ZoneOffset.UTC)
-
     // A page rendered, then rebuilt and offered again under the same path between two other pictures.
     private val rows =
         listOf(
             reply(1, "pai-file: /out/b.png\npai-file: /out/a.png\npai-file: /out/c.png"),
             reply(2, "rebuilt:\npai-file: /out/a.png\npai-file: /out/d.png"),
-        ).flatMap { MessageRouting.rows(it, labels) }
+        ).flatMap { MessageRouting.rows(it) }
 
     @Test
     fun theViewerOpensOnThePictureTappedNotOnAnEarlierMessageShowingTheSamePath() {

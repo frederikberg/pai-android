@@ -1,6 +1,7 @@
 package com.frederikberg.pai.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -17,9 +18,12 @@ import com.frederikberg.pai.attachments.PictureTexts
 import com.frederikberg.pai.attachments.fetchForHandoff
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.transcript.AttachmentPaths
+import com.frederikberg.pai.transcript.FullTextScreen
+import com.frederikberg.pai.transcript.Reading
+import com.frederikberg.pai.transcript.TableScreen
 import com.frederikberg.pai.transcript.TranscriptRoute
+import com.frederikberg.pai.transcript.rememberLinkOpener
 import com.frederikberg.pai.transcript.transcripts
-import com.frederikberg.pai.ui.PlaceholderScreen
 import kotlinx.coroutines.launch
 
 /** One session: its transcript, and a file it names. */
@@ -29,9 +33,51 @@ fun NavGraphBuilder.transcriptDestinations(
     nav: AppNavigator,
 ) {
     composable<Route.Session> { entry -> TranscriptRoute(graph, connection, nav, entry.toRoute()) }
-    composable<Route.FullText> { PlaceholderScreen(stringResource(R.string.transcript_full_text_title), nav::back) }
-    composable<Route.TableViewer> { PlaceholderScreen(stringResource(R.string.transcript_table_title), nav::back) }
+    composable<Route.FullText> { entry -> FullTextRoute(graph, connection, nav, entry.toRoute()) }
+    composable<Route.TableViewer> { entry -> TableRoute(graph, connection, nav, entry.toRoute()) }
     composable<Route.FileViewer> { entry -> FileViewerRoute(graph, connection, nav, entry.toRoute()) }
+}
+
+/** What [read] finds, read once for the page. */
+@Composable
+private fun <T> rememberReading(
+    key: Any,
+    read: suspend () -> T?,
+): Reading<T> =
+    produceState<Reading<T>>(Reading.Loading, key) { value = read()?.let { Reading.Ready(it) } ?: Reading.Gone }.value
+
+@Composable
+private fun FullTextRoute(
+    graph: AppGraph,
+    connection: Connection,
+    nav: AppNavigator,
+    route: Route.FullText,
+) {
+    val store = remember(route.sessionId) { graph.transcripts(connection).store(route.sessionId) }
+    val openFile = { path: String -> nav.open(Route.FileViewer(route.sessionId, path)) }
+    FullTextScreen(
+        reading = rememberReading(route) { store.fullText(route.key) },
+        sessionId = route.sessionId,
+        source = remember(route.sessionId) { AttachmentSource { store.attachment(it) } },
+        onOpenFile = openFile,
+        onLink = rememberLinkOpener(connection, nav, openFile),
+        onBack = nav::back,
+    )
+}
+
+@Composable
+private fun TableRoute(
+    graph: AppGraph,
+    connection: Connection,
+    nav: AppNavigator,
+    route: Route.TableViewer,
+) {
+    val store = remember(route.sessionId) { graph.transcripts(connection).store(route.sessionId) }
+    TableScreen(
+        reading = rememberReading(route) { store.table(route.key, route.index) },
+        onLink = rememberLinkOpener(connection, nav) { nav.open(Route.FileViewer(route.sessionId, it)) },
+        onBack = nav::back,
+    )
 }
 
 @Composable

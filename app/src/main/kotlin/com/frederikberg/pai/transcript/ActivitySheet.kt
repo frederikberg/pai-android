@@ -1,0 +1,432 @@
+package com.frederikberg.pai.transcript
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.transcript.ActivityStep
+import com.frederikberg.pai.kit.transcript.ActivitySummary
+import com.frederikberg.pai.kit.transcript.CardBody
+import com.frederikberg.pai.kit.transcript.RowBounds
+import com.frederikberg.pai.kit.transcript.StepKind
+import com.frederikberg.pai.kit.transcript.StepPart
+import com.frederikberg.pai.kit.transcript.TranscriptRow
+import com.frederikberg.pai.ui.kit.PaiChip
+import com.frederikberg.pai.ui.kit.PaiIcon
+import com.frederikberg.pai.ui.kit.PaiIconButton
+import com.frederikberg.pai.ui.kit.PaiIcons
+import com.frederikberg.pai.ui.kit.PaiSheet
+import com.frederikberg.pai.ui.kit.StateDot
+import com.frederikberg.pai.ui.kit.isLargeText
+import com.frederikberg.pai.ui.markdown.MarkdownBlocks
+import com.frederikberg.pai.ui.markdown.Monospaced
+import com.frederikberg.pai.ui.markdown.ReaderText
+import com.frederikberg.pai.ui.theme.PaiColors
+import com.frederikberg.pai.ui.theme.PaiShapes
+import com.frederikberg.pai.ui.theme.PaiType
+import kotlin.math.roundToInt
+
+object ActivityTags {
+    const val LINE = "activity-line"
+    const val SHEET = "activity-sheet"
+    const val COPY = "activity-copy"
+    const val SHOW_ALL = "activity-show-all"
+
+    fun step(key: String) = "activity-step-$key"
+}
+
+/** "19 s", "1 min 12 s"; [long] in full words for the sheet. */
+@Composable
+private fun duration(
+    seconds: Double,
+    long: Boolean,
+): String {
+    val whole = seconds.roundToInt().coerceAtLeast(1)
+    return when {
+        whole >= 60 -> stringResource(R.string.transcript_minutes_seconds, whole / 60, whole % 60)
+        long -> pluralStringResource(R.plurals.transcript_seconds, whole, whole)
+        else -> stringResource(R.string.transcript_seconds_short, whole)
+    }
+}
+
+@Composable
+private fun steps(count: Int): String = pluralStringResource(R.plurals.transcript_steps, count, count)
+
+@Composable
+private fun summaryWords(
+    row: TranscriptRow.Activity,
+    running: Boolean,
+): String =
+    stringResource(
+        when {
+            running && row.trailing -> R.string.transcript_activity_working
+            else ->
+                when (row.summary) {
+                    ActivitySummary.Thought -> R.string.transcript_activity_thought
+                    ActivitySummary.LookedUp -> R.string.transcript_activity_looked_up
+                    ActivitySummary.ThoughtAndLookedUp -> R.string.transcript_activity_thought_looked_up
+                    ActivitySummary.Worked -> R.string.transcript_activity_worked
+                    ActivitySummary.AskedHelper -> R.string.transcript_activity_helper
+                    ActivitySummary.Checked -> R.string.transcript_activity_checked
+                }
+        },
+    )
+
+/**
+ * All the work between two messages as one quiet line that opens the sheet. Its height is fixed for the
+ * text size, so it stays the same while steps arrive: what does not fit is left out from the end, the
+ * length first, then the number of steps; both are in the sheet.
+ */
+@Composable
+internal fun ActivityLine(
+    row: TranscriptRow.Activity,
+    running: Boolean,
+    onOpen: () -> Unit,
+) {
+    val colors = PaiColors.current
+    val style = PaiType.body2
+    val summary = summaryWords(row, running)
+    val counted = stringResource(R.string.transcript_joined, summary, steps(row.steps.size))
+    val took = row.tookSeconds?.takeUnless { running && row.trailing }?.let { duration(it, long = false) }
+    val candidates =
+        listOfNotNull(took?.let { stringResource(R.string.transcript_joined, counted, it) }, counted, summary)
+    val problem = stringResource(R.string.transcript_activity_problem)
+    val lines = if (isLargeText()) 2 else 1
+    val tall = with(LocalDensity.current) { (style.lineHeight * lines).toDp() }
+    val measurer = rememberTextMeasurer()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(PaiShapes.chip)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = maxOf(40.dp, tall))
+            .testTag(ActivityTags.LINE),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PaiIcon(PaiIcons.autoAwesome, null, tint = colors.on2, size = 18.dp)
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val width = constraints.maxWidth
+            val shown =
+                remember(candidates, style, width, lines) {
+                    candidates.firstOrNull {
+                        !measurer
+                            .measure(
+                                it,
+                                style,
+                                maxLines = lines,
+                                constraints = Constraints(maxWidth = width),
+                            ).hasVisualOverflow
+                    } ?: summary
+                }
+            Text(shown, style = style, color = colors.on2, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        }
+        if (row.failed) StateDot(colors.red.solid, Modifier.semantics { contentDescription = problem }, size = 6.dp)
+        PaiIcon(PaiIcons.expandMore, null, tint = colors.on3, size = 20.dp)
+    }
+}
+
+/** What the sheets of a conversation ask of the screen: the text behind a card by its key, copied or on a screen of its own. */
+class BodyActions(
+    val onCopy: (key: String) -> Unit,
+    val onShowAll: (key: String) -> Unit,
+    val onLink: (String) -> Unit,
+)
+
+/** "What PAI did": the steps of one run, each opening in place to what it holds, one at a time. */
+@Composable
+fun ActivitySheet(
+    row: TranscriptRow.Activity,
+    running: Boolean,
+    actions: BodyActions,
+    onDismiss: () -> Unit,
+) {
+    var open by rememberSaveable(row.key) { mutableStateOf(row.steps.singleOrNull()?.key) }
+    val took = row.tookSeconds?.let { duration(it, long = true) }
+    val counted = steps(row.steps.size)
+    PaiSheet(
+        onDismiss,
+        Modifier.testTag(ActivityTags.SHEET),
+        title = stringResource(R.string.transcript_activity_title),
+        subtitle = if (took == null) counted else stringResource(R.string.transcript_joined, counted, took),
+        actions = { CloseButton(onDismiss) },
+        scrolls = false,
+    ) {
+        LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(row.steps, key = { it.key }) { step ->
+                Step(step, open == step.key, actions, last = took == null && step === row.steps.last()) {
+                    open = if (open == step.key) null else step.key
+                }
+            }
+            if (took != null) {
+                item(key = "took") {
+                    OnRail(PaiIcons.timer, failed = false, last = true) {
+                        Text(
+                            stringResource(R.string.transcript_step_took, took),
+                            style = PaiType.body2,
+                            color = PaiColors.current.on2,
+                            modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CloseButton(onClose: () -> Unit) =
+    PaiIconButton(PaiIcons.close, stringResource(R.string.transcript_close), onClose)
+
+private val NODE = 26.dp
+
+/** One node of the rail with what belongs to it at its right. */
+@Composable
+private fun OnRail(
+    icon: Int,
+    failed: Boolean,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = PaiColors.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .drawBehind {
+                val x = (NODE / 2 + 3.dp).toPx()
+                val end = if (last) 20.dp.toPx() else size.height
+                drawRect(colors.hairline, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), end))
+            },
+    ) {
+        Box(
+            Modifier.padding(top = 4.dp).size(NODE + 6.dp).background(colors.card, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(NODE).background(if (failed) colors.red.container else colors.field, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { PaiIcon(icon, null, tint = if (failed) colors.red.text else colors.on2, size = 16.dp) }
+        }
+        Box(Modifier.weight(1f).padding(start = 9.dp)) { content() }
+    }
+}
+
+@Composable
+private fun Step(
+    step: ActivityStep,
+    open: Boolean,
+    actions: BodyActions,
+    last: Boolean,
+    onToggle: () -> Unit,
+) {
+    val colors = PaiColors.current
+    val opens = step.parts.isNotEmpty()
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    val state = stringResource(if (open) R.string.transcript_step_open else R.string.transcript_step_closed)
+    OnRail(
+        if (step.failed) PaiIcons.error else icon(step.kind),
+        step.failed,
+        last,
+        Modifier
+            .then(if (opens) Modifier.clickable(role = Role.Button, onClick = onToggle) else Modifier)
+            .then(if (opens) Modifier.semantics { stateDescription = state } else Modifier)
+            .testTag(ActivityTags.step(step.key)),
+    ) {
+        Column(Modifier.animateContentSize().padding(top = 9.dp, bottom = 12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title(step), style = PaiType.row, color = colors.on, modifier = Modifier.weight(1f))
+                if (opens) PaiIcon(PaiIcons.expandMore, null, Modifier.rotate(turn), tint = colors.on3, size = 22.dp)
+            }
+            Preview(step)
+            if (open && opens) StepBody(step, actions)
+        }
+    }
+}
+
+@Composable
+private fun Preview(step: ActivityStep) {
+    val colors = PaiColors.current
+    val more = step.moreFiles.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.transcript_more_files, it, it) }
+    if (step.preview.isEmpty() && more == null) return
+    val text =
+        buildAnnotatedString {
+            append(step.preview)
+            if (step.added > 0) withStyle(SpanStyle(color = colors.green.text)) { append("  +${step.added}") }
+            if (step.removed > 0) withStyle(SpanStyle(color = colors.red.text)) { append("  −${step.removed}") }
+            more?.let { append("  $it") }
+        }
+    Text(
+        text,
+        style = if (step.kind == StepKind.Note || step.kind == StepKind.Checks) PaiType.body2 else PaiType.mono,
+        color = if (step.failed) colors.red.text else colors.on2,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = 2.dp),
+    )
+}
+
+@Composable
+private fun StepBody(
+    step: ActivityStep,
+    actions: BodyActions,
+) {
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        step.parts.forEach { part ->
+            Body(part, prose = step.kind == StepKind.Thought || step.kind == StepKind.Note, actions)
+        }
+        PaiChip(
+            stringResource(R.string.transcript_copy),
+            Modifier.testTag(ActivityTags.COPY),
+            icon = PaiIcons.contentCopy,
+            onClick = { actions.onCopy((step.parts.firstOrNull { it.diff } ?: step.parts.last()).key) },
+        )
+    }
+}
+
+/** A bounded body: as much as [RowBounds] allows, and the way to the rest. */
+@Composable
+private fun Body(
+    part: StepPart,
+    prose: Boolean,
+    actions: BodyActions,
+) {
+    BoundedBox(
+        maxHeightPx = linesHeightPx(RowBounds.CARD_LINES, PaiType.body2),
+        cut = part.body.cut,
+        trailer = { ShowAll(Modifier.testTag(ActivityTags.SHOW_ALL)) { actions.onShowAll(part.key) } },
+    ) {
+        when (val body = part.body) {
+            is CardBody.Markdown ->
+                MarkdownBlocks(
+                    body.blocks,
+                    style = PaiType.body2,
+                    color = PaiColors.current.on2,
+                    onLink = actions.onLink,
+                )
+            is CardBody.Plain ->
+                when {
+                    part.diff -> DiffLines(body.text.shown)
+                    prose ->
+                        ReaderText(AnnotatedString(body.text.shown), PaiType.body2, color = PaiColors.current.on2)
+                    else -> Monospaced(body.text.shown)
+                }
+        }
+    }
+}
+
+/** A change line by line, what came in on green and what went on red, the signs kept. */
+@Composable
+private fun DiffLines(text: String) {
+    val colors = PaiColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(PaiShapes.field)
+            .background(colors.field)
+            .padding(vertical = 8.dp),
+    ) {
+        text.split('\n').forEach { line ->
+            val hue =
+                when (line.firstOrNull()) {
+                    '+' -> colors.green
+                    '-' -> colors.red
+                    else -> null
+                }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (hue != null) Modifier.background(hue.container) else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 1.dp),
+            ) {
+                val ink = hue?.text ?: colors.on
+                Text(line.take(1).ifBlank { " " }, style = PaiType.mono, color = ink, modifier = Modifier.width(14.dp))
+                Text(line.drop(1), style = PaiType.mono, color = ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun title(step: ActivityStep): String {
+    val name =
+        when (step.kind) {
+            StepKind.Thought ->
+                stringResource(
+                    if (step.withheld) R.string.transcript_step_withheld else R.string.transcript_step_thought,
+                )
+            StepKind.WebSearch -> stringResource(R.string.transcript_step_web_search)
+            StepKind.WebPage -> stringResource(R.string.transcript_step_web_page)
+            StepKind.File -> stringResource(R.string.transcript_step_file)
+            StepKind.FileSearch -> stringResource(R.string.transcript_step_file_search)
+            StepKind.Change -> stringResource(R.string.transcript_step_change)
+            StepKind.Command -> stringResource(R.string.transcript_step_command)
+            StepKind.Helper -> stringResource(R.string.transcript_step_helper)
+            StepKind.Skill -> stringResource(R.string.transcript_step_skill)
+            StepKind.Tool -> stringResource(R.string.transcript_step_tool, step.tool.orEmpty())
+            StepKind.Checks -> stringResource(R.string.transcript_step_checks)
+            StepKind.Note -> stringResource(R.string.transcript_step_note)
+        }
+    return if (step.failed) stringResource(R.string.transcript_step_failed, name) else name
+}
+
+private fun icon(kind: StepKind): Int =
+    when (kind) {
+        StepKind.Thought -> PaiIcons.psychology
+        StepKind.WebSearch -> PaiIcons.travelExplore
+        StepKind.WebPage, StepKind.File -> PaiIcons.description
+        StepKind.FileSearch -> PaiIcons.search
+        StepKind.Change -> PaiIcons.editNote
+        StepKind.Command -> PaiIcons.terminal
+        StepKind.Helper -> PaiIcons.supportAgent
+        StepKind.Skill -> PaiIcons.autoAwesome
+        StepKind.Tool -> PaiIcons.build
+        StepKind.Checks -> PaiIcons.rule
+        StepKind.Note -> PaiIcons.info
+    }
