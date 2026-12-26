@@ -117,6 +117,7 @@ object SettingsFixtures {
     val routes: Map<String, String> by lazy {
         val world = FixtureWorld.pinned
         mapOf(
+            "POST /api/feedback" to """{"id":"00000000-0000-4000-8000-0000000000fb","duplicate":false}""",
             "GET /api/help" to HELP,
             "GET /api/usage" to world.read("usage"),
             "GET /api/usage/credit" to world.read("usage/credit"),
