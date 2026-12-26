@@ -100,12 +100,10 @@ class NewSessionScreenTest {
                         UsagePaceLevel.FarOver,
                         "2027-01-01T00:00:00+00:00",
                     ),
-                refusal = "Ultra-fast is switched off.",
             ),
         )
 
         compose.onNodeWithText("Ultra-fast is paused until", substring = true).assertExists()
-        compose.onNodeWithText("Ultra-fast is switched off.").assertExists()
     }
 
     @Test

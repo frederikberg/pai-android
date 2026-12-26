@@ -61,7 +61,6 @@ object NewSessionTags {
     const val MODEL = "new-session-model"
     const val NO_MEMORY = "new-session-no-memory"
     const val STARTING = "new-session-starting"
-    const val REFUSAL = "new-session-refusal"
     const val READERS = "new-session-readers"
     const val CREDIT = "new-session-credit"
 
@@ -95,8 +94,6 @@ data class NewSessionState(
     /** A guest's month of ultra-fast, while it applies to what is chosen. */
     val credit: GuestCreditShare? = null,
     val takeOver: List<TakeOverRow> = emptyList(),
-    /** The server's sentence for a first message it did not take; the text is back in the field. */
-    val refusal: String? = null,
 )
 
 private enum class Choosing { Kind, Model }
@@ -152,9 +149,6 @@ fun NewSessionScreen(
                     Choices(state, pickers, usageBadge, onSpace, onNoMemory, onPickFolder) { choosing = it }
                 }
                 state.credit?.let { Credit(it) }
-                state.refusal?.let {
-                    NoticeCard(it, Modifier.testTag(NewSessionTags.REFUSAL), icon = PaiIcons.warning)
-                }
                 if (state.starting) {
                     Text(
                         stringResource(R.string.sessions_new_starting),
