@@ -6,7 +6,6 @@
     <string name="openitems_group_slot">New session</string>
     <string name="openitems_scheduled">scheduled</string>
     <string name="openitems_new_session">New session</string>
-    <string name="openitems_dismiss_all">Dismiss all suggestions</string>
     <string name="openitems_dismiss_all_title">Dismiss all suggestions?</string>
     <string name="openitems_dismiss_all_text">Questions stay. A suggestion can be opened again from the report or session it came from.</string>
     <string name="openitems_dismiss_all_confirm">Dismiss %1$d</string>

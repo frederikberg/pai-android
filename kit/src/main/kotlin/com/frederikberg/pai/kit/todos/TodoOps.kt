@@ -91,8 +91,6 @@ object TodoOps {
         at: TodoPosition,
     ) = named("desk.divider", "id" to JsonPrimitive(id), "title" to JsonPrimitive(title), "position" to json(at))
 
-    fun deskClearDone() = named("desk.clear", "what" to JsonPrimitive("done"))
-
     fun attach(
         todo: String,
         id: String,

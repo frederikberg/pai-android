@@ -9,7 +9,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -44,21 +43,6 @@ import org.robolectric.annotation.Config
 class AboveKeyboardTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
-
-    @Test
-    fun `a Scaffold's content ends at the keyboard, and at the navigation bar without one`() {
-        lateinit var view: View
-        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
-        compose.setContent {
-            view = LocalView.current
-            Scaffold { padding ->
-                Box(Modifier.fillMaxSize().paddingAboveKeyboard(padding).testTag("content"))
-            }
-        }
-
-        assertEquals(NAVIGATION_BAR.value, roomBelowContent(view, keyboard = 0.dp).value, 1f)
-        assertEquals(KEYBOARD.value, roomBelowContent(view, keyboard = KEYBOARD).value, 1f)
-    }
 
     @Test
     fun `the window of an activity with text fields is never slid by the system`() {

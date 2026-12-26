@@ -51,6 +51,7 @@ import com.frederikberg.pai.ui.kit.focusWhenShown
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object ComposerTags {
     const val FIELD = "composer-field"
@@ -200,7 +201,7 @@ private fun Pill(
         )
         BasicTextField(
             state = field,
-            textStyle = PaiType.body.copy(color = colors.on),
+            textStyle = PaiType.body.written.copy(color = colors.on),
             cursorBrush = SolidColor(colors.accent),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

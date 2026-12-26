@@ -29,6 +29,8 @@ import com.frederikberg.pai.ui.kit.PaiIcons
 import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.Sign
+import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 
 object TransferTags {
@@ -133,6 +135,7 @@ fun SessionPickSheet(
                     ).joinToString(" · ")
                 PaiRow(
                     title = candidate.title,
+                    titleStyle = PaiType.row.written,
                     second = state,
                     leading = { PaiIcon(Sign.Session.icon, null) },
                     modifier = Modifier.testTag(TransferTags.session(candidate.id)),

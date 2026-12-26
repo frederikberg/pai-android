@@ -74,8 +74,6 @@ data class PullBackSummary(
     val restored: Int,
     /** Messages Claude already has. */
     val delivered: Int,
-    /** Messages that could not be settled and were left as they were. */
-    val undecided: Int,
     /** The server could not be asked, so nothing that may have left was touched. */
     val unreachable: Boolean,
 )
@@ -201,8 +199,6 @@ class Outbox(
         pump()
     }
 
-    fun discard(id: String) = drop(id)
-
     /** Gives a failed entry's text and files back to the composer it came from. */
     fun putBackInComposer(id: String) {
         val entry = find(id) ?: return
@@ -272,7 +268,6 @@ class Outbox(
         return PullBackSummary(
             restored = restored,
             delivered = maxOf(delivered.size, response?.alreadyDelivered?.size ?: 0),
-            undecided = if (response == null) mayBeOnServer.size else response.unresolved.size,
             unreachable = response == null && mayBeOnServer.isNotEmpty(),
         )
     }

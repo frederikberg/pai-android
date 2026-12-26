@@ -13,6 +13,5 @@ object TranscriptRoutes : RouteArea {
             "forkSession clone" to { forkSession(SAMPLE_SESSION_ID, 1, ForkAction.Clone) },
             "forkSession reset" to { forkSession(SAMPLE_SESSION_ID, 1, ForkAction.Reset) },
             "postFeedback" to { postFeedback(SAMPLE_SESSION_ID, "x", "00000000-0000-4000-8000-000000000001") },
-            "exportSession" to { exportSession(SAMPLE_SESSION_ID) },
         )
 }

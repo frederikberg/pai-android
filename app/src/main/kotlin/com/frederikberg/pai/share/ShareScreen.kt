@@ -46,6 +46,7 @@ import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object ShareTags {
     const val NEW_SESSION = "share-new-session"
@@ -233,6 +234,7 @@ private fun Sessions(
         sessions.forEach { session ->
             PaiRow(
                 session.title,
+                titleStyle = PaiType.row.written,
                 trailing = { PaiRadio(state.session == session.id) },
                 onClick = { if (!state.working) onSession(session.id) },
             )

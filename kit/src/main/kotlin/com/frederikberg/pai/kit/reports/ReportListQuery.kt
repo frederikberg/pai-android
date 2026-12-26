@@ -32,8 +32,6 @@ data class ReportListQuery(
 
     /** Nothing but the view narrows the list, which is when the server can mark every unread report in one call. */
     val isUnfiltered: Boolean get() = types.isEmpty() && text.isBlank()
-
-    fun toggled(type: String): ReportListQuery = copy(types = if (type in types) types - type else types + type)
 }
 
 /** What the list keeps across launches on this device: the view and the types, never the search text. */
@@ -66,10 +64,6 @@ data class ReportRow(
     /** The session a Session report came from. */
     val source: String?,
     val title: String,
-    /** The first line of the lead. */
-    val lead: String?,
-    /** Reading time and what waits inside: "4 min · 2 decisions · 1 suggestion". */
-    val facts: String,
     val unread: Boolean,
     val archived: Boolean,
     val createdAt: String,
@@ -80,22 +74,11 @@ data class ReportRow(
     companion object {
         fun of(report: DynamicReport): ReportRow {
             val isPai = report.kind == DynamicReportKind.Pai
-            val waiting =
-                listOfNotNull(
-                    plural(report.openItems.decisions, "decision"),
-                    plural(report.openItems.acts, "suggestion"),
-                )
             return ReportRow(
                 id = report.id,
                 chip = if (isPai) (report.family ?: report.slug)?.let(::familyName) ?: "PAI" else "Session",
                 source = if (isPai) null else report.sessionTitle ?: report.writerSessionTitle,
                 title = report.title,
-                lead =
-                    report.summary
-                        ?.lineSequence()
-                        ?.firstOrNull { it.isNotBlank() }
-                        ?.trim(),
-                facts = (listOf("${report.readMinutes}\u00A0min") + waiting).joinToString(" · "),
                 unread = report.unread,
                 archived = report.archived,
                 createdAt = report.createdAt,
@@ -103,15 +86,5 @@ data class ReportRow(
                 ownerSessionId = report.owner.sessionId,
             )
         }
-
-        private fun plural(
-            count: Int,
-            word: String,
-        ): String? =
-            when {
-                count <= 0 -> null
-                count == 1 -> "1 $word"
-                else -> "$count ${word}s"
-            }
     }
 }

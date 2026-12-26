@@ -93,13 +93,6 @@ object DeskRows {
     }
 }
 
-/** Puts the todo on the desk, above its first section; returns the change, which a notice offers to undo. */
-fun TodosStore.putOnDesk(
-    todo: Todo,
-): String = submit(listOf(TodoOps.deskAdd(todo.id, TodoPosition.First)), "On the desk")
-
-fun TodosStore.takeOffDesk(todo: Todo): String = submit(listOf(TodoOps.deskRemove(todo.id)), "Off the desk")
-
 /** Puts the place [key] behind [after], or on top when that is null. */
 fun TodosStore.moveOnDesk(
     key: String,

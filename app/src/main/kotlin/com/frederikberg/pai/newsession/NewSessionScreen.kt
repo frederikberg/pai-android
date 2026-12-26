@@ -59,6 +59,7 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.ZoneId
 
 object NewSessionTags {
@@ -412,6 +413,7 @@ private fun TakeOver(
             rows.forEach { row ->
                 PaiRow(
                     title = row.title,
+                    titleStyle = PaiType.row.written,
                     leading = { PaiIcon(if (row.isReport) Sign.Reports.icon else Sign.Question.icon, null) },
                     trailing = {
                         PaiButton(

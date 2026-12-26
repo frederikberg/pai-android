@@ -99,9 +99,6 @@ interface OutboxStorage {
     suspend fun put(entry: OutboxEntry)
 
     suspend fun remove(id: String)
-
-    /** Sign-out: a message belongs to the account it was written under. */
-    suspend fun clear()
 }
 
 class InMemoryOutboxStorage : OutboxStorage {
@@ -116,8 +113,6 @@ class InMemoryOutboxStorage : OutboxStorage {
     override suspend fun remove(id: String) {
         synchronized(entries) { entries.remove(id) }
     }
-
-    override suspend fun clear() = synchronized(entries) { entries.clear() }
 }
 
 /** Which sends of a session the server lists as accepted and not yet delivered, from its `status` event. */

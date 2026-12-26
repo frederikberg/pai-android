@@ -2,13 +2,11 @@ package com.frederikberg.pai.kit.api
 
 import com.frederikberg.pai.contract.Draft
 import com.frederikberg.pai.contract.DraftAttachment
-import com.frederikberg.pai.contract.DraftDiscardResult
 import com.frederikberg.pai.contract.DraftWriteResult
 import com.frederikberg.pai.contract.ReadAs
 import com.frederikberg.pai.contract.TextState
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.MultipartForm
-import com.frederikberg.pai.kit.net.RawBody
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -59,10 +57,6 @@ suspend fun ApiClient.putDraft(
     )
 }
 
-/** Discards a draft with its attachments; answers what it destroyed so it can be offered back. */
-suspend fun ApiClient.discardDraft(key: String): DraftDiscardResult =
-    send(DraftDiscardResult.serializer(), draftPath(key), method = "DELETE")
-
 /** Uploads one file onto a draft at once. [attachmentId] is minted by the caller, so a retry is the same row. */
 suspend fun ApiClient.addDraftAttachment(
     key: String,
@@ -91,12 +85,6 @@ suspend fun ApiClient.removeDraftAttachment(
     key: String,
     attachmentId: String,
 ) = sendNoContent(draftPath(key) + "/attachments/" + attachmentId, "DELETE")
-
-/** The bytes of a stored attachment, for a thumbnail or a viewer. */
-suspend fun ApiClient.getDraftAttachmentBytes(
-    key: String,
-    attachmentId: String,
-): RawBody = sendRaw(draftPath(key) + "/attachments/" + attachmentId)
 
 /** What a draft attachment's reading found: the draft itself carries only its length. */
 class DraftAttachmentText(

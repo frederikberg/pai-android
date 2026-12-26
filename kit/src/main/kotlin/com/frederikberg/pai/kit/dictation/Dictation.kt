@@ -38,7 +38,6 @@ data class DictationState(
     /** What the running take is for: the draft it writes into, or the name another field gave; null while idle. */
     val draftKey: String? = null,
     val phase: DictationPhase = DictationPhase.Idle,
-    val muted: Boolean = false,
     /** The silence gate holds the microphone back: nobody is talking. */
     val withholding: Boolean = false,
     /** When the take started, on the dependencies' clock. */
@@ -312,14 +311,6 @@ class Dictation(
         if (current.filling?.isCancelled == true) current.lost = true
     }
 
-    fun toggleMute() {
-        scope.launch {
-            if (take == null) return@launch
-            uplink.toggleMute()
-            _state.value = _state.value.copy(muted = uplink.isMuted)
-        }
-    }
-
     /** The microphone stopped delivering by itself; called from any thread. */
     fun captureFailed() {
         scope.launch {
@@ -336,7 +327,7 @@ class Dictation(
         chunk: ShortArray,
     ) {
         current.recording.append(chunk)
-        _levels.update { it.drop(1) + if (_state.value.muted) 0f else levelOf(chunk) }
+        _levels.update { it.drop(1) + levelOf(chunk) }
         if (!current.batch) uplink.ingest(current.captured, chunk)
         current.captured += chunk.size
     }
@@ -362,7 +353,7 @@ class Dictation(
                 }
                 else -> _state.value.phase
             }
-        _state.value = _state.value.copy(phase = phase, withholding = withholding, muted = uplink.isMuted)
+        _state.value = _state.value.copy(phase = phase, withholding = withholding)
     }
 
     private suspend fun finish(

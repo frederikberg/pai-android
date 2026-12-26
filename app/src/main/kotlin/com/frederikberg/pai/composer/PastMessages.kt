@@ -27,6 +27,7 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.Instant
 
 /** What was sent from this phone: a tap puts it below what the message in [sessionId] holds. */
@@ -75,7 +76,7 @@ fun PastMessagesScreen(
                 title = message.text,
                 modifier = Modifier.padding(horizontal = 4.dp).hairlineAbove(message != messages.first()),
                 second = PaiTime.moment(LocalContext.current, Instant.ofEpochMilli(message.atMs)),
-                titleStyle = PaiType.body,
+                titleStyle = PaiType.body.written,
                 onClick = { onUse(message) },
             )
         }

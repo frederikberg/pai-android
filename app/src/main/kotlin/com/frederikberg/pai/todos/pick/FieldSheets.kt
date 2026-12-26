@@ -46,6 +46,8 @@ import com.frederikberg.pai.ui.kit.PaiRow
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiSwitchRow
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.pickedDay
+import com.frederikberg.pai.ui.kit.pickerMillis
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import java.time.DayOfWeek
@@ -59,11 +61,11 @@ private fun rememberMonth(
     day: LocalDate,
     last: LocalDate? = null,
 ) = rememberDatePickerState(
-    initialSelectedDateMillis = day.millis(),
+    initialSelectedDateMillis = day.pickerMillis(),
     selectableDates =
         remember(last) {
             object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = last == null || utcTimeMillis.day() <= last
+                override fun isSelectableDate(utcTimeMillis: Long) = last == null || utcTimeMillis.pickedDay() <= last
 
                 override fun isSelectableYear(year: Int) = last == null || year <= last.year
             }
@@ -90,7 +92,7 @@ fun DeadlineSheet(
             PaiButton(
                 stringResource(R.string.todos_pick_done),
                 {
-                    val day = month.selectedDateMillis?.day() ?: today
+                    val day = month.selectedDateMillis?.pickedDay() ?: today
                     sheet.close { onDone(TodoDeadline(day.toString(), lead)) }
                 },
                 Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
@@ -141,7 +143,7 @@ fun PastDaySheet(
         footer = { sheet ->
             PaiButton(
                 stringResource(R.string.todos_pick_done),
-                { month.selectedDateMillis?.day()?.let { day -> sheet.close { onDone(day) } } },
+                { month.selectedDateMillis?.pickedDay()?.let { day -> sheet.close { onDone(day) } } },
                 Modifier.fillMaxWidth().testTag(TodosTags.PICK_DONE),
                 enabled = month.selectedDateMillis != null,
             )

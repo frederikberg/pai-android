@@ -58,6 +58,7 @@ import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -284,7 +285,7 @@ private fun GhostRow(
     leading = {
         PaiIcon(PaiIcons.repeat, stringResource(R.string.todos_comes_again), tint = PaiColors.current.on3)
     },
-    titleStyle = PaiType.body.copy(color = PaiColors.current.on2),
+    titleStyle = PaiType.body.written.copy(color = PaiColors.current.on2),
     atFirstLine = true,
     onClick = { onOpen(row.row.todo) },
 )
@@ -328,6 +329,7 @@ private fun LogRow(
         second = listOfNotNull(time.takeIf { below }, how, who).joinToString(" · ").ifEmpty { null },
         value = time.takeUnless { below },
         titleIcon = if (row.row.encrypted) PaiIcons.lock else null,
+        titleStyle = PaiType.row.written,
         titleLines = 3,
         atFirstLine = true,
         onClick = { onOpen(todo) },

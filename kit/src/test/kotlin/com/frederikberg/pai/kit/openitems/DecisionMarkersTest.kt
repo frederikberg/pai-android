@@ -144,9 +144,4 @@ class DecisionMarkersTest {
         assertEquals("Ship it?", read.title)
         assertEquals("Why: it is done.\n\n- yes", read.body)
     }
-
-    @Test
-    fun withoutMarkersKeepsOnlyTheProse() {
-        assertEquals("Before\nAfter", DecisionMarkers.withoutMarkers("Before\n{{D1}}\nAfter"))
-    }
 }

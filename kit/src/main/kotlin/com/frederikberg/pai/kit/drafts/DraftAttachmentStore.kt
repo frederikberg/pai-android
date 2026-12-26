@@ -6,13 +6,11 @@ import com.frederikberg.pai.contract.DraftAttachmentState
 import com.frederikberg.pai.contract.ReadAs
 import com.frederikberg.pai.kit.api.DraftAttachmentText
 import com.frederikberg.pai.kit.api.addDraftAttachment
-import com.frederikberg.pai.kit.api.getDraftAttachmentBytes
 import com.frederikberg.pai.kit.api.getDraftAttachmentText
 import com.frederikberg.pai.kit.api.removeDraftAttachment
 import com.frederikberg.pai.kit.api.setDraftAttachmentReadAs
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.ApiError
-import com.frederikberg.pai.kit.net.RawBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,11 +106,6 @@ interface AttachmentGateway {
         id: String,
     )
 
-    suspend fun bytes(
-        key: String,
-        id: String,
-    ): RawBody
-
     suspend fun setReadAs(
         key: String,
         id: String,
@@ -138,11 +131,6 @@ class ApiAttachmentGateway(
         key: String,
         id: String,
     ) = api.removeDraftAttachment(key, id)
-
-    override suspend fun bytes(
-        key: String,
-        id: String,
-    ) = api.getDraftAttachmentBytes(key, id)
 
     override suspend fun setReadAs(
         key: String,
@@ -383,19 +371,6 @@ class AttachmentStore(
         state.copy(staged = staged, remote = remote)
     }
 
-    /** The bytes of a row another device put on the draft, for its thumbnail. */
-    suspend fun bytesOf(
-        key: String,
-        id: String,
-    ): RawBody? =
-        try {
-            gateway.bytes(key, id)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: ApiError) {
-            null
-        }
-
     /** The bytes that still have to travel with the message: everything not already on the server. */
     fun inlineFiles(key: String): List<PickedFile> =
         _state.value.staged[key]
@@ -433,14 +408,6 @@ class AttachmentStore(
             .orEmpty()
             .filter { it.state != StagedState.Uploaded }
             .map { it.id }
-
-    fun hasAny(key: String): Boolean =
-        _state.value.staged[key]
-            .orEmpty()
-            .isNotEmpty() ||
-            _state.value.remote[key]
-                .orEmpty()
-                .isNotEmpty()
 
     private suspend fun ignoringRefusal(block: suspend () -> Unit) {
         try {

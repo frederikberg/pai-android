@@ -20,13 +20,11 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.attachments.AttachmentHandoff
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionModelsResponse
-import com.frederikberg.pai.contract.UserRole
 import com.frederikberg.pai.kit.api.exportSessionSince
 import com.frederikberg.pai.kit.composer.ModelLabels
 import com.frederikberg.pai.kit.composer.NewSessionRules
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.session.Connection
-import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.transcript.ApiSessionModelRemote
 import com.frederikberg.pai.kit.transcript.SessionModelSwitch
 import com.frederikberg.pai.kit.transcript.SessionModelSwitchStore
@@ -73,7 +71,6 @@ private fun SessionSheetPages(
     LaunchedEffect(models) { models.load() }
     val player = remember(connection) { graph.playback(connection) }
     val playing by player.state.collectAsState()
-    val me by connection.me.me.collectAsState()
     var page by rememberSaveable { mutableStateOf(Page.Actions) }
     var confirm by remember { mutableStateOf<SessionConfirmation?>(null) }
     val helpers = session.activityCounts?.agents ?: 0
@@ -92,7 +89,6 @@ private fun SessionSheetPages(
                         model = sessionModelName(session, catalog.catalog),
                         readAloud = playing.isOn(session.id),
                         helpers = helpers,
-                        terminal = me?.role != UserRole.Guest && SessionRows.isDrivable(session),
                     ),
                 callbacks =
                     SessionSheetCallbacks(
@@ -108,7 +104,6 @@ private fun SessionSheetPages(
                         onCopyLink = { copyLink(context, graph, connection, session.id) },
                         onDetails = { leaving { nav.open(Route.SessionDetails(session.id)) } },
                         onHelpers = { leaving { nav.open(Route.Subagents(session.id)) } },
-                        onTerminal = { leaving { nav.open(Route.Terminal(session.id)) } },
                         onResume = { leaving { actions.resume(session) } },
                         onCompact = { leaving { actions.compactAndClose(session) } },
                         onClose = {

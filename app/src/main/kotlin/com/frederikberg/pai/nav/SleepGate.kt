@@ -78,7 +78,6 @@ private fun NavDestination.isSessionSurface(): Boolean =
         hasRoute(Route.FullText::class) ||
         hasRoute(Route.TableViewer::class) ||
         hasRoute(Route.Subagents::class) ||
-        hasRoute(Route.Terminal::class) ||
         hasRoute(Route.Notifications::class) ||
         hasRoute(Route.Usage::class) ||
         hasRoute(Route.Reports::class) ||

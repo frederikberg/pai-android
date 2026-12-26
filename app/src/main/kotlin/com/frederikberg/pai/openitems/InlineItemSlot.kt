@@ -36,6 +36,7 @@ import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.markdown.MarkdownText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object InlineItemTags {
     fun line(item: OpenItem) = "inline-item-${item.label ?: item.id}"
@@ -118,7 +119,7 @@ private fun BlockText(
 ) {
     PaiCard(modifier.testTag(InlineItemTags.BLOCK)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (block.title.isNotEmpty()) Text(block.title, style = PaiType.row, color = PaiColors.current.on)
+            if (block.title.isNotEmpty()) Text(block.title, style = PaiType.row.written, color = PaiColors.current.on)
             if (block.body.isNotEmpty()) MarkdownText(block.body)
         }
     }
@@ -137,6 +138,7 @@ private fun Closed(
         Column {
             PaiRow(
                 title = item.title,
+                titleStyle = PaiType.row.written,
                 second = closedPhrase(item),
                 leading = {
                     PaiIcon(
@@ -165,6 +167,7 @@ private fun Closed(
                     item.options.forEach { option ->
                         PaiRow(
                             title = option,
+                            titleStyle = PaiType.row.written,
                             trailing = { PaiRadio(answered && item.answer == option) },
                             padding = PaddingValues(vertical = 4.dp),
                         )

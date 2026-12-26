@@ -34,6 +34,7 @@ import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -166,7 +167,7 @@ private fun RecordingCard(
                         color = PaiColors.current.on2,
                     )
                 } else {
-                    PaiType.body
+                    PaiType.body.written
                 },
             titleLines = 3,
             secondLines = 4,

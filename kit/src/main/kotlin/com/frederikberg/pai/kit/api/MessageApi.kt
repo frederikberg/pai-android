@@ -6,9 +6,6 @@ import com.frederikberg.pai.contract.PostMessageResponse
 import com.frederikberg.pai.kit.net.ApiClient
 import com.frederikberg.pai.kit.net.MultipartForm
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** Which part of a transcript a page of messages is: exactly one of these, never combined. */
 sealed interface MessageWindow {
@@ -137,27 +134,4 @@ suspend fun ApiClient.postMessage(
         body = form.bytes,
         contentType = form.contentType,
     )
-}
-
-/** The first message of a new session, JSON form; answers the new session's id. */
-suspend fun ApiClient.startSession(
-    message: String,
-    choices: NewSessionChoices = NewSessionChoices(),
-): String {
-    val body: JsonObject =
-        buildJsonObject {
-            put("message", message)
-            choices.sessionType?.let { put("session_type", it) }
-            choices.workingDir?.let { put("working_dir", it) }
-            choices.agent?.let { put("agent", it) }
-            choices.model?.let { put("model", it) }
-            choices.thinking?.let { put("thinking", it) }
-            choices.namespace?.let { put("namespace", it) }
-            if (choices.noMemory) put("no_memory", true)
-        }
-    val answer =
-        send(JsonObject.serializer(), "/session/new", method = "POST", body = encode(JsonObject.serializer(), body))
-    return checkNotNull(answer["session_id"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }) {
-        "the answer names no session"
-    }
 }

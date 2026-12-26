@@ -19,7 +19,6 @@
     <string name="todos_one_keep_mine">Keep mine</string>
     <string name="todos_one_take_theirs">Take theirs</string>
     <string name="todos_one_locked">Encrypted. Open it with your key in Settings &gt; Encryption.</string>
-    <string name="todos_one_done">Done</string>
     <string name="todos_one_dropped">Won\'t be done</string>
     <string name="todos_one_deleted_here">This todo is deleted</string>
     <string name="todos_one_reopen">Open again</string>
@@ -47,7 +46,6 @@
     <string name="todos_one_sending">Sending…</string>
     <string name="todos_one_not_sent">Not sent. Tap to try again.</string>
     <string name="todos_one_open_failed">This file could not be opened.</string>
-    <string name="todos_one_file_actions">More for %1$s</string>
     <string name="todos_one_remove_file">Remove the file</string>
     <string name="todos_one_remove_link">Remove the link</string>
     <string name="todos_one_session">Session</string>
@@ -134,7 +132,6 @@
 
     <string name="todos_next_weekend">Next weekend</string>
     <string name="todos_length_other">Other</string>
-    <string name="todos_length_none">No length</string>
     <string name="todos_length_hint">Minutes</string>
     <string name="todos_hours_minutes">%1$d\u00a0h %2$d\u00a0min</string>
     <string name="todos_no_deadline">No deadline</string>

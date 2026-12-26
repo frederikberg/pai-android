@@ -1,5 +1,7 @@
 package com.frederikberg.pai.kit.openitems
 
+import com.frederikberg.pai.contract.OpenItem
+
 /**
  * How an answer sits in the owner's message draft: one line, `D9: yes` or `S5: do it` (long form
  * `D9 (Title): yes`), at the start of a line. The server reads the same lines when the message is
@@ -21,6 +23,16 @@ object AnswerLines {
             if (label !in found && answer.isNotEmpty()) found[label] = answer
         }
         return found
+    }
+
+    /** The answer the owner's message holds for [item], read from [drafts] by draft key; null when it holds none. */
+    fun lineOf(
+        item: OpenItem,
+        drafts: Map<String, String>,
+    ): String? {
+        val label = item.label ?: return null
+        val text = item.owner.draftKey?.let(drafts::get) ?: return null
+        return itemAnswers(text)[label]
     }
 
     /**

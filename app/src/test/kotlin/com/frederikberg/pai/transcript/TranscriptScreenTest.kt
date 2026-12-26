@@ -64,7 +64,6 @@ class TranscriptScreenTest {
         header: SessionHeader = ConversationParts.header(),
         moved: Moved? = null,
         delivery: DeliveryProblem? = null,
-        terminal: Boolean = true,
     ) = compose.setContent {
         PaiTheme {
             TranscriptScreen(
@@ -76,7 +75,7 @@ class TranscriptScreenTest {
                 listState = LazyListState(),
                 list = ConversationParts.list { calls += it },
                 rows = ConversationParts.rowContext { calls += it },
-                actions = ConversationParts.actions(terminal) { calls += it },
+                actions = ConversationParts.actions { calls += it },
                 slots = TranscriptSlots(),
             )
         }
@@ -121,18 +120,10 @@ class TranscriptScreenTest {
     }
 
     @Test
-    fun whoeverHasNoTerminalIsOfferedAReportInstead() {
-        show(header = blocked.copy(state = SessionState.Attention, blocker = null), terminal = false)
-        compose.onNodeWithTag(SessionBannerTags.TERMINAL).assertDoesNotExist()
+    fun aSessionStuckOnWhatTheAppCannotAskOffersAReport() {
+        show(header = blocked.copy(state = SessionState.Attention, blocker = null))
         compose.onNodeWithTag(SessionBannerTags.REPORT).performClick()
         assertEquals("report", calls.last())
-    }
-
-    @Test
-    fun aBannerThatSaysOnlyTheTerminalCanHelpHasAWayThere() {
-        show(header = blocked.copy(state = SessionState.Attention, blocker = null))
-        compose.onNodeWithTag(SessionBannerTags.TERMINAL).performClick()
-        assertEquals("terminal", calls.last())
     }
 
     @Test

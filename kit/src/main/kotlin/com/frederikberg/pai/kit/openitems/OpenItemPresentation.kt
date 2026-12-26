@@ -135,28 +135,6 @@ sealed interface AddToMessage {
     }
 }
 
-/** The counts the folded pin and the list show. */
-data class OpenItemSummary(
-    val decisions: Int,
-    val suggestions: Int,
-    val picked: Int,
-    val blocking: Int,
-) {
-    val open: Int get() = decisions + suggestions
-
-    companion object {
-        fun of(items: List<OpenItem>): OpenItemSummary {
-            val open = items.filter { it.isOpen }
-            return OpenItemSummary(
-                decisions = open.count { it.kind == OpenItemKind.Decision },
-                suggestions = open.count { it.kind == OpenItemKind.Act },
-                picked = open.count { it.pick != null },
-                blocking = open.count { it.blocks },
-            )
-        }
-    }
-}
-
 /** The open items of one source on the list: a report's items together, a session's free items together, the slot's together. */
 data class OpenItemGroup(
     val key: String,

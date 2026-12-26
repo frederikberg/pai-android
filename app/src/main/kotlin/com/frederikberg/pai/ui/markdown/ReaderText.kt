@@ -37,6 +37,7 @@ import com.frederikberg.pai.kit.markdown.Span
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiTokens
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 /** The words a search looks for, marked wherever they stand in a message; empty outside a search. */
 val LocalSearchWords = compositionLocalOf { emptyList<String>() }
@@ -76,7 +77,7 @@ internal fun ReaderText(
     val shown = remember(text, words) { text.marked(words) }
     val links = LocalLinkMap.current
     if (links == null || !shown.hasLinkAnnotations(0, shown.length)) {
-        Text(shown, modifier, color, style = style, softWrap = softWrap, maxLines = maxLines)
+        Text(shown, modifier, color, style = style.written, softWrap = softWrap, maxLines = maxLines)
         return
     }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -91,7 +92,7 @@ internal fun ReaderText(
         shown,
         modifier.onGloballyPositioned { place = it },
         color,
-        style = style,
+        style = style.written,
         softWrap = softWrap,
         maxLines = maxLines,
         onTextLayout = { layout = it },

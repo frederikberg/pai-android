@@ -68,6 +68,7 @@ import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object ReportsTags {
     const val SCREEN = "reports-screen"
@@ -440,7 +441,8 @@ private fun ReportRowItem(
                         UnreadIcon(Sign.Reports.icon, if (isPai) PaiHue.Teal else PaiHue.Indigo, row.unread)
                     },
                     second = listOfNotNull(source, whenWords, asked).joinToString(" · "),
-                    titleStyle = if (row.unread) PaiType.row.copy(fontWeight = FontWeight.SemiBold) else PaiType.row,
+                    titleStyle =
+                        PaiType.row.written.let { if (row.unread) it.copy(fontWeight = FontWeight.SemiBold) else it },
                     atFirstLine = true,
                     titleLines = if (isLargeText()) LARGE_TITLE_LINES else 2,
                     onLongClick = openMenu,

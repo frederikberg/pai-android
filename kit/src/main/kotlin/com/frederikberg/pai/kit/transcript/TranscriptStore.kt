@@ -800,8 +800,6 @@ class TranscriptStore(
         return answer
     }
 
-    suspend fun export(): RawBody = remote.export(sessionId)
-
     /** A file the session's machine holds, for the pictures and chips in rows. */
     suspend fun attachment(path: String): RawBody = remote.attachment(sessionId, path)
 

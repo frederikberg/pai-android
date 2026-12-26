@@ -13,22 +13,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
 
-/** A session's terminal, reading replies aloud and dictation. */
+/** Reading replies aloud and dictation. */
 object SessionToolsFixtures {
-    /**
-     * One terminal frame as the stream sends it: the reset marker, then a capture with colour. The stream
-     * closes after it, so a screen opened in fixture mode paints once and repaints on each reconnect.
-     */
-    const val TERMINAL_STREAM =
-        "event: frame\n" +
-            "data: {\"data\":\"\\u001b[H\\u001b[2J" +
-            "\\u001b[1m\\u001b[36mClaude Code\\u001b[0m \\u001b[2mexample-project\\u001b[0m\\n" +
-            "\\n" +
-            "\\u001b[32m\\u2713\\u001b[0m 3 tests passed\\n" +
-            "\\u001b[31m\\u2717\\u001b[0m 1 test failed\\n" +
-            "\\n" +
-            "\\u001b[7m > \\u001b[0m run the failing test again\\n\",\"live\":true}\n\n"
-
     /** `GET /api/session/{id}/playback/{message_id}`: two short parts, nothing synthesised yet. */
     const val PLAYBACK_MANIFEST =
         """{"message_id":9054,"voice_id":null,"model":"chirp3-hd",
@@ -72,9 +58,6 @@ object SessionToolsFixtures {
         mapOf(
             "GET /api/session/{id}/playback/{message_id}" to PLAYBACK_MANIFEST,
             "GET /api/session/{id}/playback/{message_id}/segments/{index}/audio" to SILENT_WAV,
-            "GET /api/session/{id}/terminal" to TERMINAL_STREAM,
-            "POST /api/session/{id}/terminal/input" to """{"ok":true}""",
-            "POST /api/session/{id}/terminal/scroll" to """{"ok":true}""",
             "POST /api/voice/takes/{id}/audio" to """{"text":"(words the connection missed)"}""",
         )
 }

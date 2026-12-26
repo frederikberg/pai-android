@@ -44,6 +44,7 @@ import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.kit.reorderable
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 /** The keys of the desk's rows in the page's list, so a dragged one stays among them. */
 internal const val DESK = "desk:"
@@ -159,7 +160,7 @@ private fun DeskHeading(
     ) {
         Text(
             row.title,
-            style = PaiType.label,
+            style = PaiType.label.written,
             color = PaiColors.current.on2,
             modifier = Modifier.weight(1f).semantics { heading() },
         )

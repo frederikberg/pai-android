@@ -77,18 +77,13 @@
     <string name="compose_no_memory_ended">This no-memory session has ended and is being deleted.</string>
 
     <string name="compose_claude_signed_out">Claude is signed out on the machine, so a new Claude session cannot start until it is signed in again.</string>
-    <string name="compose_kind">Kind</string>
-    <string name="compose_folder">Folder…</string>
     <string name="compose_folder_up">Up one level</string>
     <string name="compose_folder_use">Use this folder</string>
     <string name="compose_folder_favorite">Mark %1$s as a favourite</string>
     <string name="compose_folder_unfavorite">Remove %1$s from favourites</string>
-    <string name="compose_model">Model and thinking</string>
     <string name="compose_default">Default</string>
     <string name="compose_default_named">Default (%1$s)</string>
     <string name="compose_no_memory">No memory</string>
-    <string name="compose_no_memory_explained">Reads no memory and belongs to no project. Nothing in it is summarised, and the whole conversation is deleted once it closes.</string>
-    <string name="compose_starting">Starting the session…</string>
 
     <string name="compose_share_signed_out">Sign in to PAI first, then share again.</string>
     <string name="compose_past_messages_title">Past messages</string>

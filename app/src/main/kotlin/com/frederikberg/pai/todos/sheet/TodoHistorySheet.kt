@@ -52,6 +52,7 @@ import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalDate
@@ -133,7 +134,12 @@ fun TodoHistorySheet(
     onOlder: () -> Unit,
     onClose: () -> Unit,
 ) {
-    PaiSheet(onClose, title = stringResource(R.string.todos_history), subtitle = ui.title) {
+    PaiSheet(
+        onClose,
+        title = stringResource(R.string.todos_history),
+        subtitle = ui.title,
+        subtitleStyle = PaiType.body2.written,
+    ) {
         Column(Modifier.testTag(TodosTags.HISTORY)) { HistoryContent(ui, onUndo, onRetry, onOlder) }
     }
 }

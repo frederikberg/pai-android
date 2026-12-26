@@ -75,9 +75,6 @@ class VoiceUplink(
     /** The silence gate is holding the microphone back right now. */
     val withholding: StateFlow<Boolean> = _withholding.asStateFlow()
 
-    var isMuted = false
-        private set
-
     /** Hears every notice the server sends. */
     var onNotice: ((VoiceDown.Notice) -> Unit)? = null
 
@@ -160,7 +157,6 @@ class VoiceUplink(
         this.takeId = takeId
         gate = silenceGate?.let(::SilenceGate)
         resumeToken = null
-        isMuted = false
         lastNotice = null
         capturedUpTo = 0
         takeDone = null
@@ -191,13 +187,8 @@ class VoiceUplink(
         if (_state.value == UplinkState.Idle || samples.isEmpty()) return
         capturedUpTo = maxOf(capturedUpTo, offset + samples.size)
         if (_state.value == UplinkState.Stopping) return
-        val toSend = if (isMuted) ShortArray(samples.size) else samples
-        val gate = gate ?: return sendOrQueue(offset, toSend)
-        sendGated(gate.push(offset, toSend))
-    }
-
-    fun toggleMute() {
-        isMuted = !isMuted
+        val gate = gate ?: return sendOrQueue(offset, samples)
+        sendGated(gate.push(offset, samples))
     }
 
     /** The phone's network came back: skip whatever backoff a reconnect is still waiting out. */

@@ -133,8 +133,6 @@ interface PushControl {
 
     suspend fun sendTest()
 
-    fun clearNotice()
-
     /**
      * What removes this phone's subscription from the server, to run while the sign-in still works. The
      * id is captured now, so it can run after [onSignedOut] has made the phone forget it.
@@ -161,10 +159,6 @@ abstract class SubscriptionPushControl(
 
     /** Tick changes go out one at a time, in the order they were made. */
     private val tickWrites = Mutex()
-
-    override fun clearNotice() {
-        mutableNotice.value = null
-    }
 
     override fun ownSubscriptionRemoval(): suspend (ApiClient) -> Unit {
         val id = subscriptionId ?: return {}

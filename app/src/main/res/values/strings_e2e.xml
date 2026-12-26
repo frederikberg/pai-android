@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="e2e_title">Encryption</string>
-    <string name="e2e_summary">Todos only your own devices can read</string>
     <string name="e2e_intro">Encryption is optional. When you encrypt a todo, its title and description are locked with a key only your own devices have. Nobody else can read them, not even whoever runs the server. Dates, tags, lists and reminders keep working.</string>
-    <string name="e2e_checking">Checking your key…</string>
     <string name="e2e_check_failed">Your key could not be checked. The server did not answer.</string>
     <string name="e2e_retry">Try again</string>
 

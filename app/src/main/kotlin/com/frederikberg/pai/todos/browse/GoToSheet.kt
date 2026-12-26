@@ -45,6 +45,7 @@ import com.frederikberg.pai.ui.kit.SectionLabel
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 /** The sheet that leads to every view, list and tag. [onPick] gets the page as the web app names it: `v/<id>`, `l/<id>`. */
 @Composable
@@ -188,6 +189,7 @@ internal fun PlaceRow(
         )
     },
     titleIcon = if (place.locked) PaiIcons.lock else null,
+    titleStyle = PaiType.row.written,
     second = place.broken?.let { stringResource(R.string.todos_view_broken) },
     value = place.count?.toString(),
     onClick = onPick,

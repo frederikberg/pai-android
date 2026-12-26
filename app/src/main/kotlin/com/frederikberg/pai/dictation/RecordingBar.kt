@@ -59,6 +59,7 @@ import com.frederikberg.pai.ui.kit.StateDot
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -287,7 +288,7 @@ fun RecordingBarContent(
             LaunchedEffect(words, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
             Text(
                 words,
-                style = PaiType.body,
+                style = PaiType.body.written,
                 color = colors.on2,
                 modifier =
                     Modifier

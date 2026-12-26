@@ -30,6 +30,7 @@ import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.isLargeText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
@@ -139,7 +140,7 @@ fun SessionRow(
         atFirstLine = true,
         // A session is never both pinned and hidden: hiding unpins it.
         titleIcon = if (pinned) PaiIcons.keepFill else Sign.HideSession.icon.takeIf { hidden },
-        titleStyle = if (closed || hidden) PaiType.row.copy(color = colors.on2) else PaiType.row,
+        titleStyle = PaiType.row.written.let { if (closed || hidden) it.copy(color = colors.on2) else it },
         onLongClick = onLongClick,
         onClick = onClick,
     )

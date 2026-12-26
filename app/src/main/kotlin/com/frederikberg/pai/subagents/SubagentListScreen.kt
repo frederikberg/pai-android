@@ -39,6 +39,7 @@ import com.frederikberg.pai.ui.kit.hairlineAbove
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 
 object SubagentListTags {
     const val LIST = "subagent-list"
@@ -154,6 +155,7 @@ private fun SubagentRow(
     PaiRow(
         title = label ?: stringResource(R.string.openitems_subagents_unnamed),
         second = description,
+        secondStyle = PaiType.body2.written,
         value = trailing.takeIf { it.isNotEmpty() },
         marks = type?.let { { Tag(it, PaiColors.current.hue(PaiHue.Grey)) } },
         atFirstLine = true,

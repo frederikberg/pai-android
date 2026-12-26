@@ -36,6 +36,7 @@ import com.frederikberg.pai.ui.kit.PaiField
 import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.PaiTimeInput
+import com.frederikberg.pai.ui.kit.pickerMillis
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiType
 import kotlinx.coroutines.launch
@@ -43,7 +44,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 
 private val QUICK_MINUTES = listOf(5, 10, 15, 20, 30, 45, 60, 120)
 
@@ -232,11 +232,11 @@ internal fun NewAlarmSheet(
     if (pickingDay) {
         val dates =
             rememberDatePickerState(
-                initialSelectedDateMillis = today.plusDays(day).utcMillis(),
+                initialSelectedDateMillis = today.plusDays(day).pickerMillis(),
                 selectableDates =
                     object : SelectableDates {
                         override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                            utcTimeMillis in today.utcMillis()..today.plusDays(FURTHEST_DAYS - 1).utcMillis()
+                            utcTimeMillis in today.pickerMillis()..today.plusDays(FURTHEST_DAYS - 1).pickerMillis()
                     },
             )
         DatePickerDialog(
@@ -270,6 +270,3 @@ private fun LocalDate.at(
     time: LocalTime,
     zone: ZoneId,
 ): Instant = atTime(time).atZone(zone).toInstant()
-
-/** The date picker names a day by its midnight in UTC. */
-private fun LocalDate.utcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
