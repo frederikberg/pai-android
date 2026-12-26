@@ -1,6 +1,7 @@
 package com.frederikberg.pai.composer
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,16 +110,18 @@ fun NoteScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.compose_note_kept), style = PaiType.body2, color = PaiColors.current.on2)
-            PaiField(
-                field,
-                stringResource(R.string.compose_note_placeholder),
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .focusWhenShown()
-                    .testTag(NOTE_FIELD_TAG),
-                singleLine = false,
-            )
+            // The field takes the modifier for its text alone, so the height is shared out around it.
+            Box(Modifier.weight(1f)) {
+                PaiField(
+                    field,
+                    stringResource(R.string.compose_note_placeholder),
+                    Modifier
+                        .fillMaxSize()
+                        .focusWhenShown()
+                        .testTag(NOTE_FIELD_TAG),
+                    singleLine = false,
+                )
+            }
             if (large) attach(Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }
     }

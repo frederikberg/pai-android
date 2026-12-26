@@ -87,13 +87,12 @@
     <string name="settings_everywhere">The same on every device of yours.</string>
     <string name="settings_theme_intro">For this phone only.</string>
     <string name="settings_app_order_intro">Drag to arrange. The order is the same on every device of yours.</string>
-    <string name="settings_app_line">Above this line: Home\'s first row and the bar. Below: under More.</string>
+    <string name="settings_app_line">Above the line: Home and the bar. Below: More.</string>
     <string name="settings_notifications_intro">Choose what may notify you. You always find everything in Notifications.</string>
     <string name="settings_other_devices_intro">Pause or choose what reaches each of your other phones and browsers.</string>
     <string name="settings_pause_this_phone">Pause this phone</string>
     <string name="settings_pause_this_phone_intro">While paused nothing rings here, not even an alarm. The rest waits in Notifications.</string>
     <string name="settings_device_pause_intro">While paused nothing rings there, not even an alarm. The rest waits in Notifications.</string>
-    <string name="settings_device_ticks_intro">A kind switched off everywhere stays quiet here whatever is switched on below.</string>
     <string name="settings_sleep_intro">Every day between these times this phone gets no notifications and your sessions rest. Alarms still ring.</string>
     <string name="settings_sleep_switch">Sleep mode</string>
     <string name="settings_sleep_from">From</string>
