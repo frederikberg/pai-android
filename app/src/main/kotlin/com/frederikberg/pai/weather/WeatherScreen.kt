@@ -431,7 +431,8 @@ private fun Day(
             color = PaiColors.current.accentText,
         )
         Text(day.low, style = PaiType.body2, color = PaiColors.current.on2)
-        Span(day.low.degrees(), day.high.degrees(), coldest, warmest)
+        // At large text the bar gives its room to the day's name.
+        if (!isLargeText()) Span(day.low.degrees(), day.high.degrees(), coldest, warmest)
         Text(day.high, style = PaiType.body2.copy(fontWeight = FontWeight.SemiBold), color = PaiColors.current.on)
     }
 }
@@ -448,7 +449,7 @@ private fun Span(
     BoxWithConstraints(
         Modifier
             .width(
-                if (isLargeText()) 44.dp else 72.dp,
+                72.dp,
             ).height(6.dp)
             .background(PaiColors.current.field, CircleShape),
     ) {

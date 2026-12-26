@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -56,11 +57,20 @@ private val large = flex(24f)
 /**
  * The type of the app. [display] stops growing at 1.25 times its size, so a first screen's title keeps to a line or
  * two; everything else follows the person's text size.
+ *
+ * What is written here is German, whatever language the phone shows its own words in, and a word is only ever divided
+ * by German rules. [german] says that German is among the phone's languages: words then break at German syllables, and
+ * otherwise not at all. Without it the system divides by the rules of the phone's first language, which puts the hyphen
+ * of a German word in the wrong place ("Geburt-stage").
  */
 @Immutable
 class PaiTypeStyles(
     density: Density,
+    german: Boolean,
 ) {
+    private val hyphens = if (german) Hyphens.Auto else Hyphens.None
+    private val locales = if (german) LocaleList("de") else null
+
     /** The title of a first screen, the greeting. */
     val display =
         style(large, 32.sp, 38.sp, 600).copy(
@@ -98,28 +108,28 @@ class PaiTypeStyles(
     /** Code, tool output, file paths. Never hyphenated. */
     val mono = TextStyle(fontFamily = code, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal)
 
+    private fun style(
+        family: FontFamily,
+        size: TextUnit,
+        line: TextUnit,
+        weight: Int,
+    ) = TextStyle(
+        fontFamily = family,
+        fontSize = size,
+        lineHeight = line,
+        fontWeight = FontWeight(weight),
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        hyphens = hyphens,
+        lineBreak = LineBreak.Paragraph,
+        localeList = locales,
+    )
+
     private companion object {
         const val DISPLAY_SIZE = 32
         const val DISPLAY_LINE = 38
         const val DISPLAY_MAX_SCALE = 1.25f
 
         fun Density.capped(size: Int): TextUnit = (size * fontScale.coerceAtMost(DISPLAY_MAX_SCALE)).dp.toSp()
-
-        fun style(
-            family: FontFamily,
-            size: TextUnit,
-            line: TextUnit,
-            weight: Int,
-        ) = TextStyle(
-            fontFamily = family,
-            fontSize = size,
-            lineHeight = line,
-            fontWeight = FontWeight(weight),
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-            // A long German compound breaks at a syllable, never in the middle of one at the edge.
-            hyphens = Hyphens.Auto,
-            lineBreak = LineBreak.Paragraph,
-        )
     }
 }
 
@@ -143,7 +153,7 @@ internal fun PaiTypeStyles.material(): Typography =
         labelSmall = meta,
     )
 
-val LocalPaiType = staticCompositionLocalOf { PaiTypeStyles(Density(1f)) }
+val LocalPaiType = staticCompositionLocalOf { PaiTypeStyles(Density(1f), german = false) }
 
 /** The type styles of the theme in use: `PaiType.row`. */
 object PaiType {
