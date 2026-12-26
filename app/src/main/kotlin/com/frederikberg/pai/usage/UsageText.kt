@@ -1,7 +1,7 @@
 package com.frederikberg.pai.usage
 
-import android.content.res.Resources
 import android.content.Context
+import android.content.res.Resources
 import androidx.compose.ui.graphics.Color
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.GuestCreditState
