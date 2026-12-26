@@ -128,6 +128,7 @@ fun PaiSheet(
                         content(control)
                         if (scrolls) Spacer(Modifier.height(16.dp))
                     }
+                    if (board != null) SheetNotice(board, key)
                     if (footer != null) {
                         Column(
                             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
@@ -136,7 +137,6 @@ fun PaiSheet(
                         }
                     }
                 }
-                if (board != null) PaiSnackbarHost(board, Modifier.align(Alignment.BottomCenter), sheet = key)
             }
         }
     }

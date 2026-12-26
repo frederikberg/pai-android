@@ -1,15 +1,20 @@
 package com.frederikberg.pai.ui.kit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * A filled text field. The text lives in [state], which the screen owns (`rememberTextFieldState()`), so no letter
@@ -121,8 +128,11 @@ fun PaiField(
                 }
             }
         }
+    val interactions = interactionSource ?: remember { MutableInteractionSource() }
+    val requester = remember { BringIntoViewRequester() }
+    if (singleLine) KeepWholeFieldInView(interactions, requester)
     val described =
-        modifier.fillMaxWidth().semantics {
+        modifier.fillMaxWidth().bringIntoViewRequester(requester).semantics {
             contentDescription = label ?: placeholder
             if (error != null) error(error)
         }
@@ -144,7 +154,7 @@ fun PaiField(
                 textStyle = style,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onKeyboardAction,
-                interactionSource = interactionSource,
+                interactionSource = interactions,
                 cursorBrush = SolidColor(colors.accentText),
                 decorator = decorator,
             )
@@ -163,7 +173,7 @@ fun PaiField(
                     } else {
                         TextFieldLineLimits.MultiLine(maxHeightInLines = lines)
                     },
-                interactionSource = interactionSource,
+                interactionSource = interactions,
                 cursorBrush = SolidColor(colors.accentText),
                 outputTransformation = outputTransformation,
                 decorator = decorator,
@@ -176,6 +186,28 @@ fun PaiField(
                 color = colors.red.text,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp),
             )
+        }
+    }
+}
+
+/**
+ * Scrolls the filled box as a whole into view while the field has the focus, again as the keyboard comes up: by itself
+ * a list only keeps the line with the cursor in view and cuts the box around it.
+ */
+@Composable
+private fun KeepWholeFieldInView(
+    interactions: InteractionSource,
+    requester: BringIntoViewRequester,
+) {
+    val focused by interactions.collectIsFocusedAsState()
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val board = LocalNoticeBoard.current
+    LaunchedEffect(focused, density, board) {
+        // A message inside a sheet takes room from the field just as the keyboard does.
+        if (focused) {
+            snapshotFlow { keyboard.getBottom(density) to board?.messageHeight }
+                .collectLatest { requester.bringIntoView() }
         }
     }
 }

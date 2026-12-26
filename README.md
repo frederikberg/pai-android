@@ -169,4 +169,5 @@ a release is cut.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The bundled fonts, Google Sans Flex and Google Sans Code, are under the SIL Open Font License
+([licenses](licenses)); the icons are Material Symbols by Google, Apache License 2.0.

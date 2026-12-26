@@ -56,7 +56,7 @@ fun AppGraph.serviceHealth(connection: Connection): ServiceHealth =
     }
 
 /** Keeps "1 late" together when the line wraps. */
-private const val NO_BREAK = '\u00A0'
+private const val NO_BREAK = "\u00A0"
 
 /** The line of an app in words, each part in its colour. */
 @Composable
@@ -74,7 +74,7 @@ fun StatusLine.text(): AnnotatedString {
                     StatusTone.Late -> colors.red.text
                 }
             withStyle(SpanStyle(color = color)) {
-                append(if (part is StatusPart.Words) part.text else part.words(context).replace(' ', NO_BREAK))
+                append(if (part is StatusPart.Words) part.text else part.words(context).replaceFirst(" ", NO_BREAK))
             }
         }
     }

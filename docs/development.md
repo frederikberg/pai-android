@@ -281,6 +281,20 @@ write their PNGs under `app/build/outputs/roborazzi/`, but only from the record 
 look at, not compared against a baseline. `tooling/screenshots.sh` re-records them and copies them
 to `docs/images/`.
 
+## The look
+
+`ui/theme` holds the colours (`PaiColors.current`), type (`PaiType`) and radii (`PaiShapes`), `ui/kit` the parts every
+screen is made of. A screen is a `PaiScaffold` with a `FirstScreenBar` or a `PushedBar`; it touches no window inset
+and no keyboard height itself. `LookGuardTest` refuses outlined boxes, stock chips and icons, endless animations,
+wallpaper colours and keyboard room outside those parts; `src/test/resources/old-look/<package>.txt` lists the files
+that still hold one.
+
+- `tooling/add-icon.sh <name> [fill]` adds a Material Symbols icon as `ic_<name>.xml`.
+- `recordScreen(name) { … }` in a test with `createEmptyComposeRule()` records a screen in light, in dark and with
+  large text on a narrow phone, sheets and menus included.
+- `adb shell am start -n com.frederikberg.pai/.debug.PartsActivity` shows the parts in motion on a device (debug
+  builds).
+
 ## Fixture mode
 
 A debug build started with the launch flag serves sample data from `:kit` instead of reaching a server:
