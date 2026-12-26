@@ -229,6 +229,9 @@ rejected credential).
   `TodoReminders.kt` and `TodoRepeats.kt`; each is one change that is said with an Undo. A reminder's moment is computed on
   the phone from what it was set as, so it moves with the day before the server answers. The sheets that choose a value
   (`todos/pick/`) hold no store and serve adding and changing several as well.
+- **History** (`TodoHistory`, `TodoHistoryLines`, `sheet/TodoHistorySheet.kt`) reads `GET /todos/changes` while its
+  sheet is open and keeps nothing on the phone. `TodoHistoryLines` turns a change's events into typed lines the app puts
+  into words. Undo is the store's `undo`; the change that made the todo has none, its menu deletes it.
 - **A description** is saved with the hash of the text it was written over (`saveBody`). While a save waits in the queue
   a newer text takes its place; one the server refuses because the text changed elsewhere waits in `TodosState.unsaved`,
   on disk, until the person keeps theirs or takes the other. The server's answer to a change carries no description,

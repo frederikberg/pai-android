@@ -258,7 +258,7 @@ private fun DayHeading(
     }
 }
 
-private fun DaySpan.words(
+internal fun DaySpan.words(
     context: Context,
     today: LocalDate,
 ): String {

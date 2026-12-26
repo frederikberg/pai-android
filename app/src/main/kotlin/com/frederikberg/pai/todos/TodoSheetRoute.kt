@@ -100,6 +100,7 @@ import com.frederikberg.pai.todos.sheet.SessionPickSheet
 import com.frederikberg.pai.todos.sheet.SubtaskLine
 import com.frederikberg.pai.todos.sheet.TodoAct
 import com.frederikberg.pai.todos.sheet.TodoFileViewer
+import com.frederikberg.pai.todos.sheet.TodoHistoryHost
 import com.frederikberg.pai.todos.sheet.TodoSheet
 import com.frederikberg.pai.todos.sheet.TodoSheetActions
 import com.frederikberg.pai.todos.sheet.TodoSheetUi
@@ -622,6 +623,7 @@ private fun Choices(
             PastDaySheet(stringResource(R.string.todos_one_done_earlier), today, { day ->
                 say(store.doneOn(todo, day), R.string.todos_said_done_on, TodoWords.day(context, day, today))
             }, close)
+        Choice.History -> TodoHistoryHost(graph, connection, ui, state, close)
     }
 }
 

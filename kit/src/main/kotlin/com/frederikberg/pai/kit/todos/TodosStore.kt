@@ -669,13 +669,16 @@ class TodosStore(
 
     /**
      * Takes back the change [changeId]: one still waiting on the phone leaves the queue, one the server applied
-     * is undone there. A refusal (something changed since) is said as a notice.
+     * is undone there. A refusal (something changed since) is answered, and unless [say] is off, said as a notice.
      */
-    suspend fun undo(changeId: String) {
-        if (withdraw(changeId)) return
+    suspend fun undo(
+        changeId: String,
+        say: Boolean = true,
+    ): ApiError? {
+        if (withdraw(changeId)) return null
         // Being sent right now: wait for that send to end, then decide again.
         sending.withLock { }
-        if (withdraw(changeId)) return
+        if (withdraw(changeId)) return null
         try {
             val answer = remote.undo(changeId, newId())
             val ops = synchronized(guard) { recent[changeId] }.orEmpty()
@@ -692,8 +695,10 @@ class TodosStore(
             }
             readAgain()
         } catch (e: ApiError) {
-            _state.update { it.copy(notice = e.userMessage) }
+            if (say) _state.update { it.copy(notice = e.userMessage) }
+            return e
         }
+        return null
     }
 
     /** Takes a change that has not reached the server out of the queue; false when it is not waiting there. */

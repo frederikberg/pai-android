@@ -100,7 +100,21 @@ data class TodoSheetUi(
 }
 
 /** The things of a todo that are chosen on a sheet of their own. */
-enum class Choice { When, Reminders, Reminder, Tags, Deadline, Horizon, Repeat, Length, List, Parent, Session, DoneOn }
+enum class Choice {
+    When,
+    Reminders,
+    Reminder,
+    Tags,
+    Deadline,
+    Horizon,
+    Repeat,
+    Length,
+    List,
+    Parent,
+    Session,
+    DoneOn,
+    History,
+}
 
 /** What the menu of a todo does at once. */
 enum class TodoAct { Desk, MoveOut, Encrypt, Decrypt, Duplicate, Share, Skip, Drop, Delete, Restore, Reopen }
@@ -238,7 +252,7 @@ private fun Head(
             Tick(ui.row, ui.canChange, { if (acts.onTick(ui.row)) sheet.close() }, size = 28.dp)
         }
         Title(ui, acts.onRename, Modifier.weight(1f).padding(start = 14.dp, top = 12.dp, bottom = 6.dp))
-        if (ui.canWrite) MoreButton(Modifier.testTag(TodosTags.SHEET_MORE)) { TodoMenu(ui, acts, sheet) }
+        MoreButton(Modifier.testTag(TodosTags.SHEET_MORE)) { TodoMenu(ui, acts, sheet) }
     }
 }
 
@@ -380,6 +394,7 @@ private fun PaiMenuScope.TodoMenu(
         }
         act(R.string.todos_one_duplicate, PaiIcons.contentCopy, TodoAct.Duplicate)
     }
+    choose(R.string.todos_history, PaiIcons.history, Choice.History)
     if (todo.number != null) act(R.string.todos_one_share, PaiIcons.iosShare, TodoAct.Share)
     if (may) {
         if (open) {
