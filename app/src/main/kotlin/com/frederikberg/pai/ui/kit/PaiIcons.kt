@@ -97,7 +97,6 @@ object PaiIcons {
     val playArrow = R.drawable.ic_play_arrow
     val playArrowFill = R.drawable.ic_play_arrow_fill
     val psychology = R.drawable.ic_psychology
-    val playlistRemove = R.drawable.ic_playlist_remove
     val radioButtonUnchecked = R.drawable.ic_radio_button_unchecked
     val refresh = R.drawable.ic_refresh
     val repeat = R.drawable.ic_repeat
@@ -125,6 +124,7 @@ object PaiIcons {
     val undo = R.drawable.ic_undo
     val unfoldMore = R.drawable.ic_unfold_more
     val visibility = R.drawable.ic_visibility
+    val volumeOff = R.drawable.ic_volume_off
     val volumeUp = R.drawable.ic_volume_up
     val warning = R.drawable.ic_warning
     val wbSunny = R.drawable.ic_wb_sunny
