@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Todos opens on the page you were on last, with a row for each todo that shows its day, tags, subtasks, reminder and
+  repeat, and the desk above it. Adding stays open for the next todo and shows what will be saved; several todos can be
+  chosen and ticked, planned, moved, tagged or deleted at once, with one Undo. Home says how many are for today.
 - Home greets by name, says in a line what goes on in each app, and has one place to ask something, by typing or by voice.
 - A navigation bar with Home and up to three of your first apps, one tap from each other; each keeps its place. Inside any other page the Apps button opens a sheet with every app, and Back returns to the page.
 - "Alarm", "New todo" and "Ultra-fast" as tiles for Android's Quick Settings, and as entries of a long press on the app icon.
