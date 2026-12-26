@@ -32,6 +32,8 @@ import com.frederikberg.pai.ui.kit.PaiSheet
 import com.frederikberg.pai.ui.kit.PushedBar
 import com.frederikberg.pai.ui.kit.RowOpens
 import com.frederikberg.pai.ui.kit.SectionLabel
+import com.frederikberg.pai.ui.kit.StateDot
+import com.frederikberg.pai.ui.theme.PaiColors
 
 // What the pages of Todos open that is built apart from them. Each is replaced by its own file; the signature stays.
 
@@ -115,6 +117,9 @@ fun TodosSettingsScreen(
     page: String?,
     nav: AppNavigator,
 ) {
+    val store = remember(graph, connection) { graph.todosStore(connection) }
+    val state by store.state.collectAsState()
+    val attention = state.me?.calendarAttention == true
     PaiScaffold(topBar = { PushedBar(stringResource(R.string.todos_settings_title), nav::back) }) { free ->
         Column(Modifier.padding(free).padding(horizontal = 16.dp)) {
             PaiGroup {
@@ -122,7 +127,11 @@ fun TodosSettingsScreen(
                     stringResource(R.string.todos_cal_title),
                     Modifier.testTag(TodosTags.CALENDAR),
                     leading = { PaiIcon(PaiIcons.calendarMonth, null) },
-                    second = stringResource(R.string.todos_cal_entry_hint),
+                    second =
+                        stringResource(
+                            if (attention) R.string.todos_cal_entry_attention else R.string.todos_cal_entry_hint,
+                        ),
+                    trailing = { if (attention) StateDot(PaiColors.current.red.solid) },
                     opens = RowOpens.Place,
                     onClick = { nav.open(Route.TodosCalendar) },
                 )
