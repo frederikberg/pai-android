@@ -233,7 +233,15 @@ fun PaiRow(
         val beforeMarks = if (below) valueWidth + 8.dp.roundToPx() else 0
         val marksPart = part(Part.Marks)
         val marksShareLine = below && marksPart != null && beforeMarks <= textWidth / 2
-        val marksBox = marksPart.within(if (marksShareLine) textWidth - beforeMarks else textWidth)
+        // Beside a value the marks keep to the title's column, as the second line does, or they run into it.
+        val marksBox =
+            marksPart.within(
+                when {
+                    marksShareLine -> textWidth - beforeMarks
+                    below -> textWidth
+                    else -> lineWidth
+                },
+            )
 
         val small = 4.dp.roundToPx()
         var y = titleBox.height
