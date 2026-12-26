@@ -208,7 +208,7 @@ fun TodosRoute(
                     more = answer.cursor != null,
                     refreshing = refreshing,
                     queued = state.queued.takeIf { answer.failed || it > QUIET_QUEUE } ?: 0,
-                    canAdd = if (list != null) list.canWrite else lists.any { it.canWrite },
+                    canAdd = if (list != null) list.canWrite else lists.isEmpty() || lists.any { it.canWrite },
                     readOnlyList = list != null && !list.canWrite,
                     today = view?.builtin == "today",
                     list = list != null,
