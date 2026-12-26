@@ -20,6 +20,7 @@ import com.frederikberg.pai.ui.kit.PaiTime
 import com.frederikberg.pai.ui.kit.SectionLabel
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 object DevicePageTags {
@@ -103,7 +104,7 @@ fun NotificationDevicePage(
     )
     device.sleep?.let {
         PageIntro(
-            stringResource(R.string.settings_device_sleep, it.start, it.end),
+            stringResource(R.string.settings_device_sleep, clockOf(it.start), clockOf(it.end)),
             Modifier.padding(top = 8.dp).testTag(DevicePageTags.SLEEP),
         )
     }
@@ -141,3 +142,7 @@ fun pauseLabel(preset: PausePreset): String {
             .toInstant()
     return stringResource(preset.label, PaiTime.clock(LocalContext.current, morning))
 }
+
+/** The server's "22:00" as the phone writes a clock. */
+@Composable
+private fun clockOf(time: String): String = sleepClock(LocalContext.current, LocalTime.parse(time).toSecondOfDay() / 60)
