@@ -337,7 +337,14 @@ private fun Choices(
             it,
             style = PaiType.body2,
             color = PaiColors.current.on2,
-            modifier = Modifier.padding(horizontal = 16.dp).testTag(NewSessionTags.START_NOTE),
+            modifier =
+                Modifier
+                    .padding(
+                        start = 16.dp,
+                        top = 8.dp,
+                        end = 16.dp,
+                        bottom = 14.dp,
+                    ).testTag(NewSessionTags.START_NOTE),
         )
     }
 }
