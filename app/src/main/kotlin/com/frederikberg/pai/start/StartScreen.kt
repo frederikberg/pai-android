@@ -157,5 +157,5 @@ private fun greeting(state: StartUiState): String {
     return state.name?.let { stringResource(R.string.start_greeting_name, words, it) } ?: words
 }
 
-private val MORNING = 5..10
-private val AFTERNOON = 11..17
+private val MORNING = 5..11
+private val AFTERNOON = 12..17

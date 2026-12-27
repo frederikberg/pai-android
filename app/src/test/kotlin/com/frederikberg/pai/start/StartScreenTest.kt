@@ -132,6 +132,23 @@ class StartScreenTest {
     }
 
     @Test
+    fun theGreetingTurnsAtNoon() {
+        var state by mutableStateOf(home.copy(name = null))
+        compose.recordScreen(
+            "home-greeting",
+            looks = listOf(Look.Light),
+            prepare = {
+                state = state.copy(now = state.now.withHour(11))
+                waitForIdle()
+                onNodeWithText("Good morning").assertExists()
+                state = state.copy(now = state.now.withHour(12))
+                waitForIdle()
+                onNodeWithText("Good afternoon").assertExists()
+            },
+        ) { Home(state) }
+    }
+
+    @Test
     fun theAppsSheetOffersEveryAppOverAnyScreen() {
         compose.recordScreen("apps-sheet") {
             PaiScaffold { }
