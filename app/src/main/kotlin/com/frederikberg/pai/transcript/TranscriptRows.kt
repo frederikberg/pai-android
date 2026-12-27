@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -37,12 +38,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -53,6 +56,7 @@ import com.frederikberg.pai.attachments.FileChip
 import com.frederikberg.pai.attachments.sentAsLabel
 import com.frederikberg.pai.kit.composer.PendingState
 import com.frederikberg.pai.kit.dictation.SttKind
+import com.frederikberg.pai.kit.dictation.SttSegment
 import com.frederikberg.pai.kit.dictation.TakeText
 import com.frederikberg.pai.kit.markdown.InlineParser
 import com.frederikberg.pai.kit.markdown.tables
@@ -309,6 +313,29 @@ private fun BubbleBox(
 private const val MIC_ID = "dictated-mic"
 
 /**
+ * The microphone a dictation marker is drawn as, scaled with the reader's text size. It sits slightly below the
+ * middle of the line's box: on the middle of the lower-case words, not of the ascenders and descenders.
+ */
+private fun dictatedMic(ink: Color, micSize: Dp): InlineTextContent =
+    InlineTextContent(Placeholder(1.1.em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
+        PaiIcon(Sign.Dictate.icon, null, Modifier.offset(y = micSize * 0.15f), tint = ink, size = micSize)
+    }
+
+/** Appends a message split around its dictation markers: the words as [appendText] draws them, each marker as the microphone. */
+private fun AnnotatedString.Builder.appendSttSegments(
+    segments: List<SttSegment>,
+    dictated: String,
+    appendText: AnnotatedString.Builder.(String) -> Unit,
+) {
+    for (segment in segments) {
+        when (segment.kind) {
+            SttKind.Text -> appendText(segment.text)
+            SttKind.Dictated -> appendInlineContent(MIC_ID, dictated)
+        }
+    }
+}
+
+/**
  * The words of the person's own message: each dictation marker drawn as a microphone sign, the rest as text with
  * its links. The sign scales with the reader's text size and TalkBack reads "dictated" where it stands; the text
  * segments joined read exactly as the message without its markers, so a search mark lands at the same place.
@@ -330,24 +357,16 @@ private fun BubbleText(
     val dictated = stringResource(R.string.transcript_dictated)
     val open by rememberUpdatedState(onLink)
     val density = LocalDensity.current
+    val micSize = with(density) { 14.sp.toDp() }
     val text =
         remember(segments, ink, colors, mono, dictated) {
             buildAnnotatedString {
-                for (segment in segments) {
-                    when (segment.kind) {
-                        SttKind.Text -> append(styled(InlineParser.links(segment.text), ink, colors, mono) { open(it) })
-                        SttKind.Dictated -> appendInlineContent(MIC_ID, dictated)
-                    }
+                appendSttSegments(segments, dictated) { words ->
+                    append(styled(InlineParser.links(words), ink, colors, mono) { open(it) })
                 }
             }
         }
-    val micSize = with(density) { 14.sp.toDp() }
-    val mic =
-        remember(ink, dictated, micSize) {
-            InlineTextContent(Placeholder(1.1.em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
-                PaiIcon(Sign.Dictate.icon, null, tint = ink, size = micSize)
-            }
-        }
+    val mic = remember(ink, micSize) { dictatedMic(ink, micSize) }
     ReaderText(text, PaiType.body, color = ink, inlineContent = mapOf(MIC_ID to mic))
 }
 
@@ -602,24 +621,12 @@ private fun PendingText(
     }
     val dictated = stringResource(R.string.transcript_dictated)
     val density = LocalDensity.current
+    val micSize = with(density) { 14.sp.toDp() }
     val annotated =
         remember(segments, dictated) {
-            buildAnnotatedString {
-                for (segment in segments) {
-                    when (segment.kind) {
-                        SttKind.Text -> append(segment.text)
-                        SttKind.Dictated -> appendInlineContent(MIC_ID, dictated)
-                    }
-                }
-            }
+            buildAnnotatedString { appendSttSegments(segments, dictated) { append(it) } }
         }
-    val micSize = with(density) { 14.sp.toDp() }
-    val mic =
-        remember(ink, dictated, micSize) {
-            InlineTextContent(Placeholder(1.1.em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
-                PaiIcon(Sign.Dictate.icon, null, tint = ink, size = micSize)
-            }
-        }
+    val mic = remember(ink, micSize) { dictatedMic(ink, micSize) }
     Text(
         annotated,
         style = PaiType.body.written,
