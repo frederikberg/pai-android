@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 import com.frederikberg.pai.R
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHue
+import com.frederikberg.pai.ui.theme.PaiHueColors
+import com.frederikberg.pai.ui.theme.PaiTokens
 
 /**
  * The hues of the shared vocabulary of signs. [paiHue] is the hue of this app's own colours that draws it; a neutral
@@ -29,6 +31,9 @@ enum class SignHue(
     Grey("grey", PaiHue.Grey),
     Neutral("neutral", null),
 }
+
+/** The colours a sign draws with on a quiet surface: its hue's own, or the grey of the words around it when neutral. */
+fun SignHue.drawn(tokens: PaiTokens): PaiHueColors = paiHue?.let { tokens.hue(it) } ?: tokens.grey
 
 /**
  * The one table of what each thing is called, which icon draws it and which hue it has, on every screen, tile and

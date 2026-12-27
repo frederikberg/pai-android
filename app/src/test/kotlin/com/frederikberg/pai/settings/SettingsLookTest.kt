@@ -311,14 +311,21 @@ class SettingsLookTest {
     @Test
     fun help() {
         val document = ContractJson.decodeFromString(HelpDocument.serializer(), SettingsFixtures.HELP)
-        compose.recordScreen(
-            "settings-help",
-            prepare = { onNodeWithTag(HelpTags.entry("state-working"), useUnmergedTree = false).performClick() },
-        ) {
+        val page: @Composable () -> Unit = {
             SettingsPageFrame("Help", null, {}) {
                 HelpPage(HelpState(document = document), HelpStore.sections(document.sections, guest), {}, {})
             }
         }
+        compose.recordScreen(
+            "settings-help",
+            prepare = { onNodeWithTag(HelpTags.entry("state-working"), useUnmergedTree = false).performClick() },
+            content = page,
+        )
+        compose.recordScreen(
+            "settings-help-end",
+            prepare = { repeat(4) { onRoot().performTouchInput { swipeUp() } } },
+            content = page,
+        )
     }
 
     @Test

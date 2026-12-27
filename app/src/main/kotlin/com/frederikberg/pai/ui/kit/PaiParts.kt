@@ -245,20 +245,21 @@ fun ReportProblemEntry(
 ) {
     val header = LocalAppHeader.current
     val sheet = LocalPaiSheet.current
-    val amber = PaiColors.current.amber
+    val drawn = Sign.ReportProblem.hue.drawn(PaiColors.current)
     val report = { header?.onReportProblem?.invoke(sessionId) ?: Unit }
     PaiRow(
         title = stringResource(R.string.kit_report_problem),
         modifier = modifier,
         leading = {
             if (squareIcon) {
-                IconSquare(Sign.ReportProblem.filled, PaiHue.Amber, size = 32.dp)
+                IconSquare(Sign.ReportProblem.filled, drawn, size = 32.dp)
             } else {
-                PaiIcon(Sign.ReportProblem.filled, null, tint = amber.text)
+                PaiIcon(Sign.ReportProblem.filled, null, tint = drawn.text)
             }
         },
         second = if (header?.reportWaiting == true) stringResource(R.string.kit_report_waiting) else null,
-        trailing = { if (header?.reportWaiting == true) StateDot(amber.solid) },
+        // A report still waiting is a state, not the sign: the dot keeps its own amber.
+        trailing = { if (header?.reportWaiting == true) StateDot(PaiColors.current.amber.solid) },
         opens = RowOpens.Place,
         onClick = onClick ?: { sheet?.close(report) ?: report() },
     )

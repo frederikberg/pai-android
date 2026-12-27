@@ -8,6 +8,7 @@ import com.frederikberg.pai.R
 import com.frederikberg.pai.quickactions.QuickSettingsTile
 import com.frederikberg.pai.ui.kit.Sign
 import com.frederikberg.pai.ui.kit.SignHue
+import com.frederikberg.pai.ui.kit.drawn
 import com.frederikberg.pai.ui.theme.PaiTokens
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -16,6 +17,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,6 +90,26 @@ class SignsTest {
                 assertEquals("${hue.id} $mode", hues.getValue(hue.id).jsonObject.text(mode), hex(drawn))
             }
         }
+    }
+
+    @Test
+    fun `a sign draws in its hue's colours, a neutral one in the grey of the words`() {
+        assertEquals(PaiTokens.Light.grey, SignHue.Neutral.drawn(PaiTokens.Light))
+        assertEquals(PaiTokens.Dark.grey, SignHue.Neutral.drawn(PaiTokens.Dark))
+        assertEquals(PaiTokens.Light.amber, SignHue.Amber.drawn(PaiTokens.Light))
+        assertNotEquals(PaiTokens.Light.amber, Sign.ReportProblem.hue.drawn(PaiTokens.Light))
+        assertNotEquals(PaiTokens.Dark.amber, Sign.ReportProblem.hue.drawn(PaiTokens.Dark))
+    }
+
+    @Test
+    fun `report a problem draws in its sign's hue, not a colour literal`() {
+        val menu = File("src/main/kotlin/com/frederikberg/pai/ui/kit/PaiMenu.kt").readText()
+        assertFalse("PaiMenu.kt names a colour literal", Regex("amber", RegexOption.IGNORE_CASE).containsMatchIn(menu))
+        val parts = File("src/main/kotlin/com/frederikberg/pai/ui/kit/PaiParts.kt").readText()
+        val entry = Regex("fun ReportProblemEntry\\(.*?\\n\\}", RegexOption.DOT_MATCHES_ALL).find(parts)?.value
+        assertNotNull("ReportProblemEntry not found in PaiParts.kt", entry)
+        assertFalse("the icon square names a hue literal", entry!!.contains("PaiHue.Amber"))
+        assertFalse("the icon tint names a colour literal", entry.contains("amber.text"))
     }
 
     @Test

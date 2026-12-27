@@ -330,24 +330,29 @@ fun IconSquare(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
 ) {
-    val colors = PaiColors.current.hue(hue)
-    val fieldHigh = PaiColors.current.fieldHigh
+    val tokens = PaiColors.current
+    val colors = tokens.hue(hue)
+    // The grey square is the field colour, which it may stand on.
+    val container =
+        if (hue == PaiHue.Grey && LocalPaiTone.current == PaiTone.Field) tokens.fieldHigh else colors.container
+    IconSquare(icon, colors.copy(container = container), modifier, size)
+}
+
+/** The same square in colours already resolved, so a sign draws in its own hue's, not a literal's. */
+@Composable
+fun IconSquare(
+    icon: Int,
+    colors: PaiHueColors,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+) {
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
                 .size(size)
                 .clip(RoundedCornerShape(size * 0.32f))
-                // The grey square is the field colour, which it may stand on.
-                .background(
-                    if (hue == PaiHue.Grey &&
-                        LocalPaiTone.current == PaiTone.Field
-                    ) {
-                        fieldHigh
-                    } else {
-                        colors.container
-                    },
-                ),
+                .background(colors.container),
     ) { PaiIcon(icon, null, tint = colors.text, size = size * 0.6f) }
 }
 
