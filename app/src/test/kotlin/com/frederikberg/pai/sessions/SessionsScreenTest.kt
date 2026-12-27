@@ -1,9 +1,11 @@
 package com.frederikberg.pai.sessions
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -105,10 +107,10 @@ class SessionsScreenTest {
         show()
 
         compose.onNodeWithText("Plan the garden").assertIsDisplayed()
-        compose.onNodeWithText("Working").assertIsDisplayed()
-        compose.onNodeWithText("Waiting on you").assertIsDisplayed()
-        // No counts and no tokens in the list.
-        compose.onNodeWithText("18k", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Working", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Waiting on you", substring = true).assertIsDisplayed()
+        // The tokens figure sits in every row beside what the session is doing.
+        compose.onAllNodesWithText("18k", substring = true).assertCountEquals(3)
 
         compose.onNodeWithTag(SessionsTags.row("venue")).performClick()
         compose.onNodeWithTag(SessionsTags.row("old")).performTouchInput { longClick() }

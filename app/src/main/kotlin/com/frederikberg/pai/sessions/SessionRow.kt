@@ -90,11 +90,13 @@ fun SessionRow(
             momentOf(SessionRows.activityAt(session))?.let { PaiTime.moment(context, it, now) }
         }
     val preview = SessionRows.preview(session)
+    val tokens = SessionRows.tokens(session.sessionTokens)
     val closed = dot == Dot.Closed
     val pinned = session.pinnedAt != null
     val hidden = session.hiddenAt != null
     val pinnedWords = stringResource(R.string.sessions_pinned)
     val hiddenWords = stringResource(R.string.sessions_hidden_mark)
+    val tokensWords = tokens?.let { stringResource(R.string.sessions_tokens_alt, it) }
     val large = isLargeText()
     val line: AnnotatedString? =
         when (dot) {
@@ -120,10 +122,25 @@ fun SessionRow(
                 val inWords = dot != Dot.Done && dot != Dot.Closed && (saysWaiting || dot != Dot.Blocked)
                 if (inWords && line != null) append(line + AnnotatedString(apart))
                 append(time)
+                if (tokens != null) {
+                    append(AnnotatedString(apart))
+                    withStyle(SpanStyle(color = colors.on3)) { append(tokens) }
+                }
                 if (!inWords && line != null) append(AnnotatedString(apart) + line)
             }
         } else {
             line
+        }
+    val value =
+        if (large) {
+            null
+        } else {
+            when {
+                time != null && tokens != null -> time + apart + tokens
+                time != null -> time
+                tokens != null -> tokens
+                else -> null
+            }
         }
     PaiRow(
         title = AnnotatedString(sessionName(session)).marked(LocalSearchWords.current),
@@ -135,6 +152,7 @@ fun SessionRow(
                         Sign.Ultrafast.title.takeIf { session.kind == SessionKind.Ultrafast },
                         pinnedWords.takeIf { pinned },
                         hiddenWords.takeIf { hidden },
+                        tokensWords,
                     ).joinToString(", ")
             },
         leading = { SessionDot(session.displayState) },
@@ -146,7 +164,7 @@ fun SessionRow(
         second = second,
         // What the session is doing is read in full; its first words are only a hint and take one line.
         secondLines = if (dot == Dot.Done || dot == Dot.Closed || !saysWaiting) 1 else Int.MAX_VALUE,
-        value = time.takeUnless { large },
+        value = value,
         atFirstLine = true,
         // A session is never both pinned and hidden: hiding unpins it.
         titleIcon = if (pinned) PaiIcons.keepFill else Sign.HideSession.icon.takeIf { hidden },
