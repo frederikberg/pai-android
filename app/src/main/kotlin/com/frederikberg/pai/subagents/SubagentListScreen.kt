@@ -21,6 +21,7 @@ import com.frederikberg.pai.AppGraph
 import com.frederikberg.pai.R
 import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.settings.parseIsoInstant
 import com.frederikberg.pai.kit.subagents.SubagentListState
 import com.frederikberg.pai.kit.subagents.subagentLabel
@@ -67,7 +68,7 @@ fun SubagentListRoute(
     LaunchedEffect(store, agents) { agents?.let { store.noteParentAgentsCount(it) } }
     SubagentListScreen(
         state = state,
-        parentTitle = parent?.let { it.title ?: it.initialMessage },
+        parentTitle = parent?.let { SessionRows.ownTitle(it) },
         onOpen = { nav.openSession(it.id) },
         onLoadMore = { store.loadMore() },
         onBack = nav::back,

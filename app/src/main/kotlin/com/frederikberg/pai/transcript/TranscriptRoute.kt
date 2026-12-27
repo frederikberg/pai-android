@@ -30,10 +30,10 @@ import com.frederikberg.pai.contract.DisplayState
 import com.frederikberg.pai.contract.ForkResponse
 import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.kit.api.ForkAction
-import com.frederikberg.pai.kit.dictation.TakeText
 import com.frederikberg.pai.kit.nav.DeepLink
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.session.Connection
+import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.settings.SettingsPage
 import com.frederikberg.pai.kit.transcript.DeliveryProblem
 import com.frederikberg.pai.kit.transcript.Jump
@@ -128,14 +128,7 @@ fun TranscriptRoute(
     val onShowAll: (String) -> Unit = { key -> nav.open(Route.FullText(id, key)) }
     val sessionActions = remember(connection) { SessionActions(graph, connection) }
     val header = SessionHeader.of(session, state.status, state.sessionTokens)
-    val title =
-        session?.title?.takeIf { it.isNotBlank() }
-            ?: session
-                ?.initialMessage
-                ?.takeIf { it.isNotBlank() }
-                ?.let(TakeText::sttMarkersStripped)
-                ?.takeIf { it.isNotBlank() }
-            ?: stringResource(R.string.transcript_title)
+    val title = session?.let { SessionRows.ownTitle(it) } ?: stringResource(R.string.transcript_title)
 
     val running = header.displayState == DisplayState.Working || (header.displayState == null && state.processing)
     val turnBegan = remember(state.rows) { state.rows.lastOrNull { it is TranscriptRow.Bubble }?.at }

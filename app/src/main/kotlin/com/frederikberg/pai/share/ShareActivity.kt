@@ -34,6 +34,7 @@ import com.frederikberg.pai.kit.drafts.PickedFile
 import com.frederikberg.pai.kit.net.ApiError
 import com.frederikberg.pai.kit.session.Connection
 import com.frederikberg.pai.kit.session.SessionState
+import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.todos.createShared
 import com.frederikberg.pai.kit.todos.sharedTodoTitle
 import com.frederikberg.pai.settings.sleepStore
@@ -84,7 +85,7 @@ class ShareActivity : ComponentActivity() {
                         .listSessions(limit = SESSION_LIMIT)
                         .sessions
                         .filter { NotDrivable.of(it).let { stop -> stop == null || stop == NotDrivable.Resume } }
-                        .map { ShareTarget(it.id, it.title ?: it.initialMessage ?: it.id) }
+                        .map { ShareTarget(it.id, SessionRows.ownTitle(it) ?: it.id) }
             } catch (e: ApiError) {
                 sessions = emptyList()
                 error = e.userMessage
