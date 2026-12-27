@@ -48,6 +48,7 @@
     <string name="sessions_group_today">Today</string>
     <string name="sessions_group_earlier">Earlier</string>
     <string name="sessions_line">%1$s · %2$s</string>
+    <string name="sessions_tokens_alt">%1$s tokens</string>
 
     <string name="sessions_swipe_pin">Pin</string>
     <string name="sessions_swipe_unpin">Unpin</string>
