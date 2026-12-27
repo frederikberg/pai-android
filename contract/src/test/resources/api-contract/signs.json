@@ -600,7 +600,7 @@
       "web": "message-square-warning",
       "ios": "exclamationmark.bubble",
       "android": "feedback",
-      "hue": "amber"
+      "hue": "neutral"
     },
     {
       "id": "plan-alert",

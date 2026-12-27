@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - App colours follow the shared table: Notes amber, Me rose, Memory violet, ARC indigo, Scheduled sky, Canteen
-  green, Browser blue, Map teal, Trainer fuchsia, Footprint green.
+  green, Browser blue, Map teal, Trainer fuchsia, Footprint green. "Report a problem" is neutral rather than amber,
+  which read as a warning.
 
 ## [0.13.0] - 2026-12-27
 
