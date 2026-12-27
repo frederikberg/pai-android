@@ -276,7 +276,7 @@ class ConversationLooksTest {
         compose.recordScreen(
             "activity",
             prepare = { onNodeWithTag(ActivityTags.step(run.steps.first().key)).performClick() },
-        ) { ActivitySheet(run, false, sheet) {} }
+        ) { ActivitySheet(listOf(run), run.key, false, sheet) {} }
     }
 
     @Test
@@ -291,7 +291,7 @@ class ConversationLooksTest {
         compose.recordScreen(
             "activity_change",
             prepare = { onNodeWithTag(ActivityTags.step(run.steps.first { it.added > 0 }.key)).performClick() },
-        ) { ActivitySheet(run, false, sheet) {} }
+        ) { ActivitySheet(listOf(run), run.key, false, sheet) {} }
     }
 
     @Test

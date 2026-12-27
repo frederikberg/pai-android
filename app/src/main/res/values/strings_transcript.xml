@@ -108,6 +108,9 @@
     <string name="transcript_step_note">Note</string>
     <string name="transcript_step_failed">%s · did not work</string>
     <string name="transcript_step_took">Answered after %s</string>
+    <string name="transcript_sheet_wrote">PAI wrote</string>
+    <string name="transcript_sheet_asked">PAI asked you something</string>
+    <string name="transcript_sheet_answered">Answered</string>
     <string name="transcript_step_open">Open</string>
     <string name="transcript_step_closed">Closed</string>
     <string name="transcript_show_all">Show all</string>

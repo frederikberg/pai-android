@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,10 +54,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.frederikberg.pai.R
+import com.frederikberg.pai.kit.transcript.ActivitySheetContent
 import com.frederikberg.pai.kit.transcript.ActivityStep
 import com.frederikberg.pai.kit.transcript.ActivitySummary
 import com.frederikberg.pai.kit.transcript.CardBody
+import com.frederikberg.pai.kit.transcript.FollowLatch
 import com.frederikberg.pai.kit.transcript.RowBounds
+import com.frederikberg.pai.kit.transcript.SheetEntry
 import com.frederikberg.pai.kit.transcript.StepKind
 import com.frederikberg.pai.kit.transcript.StepPart
 import com.frederikberg.pai.kit.transcript.TranscriptRow
@@ -71,8 +77,11 @@ import com.frederikberg.pai.ui.markdown.ReaderText
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiShapes
 import com.frederikberg.pai.ui.theme.PaiType
+import com.frederikberg.pai.ui.theme.written
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 object ActivityTags {
@@ -80,6 +89,8 @@ object ActivityTags {
     const val SHEET = "activity-sheet"
     const val COPY = "activity-copy"
     const val SHOW_ALL = "activity-show-all"
+    const val STEPS = "activity-steps"
+    const val BETWEEN = "activity-between"
 
     fun step(key: String) = "activity-step-$key"
 }
@@ -225,17 +236,65 @@ class BodyActions(
     val onLink: (String) -> Unit,
 )
 
-/** "What PAI did": the steps of one run, each opening in place to what it holds, one at a time. */
+/**
+ * "What PAI did": the steps of one run, each opening in place to what it holds, one at a time. Opened on
+ * the newest work of a running turn it follows it: new steps come in open and in view, across what PAI
+ * writes in between, until the reader scrolls away or opens or closes a step herself. From then on
+ * nothing she sees moves; scrolling back to the end follows again.
+ */
 @Composable
 fun ActivitySheet(
-    row: TranscriptRow.Activity,
+    rows: List<TranscriptRow>,
+    key: String,
     running: Boolean,
     actions: BodyActions,
     onDismiss: () -> Unit,
 ) {
-    var open by rememberSaveable(row.key) { mutableStateOf(row.steps.singleOrNull()?.key) }
-    val took = row.tookSeconds?.let { duration(it, long = true) }
-    val counted = steps(row.steps.size)
+    val onward = rememberSaveable(key) { ActivitySheetContent.goesOn(rows, key, running) }
+    var until by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    val content = ActivitySheetContent.of(rows, key, onward, until) ?: return
+    // The turn stopped with its text written: a run that starts after this belongs to something else.
+    val over = onward && !running && content.entries.lastOrNull() !is SheetEntry.Step
+    LaunchedEffect(over, content.lastRun) { if (over) until = content.lastRun }
+
+    val steps = content.steps
+    var following by rememberSaveable(key) { mutableStateOf(onward) }
+    var byItself by rememberSaveable(key) {
+        mutableStateOf(if (onward) content.newestOpen() else listOfNotNull(steps.singleOrNull()?.key))
+    }
+    var opened by rememberSaveable(key) { mutableStateOf(listOf<String>()) }
+    var shut by rememberSaveable(key) { mutableStateOf(listOf<String>()) }
+    val open = (byItself + opened).toSet() - shut.toSet()
+    val newest = content.newestOpen()
+    LaunchedEffect(newest, following) { if (onward && following) byItself = newest }
+
+    val listState = rememberLazyListState(if (onward) content.entries.lastIndex else 0)
+    val latch = remember(key) { FollowLatch(following) }
+    if (onward) FollowsEnd(listState, latch, following) { following = it }
+
+    val toggle = { step: String ->
+        val closing = step in open
+        if (onward) {
+            opened = if (closing) opened - step else opened + step
+            shut = if (closing) shut + step else shut - step
+            latch.restoredAwayFromEnd()
+            following = false
+        } else {
+            byItself = emptyList()
+            opened = if (closing) emptyList() else listOf(step)
+            shut = emptyList()
+        }
+    }
+
+    val took = content.tookSeconds?.let { duration(it, long = true) }
+    val answered = onward && content.ended && content.entries.lastOrNull() is SheetEntry.Wrote
+    val end =
+        when {
+            took != null -> stringResource(R.string.transcript_step_took, took)
+            answered -> stringResource(R.string.transcript_sheet_answered)
+            else -> null
+        }
+    val counted = steps(steps.size)
     PaiSheet(
         onDismiss,
         Modifier.testTag(ActivityTags.SHEET),
@@ -244,27 +303,114 @@ fun ActivitySheet(
         actions = { CloseButton(onDismiss) },
         scrolls = false,
     ) {
-        LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(row.steps, key = { it.key }) { step ->
-                Step(step, open == step.key, actions, last = took == null && step === row.steps.last()) {
-                    open = if (open == step.key) null else step.key
+        LazyColumn(
+            // A sheet that follows stands at its full height, so that nothing moves as steps arrive.
+            Modifier.weight(1f, fill = onward).testTag(ActivityTags.STEPS),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            items(content.entries, key = { it.key }) { entry ->
+                val last = end == null && entry.key == content.entries.last().key
+                when (entry) {
+                    is SheetEntry.Step ->
+                        Step(entry.step, entry.key in open, actions, last) { toggle(entry.key) }
+                    is SheetEntry.Wrote ->
+                        Between(PaiIcons.autoAwesome, stringResource(R.string.transcript_sheet_wrote), entry.text, last)
+                    is SheetEntry.Asked ->
+                        Between(PaiIcons.autoAwesome, stringResource(R.string.transcript_sheet_asked), "", last)
+                    is SheetEntry.Stopped ->
+                        Between(PaiIcons.info, stringResource(R.string.transcript_interrupted), "", last)
                 }
             }
-            if (took != null) {
-                item(key = "took") {
-                    OnRail(PaiIcons.timer, failed = false, last = true) {
-                        Text(
-                            stringResource(R.string.transcript_step_took, took),
-                            style = PaiType.body2,
-                            color = PaiColors.current.on2,
-                            modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                        )
-                    }
+            if (end != null) {
+                item(key = "end") {
+                    Between(if (took != null) PaiIcons.timer else PaiIcons.check, end, "", last = true)
                 }
             }
         }
     }
 }
+
+/**
+ * Keeps [listState] at its end while [following], and lets go and takes hold again by the reader's own
+ * movement alone ([FollowLatch]).
+ */
+@Composable
+private fun FollowsEnd(
+    listState: LazyListState,
+    latch: FollowLatch,
+    following: Boolean,
+    onFollowing: (Boolean) -> Unit,
+) {
+    val changed by rememberUpdatedState(onFollowing)
+    // True while the app's own write runs; any other scroll in progress is the reader's.
+    val appScrolling = remember { AtomicBoolean(false) }
+    LaunchedEffect(listState, following) {
+        if (!following) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo }.collect { layout ->
+            if (listState.isScrollInProgress || !listState.canScrollForward) return@collect
+            latch.appWillScroll()
+            appScrolling.set(true)
+            try {
+                listState.scrollToItem(layout.totalItemsCount - 1, PAST_THE_END)
+            } finally {
+                appScrolling.set(false)
+            }
+        }
+    }
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect {
+            when (it) {
+                is DragInteraction.Start -> latch.readerBeganMoving()
+                is DragInteraction.Stop, is DragInteraction.Cancel ->
+                    if (!listState.isScrollInProgress) latch.readerStoppedMoving()
+            }
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.distinctUntilChanged().collect { moving ->
+            if (!moving) {
+                latch.readerStoppedMoving()
+            } else if (!appScrolling.get()) {
+                latch.readerBeganMoving()
+            }
+        }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, listState.canScrollForward)
+        }.collect { (_, _, more) -> if (latch.sample(!more)) changed(latch.following) }
+    }
+}
+
+private const val PAST_THE_END = Int.MAX_VALUE / 2
+
+/** A line of the rail that is not a step: what PAI wrote or asked between them, or how the turn ended. */
+@Composable
+private fun Between(
+    icon: Int,
+    title: String,
+    text: String,
+    last: Boolean,
+) {
+    val colors = PaiColors.current
+    OnRail(icon, failed = false, last = last, Modifier.testTag(ActivityTags.BETWEEN)) {
+        Column(Modifier.padding(top = 10.dp, bottom = 10.dp)) {
+            Text(title, style = PaiType.body2, color = colors.on2)
+            if (text.isNotEmpty()) {
+                Text(
+                    text,
+                    style = PaiType.body2.written,
+                    color = colors.on,
+                    maxLines = BETWEEN_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+private const val BETWEEN_LINES = 3
 
 @Composable
 internal fun CloseButton(onClose: () -> Unit) =

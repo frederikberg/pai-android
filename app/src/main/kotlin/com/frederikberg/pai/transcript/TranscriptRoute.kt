@@ -282,7 +282,7 @@ fun TranscriptRoute(
         )
         val sheet = BodyActions(onCopy, onShowAll, onLink)
         when (val row = opened?.let { key -> state.rows.firstOrNull { it.key == key } }) {
-            is TranscriptRow.Activity -> ActivitySheet(row, running, sheet) { opened = null }
+            is TranscriptRow.Activity -> ActivitySheet(state.rows, row.key, running, sheet) { opened = null }
             is TranscriptRow.Card ->
                 CardSheet(row, sheet, { nav.open(Route.TableViewer(id, row.key, it)) }) { opened = null }
             else -> Unit
