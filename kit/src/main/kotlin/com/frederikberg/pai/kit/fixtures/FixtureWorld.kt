@@ -1,5 +1,6 @@
 package com.frederikberg.pai.kit.fixtures
 
+import okio.Source
 import java.net.UnknownHostException
 import java.time.Clock
 import java.time.Instant
@@ -32,6 +33,9 @@ enum class FixtureScenario(
 
     /** The plan's limits are spent and the guest credit is paused. */
     OverLimit("over_limit"),
+
+    /** A turn is running in the trip conversation and its steps arrive one after another. */
+    Working("working"),
     ;
 
     companion object {
@@ -46,6 +50,8 @@ enum class FixtureScenario(
 class FixtureWorld(
     clock: Clock = Clock.systemDefaultZone(),
     val scenario: FixtureScenario = FixtureScenario.Normal,
+    /** How long [FixtureScenario.Working] takes for each entry of its turn. */
+    private val stepMs: Long = STEP_MS,
     /** Asked before each answer. */
     private val online: () -> Boolean = { scenario != FixtureScenario.Offline },
 ) {
@@ -60,6 +66,16 @@ class FixtureWorld(
     internal val reports = ReportsWorld(this)
     internal val places = PlacesWorld(this)
     internal val settings = SettingsWorld(this)
+
+    /** The live stream [call] asks for, or null where the sample data serves none. */
+    internal fun stream(
+        call: FixtureCall,
+        cancelled: () -> Boolean,
+    ): Source? {
+        val trip = listOf("session", Fixtures.SESSION_HOME, "stream")
+        if (scenario != FixtureScenario.Working || call.segments != trip) return null
+        return WorkingTurn(time, stepMs).stream(cancelled)
+    }
 
     /** The answer to [call], or null to leave it to the canned routes. */
     @Synchronized
@@ -87,6 +103,8 @@ class FixtureWorld(
     }
 
     internal companion object {
+        private const val STEP_MS = 4_000L
+
         /** The instant the canned routes are read at, so they are the same on every run. */
         val PINNED: Clock = Clock.fixed(Instant.parse("2026-11-20T09:30:00Z"), ZoneId.of("Europe/Berlin"))
 

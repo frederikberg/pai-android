@@ -5,8 +5,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import okio.buffer
 
 /**
  * Answers requests from canned JSON instead of the network, so a screen can be rendered and a
@@ -47,19 +49,28 @@ class FixtureInterceptor(
         val key = "${request.method} ${request.url.encodedPath}"
         synchronized(seen) { seen += key }
 
+        world?.stream(call(request), chain.call()::isCanceled)?.let { source ->
+            return response(request, 200).body(source.buffer().asResponseBody(EVENT_STREAM.toMediaType())).build()
+        }
         val remembered = world?.answer(call(request))
         val canned = remembered ?: canned(key)
         val answer = canned ?: FixtureAnswer(NOT_FOUND_BODY.toByteArray(), code = 404)
-        return Response
-            .Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(answer.code)
-            .message(if (answer.code == 200) "OK" else "Error")
+        return response(request, answer.code)
             .apply { answer.headers.forEach { (name, value) -> header(name, value) } }
             .body(answer.body.toResponseBody(answer.contentType.toMediaType()))
             .build()
     }
+
+    private fun response(
+        request: Request,
+        code: Int,
+    ): Response.Builder =
+        Response
+            .Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(code)
+            .message(if (code == 200) "OK" else "Error")
 
     private fun canned(key: String): FixtureAnswer? =
         (routes[key] ?: templates.firstOrNull { (pattern, _) -> pattern.matches(key) }?.second)
@@ -79,6 +90,7 @@ class FixtureInterceptor(
     }
 
     private companion object {
+        const val EVENT_STREAM = "text/event-stream"
         const val NOT_FOUND_BODY = """{"detail":"Not Found"}"""
     }
 }

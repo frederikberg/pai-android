@@ -362,14 +362,16 @@ a week in the life of an invented guest, dated relative to today. `Fixtures.inte
 settings) until the app process ends. Each area keeps its data and its routes in `<Area>World`; its
 `<Area>Fixtures` object holds the same reads at one pinned instant, which unit and screenshot tests decode.
 Todos also answers the routes only the iPhone calls (today, upcoming, logbook, search, compose, files).
-Fixture mode opens no event stream, so every screen draws completely from what REST answers.
+Fixture mode opens no event stream, so every screen draws completely from what REST answers; the
+`working` state below is the exception.
 
 ```bash
 adb shell am start -n com.frederikberg.pai/.MainActivity --ez fixture_mode true
 ```
 
 `--es fixture_state <name>` starts the data in another state: `empty`, `offline`, `phone_network` (offline
-while the phone is, so losing and finding the network can be tried), `error` (the server answers 500), `ringing` (an alarm that keeps ringing) or `over_limit` (usage and guest credit spent).
+while the phone is, so losing and finding the network can be tried), `error` (the server answers 500), `ringing` (an alarm that keeps ringing), `over_limit` (usage and guest credit spent) or `working` (a turn runs in the trip conversation and its
+steps arrive one after another, `-d pai://session/00000000-0000-4000-8000-0000000000a1`).
 The state holds until the process ends, so stop the app (`adb shell am force-stop com.frederikberg.pai`)
 before starting it in another. Single sessions are reached by link, `-d pai://session/<id>` with an id
 from `SessionsFixtures`: working, waiting on a question, needing attention, starting, closed, a subagent

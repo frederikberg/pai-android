@@ -264,6 +264,51 @@ internal object SampleTalks {
             reply("Ich habe ein Todo mit Frist angelegt und erinnere dich eine Woche vorher.")
         }
 
+    /** The turn [FixtureScenario.Working] plays into the trip conversation, one entry at a time. */
+    fun weather(time: FixtureTime) =
+        talk(time, Fixtures.SESSION_HOME, 201, daysAgo = 0, minuteOfDay = 8 * 60) {
+            me("Und wie wird das Wetter in Eppan? Sollen wir Regensachen einpacken?")
+            tools(
+                "Die Reise ist vom 3. bis 10. Oktober. Eine Vorhersage reicht so weit noch nicht, " +
+                    "also zählen die Werte der letzten Jahre. Zuerst nachsehen, was der Ort im Oktober " +
+                    "üblicherweise hat: Temperatur, Regentage und wie kalt die Abende am Hang werden.",
+            )
+            val (search) = tools(null, "WebSearch" to obj("query" to "Klima Eppan Oktober Regentage Temperatur"))
+            result(search, "WebSearch", "Eppan im Oktober: 19 °C am Tag, 9 °C in der Nacht, sieben Regentage.")
+            val (page) = tools(null, "WebFetch" to obj("url" to "https://www.wetter.example/eppan/oktober"))
+            result(page, "WebFetch", "Anfang Oktober meist mild und trocken, ab Monatsmitte häufiger Regen.")
+            tools(
+                "Sieben Regentage auf 31 sind nicht viel, und Anfang des Monats ist es trockener. " +
+                    "Eine leichte Regenjacke genügt, Gummistiefel braucht niemand. Die Abende sind kühl, " +
+                    "also gehört etwas Warmes auf die Liste. Jetzt sehen, was schon darauf steht.",
+            )
+            val (list) = tools(null, "Bash" to obj("command" to "cat ~/reisen/suedtirol/packliste.md"))
+            result(list, "Bash", "- Wanderschuhe\n- Sonnenbrille\n- Ladekabel\n- Reiseapotheke")
+            val (change) =
+                tools(
+                    null,
+                    "Bash" to obj("command" to "printf -- '- Regenjacke\\n- Pullover\\n' >> packliste.md"),
+                )
+            result(change, "Bash", "")
+            reply("Regenjacke und Pullover stehen jetzt auf der Liste. Ich sehe noch nach, wie ihr vom Hotel loskommt.")
+            tools("Bei Regen wollen sie vermutlich nicht wandern. Was liegt nah am Hotel und hat ein Dach?")
+            val (nearby) = tools(null, "WebSearch" to obj("query" to "Eppan Ausflug bei Regen"))
+            result(nearby, "WebSearch", "Schloss Sigmundskron mit dem Bergmuseum, zwölf Minuten mit dem Bus.")
+            val (bus) = tools(null, "WebFetch" to obj("url" to "https://www.fahrplan.example/eppan/sigmundskron"))
+            result(bus, "WebFetch", "Linie 132, alle halbe Stunde, letzte Fahrt zurück um 19:40 Uhr.")
+            val (note) = tools(null, "Bash" to obj("command" to "cat ~/reisen/suedtirol/plan.md"))
+            result(note, "Bash", "3.10. Anreise\n4.10. Ritten\n5.10. Kalterer See")
+            tools("Ein Regentag passt in den Plan, ohne etwas zu streichen. Nun die Antwort, kurz und mit den Zahlen.")
+            reply(
+                """
+                Anfang Oktober ist es in Eppan meist mild: rund **19 °C** am Tag, **9 °C** in der Nacht.
+
+                Eine leichte Regenjacke reicht. Ich habe sie und einen Pullover auf die Packliste gesetzt.
+                """,
+            )
+            system("duration", "47.0s")
+        }
+
     fun recipe(time: FixtureTime) =
         talk(time, Fixtures.SESSION_CLOSED, 2001, daysAgo = 34, minuteOfDay = 10 * 60) {
             me("Wie ging noch mal Omas Apfelkuchen?")

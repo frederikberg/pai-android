@@ -16,7 +16,7 @@ fun AppGraph.transcripts(connection: Connection): Transcripts =
             connection.sessionEvents,
             // Read when a session is opened, not here: the composer reads this area's facts as it is built.
             ownPending = { sessionId -> pendingSends(connection).pending(sessionId) },
-            live = !fixtureMode,
+            live = sessionStreams,
         )
     }
 

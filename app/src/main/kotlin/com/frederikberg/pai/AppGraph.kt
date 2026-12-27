@@ -52,6 +52,8 @@ class AppGraph private constructor(
     val appContext: Context,
     /** True when requests are answered from canned data instead of a server. */
     val fixtureMode: Boolean,
+    /** True when the session streams are opened: against a server, or canned data that serves one. */
+    val sessionStreams: Boolean,
     val json: Json,
     val httpClient: OkHttpClient,
     /** Outlives every screen: the live streams, token renewal and the browser leg of sign-in run here. */
@@ -213,6 +215,7 @@ class AppGraph private constructor(
                 AppGraph(
                     context.applicationContext,
                     fixtureMode,
+                    !fixtureMode || scenario == FixtureScenario.Working,
                     ContractJson,
                     client,
                     scope,
