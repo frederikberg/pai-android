@@ -63,7 +63,7 @@ object SessionListContents {
         val seeking = search.effectiveQuery != null || (search.isIdQuery && search.text.isNotEmpty())
         val listed =
             scoped.filter {
-                SessionRows.isListed(it.session) && (list.showHidden || seeking || it.session.hiddenAt == null)
+                SessionRows.isListed(it.session) && (list.showHidden || seeking || !SessionRows.isHidden(it.session))
             }
         val matched =
             if (search.isIdQuery) listed.filter { SessionFilter.idMatches(search.text, it.session) } else listed

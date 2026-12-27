@@ -42,6 +42,13 @@ object SessionRows {
     fun isListed(session: Session): Boolean =
         session.kind != SessionKind.Subagent && session.kind != SessionKind.Supervisor
 
+    /** A session the person took out of the list; a deliberate search still finds it, nothing else counts it. */
+    fun isHidden(session: Session): Boolean = session.hiddenAt != null
+
+    /** How many sessions wait for the person: blocked, and not hidden away from the list. */
+    fun waitingCount(sessions: List<Session>): Int =
+        sessions.count { it.displayState == DisplayState.Blocked && !isHidden(it) }
+
     /**
      * The server's naming of the session, or null when it has none and the view says "New session". A first message
      * that is only a dictation marker has no words of its own, so the folder behind it names the session.

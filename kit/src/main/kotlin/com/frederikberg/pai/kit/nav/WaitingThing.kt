@@ -6,6 +6,7 @@ import com.frederikberg.pai.contract.OpenItem
 import com.frederikberg.pai.contract.OpenItemKind
 import com.frederikberg.pai.contract.OpenItemState
 import com.frederikberg.pai.contract.Session
+import com.frederikberg.pai.kit.sessions.SessionRows
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -55,7 +56,9 @@ sealed interface WaitingThing {
 
         /**
          * The first of these there is: a question that holds PAI up, a session that waits, an alarm about to ring,
-         * something late. A session that waits for the service to be signed in again is not the person's to wake. [rings] and [late] are what the person has of each, in any order.
+         * something late. A session that waits for the service to be signed in again is not the person's to wake,
+         * and one the person hid from the list waits nowhere else either. [rings] and [late] are what the person has
+         * of each, in any order.
          */
         fun first(
             questions: List<OpenItem>,
@@ -69,7 +72,8 @@ sealed interface WaitingThing {
                 ?.let(::Question)
                 ?: sessions
                     .firstOrNull {
-                        it.displayState == DisplayState.Blocked &&
+                        !SessionRows.isHidden(it) &&
+                            it.displayState == DisplayState.Blocked &&
                             it.blocker?.kind != BlockerKind.LoginRequired
                     }?.let { Conversation(it.id, it.title) }
                 ?: rings.filter { it.at > now && it.at <= now + SOON }.minByOrNull { it.at }
