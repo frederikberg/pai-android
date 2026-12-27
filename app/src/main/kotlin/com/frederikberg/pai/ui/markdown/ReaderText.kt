@@ -126,15 +126,26 @@ private fun AnnotatedString.linkAt(
 /** A marker pen: the same yellow with dark ink in both modes, and on the person's own blue. */
 private val MARK = SpanStyle(background = Color(0xFFFDE047), color = Color(0xFF0F172A))
 
-/** The places of [words] marked, whatever their case. */
+/**
+ * The tag `appendInlineContent` (androidx.compose.foundation.text) writes a drawn sign's ranges under; internal
+ * there, so spelled out here. A hit inside such a range is the sign's alternate text, not the message's words.
+ */
+internal const val INLINE_CONTENT_TAG = "androidx.compose.foundation.text.inlineContent"
+
+/** The places of [words] marked, whatever their case. A sign drawn inside the text is not words and is never marked. */
 internal fun AnnotatedString.marked(words: List<String>): AnnotatedString {
     if (words.isEmpty()) return this
+    // A sign drawn inside the text (the dictation microphone) carries its alternate text in the string, but it is
+    // not part of the message: a hit there would be marked, and counted, where the find bar counts nothing.
+    val drawn = getStringAnnotations(INLINE_CONTENT_TAG, 0, length).map { it.start to it.end }
     val hits =
-        words.filter { it.isNotEmpty() }.flatMap { word ->
-            generateSequence(text.indexOf(word, ignoreCase = true)) { text.indexOf(word, it + word.length, true) }
-                .takeWhile { it >= 0 }
-                .map { it to it + word.length }
-        }
+        words
+            .filter { it.isNotEmpty() }
+            .flatMap { word ->
+                generateSequence(text.indexOf(word, ignoreCase = true)) { text.indexOf(word, it + word.length, true) }
+                    .takeWhile { it >= 0 }
+                    .map { it to it + word.length }
+            }.filterNot { (start, end) -> drawn.any { start < it.second && end > it.first } }
     if (hits.isEmpty()) return this
     return buildAnnotatedString {
         append(this@marked)
