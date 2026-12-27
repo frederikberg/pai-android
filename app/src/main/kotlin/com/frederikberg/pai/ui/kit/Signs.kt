@@ -134,7 +134,7 @@ enum class Sign(
         "feedback",
         "Report a problem",
         null,
-        SignHue.Amber,
+        SignHue.Neutral,
         R.drawable.ic_feedback,
         R.drawable.ic_feedback_fill,
     ),
