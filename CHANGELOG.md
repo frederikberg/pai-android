@@ -12,14 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A dictated message shows a small microphone where each dictation marker stands, in the sent bubble and in the
   outbox; the words after it read as they were spoken. TalkBack says "dictated" at the sign. Session titles and
   previews leave the marker out.
-- The session list shows how much a conversation holds ("18k") behind what the session is doing, small and quiet,
-  nothing when the count is zero.
+- The session list shows how much a conversation holds ("18k") beside the time, small and quiet, nothing when the
+  count is zero.
 
 ### Changed
 
-- App colours follow the shared table: Notes amber, Me rose, Memory violet, ARC indigo, Scheduled sky, Canteen
-  green, Browser blue, Map teal, Trainer fuchsia, Footprint green. "Report a problem" is neutral rather than amber,
-  which read as a warning.
+- "Report a problem" is drawn neutral rather than amber, which read as a warning; the colours otherwise follow the
+  shared table.
+- Hidden sessions are left out of the start screen's waiting count and its waiting card.
 - The start screen says "Good afternoon" from noon on; the hour before is still morning.
 
 ## [0.13.0] - 2026-12-27
