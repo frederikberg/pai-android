@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-27
+
 ### Changed
 
 - "What PAI did", opened while PAI works, follows along: the newest step and the newest thought are open and in view,
