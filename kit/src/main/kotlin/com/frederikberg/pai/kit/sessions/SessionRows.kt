@@ -42,11 +42,17 @@ object SessionRows {
     fun isListed(session: Session): Boolean =
         session.kind != SessionKind.Subagent && session.kind != SessionKind.Supervisor
 
-    /** The server's naming of the session, or null when it has none and the view says "New session". */
+    /**
+     * The server's naming of the session, or null when it has none and the view says "New session". A first message
+     * that is only a dictation marker has no words of its own, so the folder behind it names the session.
+     */
     fun ownTitle(session: Session): String? {
         session.title?.takeIf { it.isNotEmpty() }?.let { return it }
         val fallback =
-            session.initialMessage?.takeIf { it.isNotEmpty() }?.let(TakeText::sttMarkersStripped)
+            session.initialMessage
+                ?.let(TakeText::sttMarkersStripped)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
                 ?: session.workingDir?.let(::basename)?.takeIf { it.isNotEmpty() }
         return fallback?.let { truncate(it, TITLE_FALLBACK_CHARS) }
     }
