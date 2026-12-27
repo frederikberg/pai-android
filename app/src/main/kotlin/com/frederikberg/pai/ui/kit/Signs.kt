@@ -55,7 +55,7 @@ enum class Sign(
     HideSession("hide-session", "Hide", null, SignHue.Neutral, R.drawable.ic_playlist_remove),
     Subagents("subagents", "Subagents", null, SignHue.Neutral, R.drawable.ic_group),
     Terminal("terminal", "Terminal", null, SignHue.Neutral, R.drawable.ic_terminal),
-    Scheduled("app:scheduler", "Scheduled", null, SignHue.Neutral, R.drawable.ic_calendar_clock),
+    Scheduled("app:scheduler", "Scheduled", null, SignHue.Sky, R.drawable.ic_calendar_clock),
     Apps("apps", "Apps", null, SignHue.Neutral, R.drawable.ic_grid_view),
     QuickActions(
         "app:quick-actions",
