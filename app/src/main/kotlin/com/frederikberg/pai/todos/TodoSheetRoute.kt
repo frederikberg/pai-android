@@ -214,7 +214,7 @@ fun TodoSheetHost(
                             runCatching { context.startActivity(Intent.createChooser(send, null)) }
                         }
                         TodoAct.Skip -> said(store.skip(now), R.string.todos_said_skipped)
-                        TodoAct.Drop -> said(store.drop(now), R.string.todos_said_dropped)
+                        TodoAct.Drop -> said(store.drop(now), R.string.todos_said_dropped, now.title)
                         TodoAct.Delete -> said(store.delete(now), R.string.todos_said_deleted)
                         TodoAct.Restore -> said(store.restore(now), R.string.todos_said_restored)
                         TodoAct.Reopen -> said(store.reopen(now), R.string.todos_said_reopened)
@@ -560,11 +560,7 @@ private fun Choices(
         Choice.Horizon ->
             HorizonSheet(todo.horizon, { horizon ->
                 if (horizon != todo.horizon) {
-                    say(
-                        store.setHorizon(todo, horizon),
-                        R.string.todos_said_horizon,
-                        TodoWords.horizon(context, horizon),
-                    )
+                    say(store.setHorizon(todo, horizon), R.string.todos_said_horizon)
                 }
             }, close)
         Choice.Repeat ->

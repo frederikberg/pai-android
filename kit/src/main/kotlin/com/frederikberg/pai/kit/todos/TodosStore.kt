@@ -638,7 +638,7 @@ class TodosStore(
     fun reopen(todo: Todo) = submit(listOf(TodoOps.reopen(todo.id)), "Reopened: ${loggedTitle(todo)}")
 
     /** How a change summary names [todo]: the summary is stored in the clear, so an encrypted todo is its placeholder. */
-    private fun loggedTitle(todo: Todo) =
+    internal fun loggedTitle(todo: Todo) =
         if (TodoRows.rowOf(todo, _state.value).encrypted) ENCRYPTED_TITLE else todo.title
 
     /**

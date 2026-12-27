@@ -53,7 +53,7 @@ fun TodosStore.setDeadline(
 fun TodosStore.setHorizon(
     todo: Todo,
     horizon: TodoHorizon,
-): String = set(todo, "Horizon changed", "horizon" to JsonPrimitive(horizon.raw))
+): String = set(todo, "How soon changed", "horizon" to JsonPrimitive(horizon.raw))
 
 /** Repeats [todo] by [rule]. One without a day starts with the rule's first day from today on. */
 fun TodosStore.setRepeat(
@@ -110,7 +110,10 @@ fun TodosStore.restore(todo: Todo): String = submit(listOf(TodoOps.on("todo.rest
 
 /** Closes [todo] as not done. */
 fun TodosStore.drop(todo: Todo): String =
-    submit(listOf(TodoOps.on("todo.complete", todo.id, "as" to JsonPrimitive("dropped"))), "Dropped")
+    submit(
+        listOf(TodoOps.on("todo.complete", todo.id, "as" to JsonPrimitive("dropped"))),
+        "Won't do: ${loggedTitle(todo)}",
+    )
 
 /** Ticks [todo] as done on [day], a day gone by: midday, so the day holds in every time zone. */
 fun TodosStore.doneOn(
