@@ -65,6 +65,13 @@ class WaitingThingTest {
     }
 
     @Test
+    fun aHiddenSessionDoesNotWaitOnHome() {
+        val hidden = asks.copy(id = "h", hiddenAt = "2026-12-01T09:00:00+00:00")
+        assertNull(first(sessions = listOf(hidden)))
+        assertEquals("session-s", first(sessions = listOf(hidden, asks)))
+    }
+
+    @Test
     fun theLongestLateStandsForAll() {
         val thing = WaitingThing.first(emptyList(), emptyList(), emptyList(), listOf(late(1, 24), late(2, 22)), now)
         assertEquals(late(2, 22).copy(others = 1), thing)

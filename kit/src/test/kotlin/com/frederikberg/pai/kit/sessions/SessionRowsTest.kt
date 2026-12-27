@@ -86,6 +86,16 @@ class SessionRowsTest {
     }
 
     @Test
+    fun aHiddenSessionWaitsNowhere() {
+        val blocked = session("a", display = DisplayState.Blocked)
+        val hidden = blocked.copy(id = "b", hiddenAt = "2026-12-01T09:00:00+00:00")
+        assertTrue(SessionRows.isHidden(hidden))
+        assertFalse(SessionRows.isHidden(blocked))
+        assertEquals(1, SessionRows.waitingCount(listOf(blocked, hidden)))
+        assertEquals(0, SessionRows.waitingCount(listOf(hidden)))
+    }
+
+    @Test
     fun aStatusEventMovesTheDotAndCountsAndNothingElse() {
         val held = session("a", title = "keep", display = DisplayState.Working).copy(sessionTokens = 5)
         val event =

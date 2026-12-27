@@ -17,6 +17,7 @@ import com.frederikberg.pai.kit.sessions.SessionListEvent
 import com.frederikberg.pai.kit.sessions.SessionListScope
 import com.frederikberg.pai.kit.sessions.SessionListSettings
 import com.frederikberg.pai.kit.sessions.SessionListStore
+import com.frederikberg.pai.kit.sessions.SessionRows
 import com.frederikberg.pai.kit.sessions.SessionSearchStore
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -118,7 +119,7 @@ fun AppGraph.sessionsStatus(connection: Connection): AppStatus =
         DerivedStatus(
             scope,
             store.state.map { state ->
-                val waiting = state.rows.count { it.displayState == DisplayState.Blocked }
+                val waiting = SessionRows.waitingCount(state.rows)
                 val latest =
                     state.rows
                         .filter {
