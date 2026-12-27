@@ -5,6 +5,7 @@ import com.frederikberg.pai.contract.Session
 import com.frederikberg.pai.contract.SessionKind
 import com.frederikberg.pai.contract.SessionState
 import com.frederikberg.pai.contract.SseStatusEvent
+import com.frederikberg.pai.kit.dictation.TakeText
 import java.util.Locale
 
 /** What a session's dot shows. The server computes the display state once and nothing here re-derives it. */
@@ -45,7 +46,7 @@ object SessionRows {
     fun ownTitle(session: Session): String? {
         session.title?.takeIf { it.isNotEmpty() }?.let { return it }
         val fallback =
-            session.initialMessage?.takeIf { it.isNotEmpty() }
+            session.initialMessage?.takeIf { it.isNotEmpty() }?.let(TakeText::sttMarkersStripped)
                 ?: session.workingDir?.let(::basename)?.takeIf { it.isNotEmpty() }
         return fallback?.let { truncate(it, TITLE_FALLBACK_CHARS) }
     }
@@ -68,6 +69,7 @@ object SessionRows {
     fun preview(session: Session): String? {
         val words =
             session.initialMessage
+                ?.let(TakeText::sttMarkersStripped)
                 ?.lineSequence()
                 ?.map { it.trim() }
                 ?.firstOrNull { it.isNotEmpty() }

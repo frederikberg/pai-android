@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,16 +37,23 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.frederikberg.pai.R
 import com.frederikberg.pai.attachments.AttachmentPicture
 import com.frederikberg.pai.attachments.AttachmentSource
 import com.frederikberg.pai.attachments.FileChip
 import com.frederikberg.pai.attachments.sentAsLabel
 import com.frederikberg.pai.kit.composer.PendingState
+import com.frederikberg.pai.kit.dictation.SttKind
+import com.frederikberg.pai.kit.dictation.TakeText
 import com.frederikberg.pai.kit.markdown.InlineParser
 import com.frederikberg.pai.kit.markdown.tables
 import com.frederikberg.pai.kit.openitems.ItemMarker
@@ -66,6 +77,7 @@ import com.frederikberg.pai.ui.markdown.LocalOpenTable
 import com.frederikberg.pai.ui.markdown.MarkdownBlocks
 import com.frederikberg.pai.ui.markdown.ReaderText
 import com.frederikberg.pai.ui.markdown.rememberSpans
+import com.frederikberg.pai.ui.markdown.styled
 import com.frederikberg.pai.ui.theme.PaiColors
 import com.frederikberg.pai.ui.theme.PaiHueColors
 import com.frederikberg.pai.ui.theme.PaiShapes
@@ -276,8 +288,7 @@ private fun Bubble(
                         ShowAll(Modifier.testTag(TranscriptRowTags.SHOW_ALL), ink) { context.onShowAll(row.key) }
                     },
                 ) {
-                    val spans = remember(row.text) { InlineParser.links(row.text.shown) }
-                    ReaderText(rememberSpans(spans, context.onLink, linkColor = ink), PaiType.body, color = ink)
+                    BubbleText(row.text.shown, ink, context.onLink)
                 }
             }
         }
@@ -294,6 +305,51 @@ private fun BubbleBox(
     verticalArrangement = Arrangement.spacedBy(8.dp),
     content = content,
 )
+
+private const val MIC_ID = "dictated-mic"
+
+/**
+ * The words of the person's own message: each dictation marker drawn as a microphone sign, the rest as text with
+ * its links. The sign scales with the reader's text size and TalkBack reads "dictated" where it stands; the text
+ * segments joined read exactly as the message without its markers, so a search mark lands at the same place.
+ */
+@Composable
+private fun BubbleText(
+    shown: String,
+    ink: Color,
+    onLink: (String) -> Unit,
+) {
+    val segments = remember(shown) { TakeText.splitSttMarkers(shown) }
+    if (segments.none { it.kind == SttKind.Dictated }) {
+        val spans = remember(shown) { InlineParser.links(shown) }
+        ReaderText(rememberSpans(spans, onLink, linkColor = ink), PaiType.body, color = ink)
+        return
+    }
+    val colors = PaiColors.current
+    val mono = PaiType.mono
+    val dictated = stringResource(R.string.transcript_dictated)
+    val open by rememberUpdatedState(onLink)
+    val density = LocalDensity.current
+    val text =
+        remember(segments, ink, colors, mono, dictated) {
+            buildAnnotatedString {
+                for (segment in segments) {
+                    when (segment.kind) {
+                        SttKind.Text -> append(styled(InlineParser.links(segment.text), ink, colors, mono) { open(it) })
+                        SttKind.Dictated -> appendInlineContent(MIC_ID, dictated)
+                    }
+                }
+            }
+        }
+    val micSize = with(density) { 14.sp.toDp() }
+    val mic =
+        remember(ink, dictated, micSize) {
+            InlineTextContent(Placeholder(1.1.em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
+                PaiIcon(Sign.Dictate.icon, null, tint = ink, size = micSize)
+            }
+        }
+    ReaderText(text, PaiType.body, color = ink, inlineContent = mapOf(MIC_ID to mic))
+}
 
 /** What was sent along, above the words: pictures small, files by their name. */
 @Composable
@@ -492,13 +548,7 @@ internal fun PendingMessage(
     Column(modifier.onTheRight(), horizontalAlignment = Alignment.End) {
         BubbleBox(colors.accent, Modifier.alpha(0.6f)) {
             if (text.isNotEmpty()) {
-                Text(
-                    text,
-                    style = PaiType.body.written,
-                    color = colors.onAccent,
-                    maxLines = lines,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                PendingText(text, colors.onAccent, lines)
             }
             if (files > 0) {
                 Text(
@@ -533,4 +583,49 @@ internal fun PendingMessage(
             }
         }
     }
+}
+
+/**
+ * The words of a message still on their way: each dictation marker drawn as a microphone sign, as the sent bubble
+ * draws it. Without markers it is the plain text as before.
+ */
+@Composable
+private fun PendingText(
+    text: String,
+    ink: Color,
+    lines: Int,
+) {
+    val segments = remember(text) { TakeText.splitSttMarkers(text) }
+    if (segments.none { it.kind == SttKind.Dictated }) {
+        Text(text, style = PaiType.body.written, color = ink, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    val dictated = stringResource(R.string.transcript_dictated)
+    val density = LocalDensity.current
+    val annotated =
+        remember(segments, dictated) {
+            buildAnnotatedString {
+                for (segment in segments) {
+                    when (segment.kind) {
+                        SttKind.Text -> append(segment.text)
+                        SttKind.Dictated -> appendInlineContent(MIC_ID, dictated)
+                    }
+                }
+            }
+        }
+    val micSize = with(density) { 14.sp.toDp() }
+    val mic =
+        remember(ink, dictated, micSize) {
+            InlineTextContent(Placeholder(1.1.em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
+                PaiIcon(Sign.Dictate.icon, null, tint = ink, size = micSize)
+            }
+        }
+    Text(
+        annotated,
+        style = PaiType.body.written,
+        color = ink,
+        maxLines = lines,
+        overflow = TextOverflow.Ellipsis,
+        inlineContent = mapOf(MIC_ID to mic),
+    )
 }

@@ -61,4 +61,62 @@ object TakeText {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .joinToString(" ")
+
+    /**
+     * Splits text around its dictation markers, for a bubble that draws each marker as a microphone sign rather
+     * than as the raw prefix. A marker counts only at a word boundary — start of text or after whitespace — and
+     * outside a fenced code block; in the middle of a word or inside code it stays text, because there it was
+     * typed and not dictated.
+     *
+     * The words after a marker keep their own leading whitespace, so the text segments joined together read
+     * exactly as the message without its markers.
+     */
+    fun splitSttMarkers(text: String): List<SttSegment> {
+        val segments = mutableListOf<SttSegment>()
+        var last = 0
+        for (fence in CODE_FENCE.findAll(text)) {
+            if (fence.range.first > last) splitOutsideFence(text.substring(last, fence.range.first), segments)
+            segments += SttSegment(SttKind.Text, fence.value)
+            last = fence.range.last + 1
+        }
+        if (last < text.length) splitOutsideFence(text.substring(last), segments)
+        return segments
+    }
+
+    /**
+     * Text with every dictation marker removed, for a place that shows the words a bubble shows once each marker
+     * is drawn as a microphone sign — the sign itself is not text, so a search hit is counted and marked at the
+     * same place in both.
+     */
+    fun sttMarkersStripped(text: String): String =
+        splitSttMarkers(text).joinToString("") { if (it.kind == SttKind.Text) it.text else "" }
+
+    private fun splitOutsideFence(
+        part: String,
+        segments: MutableList<SttSegment>,
+    ) {
+        var last = 0
+        for (match in STT_MARKER.findAll(part)) {
+            val markerAt = match.range.first + match.groupValues[1].length
+            if (markerAt > last) segments += SttSegment(SttKind.Text, part.substring(last, markerAt))
+            segments += SttSegment(SttKind.Dictated, "")
+            last = markerAt + STT_PREFIX.length
+        }
+        if (last < part.length) segments += SttSegment(SttKind.Text, part.substring(last))
+    }
+
+    private val CODE_FENCE = Regex("""`{3,}[\s\S]*?`{3,}""")
+    private val STT_MARKER = Regex("""(^|\s)${Regex.escape(STT_PREFIX)}""")
 }
+
+/** One piece of a message's text, split around its dictation markers; [SttKind.Dictated] marks where one stood. */
+enum class SttKind {
+    Text,
+    Dictated,
+}
+
+/** A piece of [TakeText.splitSttMarkers]: the words, or a marker that a bubble draws as a microphone sign. */
+data class SttSegment(
+    val kind: SttKind,
+    val text: String,
+)

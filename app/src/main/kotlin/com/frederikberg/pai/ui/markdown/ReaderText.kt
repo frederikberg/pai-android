@@ -2,6 +2,7 @@ package com.frederikberg.pai.ui.markdown
 
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -72,12 +73,21 @@ internal fun ReaderText(
     color: Color = Color.Unspecified,
     softWrap: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
+    inlineContent: Map<String, InlineTextContent> = emptyMap(),
 ) {
     val words = LocalSearchWords.current
     val shown = remember(text, words) { text.marked(words) }
     val links = LocalLinkMap.current
     if (links == null || !shown.hasLinkAnnotations(0, shown.length)) {
-        Text(shown, modifier, color, style = style.written, softWrap = softWrap, maxLines = maxLines)
+        Text(
+            shown,
+            modifier,
+            color,
+            style = style.written,
+            softWrap = softWrap,
+            maxLines = maxLines,
+            inlineContent = inlineContent,
+        )
         return
     }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -95,6 +105,7 @@ internal fun ReaderText(
         style = style.written,
         softWrap = softWrap,
         maxLines = maxLines,
+        inlineContent = inlineContent,
         onTextLayout = { layout = it },
     )
 }
@@ -144,7 +155,7 @@ internal fun rememberSpans(
     return remember(spans, linkColor, colors, mono) { styled(spans, linkColor, colors, mono) { open(it) } }
 }
 
-private fun styled(
+internal fun styled(
     spans: List<Span>,
     linkColor: Color,
     colors: PaiTokens,

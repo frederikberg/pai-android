@@ -118,6 +118,7 @@
     <string name="transcript_copy_all">Copy all</string>
     <string name="transcript_copy_code">Copy the code</string>
     <string name="transcript_select_text">Select text</string>
+    <string name="transcript_dictated">dictated</string>
     <string name="transcript_listen">Listen</string>
     <string name="transcript_fork">Clone or reset from here…</string>
     <string name="transcript_actions">What can be done with this message</string>

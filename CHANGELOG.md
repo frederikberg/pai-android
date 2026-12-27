@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A dictated message shows a small microphone where each dictation marker stands, in the sent bubble and in the
+  outbox; the words after it read as they were spoken. TalkBack says "dictated" at the sign. Session titles and
+  previews leave the marker out.
+- The session list shows how much a conversation holds ("18k") behind what the session is doing, small and quiet,
+  nothing when the count is zero.
+
+### Changed
+
+- App colours follow the shared table: Notes amber, Me rose, Memory violet, ARC indigo, Scheduled sky, Canteen
+  green, Browser blue, Map teal, Trainer fuchsia, Footprint green.
+
 ## [0.13.0] - 2026-12-27
 
 ### Changed
