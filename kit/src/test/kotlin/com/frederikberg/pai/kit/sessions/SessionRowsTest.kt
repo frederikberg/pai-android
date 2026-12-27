@@ -54,6 +54,21 @@ class SessionRowsTest {
     }
 
     @Test
+    fun aFirstMessageOfOnlyAMarkerLeavesTheFolderToNameTheSession() {
+        val onlyMarker = session("a", title = null).copy(initialMessage = "stt-rec: ")
+        assertEquals("pai", SessionRows.ownTitle(onlyMarker.copy(workingDir = "/home/x/pai/")))
+        assertNull(SessionRows.ownTitle(onlyMarker))
+    }
+
+    @Test
+    fun aTitleFromAFirstMessageIsTrimmed() {
+        val spaceBeforeMarker = session("a", title = null).copy(initialMessage = " stt-rec: hello")
+        assertEquals("hello", SessionRows.ownTitle(spaceBeforeMarker))
+        val spaceAfterMarker = session("a", title = null).copy(initialMessage = "stt-rec:  hello")
+        assertEquals("hello", SessionRows.ownTitle(spaceAfterMarker))
+    }
+
+    @Test
     fun tokensReadAsThousandsAndMillions() {
         assertNull(SessionRows.tokens(0))
         assertEquals("999", SessionRows.tokens(999))
