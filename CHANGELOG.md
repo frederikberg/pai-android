@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - "What PAI did", opened while PAI works, follows along: the newest step and the newest thought are open and in view,
   and the sheet goes on across what PAI writes in between. Scroll away or open a step yourself and it stays as it is
   until you are back at its end. A sheet on older work does not move.
+- Todos says "How soon" instead of "Horizon", and "Won't do" instead of "Drop" and "Dropped".
 
 ## [0.12.0] - 2026-12-26
 

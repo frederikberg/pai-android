@@ -235,7 +235,9 @@ class SignsTest {
             )
 
         val RETIRED_WORDS =
-            Regex("""Waiting for you\b|\bHelpers?\b(?! app)|How soon|Won\\'t do|Pause push|\bFeedback\b|Compact""")
+            Regex(
+                """Waiting for you\b|\bHelpers?\b(?! app)|\bHorizon\b|\bDropped\b|^Drop$|Pause push|\bFeedback\b|Compact""",
+            )
 
         val NAMES =
             mapOf(

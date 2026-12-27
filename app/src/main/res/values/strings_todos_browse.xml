@@ -24,7 +24,7 @@
     <string name="todos_ahead_empty_text">A todo with a day or a deadline stands here under it.</string>
     <string name="todos_log_empty">Nothing done yet</string>
     <string name="todos_log_empty_text">Whatever you tick is kept here by day.</string>
-    <string name="todos_log_dropped">Dropped</string>
+    <string name="todos_log_dropped">Won\'t do</string>
     <string name="todos_log_skipped">Skipped</string>
     <!-- Who finished a todo when it was not the person themselves. -->
     <string name="todos_log_by">by %s</string>
@@ -377,7 +377,7 @@
     <string-array name="todos_help_rings_terms">
         <item>Open</item>
         <item>Done</item>
-        <item>Dropped</item>
+        <item>Won\'t do</item>
         <item>Deleted</item>
     </string-array>
     <string-array name="todos_help_rings_texts">
