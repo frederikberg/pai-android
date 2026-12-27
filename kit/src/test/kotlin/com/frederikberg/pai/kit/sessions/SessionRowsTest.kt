@@ -42,6 +42,18 @@ class SessionRowsTest {
     }
 
     @Test
+    fun aDictationMarkerIsNotPartOfTheTitleOrThePreview() {
+        val dictated = session("a", title = null).copy(initialMessage = "stt-rec: hello world")
+        assertEquals("hello world", SessionRows.ownTitle(dictated))
+        // The preview matches the title, so the row does not show it twice.
+        assertNull(SessionRows.preview(dictated))
+        val titled = session("a", title = "Greetings").copy(initialMessage = "stt-rec: hello world")
+        assertEquals("hello world", SessionRows.preview(titled))
+        val midSentence = session("a", title = "Greetings").copy(initialMessage = "foo stt-rec: bar")
+        assertEquals("foo bar", SessionRows.preview(midSentence))
+    }
+
+    @Test
     fun tokensReadAsThousandsAndMillions() {
         assertNull(SessionRows.tokens(0))
         assertEquals("999", SessionRows.tokens(999))
