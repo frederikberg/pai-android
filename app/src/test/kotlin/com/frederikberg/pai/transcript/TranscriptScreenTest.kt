@@ -93,6 +93,17 @@ class TranscriptScreenTest {
         )
 
     @Test
+    fun aSentMessageSaysWhenUnlessTheTimeStandsRightAboveIt() {
+        fun sent(
+            id: Long,
+            at: String,
+        ) = Message(id, "s1", MessageType.User, timestamp = "2026-11-20T$at+00:00", content = "Message $id")
+        show(ConversationParts.state(ConversationParts.rows(listOf(sent(1, "17:00:00"), sent(2, "17:02:00")))))
+        compose.onAllNodesWithTag(TranscriptRowTags.BUBBLE).assertCountEquals(2)
+        compose.onAllNodesWithTag(TranscriptRowTags.SENT_AT).assertCountEquals(1)
+    }
+
+    @Test
     fun severalNoticesAreOneCardThatCountsTheOthers() {
         show(
             header = blocked,

@@ -100,6 +100,7 @@ object TranscriptRowTags {
     const val SHOW_ALL = "transcript-show-all"
     const val MARKED = "transcript-marked"
     const val SENT_AS = "transcript-sent-as"
+    const val SENT_AT = "transcript-sent-at"
 }
 
 /** What a row can ask of the screen, and the pieces other areas draw between the messages. */
@@ -295,6 +296,18 @@ private fun Bubble(
                     BubbleText(row.text.shown, ink, context.onLink)
                 }
             }
+        }
+    }
+    // Straight under a time drawn between the rows it would say the same again.
+    if (row.timeLabel == null) {
+        row.at?.let {
+            Text(
+                PaiTime.clock(LocalContext.current, it),
+                style = PaiType.meta,
+                color = colors.on3,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth().padding(end = 6.dp, top = 4.dp).testTag(TranscriptRowTags.SENT_AT),
+            )
         }
     }
 }
