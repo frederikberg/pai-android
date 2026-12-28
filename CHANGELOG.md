@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A message you sent says under itself when it was sent, as an answer already does. Right under a time in the middle
+  of the conversation it leaves it out, since that is the same time.
+
 ## [0.14.0] - 2026-12-27
 
 ### Added
