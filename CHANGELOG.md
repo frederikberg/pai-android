@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.1] - 2027-01-02
+
+### Changed
+
+- Built with AndroidX Core 1.20.
+
 ## [0.15.0] - 2026-12-28
 
 ### Added
